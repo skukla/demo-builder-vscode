@@ -21,7 +21,7 @@ export type ResultSources = Parameters<typeof resolveResult>[1];
 
 /** A request that has never run. */
 export function idle<T>(): DataInstallerRequest<T> {
-    return { settled: false, load: jest.fn(), loading: false, value: null, failure: null };
+    return { settled: false, load: jest.fn(), loading: false, value: null, failure: null, refused: null };
 }
 
 /** A request that came back with a refusal or a transport failure. */
@@ -32,6 +32,7 @@ export function failed<T>(message: string): DataInstallerRequest<T> {
         loading: false,
         value: null,
         failure: { message: plainFailure(message) },
+        refused: null,
     };
 }
 
@@ -40,7 +41,7 @@ export const PACK_NAME = 'Frescopa';
 
 /** A request that came back with data. */
 export function succeeded<T>(value: T): DataInstallerRequest<T> {
-    return { settled: true, load: jest.fn(), loading: false, value, failure: null };
+    return { settled: true, load: jest.fn(), loading: false, value, failure: null, refused: null };
 }
 
 /**

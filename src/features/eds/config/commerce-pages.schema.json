@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Commerce pages and the blocks left out of the palette",
+  "description": "EDS-71 step 4d (owner, 2026-11-24). The blocks each Commerce page is made of are left out of the block palette: none does anything placed alone, and the storefront's starter content already has each page. notInPalette names the other blocks an author never places, each with its reason. Blocks are named, never matched by prefix.",
+  "type": "object",
+  "required": ["pages", "notInPalette"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["title", "path", "blocks"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The page's name, as the refusal to promote one of its blocks says it."
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "Where the page lives on Adobe's starter site."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+            "description": "The blocks the page is made of, in its order; each is left out of the palette."
+          }
+        }
+      }
+    },
+    "notInPalette": {
+      "type": "object",
+      "description": "Block id to the reason an author never places it.",
+      "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

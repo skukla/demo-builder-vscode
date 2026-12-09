@@ -84,12 +84,33 @@ describe('addErpOwnerToAttributeSets', () => {
         expect(result).toStrictEqual({ success: true, data: { confirmed: true, added: [{ id: 4, name: 'Default' }] } });
     });
 
-    it('a refusal before any set changed is a failure in Commerce\'s words, and nothing is recorded', async () => {
-        mockAdd.mockResolvedValue({ changed: [], error: 'Default: The attribute with "erp_owner" attributeCode does not exist.' });
+    it('a refusal before any set changed names the refused set, and nothing is recorded', async () => {
+        const said = 'Default: The attribute with "erp_owner" attributeCode does not exist.';
+        mockAdd.mockResolvedValue({ changed: [], error: said, stoppedAt: 'Default' });
         const { context } = setup();
         const result = await handleAddErpOwnerToAttributeSets(context, { id: 'erp-integration', confirm: true });
-        expect(result).toMatchObject({ success: false, error: 'Commerce refused: Default: The attribute with "erp_owner" attributeCode does not exist.' });
+        // The set by the name the SC sees in Commerce Admin; Commerce's answer for an agent (PL-124 slice 5).
+        expect(result).toMatchObject({ success: false, error: "Commerce didn't change the attribute set Default.", agentDetail: said });
         expect(context.stateManager.saveProject).not.toHaveBeenCalled();
+    });
+
+    it('a stop after some sets changed keeps them, warns by the set, and gives the raw words to an agent and the log', async () => {
+        const said = 'Bodea Plans: fetch failed';
+        mockMissing.mockResolvedValue([DEFAULT_SET, { id: 15, name: 'Bodea Plans' }]);
+        mockAdd.mockResolvedValue({ changed: [{ id: 4, name: 'Default' }], error: said, stoppedAt: 'Bodea Plans', cause: new Error('fetch failed') });
+        const { context } = setup();
+        const result = await handleAddErpOwnerToAttributeSets(context, { id: 'erp-integration', confirm: true });
+        // A cause the house knows (no answer in time) follows the set; inside `data`, an agent's answer keeps its shape.
+        expect(result).toStrictEqual({
+            success: true,
+            data: {
+                confirmed: true,
+                added: [{ id: 4, name: 'Default' }],
+                warning: 'Stopped at the attribute set Bodea Plans. No answer came in time.',
+                agentDetail: said,
+            },
+        });
+        expect(String((context.logger.warn as jest.Mock).mock.calls)).toContain(said);
     });
 });
 
@@ -105,13 +126,13 @@ describe('removeErpOwnerFromAttributeSets', () => {
     });
 
     it('refuses while a product in those sets is tagged, so no tag is lost', async () => {
-        mockList.mockResolvedValue([{ sku: 'A', attributeSetId: 4, owner: 'accuform' }, { sku: 'B', attributeSetId: 9, owner: 'x' }]);
+        mockList.mockResolvedValue([{ sku: 'A', attributeSetId: 4, owner: 'wingtip' }, { sku: 'B', attributeSetId: 9, owner: 'x' }]);
         const { context } = setup({ erpOwnerSets: RECORD });
         const result = await handleRemoveErpOwnerFromAttributeSets(context, { id: 'erp-integration', confirm: true });
         // No ERP is linked in this fake, so the erp_owner value itself names it.
         expect(result).toMatchObject({
             success: false,
-            error: "1 product is assigned to accuform. Undo accuform's last product assignment first, or the undo would clear them.",
+            error: "1 product is assigned to wingtip. Undo wingtip's last product assignment first, or the undo would clear them.",
         });
         expect(mockRemove).not.toHaveBeenCalled();
     });

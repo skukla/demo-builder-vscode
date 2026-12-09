@@ -22,6 +22,7 @@ import {
     meshEntry,
     type RowStatusOverride,
 } from './integrationCardModel.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 // ---------------------------------------------------------------------------
 // Failure reason (persisted, survives a reload)
@@ -34,14 +35,14 @@ describe('deriveIntegrationCard — failure reason', () => {
     // still answer the question tomorrow.
     it('surfaces the persisted reason when there is no live override', () => {
         const model = deriveIntegrationCard(
-            integration({ status: 'error', error: 'invalid org/project/workspace combination' })
+            integration({ status: 'error', error: plain('invalid org/project/workspace combination') })
         );
 
         expect(model.message).toBe('invalid org/project/workspace combination');
     });
 
     it('lets a live override win — an in-flight deploy is fresher than the record', () => {
-        const model = deriveIntegrationCard(integration({ status: 'error', error: 'yesterday' }), {
+        const model = deriveIntegrationCard(integration({ status: 'error', error: plain('yesterday') }), {
             status: 'error',
             message: 'right now',
         });
@@ -51,7 +52,7 @@ describe('deriveIntegrationCard — failure reason', () => {
 
     it('does not show a stale reason on a card that is no longer failing', () => {
         const model = deriveIntegrationCard(
-            integration({ status: 'deployed', error: 'a failure since fixed' })
+            integration({ status: 'deployed', error: plain('a failure since fixed') })
         );
 
         expect(model.message).toBeUndefined();
@@ -109,7 +110,7 @@ describe('deriveIntegrationCard — status matrix', () => {
         const model = deriveIntegrationCard(
             integration({
                 status: 'error',
-                error: 'The specified organization, project, and workspace combination is invalid',
+                error: plain('The specified organization, project, and workspace combination is invalid'),
             })
         );
 

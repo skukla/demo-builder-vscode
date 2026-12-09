@@ -45,11 +45,11 @@ one evening (all shipped on `feature/bodea-template`):
 
 | | |
 |---|---|
-| `eab4d9ed` | the prompt never appeared, for any project — `stackBackend` unmapped |
-| `6ef14451` | the prompt took 2-3s to appear — credential lookup moved ahead of the first modal |
-| `9c842e16` | the removal itself could not resolve credentials — same unmapped field |
-| `ced64268` | the removal polled with a client that cannot report status |
-| `d17a7033` | (root cause of the 2-3s) the IMS token read spawned the `aio` CLI — 2.05s measured |
+| `110a4548` | the prompt never appeared, for any project — `stackBackend` unmapped |
+| `6d7f5541` | the prompt took 2-3s to appear — credential lookup moved ahead of the first modal |
+| `c0ca4c64` | the removal itself could not resolve credentials — same unmapped field |
+| `362b131c` | the removal polled with a client that cannot report status |
+| `9101af1a` | (root cause of the 2-3s) the IMS token read spawned the `aio` CLI — 2.05s measured |
 
 So this is the first time anyone has watched the feature work end to end, and what it does
 now is visible for the first time: **it deletes, and stops.**
@@ -136,7 +136,7 @@ Change the second prompt from a removal to a **restore**, and reorder prewarm.
 - **Recorded on ACCEPT, not completion** (`recordDatapackOnProject`). A restore that is
   accepted and then partially fails still leaves the record pointing at the pack, which is
   the intended direction.
-- The removal path is only as of `ced64268` actually watched; do not build on the assumption
+- The removal path is only as of `362b131c` actually watched; do not build on the assumption
   that outcomes were ever being reported before that.
 
 ## Open question for the decider

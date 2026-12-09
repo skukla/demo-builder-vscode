@@ -6,11 +6,13 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { movePromptsFromProject, type PromptState } from './aiPromptStore';
 import { healPartialComponents, migrateLegacyToAppBuilderComponents } from './appBuilderComponentMigration';
 import { migrateApiPicks } from './componentApiPicks';
 import { reconcileComponentSelections } from './componentSelectionReconcile';
 import { validateManifestShape } from './manifestValidation';
 import { stripDuplicateBackendOwnedScope } from '@/core/config/backendOwnedScope';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { ComponentInstance, Project , AiPrompt } from '@/types/base';
 import type { CustomBlockLibrary, InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
@@ -102,6 +104,7 @@ export interface ProjectManifest {
     selectedBlockLibraries?: string[];
     customBlockLibraries?: CustomBlockLibrary[];
     installedBlockLibraries?: InstalledBlockLibrary[];
+    /** Only in a file written before beta.154: moved to `aiPromptStore` when it is read. */
     aiPrompts?: AiPrompt[];
     aiContextVersion?: number;
     aiFileHashes?: Record<string, string>;
@@ -127,8 +130,25 @@ export class ProjectFileLoader {
 
     private logger: Logger;
 
-    constructor(logger: Logger) {
+    /**
+     * @param logger - where load problems are written
+     * @param promptState - extension storage, where prompts a file still holds are moved to. Without
+     *   it such a project does not load: the next save would lose its prompts.
+     */
+    constructor(
+        logger: Logger,
+        private readonly promptState?: PromptState,
+    ) {
         this.logger = logger;
+    }
+
+    /** The loaded project has no prompts, and its next save writes none: they are in storage by then. */
+    private async movePrompts(fromFile: AiPrompt[] | undefined): Promise<void> {
+        if (!fromFile?.length) return;
+        if (!this.promptState) {
+            throw new PlainError(plain('The project file holds AI prompts and there is nowhere to move them.'));
+        }
+        await movePromptsFromProject(this.promptState, fromFile);
     }
 
     /**
@@ -166,6 +186,8 @@ export class ProjectFileLoader {
                 this.warnedShapeIssues.add(key);
                 this.logger.warn(`[Project Load] manifest shape: ${issue} (${manifestPath})`);
             }
+
+            await this.movePrompts(manifest.aiPrompts);
 
             // Discover components from disk and merge with manifest
             const { componentInstances, componentVersions } = await this.discoverComponents(
@@ -208,7 +230,6 @@ export class ProjectFileLoader {
                 selectedBlockLibraries: manifest.selectedBlockLibraries,
                 customBlockLibraries: manifest.customBlockLibraries,
                 installedBlockLibraries: manifest.installedBlockLibraries,
-                aiPrompts: manifest.aiPrompts,
                 // Absent on legacy manifests (pre-§E) — loads as undefined.
                 // LEGACY-READ-ONLY once componentApiPicks exists: migrateApiPicks
                 // below moves it under the unattributed key.

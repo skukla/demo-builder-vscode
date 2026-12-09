@@ -2,6 +2,7 @@
  * Tests for ProjectCreationStep predicate functions (SOP §10 compliance)
  */
 import { isProgressActive } from '@/features/project-creation/ui/steps/projectCreationPredicates';
+import { plain } from '@/core/utils/plainText';
 
 describe('isProgressActive', () => {
     it('returns false when no progress', () => {
@@ -9,7 +10,7 @@ describe('isProgressActive', () => {
     });
 
     it('returns false when progress has error', () => {
-        expect(isProgressActive({ error: 'fail' }, false, false, false)).toBe(false);
+        expect(isProgressActive({ error: plain('fail') }, false, false, false)).toBe(false);
     });
 
     it('returns false when cancelled', () => {

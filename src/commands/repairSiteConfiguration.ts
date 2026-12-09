@@ -24,8 +24,11 @@
  */
 
 import * as vscode from 'vscode';
+import { NO_PROJECT_LOADED } from './commandRefusals';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/daLive/daLiveAuthGuard';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import { repairSiteConfigForProject } from '@/features/eds/services/configService/repairSiteConfigForProject';
@@ -40,7 +43,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         const state = this.stateFor(projectPath);
         const project = await state.getCurrentProject();
         if (!project) {
-            await this.showWarning('No project loaded.');
+            await this.showWarning(NO_PROJECT_LOADED);
             return;
         }
 
@@ -51,9 +54,10 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // admin list — the restore is attempted even when the re-register fails —
         // and reporting only "refused the write" buried the unrecoverable half.
         if (result.lostGrants?.length) {
-            await this.showWarning(
-                lostGrantsMessage(result.lostGrants, 'The site configuration was updated'),
-            );
+            const done = result.status === 'repaired'
+                ? plain('The site configuration was updated')
+                : plain('The old site configuration was removed');
+            await this.showWarning(lostGrantsMessage(result.lostGrants, done));
         }
 
         if (result.status !== 'repaired') {
@@ -64,8 +68,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // Say the unverified case out loud rather than folding it into success.
         if (!result.verified) {
             await this.showWarning(
-                `Site configuration written for ${result.site}, but the overlay did not read ` +
-                    'back. Product pages may still not load.',
+                plainLine`Site configuration written for ${plainName(result.site ?? '')}, but the overlay did not read back. Product pages may still not load.`,
             );
         }
 
@@ -129,8 +132,7 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
         // Pushed to GitHub, but the CDN did not take it: the storefront is not current.
         if (result.success && result.cdnError) {
             await this.showWarning(
-                'Site configuration was repaired, but the live storefront still serves the previous ' +
-                    `settings: ${result.cdnError}`,
+                plainLine`Site configuration was repaired, but the live storefront still serves the previous settings: ${result.cdnError}`,
             );
             return;
         }
@@ -140,7 +142,9 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
             return;
         }
         await this.showWarning(
-            `Site configuration was repaired, but the republish failed: ${result.error}`,
+            result.error
+                ? plainLine`Site configuration was repaired, but the republish failed: ${result.error}`
+                : plain('Site configuration was repaired, but the republish failed.'),
         );
     }
 
@@ -151,19 +155,25 @@ export class RepairSiteConfigurationCommand extends BaseCommand {
     private async reportFailure(result: RepairSiteConfigResult): Promise<void> {
         if (result.status === 'invalid') {
             await this.showWarning(
-                'This project has no Edge Delivery storefront, so it has no site configuration to repair.',
+                plain('This project has no Edge Delivery storefront, so it has no site configuration to repair.'),
             );
             return;
         }
 
         if (result.status !== 'not_authorized') {
-            await this.showWarning(`Could not repair the site configuration: ${result.error}`);
+            if (result.agentDetail) {
+                this.logger.error(`[Repair Site Configuration] ${result.agentDetail}`);
+            }
+            await this.showWarning(
+                result.error
+                    ? plainLine`Could not repair the site configuration: ${result.error}`
+                    : plain('Could not repair the site configuration.'),
+            );
             return;
         }
 
-        const choice = await vscode.window.showWarningMessage(
-            `You hold no admin role on ${result.site}, so the site configuration cannot be ` +
-                'repaired from here. Someone who holds it must grant you access first.',
+        const choice = await showPlainWarning(
+            plainLine`You hold no admin role on ${plainName(result.site ?? '')}, so the site configuration cannot be repaired from here. Someone who holds it must grant you access first.`,
             'Manage Site Access',
             'Close',
         );

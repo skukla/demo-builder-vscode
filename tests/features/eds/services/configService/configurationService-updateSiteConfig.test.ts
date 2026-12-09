@@ -90,6 +90,7 @@ describe('ConfigurationService', () => {
 
             expect(result.success).toBe(false);
             expect(result.error).toMatch(/could not read the current site administrators/i);
+            expect(result.said).toBe(result.error);
             // The DELETE must never have been issued.
             expect(fetchSpy).toHaveBeenCalledTimes(1);
             expect(

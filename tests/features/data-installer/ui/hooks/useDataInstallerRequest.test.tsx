@@ -42,7 +42,7 @@ function lastRequest(): { type: unknown; payload: unknown } {
 
 /** A probe that renders every field of the hook's return, plus a retry. */
 function Probe(): React.JSX.Element {
-    const { load, loading, value, failure } = useDataInstallerRequest<{ items: string[] }>(
+    const { load, loading, value, failure, refused } = useDataInstallerRequest<{ items: string[] }>(
         'find-datapacks'
     );
 
@@ -57,6 +57,7 @@ function Probe(): React.JSX.Element {
             </button>
             <span data-testid="loading">{String(loading)}</span>
             <span data-testid="value">{value ? value.items.join(',') : 'none'}</span>
+            <span data-testid="refused">{refused?.items ? refused.items.join(',') : 'none'}</span>
             <span data-testid="failure">{failure ? failure.message : 'none'}</span>
             <span data-testid="code">{failure?.code ?? 'none'}</span>
         </div>
@@ -88,6 +89,23 @@ describe('useDataInstallerRequest', () => {
 
         await waitFor(() => expect(screen.getByTestId('value')).toHaveTextContent('bodea,wknd'));
         expect(screen.getByTestId('failure')).toHaveTextContent('none');
+        expect(screen.getByTestId('refused')).toHaveTextContent('none');
+    });
+
+    it('keeps what a refusal carried apart from a value that succeeded (DI-29)', async () => {
+        mockRequest.mockResolvedValue({ success: false, error: 'None of it landed.', data: { items: ['bodea'] } });
+
+        render(<Probe />);
+
+        await waitFor(() => expect(screen.getByTestId('refused')).toHaveTextContent('bodea'));
+        expect(screen.getByTestId('value')).toHaveTextContent('none');
+        expect(screen.getByTestId('failure')).toHaveTextContent('None of it landed.');
+
+        // A retry that got no answer says nothing about what the last one refused.
+        mockRequest.mockRejectedValue(new Error('Request timeout: find-datapacks'));
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('No answer came in time.'));
+        expect(screen.getByTestId('refused')).toHaveTextContent('none');
     });
 
     it('turns a RETURNED refusal into a failure, carrying its code', async () => {
@@ -125,7 +143,10 @@ describe('useDataInstallerRequest', () => {
         mockRequest.mockResolvedValue({ success: true, data: { items: ['bodea'] } });
 
         render(<Probe />);
-        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('boom'));
+        // A thrown error no one here wrote reads the fallback (PL-124 slice 5).
+        await waitFor(() =>
+            expect(screen.getByTestId('failure')).toHaveTextContent("Demo Builder couldn't tell what went wrong.")
+        );
 
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 

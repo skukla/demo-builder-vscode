@@ -1,6 +1,6 @@
 /**
  * The handlers behind "What would installing again change?", the install check (2026-11-06), and Save / Save As (step 05,
- * `.rptc/plans/datapack-save-as/`): what they hand the service, what they refuse before it is
+ * `.rptc/complete/datapack-save-as/`): what they hand the service, what they refuse before it is
  * asked, and what they record on the project once a save lands.
  *
  * The service (`storeChanges.ts`) has its own suite; here it is mocked and its ARGUMENTS
@@ -42,7 +42,11 @@ jest.mock('@/features/data-installer/services/datapackTransfer', () => ({
 
 // The shared wall first, then the subject: the wall's own jest.mock calls must be registered
 // before anything it mocks is loaded.
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { resolveDataInstallerAccess } from '@/features/data-installer/handlers/dataInstallerHandlers';
 import { storeChangesHandlers } from '@/features/data-installer/handlers/storeChangesHandlers';
@@ -56,6 +60,7 @@ import { StoreChangesError } from '@/features/data-installer/services/demoBuilde
 import { previewChanges } from '@/features/data-installer/services/demoBuilderEngine/storeChanges';
 import { verifyPackInstall } from '@/features/data-installer/services/demoBuilderEngine/verifyInstall';
 import type { Project } from '@/types/base';
+import { nodeRecordFiles, openInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { ErrorCode } from '@/types/errorCodes';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 import { SAVE_WRITING } from '../../../helpers/operationRowFixtures';
@@ -121,11 +126,27 @@ describe('preview-datapack-changes', () => {
             { name: 'bodea', version: 'main' },
             'library',
             ['products'],
+            {},
         );
         expect(result).toEqual({
             success: true,
             data: { datapackName: 'bodea', version: 'main', installed: true, kinds: [], kept: 'Kept 1 item changed in the Admin.' },
         });
+    });
+
+    // DI-36: the install removes the pack the project uses first, so what it made is not the store's own.
+    it('names the pack the project uses, when installing this one would uninstall it first', async () => {
+        mockedPreview.mockResolvedValue({ installed: false, kinds: [] });
+        const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-replaces-'));
+        const held = { name: 'luma', version: 'v1' };
+        await (await openInstallRecord(nodeRecordFiles, projectPath, held, () => '2026-12-04T10:00:00.000Z')).record({ kind: 'products', id: 'tee', key: 'tee' });
+        const { context } = makeImportHarness({ ...PROJECT, path: projectPath, datapack: held });
+
+        await storeChangesHandlers['preview-datapack-changes'](context, ID);
+        await storeChangesHandlers['preview-datapack-changes'](context, { datapackName: 'luma', version: 'v1' });
+        fs.rmSync(projectPath, { recursive: true });
+
+        expect(mockedPreview.mock.calls.map((call) => call[4])).toEqual([{ replaces: held }, {}]);
     });
 
     // step-07 E1 (P4-Q3): asked for, what was added by hand since the install, from the same store.
@@ -174,7 +195,7 @@ describe('preview-datapack-changes', () => {
     });
 
     it('refuses before reading anything when the sign-in is in another org than the store', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await storeChangesHandlers['preview-datapack-changes'](harness(), ID);
 
@@ -226,7 +247,7 @@ describe('verify-datapack-install', () => {
     });
 
     it('refuses before reading anything when the sign-in is in another org than the store', async () => {
-        mockedGuard.mockResolvedValue({ error: 'Use "Switch IMS Org" to continue.' });
+        mockedGuard.mockResolvedValue({ error: plain('Use "Switch IMS Org" to continue.') });
 
         const result = await storeChangesHandlers['verify-datapack-install'](harness(), ID);
 
@@ -235,7 +256,7 @@ describe('verify-datapack-install', () => {
     });
 
     it('answers what stopped it in words, not a thrown error', async () => {
-        mockedVerify.mockRejectedValue(new StoreChangesError('Choose the website and store view to install into first.'));
+        mockedVerify.mockRejectedValue(new StoreChangesError(plain('Choose the website and store view to install into first.')));
 
         const result = await storeChangesHandlers['verify-datapack-install'](harness(), ID);
 
@@ -251,7 +272,7 @@ describe('save-store-changes-to-pack', () => {
         saved: { name: 'acme-1a2b3c', version: '20261029-183000' },
         counts: { products: 2 },
         readFrom: 'installer' as const,
-        sentence: 'Saved to the acme pack. Bodea is unchanged.',
+        sentence: plain('Saved to the acme pack. Bodea is unchanged.'),
         details: [],
         unnamed: [],
         leftOut: [],
@@ -474,7 +495,7 @@ describe('save-store-changes-to-pack', () => {
 
     // Review, 2026-11-10: "No Changes to Save" is the whole result; the agent keeps the sentence.
     it('ends a save with nothing changed on its title alone, the sentence for the agent only', async () => {
-        mockedSave.mockImplementation(async (_deps, target) => ({ ...SAVED, saved: target.saveAs.id, sentence: 'Nothing changed.', unchanged: true as const }));
+        mockedSave.mockImplementation(async (_deps, target) => ({ ...SAVED, saved: target.saveAs.id, sentence: plain('Nothing changed.'), unchanged: true as const }));
         const context = harness();
 
         const result = await storeChangesHandlers['save-store-changes-to-pack'](context, { ...ID, saveAs: SAVE_AS, confirm: true });
@@ -522,7 +543,7 @@ describe('save-store-changes-to-pack', () => {
     it('ends a failed write on the save row, the reason as the sentence under the rows', async () => {
         mockedSave.mockImplementation(async (_deps, _id, _write, report) => {
             report?.('Saving to My Datapacks', 'Categories', undefined, SAVE_WRITING);
-            throw new StoreChangesError('Some of My Luma could not be saved to My Datapacks (categories: too large).');
+            throw new StoreChangesError(plain('Some of My Luma could not be saved to My Datapacks (categories: too large).'));
         });
         const context = harness();
 
@@ -539,7 +560,7 @@ describe('save-store-changes-to-pack', () => {
     it('CONTROL: an agent\'s save that stops answers no rows', async () => {
         mockedSave.mockImplementation(async (_deps, _id, _write, report) => {
             report?.('Saving to My Datapacks', 'Categories', undefined, SAVE_WRITING);
-            throw new StoreChangesError('Some of My Luma could not be saved.');
+            throw new StoreChangesError(plain('Some of My Luma could not be saved.'));
         });
 
         const result = await storeChangesHandlers['save-store-changes-to-pack'](harness(), { ...ID, saveAs: SAVE_AS, confirm: true });
@@ -549,7 +570,7 @@ describe('save-store-changes-to-pack', () => {
     });
 
     it('answers what stopped it in the SC\'s words, and records nothing on the project', async () => {
-        mockedSave.mockRejectedValue(new StoreChangesError('Demo Builder did not install bodea@main in this project, so there are no store changes of it to save.'));
+        mockedSave.mockRejectedValue(new StoreChangesError(plain('Demo Builder did not install bodea@main in this project, so there are no store changes of it to save.')));
         const context = harness();
 
         const result = await storeChangesHandlers['save-store-changes-to-pack'](context, { ...ID, saveAs: SAVE_AS, confirm: true });

@@ -13,18 +13,23 @@
 
 import * as vscode from 'vscode';
 import { RUN_ONCE, type StepRunner } from './creationPause';
+import { EDIT_CANCELLED } from './creationStop';
 import { executeSampleDataPhase } from './executorDatapackPhase';
 import type { ProgressTracker } from './shared';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { PlainError, plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
+import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
 import { dropStaleFailure } from '@/features/data-installer/services/installFailure';
 import { type NameMemory, rememberedPackName } from '@/features/data-installer/services/packNames';
+import type { RemovalContext } from '@/features/data-installer/services/projectDatapackInstall';
 import {
     beginSampleDataRemovalCheck,
     askSaveAsNameWith,
     removeProjectSampleDataOutcome,
 } from '@/features/eds/services/reset/edsResetDatapack';
-import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
+import { type DatapackRemoval, datapackNote, removalSays } from '@/features/eds/services/reset/resetDatapackStep';
 import {
     executeCatalogMenuPhase,
     rewriteCatalogMenuPhase,
@@ -40,9 +45,6 @@ import type { ProjectCreationConfig } from '@/types/webviewRequests';
  * `next` is undefined. True to go ahead; false changes nothing.
  */
 export type AskSwitchDatapack = (project: Project, next: string | undefined) => Promise<boolean>;
-
-/** Said when the SC cancels: the Edit stops before anything runs. */
-const CANCELLED = 'Saving changes was cancelled by user. Nothing was changed.';
 
 /**
  * The Switch question, in a VS Code dialog, in the Datapacks screen's words (decisions J8-1): one
@@ -62,14 +64,16 @@ export async function askSwitchInDialog(project: Project, next: string | undefin
     // Only a pack Demo Builder installed has a record of what changed, so only it can save them first.
     const ours = await installedByDemoBuilder(project.path, { name: held.name, version: held.version });
     const verb = next ? 'Switch' : 'Uninstall';
-    const detail = [
-        next ? `Uninstalls ${old} first, then installs ${nameOf(next)}.` : 'Deletes what it installed in Commerce.',
-        ours ? 'Your changes are saved first.' : undefined,
-        'Can take several minutes.',
-    ].filter(Boolean).join(' ');
-    const title = next ? `Switch to ${nameOf(next)}?` : `Uninstall ${old}?`;
-    const answer = await vscode.window.showWarningMessage(title, { modal: true, detail }, { title: verb });
-    return answer?.title === verb;
+    const lines: PlainText[] = [
+        next
+            ? plainLine`Uninstalls ${plainName(old)} first, then installs ${plainName(nameOf(next))}.`
+            : plain('Deletes what it installed in Commerce.'),
+    ];
+    if (ours) lines.push(plain('Your changes are saved first.'));
+    lines.push(plain('Can take several minutes.'));
+    const title = next ? plainLine`Switch to ${plainName(nameOf(next))}?` : plainLine`Uninstall ${plainName(old)}?`;
+    const answer = await showPlainWarning(title, { modal: true, detail: plainJoin(lines) }, verb);
+    return answer === verb;
 }
 
 /** What the SC decided about the datapack, asked before anything runs. */
@@ -101,7 +105,7 @@ export async function planDatapackChange(
     if (!project.datapack) return { changes: true, removeOld: false };
     // Nothing of the old pack to uninstall (never installed here): the new choice is just recorded.
     if (!(await beginSampleDataRemovalCheck(project))) return { changes: true, removeOld: false };
-    if (!(await ask(project, next))) throw new Error(CANCELLED);
+    if (!(await ask(project, next))) throw new PlainError(EDIT_CANCELLED);
     return { changes: true, removeOld: true };
 }
 
@@ -111,16 +115,33 @@ export async function planDatapackChange(
  * first, naming the pack as the SC knows it (owner, 2026-11-14). A removal skipped because no
  * install target was ever recorded keeps nothing back (`noTarget`), so it is nothing to remove.
  *
- * @param name - the old pack's name as the SC knows it
+ * @param packName - the old pack's name as the SC knows it
  * @returns the line, or undefined when the Edit may switch the datapack
  */
-function datapackNotChanged(removal: DatapackRemoval, name: string): string | undefined {
-    const still = `so the datapack is still ${name}`;
-    const withWhy = (line: string, why: string | undefined): string => (why ? `${line}: ${why}` : `${line}.`);
-    if (removal.leftInStore) return withWhy(`Part of ${name} was left in Commerce, ${still}`, removal.note);
+function datapackNotChanged(removal: DatapackRemoval, packName: string): PlainText | undefined {
+    const name = plainName(packName);
+    const still = plainLine`so the datapack is still ${name}`;
+    const withWhy = (line: PlainText, why: PlainText | undefined): PlainText => (why ? plainLine`${line}: ${why}` : plainLine`${line}.`);
+    if (removal.leftInStore) return withWhy(plainLine`Part of ${name} was left in Commerce, ${still}`, removalSays(removal));
     if (removal.kept === undefined) return undefined;
-    if (removal.partly) return withWhy(`Part of ${name} was uninstalled, ${still}`, removal.kept);
-    return withWhy(`${name} couldn't be uninstalled, ${still}`, removal.kept);
+    if (removal.partly) return withWhy(plainLine`Part of ${name} was uninstalled, ${still}`, removal.kept);
+    return withWhy(plainLine`${name} couldn't be uninstalled, ${still}`, removal.kept);
+}
+
+/** What the Edit installs after the removal, and where: another version of the same datapack takes on what stays. */
+function nextOf(project: Project, next: ProjectCreationConfig['datapack']): RemovalContext | undefined {
+    if (!next) return undefined;
+    const target = resolveInstallTarget(project);
+    // By the pack the project names now: a save of its changes as a new datapack renames it before the removal.
+    const same = project.datapack?.name === next.name ? { sameDatapack: true as const } : {};
+    return { next: { pack: { name: next.name, version: next.version }, ...(target ? { target } : {}), ...same } };
+}
+
+/** What the Edit says of its datapack part: why it stopped (a warning), or what it did that the SC should know (a note). */
+export interface DatapackChangeSaid {
+    stopped?: PlainText;
+    /** Where the changes went first, and what came out of a shared catalog and stays in the store (DI-25). */
+    note?: PlainText;
 }
 
 /**
@@ -140,7 +161,7 @@ function datapackNotChanged(removal: DatapackRemoval, name: string): string | un
  *   the reset warms the catalog and writes the category pages itself
  * @param runStep - runs each step after the import: in a wizard Edit, a failed one
  *   pauses until the SC fixes it or skips it (F307)
- * @returns why the datapack was not changed, for the Edit's warnings; undefined when it was
+ * @returns why the datapack was not changed, for the Edit's warnings; else what to note, if anything
  */
 export async function applyDatapackChange(
     context: HandlerContext,
@@ -150,29 +171,32 @@ export async function applyDatapackChange(
     progressTracker: ProgressTracker,
     storefrontResetFollows = false,
     runStep: StepRunner = RUN_ONCE,
-): Promise<string | undefined> {
-    if (!plan.changes) return undefined;
+): Promise<DatapackChangeSaid> {
+    if (!plan.changes) return {};
+    const said: DatapackChangeSaid = {};
     if (plan.removeOld) {
         const report = (stage: string, step?: string) => progressTracker(stage, 90, step ?? '');
         const held = project.datapack?.name ?? '';
         const name = rememberedPackName(context.context.globalState, held) ?? held;
-        const removal = await removeProjectSampleDataOutcome(project, context, report, askSaveAsNameWith(vscode));
+        const removal = await removeProjectSampleDataOutcome(project, context, report, askSaveAsNameWith(vscode), { ...nextOf(project, config.datapack), added: 'ask' });
         const stopped = datapackNotChanged(removal, name);
-        if (stopped) return stopped;
+        if (stopped) return { stopped };
+        const note = datapackNote(removal);
+        if (note) said.note = note;
     }
     project.datapack = config.datapack;
     // A failed install of the old pack no longer applies (step-04 S7).
     dropStaleFailure(project);
     await context.stateManager.saveProject(project);
-    if (!project.datapack) return undefined;
+    if (!project.datapack) return said;
     await runStep(S.installingDatapack.label, () =>
         executeSampleDataPhase(context, project, progressTracker),
     );
-    if (storefrontResetFollows) return undefined;
+    if (storefrontResetFollows) return said;
     await runStep(S.warmingProductPages.label, () =>
         executeCatalogPrewarmPhase(context, project, progressTracker),
     );
-    if (!isEdsProject(project)) return undefined;
+    if (!isEdsProject(project)) return said;
     // With the old data gone, its categories are too: Reset's removal of the pages
     // Demo Builder wrote comes first, so none is left for a category that no longer
     // exists. With it kept, the old categories still stand and the write only adds.
@@ -181,5 +205,5 @@ export async function applyDatapackChange(
             ? rewriteCatalogMenuPhase(context, project, progressTracker)
             : executeCatalogMenuPhase(context, project, progressTracker),
     );
-    return undefined;
+    return said;
 }

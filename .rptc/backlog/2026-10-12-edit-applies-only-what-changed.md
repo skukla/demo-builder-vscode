@@ -4,7 +4,8 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: active
+status: backlog
+plan: edit-applies-only-what-changed
 ---
 
 # Edit applies only what changed
@@ -69,15 +70,17 @@ from, Configure for its settings.
 
 
 ## Shipped so far
-- 2026-10-12  docs(rptc): research on Edit and Configure; PL-75 makes Configure the one place (`4f49a174f`)
-- 2026-10-12  fix(edit): an Edit keeps the project's records instead of dropping them (`356ffebea`)
-- 2026-10-13  docs(rptc): Edit applies only what changed (PL-75 plan); the Configure audit (`756f87008`)
-- 2026-10-13  feat(edit): an Edit that changes nothing only saves (`bd55ca245`)
-- 2026-10-13  feat(edit): an Edit that only adds or removes integrations does only that (`d4647b86c`)
-- 2026-10-13  fix(mesh,edit): the mesh updates the storefront; Edit adds and removes through the Integrations screen (`e4c5b9d3b`)
-- 2026-10-13  feat(edit): changing the datapack does only that, and clears its old pages (`dc63d970e`)
-- 2026-10-13  feat(edit): moving to another Adobe project does only that (`809a48565`)
-- 2026-10-13  feat(edit): changing the package resets the storefront onto it (`a47484b99`)
-- 2026-10-13  fix(edit): going Back keeps the project's Adobe destination (`9d9416a8d`)
-- 2026-10-13  fix(wizard): Welcome settles, and Edit keeps the project's DA.live org and repository (`bc6ee1a90`)
-- 2026-10-19  fix(edit): an Edit onto a new package, or a reset to the template, replaces the site's pages (`04fb4e046`)
+- 2026-10-12  docs(rptc): research on Edit and Configure; PL-75 makes Configure the one place (`650a3d669`)
+- 2026-10-12  fix(edit): an Edit keeps the project's records instead of dropping them (`002bde5d1`)
+- 2026-10-13  docs(rptc): Edit applies only what changed (PL-75 plan); the Configure audit (`fd021a288`)
+- 2026-10-13  feat(edit): an Edit that changes nothing only saves (`65e035ca5`)
+- 2026-10-13  feat(edit): an Edit that only adds or removes integrations does only that (`51f2b7133`)
+- 2026-10-13  fix(mesh,edit): the mesh updates the storefront; Edit adds and removes through the Integrations screen (`1e8d3c2c5`)
+- 2026-10-13  feat(edit): changing the datapack does only that, and clears its old pages (`9f967f530`)
+- 2026-10-13  feat(edit): moving to another Adobe project does only that (`29f078e4c`)
+- 2026-10-13  feat(edit): changing the package resets the storefront onto it (`be135329a`)
+- 2026-10-13  fix(edit): going Back keeps the project's Adobe destination (`a9b069c02`)
+- 2026-10-13  fix(wizard): Welcome settles, and Edit keeps the project's DA.live org and repository (`3a8c33b81`)
+- 2026-10-19  fix(edit): an Edit onto a new package, or a reset to the template, replaces the site's pages (`9473d3274`)
+- 2026-11-21  Reconciled 2026-11-21: the diff-based Finish is built for nothing, integrations, mesh, datapack, Adobe project and package (in v1.0.0-beta.153). Left: backend, stack, org and repo/site (PL-77, PL-78, PL-79, EDS-42, all backlog), then step 9, delete Edit's rebuild branch (carriedOverFromEdit is still in executor.ts), and a first live run on a scratch project.
+- 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-19. Where it stopped is the 2026-11-21 reconcile line above.

@@ -51,7 +51,7 @@ and the "AI Ready" badge both ask it, so they cannot disagree.
 
 | Engine | Chat opens | MCP config it reads |
 |---|---|---|
-| `copilot-vscode` (**default**) | VS Code's chat panel, agent mode, prompt submitted | the projects root's `.mcp.json` |
+| `copilot-vscode` (**default**) | VS Code's chat panel, agent mode, prompt submitted | the projects root's `.mcp.json`; `~/.copilot/mcp-config.json` when registered globally (VS Code 1.147 discovers it; AI-84) |
 | `claude-code` | a "Claude Code" terminal: `claude -- '<prompt>'` (ADR-019, unchanged) | `.mcp.json`; `~/.claude.json` when registered globally |
 
 **Copilot in VS Code is the default even when Claude Code is installed** (owner,
@@ -62,8 +62,8 @@ and the "AI Ready" badge both ask it, so they cannot disagree.
 models as the panel, so to an SC it was a technical choice they should not have to make.
 Any value but `claude-code` — including a stale `copilot-cli` or `auto` — resolves to the
 default. Its tools still reach an SC who runs `copilot` themselves: it reads the projects
-root's `.mcp.json` in a trusted folder, and "Register Global MCP" writes
-`~/.copilot/mcp-config.json` (`GLOBAL_MCP_CONFIGS` — a list of agent CLIs, deliberately
+root's `.mcp.json` in a trusted folder, and every start-up keeps a `demo-builder` entry in
+`~/.copilot/mcp-config.json` (AI-84; uninstalling removes it) (`GLOBAL_MCP_CONFIGS` — a list of agent CLIs, deliberately
 not the engine list).
 
 **`demoBuilder.ai.permissions` (`ask` | `auto` | `full`) sets how much Claude Code may do
@@ -86,7 +86,7 @@ the one prompt that survives an agent told to ask nothing.
 all the tools with nothing to install. The terminal path is kept, unchanged, for SCs on
 their own Claude Code subscription.
 
-**Negative.** Three launch paths to keep working instead of one; each has a live check in
+**Negative.** A launch path per engine (the table above) to keep working instead of one; each has a live check in
 the RC test plan. At the `ask` level a destructive call is asked about twice — once by the
 agent's generic tool approval, once by ours — which is the cost of keeping ours at every
 level.

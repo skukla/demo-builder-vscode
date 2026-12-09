@@ -37,13 +37,13 @@ React rule in a document about service locators.
 
 ### 1. The composition root is the bundle entry
 
-Each of the nine entries in `WEBVIEW_ENTRIES` (`esbuild.config.js`) is a
+Each entry in `WEBVIEW_ENTRIES` (`esbuild.config.js`) is a
 composition root, and the only one its bundle has. It owns mounting, the
 init-data cast, and which stylesheets the bundle loads.
 
 Anything webview-side that must be built is built there and passed down. This is
-the frontend's `extension.ts`, and there are eight of them because there are
-eight programs.
+the frontend's `extension.ts`, and there is one per entry because each entry is
+its own program.
 
 ### 2. Dependencies arrive as props
 
@@ -56,7 +56,7 @@ is a change to this ADR, not a local decision.
 ### 3. The message channel is a RATIFIED singleton
 
 `webviewClient` (`src/core/ui/utils/WebviewClient.ts`) is a module-level
-singleton, imported directly by the code that needs it — 41 files today. This is
+singleton, imported directly by the code that needs it. This is
 **allowed, deliberately**, and it is the one place this ADR diverges from
 ADR-015's instincts.
 
@@ -74,22 +74,23 @@ This discharges `WebviewClient`'s construction-ledger row by **ruling on it**.
 It is no longer listed as debt, because it is no longer debt.
 
 **What ratifying it obliges us to do:** name one canonical way to fake it in
-tests. 92 suites mock this module across two import paths — 66 mock
-`@/core/ui/utils/WebviewClient`, 26 mock `@/core/ui/utils/vscode-api`. Both work
+tests. On 2026-08-29, 92 suites mocked this module across two import paths — 66 mocked
+`@/core/ui/utils/WebviewClient`, 26 mocked `@/core/ui/utils/vscode-api`. Both work
 only because `vscode-api` re-exports the same instance (`vscode-api.ts:12`).
 Nothing states that and nothing enforces it, which is the kind of subtlety that
 reads as a broken mock when it breaks. See ADR-016 § Fixtures and fakes.
 
 ### 4. One channel per bundle — not two
 
-Seven entries reach the host through `webviewClient`. `src/features/sidebar/ui/index.tsx`
-calls `acquireVsCodeApi()` itself and hand-rolls its own `sendMessage`.
+As of 2026-08-30, every entry but the sidebar reached the host through
+`webviewClient`; `src/features/sidebar/ui/index.tsx` called `acquireVsCodeApi()` itself and
+hand-rolled its own `sendMessage`. The sidebar has since moved onto the shared client.
 
-That is not merely inconsistent. The sidebar bundle does not currently import
-`WebviewClient`, so it acquires once and works. The moment anyone imports a
+That was not merely inconsistent. The sidebar bundle did not then import
+`WebviewClient`, so it acquired once and worked. The moment anyone imported a
 shared hook into the sidebar — every one of them reaches the client — the bundle
-acquires twice and throws. It is a latent crash sitting behind an ordinary
-refactor.
+would have acquired twice and thrown. It was a latent crash sitting behind an
+ordinary refactor.
 
 The sidebar converges on the shared client. Tracked as **PL-19**
 ([`.rptc/backlog/2026-08-29-sidebar-converge-on-webview-client.md`](../../../.rptc/backlog/2026-08-29-sidebar-converge-on-webview-client.md)),
@@ -114,8 +115,8 @@ the effect re-runs forever. Use a module-level constant.
 ### 6. A stylesheet belongs to its bundle's graph
 
 **This is the rule that made a separate ADR necessary rather than a section
-somewhere.** It is the styling corollary of section 1: eight entries, eight
-graphs.
+somewhere.** It is the styling corollary of section 1: one graph per
+entry.
 
 A feature stylesheet reaches a bundle only through a side-effect `import`
 somewhere in *that entry's* graph. So a class can be styled in one surface and
@@ -137,7 +138,7 @@ lives in a sheet the TARGET bundle loads. `utilities.css`, `index.css` and
 (PL-18). It builds each entry with the real esbuild config — the same
 `WEBVIEW_ENTRIES` and the same alias plugin, so the check cannot drift from the
 build — reads the graph esbuild emits, and flags any class a component uses that
-no stylesheet in that bundle defines. ~1.2s for all eight.
+no stylesheet in that bundle defines. ~1.2s for every entry.
 
 Its first run found **8 sites across 3 classes**, all fixed in the same commit
 rather than ledgered: `.text-orange-500`/`.text-orange-600` moved out of EDS's
@@ -148,10 +149,11 @@ cascade and that would be a different bug from the one being fixed.
 
 Two limits, stated because a clean result should not imply more than it means:
 
-- **123 class lists cannot be read statically** (was 151). These are template
+- **Some class lists cannot be read statically** (`dynamicClassSiteCeiling` in
+  `tests/sop/webview-architecture-rules.exemptions.json` holds the count). These are template
   literals whose class list is assembled at runtime. Note the number counts
-  SITES PER BUNDLE, not files — a shared component in five bundles contributes
-  five, so the distinct count is far smaller. Of the 36 distinct sites found,
+  SITES PER BUNDLE, not files — a shared component counts once for every
+  bundle that renders it, so the distinct count is far smaller. Of the 36 distinct sites found,
   23 were `className={someProp}` pass-throughs whose real class is checked at
   the CALL site and were never blind spots; 10 of the remainder were converted
   to `cn()` calls, which the check reads. What is left is one genuinely dynamic
@@ -160,7 +162,7 @@ Two limits, stated because a clean result should not imply more than it means:
 - **A class defined in NO stylesheet is a SEPARATE rule**, `classesDefinedNowhere`,
   enforced beside this one against its own ledger. It is a different defect with
   a different fix — the rule was never written, or the markup is dead — and only
-  a person can say which. 19 remain, seeded so the set cannot grow; the triage is
+  a person can say which. It was seeded with 19 on 2026-08-29 so the set cannot grow; the triage is
   PL-20. Two were fixed on sight because they were visible bugs: `.text-orange-700`
   on warning text and `.text-red-500` on an error icon, both rendering with no
   colour at all.
@@ -178,7 +180,7 @@ within their own bundle so it does not report them as missing.
 
 Section 6 says which bundles must load a sheet. It does not say where the sheet
 should sit, and for a year that question had one answer by default: everything
-went into `utilities.css`, which all eight entries load.
+went into `utilities.css`, which every entry loaded.
 
 The 2026-09-09 migration made the answer visible, because it had to place 503
 rules. There are exactly **three kinds of stylesheet** in this codebase, and the
@@ -193,8 +195,8 @@ third had no name until now:
 The middle row is the one that was missing. `Modal`, `IntegrationCard` and the
 icon-label pattern are not features and not base layer: they are the shared
 component library, and their CSS belongs beside them and reaches only the
-surfaces that render them. `modal.css` (5 entries), `integration-cards.css` (3)
-and `icon-label.css` (3) are that row done properly.
+surfaces that render them. `modal.css`, `integration-cards.css`
+and `icon-label.css` are that row done properly.
 
 **The rule, and it is checkable:** a non-base stylesheet under
 `src/core/ui/styles/` may hold a class used by a **shared component**, or by **more
@@ -223,7 +225,7 @@ CSS, a different defect with a different fix, and reporting it here would bury t
 placement question underneath it.
 
 **What this rule does NOT claim.** `shared-ui.css` satisfies it and is still not a
-good sheet: nineteen families that seven of the eight entries load. It passes
+good sheet: small families that every entry but the sidebar loads. It passes
 because those families really are shared-component styles, and loading almost
 everywhere is what "shared" means for them. Splitting it per component — the
 `modal.css` shape — is the improvement, and this rule does not force it. A sheet
@@ -259,7 +261,7 @@ check, not to reclassify the rule.
 
 ## Consequences
 
-- ADR-015 no longer judges 291 webview files by rules that never considered them.
+- ADR-015 no longer judges the webview files (291 on 2026-08-29) by rules that never considered them.
 - The hook rule has a home where someone would look for it.
 - `WebviewClient` leaves the construction ledger — decided, not deferred.
 - Every section is now enforced except §§1–2 and §5's prop rule, which are
@@ -276,7 +278,7 @@ document claiming two runtimes) stays in place.
 
 **Thread the message client through props from each entry.** Consistent with
 ADR-015 and wrong here: it would add a prop to most of the component tree to vary
-something that cannot vary, and 92 test suites already fake it at the module
+something that cannot vary, and the test suites already fake it at the module
 level successfully. Rejected on section 3's constraint.
 
 **Introduce a React context for the client.** Same objection, plus it would be

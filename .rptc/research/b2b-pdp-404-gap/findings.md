@@ -1,7 +1,7 @@
 # Research: B2B Boilerplate PDP 404 — Builder Never Authors Per-Product Pages
 
 **Date**: 2026-06-08
-**Branch**: develop (HEAD `825ab043`)
+**Branch**: develop (HEAD `5b2204af`)
 **Status**: Complete — proceeding to plan Option A
 **Decision**: Implement Option A (catalog-driven per-product page authoring). Track Option B (BYOM overlay + App Builder action) as a follow-on.
 
@@ -27,7 +27,7 @@ After that, every PDP worked. The Commerce drop-in extracted the SKU from the UR
 
 ### 1. Not the bug `eds-publish-404-fix` addressed
 
-Commit `6779c85f` (slice-1 branch; same fix shipped as the closed PR #42 `2ed8c930`) forces `skipPublish: false` so an already-authored `/` page gets republished when a user recreates a storefront with the same name. That is a **whole-site never-published** 404.
+Commit `98555584` (slice-1 branch; same fix shipped as the closed PR #42 `2ed8c930`) forces `skipPublish: false` so an already-authored `/` page gets republished when a user recreates a storefront with the same name. That is a **whole-site never-published** 404.
 
 The PDP 404 is **per-PDP never-authored**. The site index loads fine; only `/products/{urlkey}/{sku}` 404s. Even with the publish fix in place, `helixService.publishAllSiteContent` calls `listAllPages` on the user's DA.live site — and nothing is there for `/products/{urlkey}/{sku}` to publish in the first place.
 

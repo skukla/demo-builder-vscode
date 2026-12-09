@@ -8,15 +8,16 @@
  */
 
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { PlainError, plain, plainName, type PlainText } from '@/core/utils/plainText';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import { refreshBaseFromColleague, type BaseRefreshDeps } from '@/features/updates/services/boilerplateBaseRefresh';
 import { compareCommits } from '@/features/updates/services/githubApiClient';
+import { TEMPLATE_NOT_FINISHED } from '@/features/updates/services/templateSyncMessages';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
-import { emptyResult, type CategoryResult, type ClashReport } from '@/features/updates/services/updateApplyResult';
+import { emptyResult, recordFailed, recordFailure, recordNotes, type CategoryResult, type ClashReport } from '@/features/updates/services/updateApplyResult';
 import {
     canResetOnClash,
     decideClash,
@@ -46,7 +47,8 @@ export type { TemplateConflictPolicy } from '@/features/updates/services/updateC
 /**
  * What a person is asked during an apply (PL-80): the Updates modal passes these, and
  * asks them in its progress window. An agent passes none, and the defaults decide: a
- * template conflict follows `templateConflicts`, a library under `ask` is kept.
+ * template conflict follows `templateConflicts`, a library under `ask` is kept
+ * unless a person confirmed the call (`librariesConfirmed`).
  */
 export interface UpdateQuestions {
     /** A template or Adobe boilerplate update clashes with edits: Fix with AI, Leave, or Reset? */
@@ -60,7 +62,7 @@ export interface UpdateQuestions {
 }
 
 /** A merge that stopped on a clash, and what was decided about it. */
-type ClashOutcome = { kind: 'settled'; result: TemplateSyncResult } | { kind: 'clash'; line: string; report: ClashReport };
+type ClashOutcome = { kind: 'settled'; result: TemplateSyncResult } | { kind: 'clash'; line: PlainText; report: ClashReport };
 
 /**
  * A template update, and on a clash the decision: reset (the colleague's row only, never
@@ -83,10 +85,16 @@ async function syncTemplateHeadless(
     return { kind: 'clash', ...clash };
 }
 
-/** Count a clash as not applied: its sentence, and its files for the agent. */
-function recordClash(result: CategoryResult, clash: { line: string; report: ClashReport }): void {
-    result.failCount++;
-    result.errors.push(clash.line);
+/** An update that stopped, thrown: its sentence for the SC, and its own words for the log and an agent. */
+function stoppedError(r: TemplateSyncResult): PlainError {
+    return new PlainError(r.said ?? TEMPLATE_NOT_FINISHED, r.error);
+}
+
+/** Count a clash as not applied: its sentence, its files for the agent, and why it was not kept, in full. */
+function recordClash(result: CategoryResult, clash: { line: PlainText; report: ClashReport }, ctx: UpdateContext): void {
+    const { projectName, notKept } = clash.report;
+    if (notKept) ctx.logger.warn(`[Updates] The clash in ${projectName} was not kept for fixing: ${notKept}`);
+    recordFailed(result, clash.line, notKept);
     (result.clashes ??= []).push(clash.report);
 }
 
@@ -117,7 +125,7 @@ export async function applyTemplate(
                 ? { kind: 'settled', result: await svc.syncWithTemplate(project, { strategy: 'reset' }) }
                 : await syncTemplateHeadless(svc, project, ctx, policy, questions);
             if (outcome.kind === 'clash') {
-                recordClash(result, outcome);
+                recordClash(result, outcome, ctx);
                 continue;
             }
             const r = outcome.result;
@@ -132,13 +140,12 @@ export async function applyTemplate(
                 ctx.logger.info(`[Updates] Template synced for ${project.name} (${r.strategy})`);
                 // A fix or piece the update could not put back (EDS-51), in plain words. Each is
                 // read under its project's own heading, so no name in front (owner, 2026-10-22).
-                if (r.notes?.length) (result.applied ??= []).push(...r.notes);
+                recordNotes(result, r.notes ?? [], ctx.logger);
             } else {
-                throw new Error(r.error || 'Unknown error');
+                throw stoppedError(r);
             }
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${project.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            recordFailure(result, plainName(project.name), TEMPLATE_NOT_FINISHED, error);
             ctx.logger.error(`[Updates] Template sync failed for ${project.name}`, error as Error);
         }
     }
@@ -171,20 +178,19 @@ export async function applyBoilerplate(
                 const decision = await decideClash(project, question, policy, questions?.onClash);
                 recordClash(result, decision === 'keep'
                     ? await keepForFixing(project, 'boilerplate', r, ctx)
-                    : stoppedClash(project, 'boilerplate', r));
+                    : stoppedClash(project, 'boilerplate', r), ctx);
                 continue;
             }
-            if (!r.success) throw new Error(r.error || 'Unknown error');
+            if (!r.success) throw stoppedError(r);
             writeBoilerplateBase(project, { ...base, commit: r.syncedCommit });
             await ctx.stateManager.saveProject(project);
             result.successCount++;
             ctx.logger.info(`[Updates] Adobe boilerplate updated for ${project.name}`);
             // What the update put back (the template's page labels), in plain words, under the
             // project's own heading.
-            if (r.notes?.length) (result.applied ??= []).push(...r.notes);
+            recordNotes(result, r.notes ?? [], ctx.logger);
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${project.name} (Adobe boilerplate): ${sanitizeErrorForLogging(error as Error)}`);
+            recordFailure(result, plainName(`${project.name} (Adobe boilerplate)`), plain('The Adobe boilerplate was not updated.'), error);
             ctx.logger.error(`[Updates] Adobe boilerplate update failed for ${project.name}`, error as Error);
         }
     }

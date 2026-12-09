@@ -20,7 +20,7 @@
  */
 
 import { CATEGORY_TEMPLATE_PATH } from './categoryPagePlan';
-import { hashOf, messageOf, removeOwnedPage, type StorefrontPages } from './ownedPages';
+import { hashOf, problemOf, removeOwnedPage, type PageProblem, type StorefrontPages } from './ownedPages';
 import { decideOwnedChange, type OwnedChange } from '@/core/utils/ownedChange';
 
 /**
@@ -39,7 +39,7 @@ export type TemplateOutcome =
     | { status: 'kept'; hash: string }
     | { status: 'not-ours' }
     | { status: 'edited' }
-    | { status: 'failed'; error: string };
+    | ({ status: 'failed' } & PageProblem);
 
 /**
  * Write the starter when the site has no template. Never overwrites one. Never throws.
@@ -63,7 +63,7 @@ export async function ensureCategoryTemplate(
         const stored = await pages.read(CATEGORY_TEMPLATE_PATH);
         return { status: 'written', hash: hashOf(stored ?? STARTER_CATEGORY_TEMPLATE) };
     } catch (error) {
-        return { status: 'failed', error: messageOf(error) };
+        return { status: 'failed', ...problemOf(error) };
     }
 }
 
@@ -90,7 +90,7 @@ function existingTemplate(change: OwnedChange, recordedHash: string | undefined)
 export async function removeCategoryTemplate(
     pages: StorefrontPages,
     recordedHash: string | undefined,
-): Promise<'removed' | 'gone' | 'edited' | 'not-recorded' | { error: string }> {
+): Promise<'removed' | 'gone' | 'edited' | 'not-recorded' | PageProblem> {
     if (recordedHash === undefined) return 'not-recorded';
     return removeOwnedPage(pages, CATEGORY_TEMPLATE_PATH, recordedHash);
 }

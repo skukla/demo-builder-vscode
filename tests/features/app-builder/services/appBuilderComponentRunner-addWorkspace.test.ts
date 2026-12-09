@@ -15,6 +15,7 @@
  */
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 
@@ -308,7 +309,7 @@ describe('a second pair', () => {
         const deps = depsWithRealWorkspaces(fakeAdobe(), [SYSTEM, INTEGRATION]);
         (deps.subscribeRequiredApis as jest.Mock).mockImplementation(async (entries: AppBuilderComponentCatalogEntry[]) => {
             if (entries.some((entry) => entry.id === 'erp-integration-2')) {
-                throw new Error('Adobe did not list the product profiles just now.');
+                throw new PlainError(plain('Adobe did not list the product profiles just now.'));
             }
         });
 
@@ -335,7 +336,7 @@ describe('a second pair', () => {
         const deps = depsWithRealWorkspaces(fakeAdobe(), [SYSTEM, INTEGRATION]);
         (deps.subscribeRequiredApis as jest.Mock).mockImplementation(async (entries: AppBuilderComponentCatalogEntry[]) => {
             if (entries.some((entry) => entry.id === 'erp-integration-2')) {
-                throw new Error('Adobe did not list the product profiles just now.');
+                throw new PlainError(plain('Adobe did not list the product profiles just now.'));
             }
         });
 

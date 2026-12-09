@@ -27,7 +27,9 @@ jest.mock('@/core/di/serviceLocator');
 jest.mock('fs', () => ({
     existsSync: jest.fn(),
     promises: {
-        rm: jest.fn(),
+        rm: jest.fn().mockResolvedValue(undefined),
+        // The empty folder a mesh delete runs from (meshDeleteCommand.ts, AB-97).
+        mkdtemp: jest.fn().mockResolvedValue('/tmp/demo-builder-mesh-delete-test'),
     },
 }));
 
@@ -47,11 +49,12 @@ describe('Project Creation - Create Handler - Errors & Cleanup', () => {
             const result = await handleCreateProject(mockContext, mockConfig);
 
             expect(result.success).toBe(true); // Handler doesn't fail
-            // Typed error system converts timeout to user-friendly message
             expect(mockContext.sendMessage).toHaveBeenCalledWith(
                 'creationFailed',
                 expect.objectContaining({
-                    error: expect.any(String), // User-friendly message from TimeoutError
+                    error:
+                        'Project creation timed out after 30 minutes. This may indicate a network issue ' +
+                        'or very large components. Please check your connection and try again.',
                     isTimeout: true,
                 })
             );
@@ -91,7 +94,7 @@ describe('Project Creation - Create Handler - Errors & Cleanup', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith(
                 'creationFailed',
                 expect.objectContaining({
-                    error: 'npm install failed',
+                    error: 'Demo Builder could not finish the project.',
                     isTimeout: false,
                 })
             );
@@ -140,7 +143,7 @@ describe('Project Creation - Create Handler - Errors & Cleanup', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith(
                 'creationFailed',
                 expect.objectContaining({
-                    error: 'Creation failed',
+                    error: 'Demo Builder could not finish the project.',
                 })
             );
         });

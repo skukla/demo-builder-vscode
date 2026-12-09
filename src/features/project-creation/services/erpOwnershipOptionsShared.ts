@@ -21,10 +21,11 @@
 import { listedErpNames } from './erpRules';
 import { storeWriteCount } from '@/core/utils/storeWrites';
 import { CACHE_TTL } from '@/core/utils/timeoutConfig';
+import type { RestRefusal } from '@/features/ai/server/commerceRestClient';
 import type { Project } from '@/types/base';
 import type { ErpOwnershipOptions } from '@/types/erpOwnership';
 
-export type OwnershipRead = ErpOwnershipOptions | { refusal: string };
+export type OwnershipRead = ErpOwnershipOptions | RestRefusal;
 
 interface KeptRead {
     answer: Promise<OwnershipRead>;

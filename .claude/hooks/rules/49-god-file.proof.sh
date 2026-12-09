@@ -4,7 +4,7 @@
 PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"; trap 'rm -rf "$PROOF_TMP"' EXIT
 # Proves 49-god-file.rule measures the file and fires only when it is over its limit.
 #
-# ATTRIBUTES BY MESSAGE, not exit code: nineteen rules share one router and any of
+# ATTRIBUTES BY MESSAGE, not exit code: every rule shares one router and any of
 # them can exit 2. Every case uses a FRESH session_id — a reused one spends the
 # once-per-session marker and later cases read as a dead matcher.
 cd "$(git rev-parse --show-toplevel)" || exit 1

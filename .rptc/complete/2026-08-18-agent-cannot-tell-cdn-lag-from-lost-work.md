@@ -101,7 +101,7 @@ already tells them apart. And a rebase can conflict: on conflict, abort cleanly
 so the working copy is exactly as found, and report. Leaving an agent's checkout
 half-rebased is worse than the problem being fixed. Concentrate the tests there.
 
-This is the symmetric twin of `commitTreeToBranch` (`efac22fe`), which already
+This is the symmetric twin of `commitTreeToBranch` (`1ab7f030`), which already
 re-reads and retries on the extension side. Same failure, same remedy, currently
 one side only.
 

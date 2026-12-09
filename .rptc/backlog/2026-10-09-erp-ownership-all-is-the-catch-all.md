@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # ERP ownership: the ERP on "everything" is the catch-all
@@ -22,8 +22,8 @@ uses: the Add dialog's counts, the fill's product filter, the ownership pass (ow
 the unowned count, the status pass, the notes), and so `add_erp`, `load_erp_demo_data` and
 `set_erp_settings`.
 
-**Measured today, on Tailspin.** Tailspin ERP = all; Accuform ERP = `erp_owner=accuform`
-(96 tagged products; 43 tagged tailspin; 182 untagged of 321). The add of Accuform was
+**Measured today, on Tailspin.** Tailspin ERP = all; Wingtip ERP = `erp_owner=wingtip`
+(96 tagged products; 43 tagged tailspin; 182 untagged of 321). The add of Wingtip was
 supposed to narrow Tailspin to `erp_owner=tailspin` (`existingRulesToChange`, computed in
 `AddErpDialog.tsx` from the store options and sent as `existingOwns`), but the dialog's Add
 button did not wait for the options read, so a click before the store answered dropped the
@@ -60,4 +60,5 @@ the extension was proven by its suites only.
 
 ## Shipped so far
 
-- 2026-10-09  fix(erp): an ERP on everything is the catch-all for products no other ERP claims (`5d1a60d89`)
+- 2026-10-09  fix(erp): an ERP on everything is the catch-all for products no other ERP claims (`bd96bdc1a`)
+- 2026-11-20  Released in v1.0.0-beta.153

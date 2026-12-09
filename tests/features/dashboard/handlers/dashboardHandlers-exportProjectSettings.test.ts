@@ -83,7 +83,8 @@ describe('handleExportProjectSettings', () => {
             path: '../../etc/evil.json',
         });
 
-        expect(result.success).toBe(false);
-        expect(result.error).toMatch(/escapes/);
+        // Our words on screen; the validator's own, with its path, for an agent (PL-124).
+        expect(result).toMatchObject({ success: false, error: 'Failed to export project settings.' });
+        expect(result.agentDetail).toMatch(/escapes/);
     });
 });

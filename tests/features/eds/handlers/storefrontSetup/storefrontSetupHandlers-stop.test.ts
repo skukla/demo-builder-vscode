@@ -13,6 +13,7 @@
  * The cleanup is mocked (it makes live calls); every assertion reads its ARGUMENTS.
  */
 
+import { plain } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontSetupResult } from '@/features/eds/handlers/storefrontSetup/storefrontSetupTypes';
 
@@ -58,7 +59,7 @@ const FOLDER = creationPath({ projectName: PROJECT });
 /** What a run stopped after it made the repository and wrote the site answers. */
 const STOPPED_AFTER_SITE: StorefrontSetupResult = {
     success: false,
-    error: 'Operation cancelled',
+    error: plain('Operation cancelled'),
     repoOwner: 'steve',
     repoName: 'demo-repo',
     repoUrl: 'https://github.com/steve/demo-repo',
@@ -165,7 +166,7 @@ describe('handleStartStorefrontSetup — stopped', () => {
                     name: 'demo-org/demo-site',
                     success: false,
                     skipped: true,
-                    error: 'Not signed in to DA.live',
+                    error: plain('Not signed in to DA.live'),
                 });
                 return {};
             }
@@ -176,6 +177,28 @@ describe('handleStartStorefrontSetup — stopped', () => {
         const res = await answer;
 
         expect(res.data).toEqual({ left: ['demo-org/demo-site: Not signed in to DA.live'] });
+        expect(res.error).toBe('Storefront setup stopped. Not removed: demo-org/demo-site: Not signed in to DA.live');
+    });
+
+    it('keeps the name of what was left when the reason is a network error, and adds why it stopped', async () => {
+        const finish = stoppedMidStep(STOPPED_AFTER_SITE, []);
+        mockPerformEdsCleanup.mockImplementation(
+            async (_ctx, _meta, _opts, results: CleanupResultItem[]) => {
+                results.push({ type: 'daLive', name: 'demo-org/demo-site', success: false, error: plain('No answer came in time.') });
+                return { stopped: 'The GitHub repository was kept.' };
+            }
+        );
+
+        const answer = handleStartStorefrontSetup(createContext(), payload());
+        finish();
+        const res = await answer;
+
+        expect(res.error).toBe(
+            'Storefront setup stopped. Not removed: demo-org/demo-site: No answer came in time.; The GitHub repository was kept.'
+        );
+        expect(res.data).toEqual({
+            left: ['demo-org/demo-site: No answer came in time.', 'The GitHub repository was kept.'],
+        });
     });
 
     it('says it is stopping after this step, then deleting what it made', async () => {
@@ -228,7 +251,7 @@ describe('handleStartStorefrontSetup — stopped', () => {
     });
 
     it('a run that fails on its own, unstopped, removes nothing (as before)', async () => {
-        mockPhases.mockResolvedValue({ ...STOPPED_AFTER_SITE, error: 'Template not found' });
+        mockPhases.mockResolvedValue({ ...STOPPED_AFTER_SITE, error: plain('Template not found') });
 
         const res = await handleStartStorefrontSetup(createContext(), payload());
 

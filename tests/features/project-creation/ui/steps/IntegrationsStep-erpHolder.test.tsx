@@ -46,11 +46,12 @@ import { IntegrationsStep } from '@/features/project-creation/ui/steps/Integrati
 import type { UnavailableEntries } from '@/features/project-creation/ui/components/integration-flow/stages/CatalogStage';
 import type { WizardState } from '@/types/webview';
 import { PACKAGES, STACKS, baseState } from './IntegrationsStep.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 /** The window on screen now: a taller stage opens a new one (step-07 Win3); never hold an old one. */
 const currentDialog = (): HTMLElement => screen.getByRole('dialog');
 
-const MESSAGE = 'Tailspin already has an ERP integration on this Commerce instance. Add your ERP there instead.';
+const MESSAGE = plain('Tailspin already has an ERP integration on this Commerce instance. Add your ERP there instead.');
 const UNAVAILABLE: UnavailableEntries = { message: MESSAGE, ids: ['erp-integration'] };
 
 async function renderStep(state: WizardState, unavailable?: UnavailableEntries, notice?: React.ReactNode): Promise<void> {

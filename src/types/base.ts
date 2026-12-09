@@ -12,32 +12,19 @@ import type { DatapackInstallFailure, ProjectDatapack } from './datapack';
 import type { ErpAssignmentRecord, ErpOwnerSetsRecord } from './erpAssign';
 import type { AddedDemo, ProjectImportedFrom } from './projectFile';
 import type { CommerceConfigChangeRecord, StorePreparationRecord } from './storePreparation';
+import type { PlainText } from '@/core/utils/plainText';
 
 /**
  * AiPrompt - A user-saved AI prompt
  *
- * Storage is scope-routed by the `pinned` field. Pinned prompts persist in
- * VS Code globalState under `demoBuilder.ai.globalPrompts` and appear in
- * every project. Unpinned prompts persist in the current project's
- * `.demo-builder.json` manifest under `Project.aiPrompts` and stay
- * project-specific. Toggling pin moves the prompt across stores.
- *
- * Legacy data: prompts pinned before the global-pin feature shipped remain
- * in their project's manifest until the user manually unpins then re-pins
- * them — no automatic migration.
- *
- * Array order within either store is preserved; render-time pinned-first
- * sort happens in the UI layer.
+ * All of them are in one list, for every project (`core/state/aiPromptStore.ts`). No project file
+ * or exported file holds any.
  */
 export interface AiPrompt {
     id: string;
     title: string;
     prompt: string;
-    /**
-     * When true: the prompt lives in globalState and appears in every
-     * project; render-time sort floats it above unpinned prompts.
-     * When falsy: project-scoped, visible only in the current project.
-     */
+    /** Shown first. */
     pinned?: boolean;
 }
 
@@ -126,7 +113,7 @@ export interface Project {
      * The datapack this demo's store holds, and the store that holds the pack.
      *
      * Chosen on the wizard's Datapacks step and installed by creation itself
-     * (`executeSampleDataPhase`, since 8ab56b934); also set by an import from the Data
+     * (`executeSampleDataPhase`, since 0f1aee9ec); also set by an import from the Data
      * Installer screen and by a save (Save and Save As, `demoPack.ts`), and cleared by a reset once it finishes
      * having taken out everything the pack put there (a reset that stops, or keeps containers
      * holding the SC's things, leaves it). `configure_project` records it without installing.
@@ -244,8 +231,6 @@ export interface Project {
      * owner is unrecoverable. See `app-builder/services/componentApiPicks.ts`.
      */
     componentApiPicks?: Record<string, string[]>;
-    /** User-saved AI prompts */
-    aiPrompts?: AiPrompt[];
     /**
      * Version of the AI context bundle last generated into this project (stamped
      * from the `AI_CONTEXT_VERSION` constant on generate). Since v8 a stale (or
@@ -425,7 +410,7 @@ export interface AppBuilderComponentState {
      * first-line-only via `sanitizeErrorForLogging` before it lands here: this is
      * persisted to the project manifest on disk, so raw CLI output must not be.
      */
-    error?: string;
+    error?: PlainText;
     /** Resolved provided values another appBuilderComponent consumes (e.g. { MESH_ENDPOINT }). */
     providesEnvVars?: Record<string, string>;
     /**

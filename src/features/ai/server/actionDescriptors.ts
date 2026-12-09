@@ -244,7 +244,7 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
                     // App Management install sends; a destination written without it leaves
                     // the project unable to install one AT ALL, and the refusal names an
                     // internal field ("missing workspaceName") long after the move that
-                    // caused it. Kukla Bodea was moved this way on 2026-09-18.
+                    // caused it. Acme Bodea was moved this way on 2026-09-18.
                     name: z
                         .string()
                         .min(1)
@@ -507,12 +507,12 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
         readOnly: false,
         description:
             'Update an integration or API mesh to its newest release (or, for a repository the ' +
-            'builder does not own, its GitHub branch): fetch it ' +
-            '(fast-forward only), install its dependencies, redeploy, and upgrade the app in ' +
+            'builder does not own, its GitHub branch): fetch it, ' +
+            'install its dependencies, redeploy, and upgrade the app in ' +
             'Commerce. An integration and its ERP update as a pair from either id: each with ' +
             'newer code is updated, the ERP first. Also works on one whose last deploy failed, and ' +
             'deploys code an earlier update fetched but did not deploy. ' +
-            'Refuses, and names the files, when the folder holds local edits. Use ' +
+            'Refuses when the folder holds local edits, naming the files, or local commits. Use ' +
             'check_integration_updates to see which integrations have an update.',
         map: dashboardHandlers,
         type: 'updateAppBuilderComponent',
@@ -688,7 +688,8 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
             'answer says the rule applied ' +
             '(data.owns, data.existingOwns, each with the rule in words) and which website mappings ' +
             'its fill filled and kept (data.mapping). A new ERP whose starting colour is another ' +
-            "ERP's is given the first theme no other ERP shows (data.theme). Ask the user which rule " +
+            "ERP's is given the first theme no other ERP shows (data.theme); when data.warning says " +
+            'its look was not checked or changed, set it with set_erp_appearance. Ask the user which rule ' +
             'before running it. The ERP integration is added once; add_integration refuses a ' +
             'second. Remove one ERP with remove_integration on its id. Takes a few minutes. ' +
             'WITHOUT confirm it previews what every ERP will own (data.preview; data.next when the ' +
@@ -1049,14 +1050,15 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
             newName: z
                 .string()
                 .min(1)
-                .describe('New project name (letters, digits, hyphens, underscores only)'),
+                .describe('New name, as the user says it: spaces are fine. It becomes the title, and the folder name is made from it'),
         },
     },
     {
         tool: 'save_ai_prompt',
         needsAuth: false,
         readOnly: false,
-        description: 'Create or update a saved AI prompt',
+        description:
+            'Create or update a saved AI prompt. Prompts are for every project, and need none open.',
         map: aiHandlers,
         type: 'save-ai-prompt',
         inputSchema: {
@@ -1068,7 +1070,7 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
                     pinned: z
                         .boolean()
                         .optional()
-                        .describe('true = global (every project); false = project-local'),
+                        .describe('Shown first. Leave it out to keep it as it is'),
                 })
                 .describe('The prompt to save'),
         },
@@ -1124,9 +1126,10 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
         needsAuth: false,
         readOnly: false,
         description:
-            "Rebuild the current EDS project's DA.live authoring block library from its " +
-            'component-definition.json (destructive full re-sync — use after hand-editing ' +
-            'component-definition.json outside the promote flow). EDS projects only; returns the ' +
+            "Rebuild the current EDS project's DA.live block list from the storefront's code " +
+            'and pages: one entry per blocks/<id>/ folder in its repository, Adobe\'s blocks ' +
+            'first, each with an example page. A page already there is kept. Use after blocks ' +
+            'were added to or removed from the repository. EDS projects only; returns the ' +
             'rebuilt library paths. Republishes the library to the live site, so it requires ' +
             'confirm:true.',
         map: edsHandlers,

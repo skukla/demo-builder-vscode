@@ -46,8 +46,8 @@ describe('decideRemovals', () => {
 
         expect(decided.take).toStrictEqual([]);
         expect(decided.kept).toEqual([
-            { object: obj('categories', '42'), kind: 'category', name: 'Wall Racks', count: 1, holds: 'category' },
-            { object: obj('categories', '41'), kind: 'category', name: 'Racks', count: 1, holds: 'category' },
+            { object: obj('categories', '42'), kind: 'category', name: 'Wall Racks', count: 1, holds: 'category', heldBy: [{ kind: 'categories', id: '77' }] },
+            { object: obj('categories', '41'), kind: 'category', name: 'Racks', count: 1, holds: 'category', heldBy: [{ kind: 'categories', id: '42' }] },
         ]);
     });
 
@@ -64,7 +64,7 @@ describe('decideRemovals', () => {
 
         expect(decided.take).toEqual([obj('products', 'lt5-hbmr211')]);
         expect(decided.kept).toEqual([
-            { object: obj('categories', '42'), kind: 'category', name: 'Bagged Coffee', count: 1, holds: 'product' },
+            { object: obj('categories', '42'), kind: 'category', name: 'Bagged Coffee', count: 1, holds: 'product', heldBy: [{ kind: 'products', id: 'lt5-mine-1' }] },
         ]);
     });
 
@@ -88,7 +88,7 @@ describe('decideRemovals', () => {
         const decided = await decideRemovals(ctx.get, [obj('products', 'vrrack'), obj('attribute_sets', '12')]);
 
         expect(decided.take).toEqual([obj('products', 'vrrack')]);
-        expect(decided.kept).toEqual([{ object: obj('attribute_sets', '12'), kind: 'set', name: 'Racks', count: 2, holds: 'product' }]);
+        expect(decided.kept).toEqual([{ object: obj('attribute_sets', '12'), kind: 'set', name: 'Racks', count: 2, holds: 'product', heldBy: [{ kind: 'products', id: 'their-a' }, { kind: 'products', id: 'their-b' }] }]);
     });
 
     it('takes out a set whose products are all the pack\'s own', async () => {
@@ -122,7 +122,7 @@ describe('decideRemovals: gift cards and cart rules (step 11)', () => {
 
         expect(decided.take).toEqual([obj('coupons', '88')]);
         expect(decided.kept).toEqual([
-            { object: obj('cart_rules', '41'), kind: 'cart rule', name: 'ZZ Ten Off (renamed)', count: 1, holds: 'coupon' },
+            { object: obj('cart_rules', '41'), kind: 'cart rule', name: 'ZZ Ten Off (renamed)', count: 1, holds: 'coupon', heldBy: [{ kind: 'coupons', id: '89' }] },
         ]);
         expect(containersLine(decided.kept)).toBe('Kept the cart rule ZZ Ten Off (renamed): it holds 1 coupon you added.');
     });
@@ -169,7 +169,7 @@ describe('decideRemovals: attributes and options a product that stays carries', 
         const decided = await decideRemovals(ctx.get, newestFirst);
 
         expect(decided.take).toEqual([obj('products', 'pack-cap')]);
-        expect(decided.kept).toEqual([{ object: obj('product_attributes', 'material'), kind: 'attribute', name: 'material', count: 1, holds: 'product', reason: '1 product that stays carries a value for it' }]);
+        expect(decided.kept).toEqual([{ object: obj('product_attributes', 'material'), kind: 'attribute', name: 'material', count: 1, holds: 'product', reason: '1 product that stays carries a value for it', heldBy: [{ kind: 'products', id: 'theirs-1' }] }]);
     });
 
     it("takes out an attribute only the pack's own products carry, and its options with it", async () => {
@@ -189,7 +189,7 @@ describe('decideRemovals: attributes and options a product that stays carries', 
         const decided = await decideRemovals(ctx.get, newestFirst);
 
         expect(decided.take).toEqual([obj('products', 'pack-cap'), obj('attribute_options', 'color/50')]);
-        expect(decided.kept).toEqual([{ object: obj('attribute_options', 'color/51'), kind: 'attribute option', name: 'color/51', count: 1, holds: 'product', reason: '1 product that stays carries it' }]);
+        expect(decided.kept).toEqual([{ object: obj('attribute_options', 'color/51'), kind: 'attribute option', name: 'color/51', count: 1, holds: 'product', reason: '1 product that stays carries it', heldBy: [{ kind: 'products', id: 'theirs-1' }] }]);
     });
 
     // Re-review item 3: Clear deletes the SC's own products on its websites right after the uninstall,
@@ -199,7 +199,7 @@ describe('decideRemovals: attributes and options a product that stays carries', 
         const newestFirst = [obj('products', 'pack-cap'), obj('product_attributes', 'material')];
 
         expect((await decideRemovals(ctx.get, newestFirst)).kept).toHaveLength(1);
-        expect(await decideRemovals(ctx.get, newestFirst, { alsoLeaving: ['sc-own-cap'] })).toEqual({ take: newestFirst, kept: [] });
+        expect(await decideRemovals(ctx.get, newestFirst, { alsoLeaving: { skus: ['sc-own-cap'] } })).toEqual({ take: newestFirst, kept: [] });
     });
 
     it("keeps an attribute when who carries it cannot be read, rather than blank what might be the SC's", async () => {

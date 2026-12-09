@@ -15,11 +15,12 @@
  *     {@link CheckOutcome} — including on failure (the orchestrator converts a
  *     throw into a posted `error` outcome). Nothing vanishes into logs.
  *
- * See `.rptc/plans/dashboard-open-orchestrator/`.
+ * See `.rptc/complete/dashboard-open-orchestrator/`.
  *
  * @module features/dashboard/services/onOpenChecks/types
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
@@ -37,7 +38,7 @@ export interface CheckOutcome<T = unknown> {
     checkId: string;
     status: CheckStatus;
     /** User-facing reason. Required for warning/error/unknown. */
-    message?: string;
+    message?: PlainText;
     /** Check-specific payload (orgMismatch, mesh endpoint, drift list, …). */
     data?: T;
 }

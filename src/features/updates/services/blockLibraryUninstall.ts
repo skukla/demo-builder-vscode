@@ -15,21 +15,33 @@
  * kept only for blocks that could not be checked because the library could not
  * be read at its commit. That failure may pass, so the next save tries again.
  *
- * Check for Updates does not offer removals and no agent tool does: this is
- * reached only from Configure's save (`configureBlockLibraryWork.ts`).
+ * The Updates window does not offer removals: this is reached from Configure's save, from
+ * the agent's `remove_custom_block_library`, and from `apply_updates` for a library
+ * `configure_project` unticked (EDS-118), all through `configureBlockLibraryWork.ts`.
  */
 
-import { sameRepo } from './blockLibraryInstall';
+import { sameRepo } from './blockLibraryPlan';
 import { COMPONENT_IDS } from '@/core/constants';
+import { knownCause } from '@/core/utils/failureSentence';
+import {
+    PlainError,
+    plain,
+    plainClause,
+    plainJoin,
+    plainLine,
+    plainList,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
-    getNativeBlockLibraries,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import {
     belongsTo,
+    describeLeftBlock,
     removeBlockLibraryFiles,
     type BlockLibraryRemovalFileOps,
     type BlockLibraryRemovalResult,
@@ -66,7 +78,7 @@ export interface BlockLibraryUninstallOutcome {
     /** Authoring entries left in place because the SC changed them. */
     leftEntries: LeftEntry[];
     /** Why the DA.live block list was not updated, when it was not. */
-    daLiveError?: string;
+    daLiveError?: PlainText;
 }
 
 function storefrontMetadata(project: Project): Record<string, unknown> | undefined {
@@ -79,21 +91,17 @@ function stringOf(value: unknown): string | undefined {
 
 /** The sources and names the project still selects, plus the ones it can never drop. */
 function keptLibraries(project: Project): Array<{ name?: string; owner?: string; repo?: string }> | undefined {
-    const stack = getStackById(project.selectedStack ?? '');
-    // Without the stack a native library cannot be told from an unticked one.
-    if (!stack) return undefined;
+    // A project whose stack the catalog does not know is not one this can reason about.
+    if (!getStackById(project.selectedStack ?? '')) return undefined;
     const metadata = storefrontMetadata(project);
 
     const kept: Array<{ name?: string; owner?: string; repo?: string }> = [
         // The template's own blocks arrived with the template.
         { owner: stringOf(metadata?.templateOwner), repo: stringOf(metadata?.templateRepo) },
-        ...getNativeBlockLibraries(stack, project.selectedPackage ?? '').map((lib) => ({
-            name: lib.name, ...lib.source,
-        })),
         ...(project.customBlockLibraries ?? []).map((lib) => ({ name: lib.name, ...lib.source })),
     ];
-    // An always-included library is kept whether or not anything names it.
-    for (const id of withAlwaysIncludedBlockLibraries(project.selectedBlockLibraries, project.selectedPackage ?? '')) {
+    // A native or always-included library is kept whether or not anything names it.
+    for (const id of projectBlockLibraries(project.selectedBlockLibraries, project.selectedPackage ?? '')) {
         kept.push({ name: getBlockLibraryName(id), ...getBlockLibrarySource(id) });
     }
     return kept;
@@ -155,14 +163,14 @@ async function removeFromDaLive(
     repoName: string,
     blockIds: string[],
     deps: BlockLibraryUninstallDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (blockIds.length === 0) return undefined;
     const metadata = storefrontMetadata(project);
     const org = stringOf(metadata?.daLiveOrg);
     // Legacy-first, repository fallback — the rule `extractRepublishParams` reads it by.
     const site = stringOf(metadata?.daLiveSite) ?? repoName;
-    if (!org) return 'this project has no DA.live organization';
-    if (!deps.daLive) return 'not signed in to DA.live';
+    if (!org) return plain('this project has no DA.live organization');
+    if (!deps.daLive) return plain('not signed in to DA.live');
     try {
         for (const blockId of blockIds) {
             await deps.daLive.removeBlockFromLibrary(org, site, { blockId });
@@ -170,7 +178,7 @@ async function removeFromDaLive(
         return undefined;
     } catch (error) {
         deps.logger.warn(`[Updates] DA.live block list not updated: ${(error as Error).message}`);
-        return (error as Error).message;
+        return plainClause(knownCause(error) ?? plain('DA.live gave an error'));
     }
 }
 
@@ -223,7 +231,7 @@ export async function applyBlockLibraryUninstall(
     const { project, library } = item;
     const githubRepo = storefrontMetadata(project)?.githubRepo;
     if (typeof githubRepo !== 'string' || !githubRepo.includes('/')) {
-        throw new Error('Cannot remove block library: storefront has no GitHub repo');
+        throw new PlainError(plain('Cannot remove block library: storefront has no GitHub repo'));
     }
     const [destOwner, destRepo] = githubRepo.split('/');
 
@@ -233,9 +241,10 @@ export async function applyBlockLibraryUninstall(
         deps.fileOps,
         deps.logger,
     );
-    const daLiveError = await removeFromDaLive(
-        project, destRepo, result.clearedEntries.definition, deps,
-    );
+    // The block list follows the storefront's code: a folder this run deleted is
+    // a row (and page) that goes. Read from the folders, not from recorded
+    // entries, which installs since EDS-71 no longer write.
+    const daLiveError = await removeFromDaLive(project, destRepo, result.removedBlockIds, deps);
 
     const previous = project.installedBlockLibraries;
     const remaining = remainingRecord(library, result);
@@ -263,24 +272,20 @@ export async function applyBlockLibraryUninstall(
     return outcome;
 }
 
-function describeLeftBlock(block: LeftBlock): string {
-    if (block.reason === 'shared') return `${block.id} (also in ${block.sharedWith})`;
-    if (block.reason === 'changed') return `${block.id} (changed since it was added)`;
-    return `${block.id} (could not be compared with the library)`;
-}
-
 /**
  * The first sentence: what went. With a project's display name where the line may be one
  * of several projects'; without one (the short form) where the screen already names it.
  */
-function removedSentence(name: string, count: number, projectName: string | undefined): string {
-    const blocks = `${count} block${count === 1 ? '' : 's'}`;
+function removedSentence(libraryName: string, count: number, projectName: string | undefined): PlainText {
+    const name = plainName(libraryName);
+    const blocks = count === 1 ? plainLine`${count} block` : plainLine`${count} blocks`;
     if (!projectName) {
-        return count === 0 ? `${name} had no blocks left to remove.` : `Removed ${name} (${blocks}).`;
+        return count === 0 ? plainLine`${name} had no blocks left to remove.` : plainLine`Removed ${name} (${blocks}).`;
     }
+    const project = plainName(projectName);
     return count === 0
-        ? `${name} had no blocks left to remove from ${projectName}.`
-        : `Removed ${blocks} that ${name} added to ${projectName}.`;
+        ? plainLine`${name} had no blocks left to remove from ${project}.`
+        : plainLine`Removed ${blocks} that ${name} added to ${project}.`;
 }
 
 /**
@@ -294,21 +299,22 @@ function removedSentence(name: string, count: number, projectName: string | unde
 export function describeUninstallOutcome(
     outcome: BlockLibraryUninstallOutcome,
     projectName?: string,
-): string {
+): PlainText {
     const count = outcome.removedBlockIds.length;
     const sentences = [removedSentence(outcome.name, count, projectName)];
     if (outcome.leftBlocks.length > 0) {
-        sentences.push(
-            `Left ${outcome.leftBlocks.length} in place: ${outcome.leftBlocks.map(describeLeftBlock).join(', ')}.`,
-        );
+        const left = plainList(outcome.leftBlocks.map(describeLeftBlock));
+        sentences.push(plainLine`Left ${outcome.leftBlocks.length} in place: ${left}.`);
     }
     if (outcome.leftEntries.length > 0) {
-        const noun = outcome.leftEntries.length === 1 ? 'entry' : 'entries';
-        const named = outcome.leftEntries.map((entry) => `${entry.id} (${entry.file})`).join(', ');
-        sentences.push(`Left ${outcome.leftEntries.length} authoring ${noun} changed by hand: ${named}.`);
+        const noun = outcome.leftEntries.length === 1 ? plain('entry') : plain('entries');
+        const named = plainList(
+            outcome.leftEntries.map((entry) => plainLine`${plainName(entry.id)} (${plainName(entry.file)})`),
+        );
+        sentences.push(plainLine`Left ${outcome.leftEntries.length} authoring ${noun} changed by hand: ${named}.`);
     }
     if (outcome.daLiveError) {
-        sentences.push(`The removed blocks were not taken off DA.live (${outcome.daLiveError}).`);
+        sentences.push(plainLine`The removed blocks were not taken off DA.live (${outcome.daLiveError}).`);
     }
-    return sentences.join(' ');
+    return plainJoin(sentences);
 }

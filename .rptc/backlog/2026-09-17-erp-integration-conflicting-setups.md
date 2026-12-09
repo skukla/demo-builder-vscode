@@ -11,7 +11,7 @@ status: dropped
 # Refuse an ERP integration that would collide with another project's
 
 Filed 2026-09-17, from a code-only spike (owner asked whether several ERP integrations can
-be added without conflicting; findings in `.rptc/plans/erp-linked-tiles/overview.md`).
+be added without conflicting; findings in `.rptc/complete/erp-linked-tiles/overview.md`).
 Nothing was run live.
 
 ## What collides
@@ -74,7 +74,7 @@ reach the same workspace.
 ## Shipped so far
 
 - 2026-09-20  Rewritten around AB-17's answer: the two-projects-one-workspace case disappears with AB-23 and needs no refusal; the Commerce-instance collision remains, and a per-copy app id could later make it a fix.
-- 2026-09-22  feat(app-builder): a second copy is told which copy it is (`ed6e6b56c`)
-- 2026-09-22  feat(app-builder): a second ERP calls itself by its name in Commerce (`a4913e015`)
+- 2026-09-22  feat(app-builder): a second copy is told which copy it is (`42aca1124`)
+- 2026-09-22  feat(app-builder): a second ERP calls itself by its name in Commerce (`1260d7b96`)
 - 2026-09-28  2026-09-28 status tidy (owner: yes): backlog. Not being worked: the refusal its Done-when asks for does not exist (last work 09-22 built a per-copy app id instead). May need rewording, since copies are no longer the model.
-- 2026-10-03  Dropped 2026-10-03 (owner): overtaken — a per-copy app id was built instead (ed6e6b56c), and copies are no longer the model (its own 2026-09-28 log).
+- 2026-10-03  Dropped 2026-10-03 (owner): overtaken — a per-copy app id was built instead (42aca1124), and copies are no longer the model (its own 2026-09-28 log).

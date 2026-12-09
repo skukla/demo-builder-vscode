@@ -58,6 +58,7 @@ import {
 } from '@/features/eds/services/storefront/storefrontProbe';
 import { readStorefrontReport, type StorefrontReport } from '@/features/eds/services/storefront/storefrontReport';
 import { createStorefrontReportDeps } from '@/features/eds/services/storefront/storefrontReportDeps';
+import { agentsWithGlobalMcp } from '@/features/project-creation/services/aiBundle/globalMcpEntries';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
 import { getEdsGithubRepo } from '@/types/typeGuards';
@@ -273,14 +274,16 @@ export class DiagnosticsCommand extends BaseCommand {
         const projectsDir = resolveProjectsRoot();
         const socketPath = resolveMcpSocketPath(projectsDir);
 
+        const everyWindow = await agentsWithGlobalMcp();
         const result = await probeInExtensionMcpTools(socketPath);
         if (!result.ok) {
-            return { running: false, socketPath, error: result.error };
+            return { running: false, everyWindow, socketPath, error: result.error };
         }
 
         const tools = result.tools ?? [];
         return {
             running: true,
+            everyWindow,
             socketPath,
             tools,
             hasSignIn: tools.includes('sign_in'),

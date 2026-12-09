@@ -209,7 +209,7 @@ answered.
 `2026-05-30-decouple-project-from-workspace.md` sub-item 2 ("per-project MCP
 socket lifecycle") is adjacent, but that item's headline premise — that picking a
 project triggers a workspace switch and "the extension resets" — **shipped fixed
-on 2026-06-02** (`fe81cbb6` in-place render, `b96cc086` always-root home Chat).
+on 2026-06-02** (`ea308a2d` in-place render, `31c5ee51` always-root home Chat).
 Re-scope or archive it; do not pick it up as written.
 
 ## Kickoff prompt

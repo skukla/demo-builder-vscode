@@ -1,6 +1,6 @@
-# Routes AI-bundle changes to the skill that knows all four gate seams.
+# Routes AI-bundle changes to the skill that knows every gate seam.
 #
-# CLAUDE.md states the failure directly: "The AI-bundle gate has four seams — change
+# CLAUDE.md states the failure directly: "The AI-bundle gate lives in several seams — change
 # all or none. buildMcpConfig, installAiDefaultsMcpTools, componentInstallationOrchestrator
 # and handleRegenerateAiFiles each apply the same predicate. Miss one and creation and
 # regenerate silently produce different bundles."
@@ -28,7 +28,7 @@ rule_message() {
 You are changing what Demo Builder writes into a project's AI bundle. Invoke the
 `ai-context-authoring` skill (Skill tool, skill: "ai-context-authoring") first.
 
-The gate has FOUR seams and they must change together — `buildMcpConfig`,
+The gate lives in several seams and they must change together — `buildMcpConfig`,
 `installAiDefaultsMcpTools`, `componentInstallationOrchestrator` and
 `handleRegenerateAiFiles` each apply the same predicate. Miss one and project
 CREATION and "Regenerate AI Files" produce different bundles, silently, because

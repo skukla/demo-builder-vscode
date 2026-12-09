@@ -16,6 +16,7 @@ import type {
     MultiSheetConfig,
     PermissionRow,
 } from './daLiveConfigTypes';
+import { knownCause } from '@/core/utils/failureSentence';
 import type { Logger } from '@/types/logger';
 
 export class DaLiveContentReaders {
@@ -99,7 +100,7 @@ export class DaLiveContentReaders {
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             this.logger.error(`[DaLiveConfig] Failed to grant read access: ${message}`);
-            return { success: false, error: message };
+            return { success: false, error: message, cause: knownCause(error) };
         }
     }
 
@@ -138,7 +139,7 @@ export class DaLiveContentReaders {
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             this.logger.error(`[DaLiveConfig] Failed to revoke read access: ${message}`);
-            return { success: false, error: message };
+            return { success: false, error: message, cause: knownCause(error) };
         }
     }
 }

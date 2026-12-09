@@ -5,8 +5,10 @@
  *
  * Like Commerce: a new attribute gets an id and each of its options a value; a new set copies its
  * skeleton's attributes and groups; deleting an attribute takes it out of every set, and deleting a set
- * takes its groups. Two store attributes are Commerce's own (`url_key`, `description`), one is the
- * store's select (`color`, with "Red"), and the gift card amounts attribute is the captured one.
+ * takes its groups. A yes/no attribute answers Yes and No whatever it was sent, and takes an option
+ * without ever listing it (Magento 2.4.7's source, `attributeInputs.ts`; not read off a live answer).
+ * Two store attributes are Commerce's own (`url_key`, `description`), one is the store's select
+ * (`color`, with "Red"), and the gift card amounts attribute is the captured one.
  */
 
 import {
@@ -34,6 +36,13 @@ export interface StoredSet {
     groups: AttributeGroup[];
     members: Set<string>;
 }
+
+const isYesNo = (attribute: StoreAttribute): boolean => attribute.frontend_input === 'boolean';
+/** The only options a yes/no attribute has: Commerce's own. */
+const YES_AND_NO = [
+    { label: 'Yes', value: '1' },
+    { label: 'No', value: '0' },
+];
 
 /** The store's attributes before any install. */
 function storeAttributes(): Map<string, StoreAttribute> {
@@ -147,10 +156,12 @@ export function attributePart(
                         ...attribute,
                         attribute_id: ids.next(),
                         is_user_defined: true,
-                        options: (attribute.options ?? []).map((o) => ({
-                            label: o.label,
-                            value: String(ids.next()),
-                        })),
+                        options: isYesNo(attribute)
+                            ? YES_AND_NO
+                            : (attribute.options ?? []).map((o) => ({
+                                  label: o.label,
+                                  value: String(ids.next()),
+                              })),
                     };
                     attributes.set(attribute.attribute_code ?? '', made);
                     return made;
@@ -162,6 +173,7 @@ export function attributePart(
                 (body, m) => {
                     const attribute = attributeOf(m[0], m[1]);
                     const value = String(ids.next());
+                    if (isYesNo(attribute)) return value;
                     attribute.options = [
                         ...(attribute.options ?? []),
                         { label: (body as { option: { label: string } }).option.label, value },

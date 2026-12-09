@@ -20,11 +20,12 @@
 
 import type { Selections } from '../pickableKinds';
 import { countPickableItems, listPickableItems, saveFromStore } from './storeChangesHandlers';
+import { plain } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 /** Why an ACO export is refused while ACO packs are held back (owner, 2026-11-03). */
-export const ACO_HELD_BACK = 'ACO datapacks arrive with ACO support, in a later release. Make a Commerce datapack instead.';
+export const ACO_HELD_BACK = plain('ACO datapacks arrive with ACO support, in a later release. Make a Commerce datapack instead.');
 
 export const exportHandlers = defineHandlers({
     /** What the project's store holds of one data type, to pick from. */

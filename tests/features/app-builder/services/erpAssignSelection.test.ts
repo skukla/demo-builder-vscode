@@ -49,14 +49,14 @@ describe('listAssignableProducts', () => {
     it('reads enabled products with their set, categories, brand label and erp_owner', async () => {
         const get = jest.fn(async (requested: string) => {
             if (requested.startsWith('products/attributes/brand')) {
-                return { options: [{ value: '', label: ' ' }, { value: '212', label: 'Accuform' }] };
+                return { options: [{ value: '', label: ' ' }, { value: '212', label: 'Wingtip' }] };
             }
             return pageWith({ 'essentials-plan': { brand: '212', erp_owner: 'tailspin' } });
         });
         const rows = await listAssignableProducts(get);
         expect(get).toHaveBeenCalledWith(expect.stringContaining('[field]=status&searchCriteria[filter_groups][0][filters][0][value]=1'));
         expect(rows.map(({ sku, attributeSetId, categoryIds, brand, owner, websiteIds }) => ({ sku, attributeSetId, categoryIds, brand, owner, websiteIds }))).toEqual([
-            { sku: 'essentials-plan', attributeSetId: 15, categoryIds: ['7'], brand: 'Accuform', owner: 'tailspin', websiteIds: [2] },
+            { sku: 'essentials-plan', attributeSetId: 15, categoryIds: ['7'], brand: 'Wingtip', owner: 'tailspin', websiteIds: [2] },
             { sku: 'DigiWristQuantum', attributeSetId: 16, categoryIds: ['3', '9'], brand: undefined, owner: '', websiteIds: [2] },
         ]);
     });
@@ -102,26 +102,26 @@ const row = (sku: string, extra: Partial<AssignProductRow> = {}): AssignProductR
 });
 
 const ROWS = [
-    row('ACC-100', { categoryIds: ['7'], brand: 'Accuform', owner: '' }),
-    row('ACC-200', { categoryIds: ['7'], brand: 'Accuform', owner: 'tailspin' }),
-    row('ACC-300', { categoryIds: ['7'], brand: 'Accuform', owner: 'accuform' }),
-    row('ACC-400', { categoryIds: ['7'], brand: 'Accuform', attributeSetId: 9 }),
-    row('JR-1', { categoryIds: ['8'], brand: 'Tailspin' }),
+    row('ALM-100', { categoryIds: ['7'], brand: 'Wingtip', owner: '' }),
+    row('ALM-200', { categoryIds: ['7'], brand: 'Wingtip', owner: 'tailspin' }),
+    row('ALM-300', { categoryIds: ['7'], brand: 'Wingtip', owner: 'wingtip' }),
+    row('ALM-400', { categoryIds: ['7'], brand: 'Wingtip', attributeSetId: 9 }),
+    row('TS-1', { categoryIds: ['8'], brand: 'Tailspin' }),
 ];
 
 describe('selections', () => {
     it('matches by category, brand without case, SKU prefix without case and a SKU list', () => {
         const skus = (selection: Parameters<typeof inSelection>[1]) => ROWS.filter((r) => inSelection(r, selection)).map((r) => r.sku);
-        expect(skus({ by: 'category', categoryId: 8 })).toEqual(['JR-1']);
-        expect(skus({ by: 'brand', brand: ' tailspin ' })).toEqual(['JR-1']);
-        expect(skus({ by: 'skuPrefix', prefix: 'acc-' })).toHaveLength(4);
-        expect(skus({ by: 'skus', skus: ['jr-1', 'ACC-100'] })).toEqual(['ACC-100', 'JR-1']);
+        expect(skus({ by: 'category', categoryId: 8 })).toEqual(['TS-1']);
+        expect(skus({ by: 'brand', brand: ' tailspin ' })).toEqual(['TS-1']);
+        expect(skus({ by: 'skuPrefix', prefix: 'alm-' })).toHaveLength(4);
+        expect(skus({ by: 'skus', skus: ['ts-1', 'ALM-100'] })).toEqual(['ALM-100', 'TS-1']);
     });
 
     it('refuses an empty selection in words', () => {
         expect(selectionProblem(undefined)).toMatch(/Select products/u);
         expect(selectionProblem({ by: 'skus', skus: [' '] })).toBe('Paste at least one SKU.');
-        expect(selectionProblem({ by: 'brand', brand: 'Accuform' })).toBeUndefined();
+        expect(selectionProblem({ by: 'brand', brand: 'Wingtip' })).toBeUndefined();
     });
 
     it('offers the labelled categories with counts, most products first, and leaves out an unlabelled one', () => {
@@ -133,27 +133,27 @@ describe('selections', () => {
 describe('previewAssignment', () => {
     const input = {
         rows: ROWS,
-        selection: { by: 'brand', brand: 'Accuform' } as const,
-        erp: { id: 'demo-erp-2', name: 'Accuform ERP', listId: 'accuform' },
-        value: 'accuform',
+        selection: { by: 'brand', brand: 'Wingtip' } as const,
+        erp: { id: 'demo-erp-2', name: 'Wingtip ERP', listId: 'wingtip' },
+        value: 'wingtip',
         owners: new Map<string, string[]>([
-            ['ACC-100', ['tailspin']],
-            ['ACC-200', ['tailspin']],
-            ['ACC-300', ['accuform']],
-            ['ACC-400', ['tailspin']],
+            ['ALM-100', ['tailspin']],
+            ['ALM-200', ['tailspin']],
+            ['ALM-300', ['wingtip']],
+            ['ALM-400', ['tailspin']],
         ]),
-        names: new Map([['tailspin', 'Tailspin ERP'], ['accuform', 'Accuform ERP']]),
+        names: new Map([['tailspin', 'Tailspin ERP'], ['wingtip', 'Wingtip ERP']]),
         setsWithoutOwner: [{ id: 9, name: 'Gear', products: 1 }],
     };
 
     it('writes only products not already tagged and in a set that has erp_owner', () => {
         const { preview, toWrite } = previewAssignment(input);
-        expect(toWrite.map((r) => r.sku)).toEqual(['ACC-100', 'ACC-200']);
+        expect(toWrite.map((r) => r.sku)).toEqual(['ALM-100', 'ALM-200']);
         expect(preview).toStrictEqual({
             erp: input.erp,
             matched: 4,
             toWrite: 2,
-            examples: ['ACC-100', 'ACC-200'],
+            examples: ['ALM-100', 'ALM-200'],
             alreadyTagged: 1,
             movedFrom: [{ name: 'Tailspin ERP', count: 2 }],
             outsideSets: { count: 1, sets: [{ id: 9, name: 'Gear', products: 1 }] },
@@ -162,13 +162,13 @@ describe('previewAssignment', () => {
     });
 
     it('names pasted SKUs Commerce does not have', () => {
-        const { preview } = previewAssignment({ ...input, selection: { by: 'skus', skus: ['ACC-100', 'NOPE-1'] } });
+        const { preview } = previewAssignment({ ...input, selection: { by: 'skus', skus: ['ALM-100', 'NOPE-1'] } });
         expect(preview.unknownSkus).toEqual(['NOPE-1']);
     });
 
     it('writes the SKU and erp_owner and nothing else', () => {
-        expect(ownerBody('ACC-100', 'accuform')).toEqual({
-            product: { sku: 'ACC-100', custom_attributes: [{ attribute_code: 'erp_owner', value: 'accuform' }] },
+        expect(ownerBody('ALM-100', 'wingtip')).toEqual({
+            product: { sku: 'ALM-100', custom_attributes: [{ attribute_code: 'erp_owner', value: 'wingtip' }] },
         });
     });
 });

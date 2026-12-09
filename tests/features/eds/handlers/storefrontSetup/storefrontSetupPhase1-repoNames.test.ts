@@ -19,6 +19,7 @@
  * unpinned.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { executePhaseGitHubRepo } from '@/features/eds/handlers/storefrontSetup/storefrontSetupPhase1';
 import type { StorefrontSetupStartPayload } from '@/features/eds/handlers/storefrontSetup/storefrontSetupHandlers';
 import type {
@@ -126,7 +127,7 @@ describe('the repo the SC PICKED (selectedRepo.fullName)', () => {
 
     it.each(MALFORMED)('refuses %s', async (_label, fullName) => {
         await expect(run(pick(fullName))).rejects.toThrow(
-            'Selected repo fullName must be in owner/repo format',
+            `"${fullName}" is not a GitHub repository's owner and name.`,
         );
     });
 
@@ -158,7 +159,7 @@ describe('the repo the SC TYPED (existingRepo)', () => {
 
     it.each(MALFORMED)('refuses %s', async (_label, existingRepo) => {
         await expect(run(typed(existingRepo))).rejects.toThrow(
-            'Existing repo must be in owner/repo format',
+            `"${existingRepo}" is not a GitHub repository's owner and name.`,
         );
     });
 
@@ -260,6 +261,24 @@ describe('the reset path', () => {
         });
     });
 
+    it('says the repository was not reset, and which step failed when the reset names it', async () => {
+        const services = makeServices();
+        const step = plain("Could not read the template's files.");
+        (services.templateSync.resetRepository as jest.Mock).mockResolvedValue({
+            success: false,
+            strategy: 'reset',
+            syncedCommit: '',
+            error: step,
+            said: step,
+        });
+
+        await expect(
+            run(config({ repoMode: 'existing', existingRepo: 'acme/store', resetToTemplate: true }), services),
+        ).rejects.toMatchObject({
+            plain: "The repository couldn't be reset to its template. Could not read the template's files.",
+        });
+    });
+
     it('stops with the reset\'s own message when the reset fails', async () => {
         const services = makeServices();
         (services.templateSync.resetRepository as jest.Mock).mockResolvedValue({
@@ -329,7 +348,7 @@ describe('creating a brand-new repo', () => {
     it.each(MALFORMED)('refuses a created fullName with %s', async (_label, fullName) => {
         await expect(
             run(config({ repoMode: 'new' }), makeServices(fullName), { ...NEW }),
-        ).rejects.toThrow('Created repo fullName must be in owner/repo format');
+        ).rejects.toThrow(`"${fullName}" is not a GitHub repository's owner and name.`);
     });
 
     it('creates in the picked namespace, private only when asked', async () => {

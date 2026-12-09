@@ -1,9 +1,9 @@
 /**
  * Shared fixtures for the stepFiltering suites.
  *
- * Both suites filter against the same two stacks — one that requires GitHub and
- * DA.live, one that requires neither — and both need the "which ids survived"
- * reduction. Keeping one copy is what stops the two suites drifting into
+ * The suites filter against the same stacks — one that requires GitHub and
+ * DA.live, one that requires neither — and all need the "which ids survived"
+ * reduction. Keeping one copy is what stops the suites drifting into
  * disagreeing about what an Edge Delivery stack looks like.
  */
 

@@ -10,6 +10,8 @@
  *
  * Usage:
  *   node probe.mjs info                     serverInfo (which BUILD is serving) + counts
+ *   node probe.mjs wait [build]             wait until a server answers and stays up; with
+ *                                           text of a build stamp, until THAT build does
  *   node probe.mjs list [pattern]           tool names, optionally filtered
  *   node probe.mjs schema <tool>            a tool's inputSchema
  *   node probe.mjs call <tool> ['<json>']   call it and print the raw text result
@@ -17,7 +19,8 @@
  * Flags:
  *   --socket <path>   explicit socket (default: auto-discover, error if ambiguous)
  *   --full            do not truncate call output
- *   --timeout <secs>  per-call ceiling (default 60) — raise for minutes-long tools
+ *   --timeout <secs>  per-call ceiling (default 60) — raise for minutes-long tools.
+ *                     For `wait`: how long to wait in all
  *   --force <tool>    permit that ONE non-read-only tool (never blanket)
  */
 
@@ -108,6 +111,9 @@ function socketDir() {
     );
 }
 
+/** Waiting does not fix this one: only `--socket` does. */
+class AmbiguousSocketError extends Error {}
+
 function resolveSocket() {
     if (socketFlag && socketFlag !== true) return socketFlag;
     const dir = socketDir();
@@ -115,11 +121,11 @@ function resolveSocket() {
     try {
         socks = fs.readdirSync(dir).filter((f) => f.endsWith('.sock'));
     } catch {
-        die(`No socket directory at ${dir}. Is an Extension Dev Host running?`);
+        throw new Error(`No socket directory at ${dir}. Is an Extension Dev Host running?`);
     }
-    if (socks.length === 0) die(`No sockets in ${dir}. Is an Extension Dev Host running?`);
+    if (socks.length === 0) throw new Error(`No sockets in ${dir}. Is an Extension Dev Host running?`);
     if (socks.length > 1) {
-        die(
+        throw new AmbiguousSocketError(
             `Ambiguous: ${socks.length} sockets in ${dir}\n  ${socks.join('\n  ')}\n` +
                 `Pass --socket <path>. The socket name is sha256(projects-root), so two ` +
                 `windows on the same projects dir share one — see the last-writer-wins note in SKILL.md.`,
@@ -135,7 +141,7 @@ function die(msg) {
 
 // ── JSON-RPC over the socket ─────────────────────────────────────────────────
 /** Open one connection, initialize, run `steps`, close. All requests share it. */
-function session(steps) {
+function session(steps, timeoutMs = TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
         const sock = resolveSocket();
         const c = net.createConnection(sock);
@@ -151,8 +157,8 @@ function session(steps) {
 
         const timer = setTimeout(() => {
             c.destroy();
-            reject(new Error(`timed out after ${TIMEOUT_MS / 1000}s — is the host still running?`));
-        }, TIMEOUT_MS);
+            reject(new Error(`timed out after ${timeoutMs / 1000}s — is the host still running?`));
+        }, timeoutMs);
 
         c.on('connect', () => {
             c.write(
@@ -206,10 +212,42 @@ function session(steps) {
             clearTimeout(timer);
             reject(new Error(`${e.message} (socket: ${sock})`));
         });
+
+        // After an answer this changes nothing: a settled promise stays as it is.
+        c.on('close', () => {
+            clearTimeout(timer);
+            reject(new Error('the server closed the connection'));
+        });
     });
 }
 
 const toolsOf = (m) => m.result?.tools ?? [];
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** One try of `wait`: long enough for a busy host, short enough to notice a restarted one. */
+const WAIT_TRY_MS = 8_000;
+const WAIT_PAUSE_MS = 1_000;
+/**
+ * How long the server must stay up after it answers. `reload_window` answers first and restarts
+ * 750ms later, so the host about to go still answers, often with the very same commit.
+ */
+const WAIT_STEADY_MS = 4_000;
+
+/** The build of a server that answers, is the one wanted and stays up; else why there is none. */
+async function steadyBuild(wanted) {
+    try {
+        return await session(async (_rpc, init) => {
+            const build = init?.serverInfo?.version ?? '(unknown)';
+            if (wanted && !build.includes(wanted)) return { reason: `the server answering is ${build}` };
+            await pause(WAIT_STEADY_MS);
+            return { build };
+        }, WAIT_TRY_MS);
+    } catch (e) {
+        if (e instanceof AmbiguousSocketError) throw e;
+        return { reason: e.message };
+    }
+}
 
 // ── commands ─────────────────────────────────────────────────────────────────
 const commands = {
@@ -218,7 +256,7 @@ const commands = {
             const tools = toolsOf(await rpc('tools/list', {}));
             const names = tools.map((t) => t.name);
             // serverInfo.version names branch@commit + build time + worktree
-            // (feat 06ffe079). This is the ONLY reliable way to know which build
+            // (feat cf5d7006). This is the ONLY reliable way to know which build
             // is answering — the socket is shared and last-writer-wins.
             console.log('serving:', init?.serverInfo?.version ?? '(unknown — build predates serverInfo naming)');
             console.log('tools:  ', names.length);
@@ -235,6 +273,22 @@ const commands = {
             console.log(`callable without --force: ${names.length - gated.length} of ${names.length}`);
             console.log('need --force:', gated.join(', ') || '(none)');
         });
+    },
+
+    /** Wait out a window reload. The last try may run past `--timeout`. */
+    async wait([wanted]) {
+        const started = Date.now();
+        let last;
+        while (Date.now() - started < TIMEOUT_MS) {
+            const { build, reason } = await steadyBuild(wanted);
+            if (build) {
+                console.log(`serving: ${build} (after ${Math.round((Date.now() - started) / 1000)}s)`);
+                return;
+            }
+            last = reason;
+            await pause(WAIT_PAUSE_MS);
+        }
+        die(`waited ${TIMEOUT_MS / 1000}s for ${wanted ? `a build with "${wanted}"` : 'a server'}: ${last}`);
     },
 
     async list([pattern]) {
@@ -305,7 +359,7 @@ const commands = {
 const run = commands[cmd];
 if (!run) {
     console.error(
-        'usage: probe.mjs <info|list|schema|call> [args] [--socket <path>] [--full] [--force]',
+        'usage: probe.mjs <info|wait|list|schema|call> [args] [--socket <path>] [--full] [--force]',
     );
     process.exit(1);
 }

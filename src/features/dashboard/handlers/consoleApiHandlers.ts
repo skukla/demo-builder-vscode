@@ -30,6 +30,7 @@ import { resolveApiRowStates } from '@/core/state/apiRowState';
 import { applyDesiredApis, resolveDesiredApis } from '@/core/state/componentApiPicks';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainList, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import { pushOperationProgress } from '@/core/vscode/operationProgress';
 import { deriveAllowedDomain } from '@/features/app-builder/services/allowedDomain';
 import { fetchApiAccessRows } from '@/features/app-builder/services/apiAccessRows';
@@ -48,7 +49,7 @@ import {
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
-import type { HandlerContext, MessageHandler } from '@/types/handlers';
+import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
 
 /** Adobe sdk codes are alphanumeric (e.g. GraphQLServiceSDK); tolerate _ and -. */
@@ -77,13 +78,13 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
 ) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const orgId = project.adobe?.organization;
     if (!orgId) {
         return {
             success: false,
-            error: 'Project has no Adobe org context. Complete Adobe setup first.',
+            error: plain('Project has no Adobe org context. Complete Adobe setup first.'),
         };
     }
 
@@ -141,23 +142,33 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
             },
         };
     } catch (err) {
-        return { success: false, error: `Could not list Adobe APIs: ${toError(err).message}` };
+        // The screen gets the sentence; Adobe's own words go to the log (PL-124).
+        context.logger.warn(`[Console APIs] Could not list Adobe APIs: ${toError(err).message}`);
+        return { success: false, error: plain('Could not list Adobe APIs.') };
     }
 };
 
-/** Validate a list of sdk codes; returns an error message or undefined. */
+const NO_API_LIST = plain('No list of Adobe APIs came with the request.');
+
+/** A refused list: our sentence on screen, and the shape an agent should send in `agentDetail`. */
+function refusedCodes(error: PlainText, agentDetail?: string): HandlerResponse {
+    return { success: false, error, code: ErrorCode.CONFIG_INVALID, ...(agentDetail ? { agentDetail } : {}) };
+}
+
+/** Validate a list of sdk codes; returns the refusal to answer, or undefined. */
 function validateSdkCodes(
     apis: unknown,
     { allowEmpty }: { allowEmpty: boolean },
-): string | undefined {
+): HandlerResponse | undefined {
     if (!Array.isArray(apis) || !apis.every((a) => typeof a === 'string')) {
-        return 'apis must be an array of Adobe sdk codes';
+        return refusedCodes(NO_API_LIST, 'apis must be an array of Adobe sdk codes');
     }
     if (apis.length === 0 && !allowEmpty) {
-        return 'apis must be a non-empty array of Adobe sdk codes';
+        return refusedCodes(NO_API_LIST, 'apis must be a non-empty array of Adobe sdk codes');
     }
     const invalid = apis.filter((a) => !SDK_CODE_RE.test(a));
-    return invalid.length > 0 ? `Invalid sdk code(s): ${invalid.join(', ')}` : undefined;
+    if (invalid.length === 0) return undefined;
+    return refusedCodes(plainLine`Invalid sdk code(s): ${plainList(invalid.map(plainName))}`);
 }
 
 /**
@@ -167,7 +178,7 @@ function validateSdkCodes(
  * `computeRequiredApis(catalog, desired)`, always-on codes are always re-included
  * and any extra NOT in `desired` is dropped — so a shorter `desired` removes.
  * Persist happens only AFTER a successful subscribe (a failed reconcile must not
- * poison later ones).
+ * poison later ones). A failure answers in our words; Adobe's own go to the log and an agent.
  */
 async function reconcileExtras(
     context: HandlerContext,
@@ -176,8 +187,9 @@ async function reconcileExtras(
     componentId?: string,
 ): Promise<{
     success: boolean;
-    error?: string;
+    error?: PlainText;
     code?: ErrorCode;
+    agentDetail?: string;
     data?: { subscribed?: SubscribedApi[]; notSubscribed?: string[] };
 }> {
     // The one guard every door shares (PL-104 fix 15): picks for an integration the
@@ -186,7 +198,7 @@ async function reconcileExtras(
     if (componentId && !project.appBuilderComponents?.[componentId]) {
         return {
             success: false,
-            error: `This project has no integration "${componentId}".`,
+            error: plainLine`This project has no integration "${plainName(componentId)}".`,
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -296,20 +308,22 @@ async function reconcileExtras(
         if (notSubscribed.length > 0) {
             return {
                 success: false,
-                error:
-                    `Adobe did not subscribe ${notSubscribed.join(', ')}: the service offers no ` +
-                    'credential type Demo Builder manages. Add it in the Adobe Developer Console ' +
-                    '(Project → Workspace → Add API).',
+                error: plainLine`Adobe did not subscribe ${plainList(notSubscribed.map(plainName))}: the service offers no credential type Demo Builder manages. Add it in the Adobe Developer Console (Project → Workspace → Add API).`,
                 data: { subscribed, notSubscribed },
             };
         }
         return { success: true, data: { subscribed } };
     } catch (err) {
+        // A PlainError's sentence of ours as it is, else the product-profile sentence; raw to
+        // the log and to an agent.
+        const raw = toError(err).message;
+        context.logger.warn(`[Console APIs] Could not subscribe API(s): ${raw}`);
         return {
             success: false,
-            error:
-                `Could not subscribe API(s): ${toError(err).message} — if this service needs a ` +
-                'product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
+            error: plainOf(err) ?? plain(
+                'Could not subscribe the API(s). If this service needs a product profile, add it in the Adobe Developer Console (Project → Workspace → Add API).',
+            ),
+            agentDetail: raw,
         };
     }
 }
@@ -320,7 +334,7 @@ async function reconcileExtras(
  */
 type ConsoleApiRefusal = {
     success: false;
-    error: string;
+    error: PlainText;
     code?: ErrorCode;
 };
 
@@ -339,7 +353,7 @@ async function loadProjectAndGuard(
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
         return {
-            refusal: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND },
+            refusal: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND },
         };
     }
     const guardError = await runGuards(context, project);
@@ -363,9 +377,7 @@ export const handleAddConsoleApis: MessageHandler<{
 }> = async (context, payload) => {
     const apis = payload?.apis;
     const codeError = validateSdkCodes(apis, { allowEmpty: false });
-    if (codeError) {
-        return { success: false, error: codeError, code: ErrorCode.CONFIG_INVALID };
-    }
+    if (codeError) return codeError;
 
     const loaded = await loadProjectAndGuard(context);
     if (loaded.refusal) return loaded.refusal;
@@ -398,9 +410,7 @@ export const handleSetConsoleApis: MessageHandler<{ apis?: string[]; componentId
 ) => {
     const apis = payload?.apis;
     const codeError = validateSdkCodes(apis, { allowEmpty: true });
-    if (codeError) {
-        return { success: false, error: codeError, code: ErrorCode.CONFIG_INVALID };
-    }
+    if (codeError) return codeError;
 
     const loaded = await loadProjectAndGuard(context);
     if (loaded.refusal) return loaded.refusal;

@@ -254,7 +254,13 @@ export function withBulkQueue(
             if (customers) return runCustomerImport(customers);
             const products = productImportOf(method, path, body);
             if (products) return runProductImport(products);
-            if (!route?.bulk) return send(method, path, body);
+            if (!route?.bulk) {
+                const answer = await send(method, path, body);
+                // One an import made, deleted: no search finds it any more.
+                const at = method === 'DELETE' ? customersMade.findIndex((c) => path === `customers/${c.id}`) : -1;
+                if (at >= 0) customersMade.splice(at, 1);
+                return answer;
+            }
             const bodies = body as unknown[];
             const operations: Operation[] = [];
             for (const [id, one] of bodies.entries())

@@ -11,13 +11,16 @@
 import type { AppBuilderComponentRunnerDeps, RunnerResult } from './appBuilderComponentRunner';
 import {
     cleanUpBeforeUndeploy,
+    stoppedAfterUndeploy,
     type CleanupOutcome,
     type TeardownTarget,
 } from './appBuilderComponentTeardown';
+import { targetFor } from './appBuilderDeploySteps';
 import type { UndeployCheck } from './appBuilderRemovalRegistration';
 import type { RemoveOptions } from './appBuilderRemoveRun';
 import { catalogEntryFor, entryFromState } from './componentEntry';
 import { workspaceTakesLeftovers } from './componentWorkspace';
+import { leftoverReason, notUndeployedSummary } from './runtimeLeftoverCleanup';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
 const NOTHING_UNFINISHED: CleanupOutcome = { unfinished: [] };
@@ -37,6 +40,32 @@ export function cleanUpUnlessDone(
 ): Promise<CleanupOutcome> {
     if (options.cleanedUp || state.removalCleanedUp) return Promise.resolve(NOTHING_UNFINISHED);
     return cleanUpPair(project, id, state, systems, deps);
+}
+
+/**
+ * An app whose folder on this computer is gone is not undeployed (AB-97): run anywhere else,
+ * the command acts on whatever app that folder holds. Its code may still be in Adobe, so the
+ * removal stops like any unchecked leftover, and Remove Anyway says what may be left (AB-98).
+ * Its Commerce Admin registration cannot be read without the folder either, and unknown is
+ * treated as left, so a workspace of its own is kept rather than taking the namespace with it.
+ * (A mesh needs no folder: its delete is targeted by the org context and runs from an empty one.)
+ *
+ * @param project - the project the component is in
+ * @param id - the component
+ * @param shownName - the name a person reads for it
+ * @param deps - the runner deps
+ * @returns the stopped check
+ */
+export async function notUndeployed(
+    project: Project,
+    id: string,
+    shownName: string,
+    deps: AppBuilderComponentRunnerDeps,
+): Promise<UndeployCheck> {
+    const cleanup = await notUndeployedSummary(id, targetFor(project, deps, id), deps);
+    const reason = leftoverReason(shownName, cleanup);
+    if (!reason) return { cleanup };
+    return { cleanup, stopped: stoppedAfterUndeploy(reason), registrationLeft: true };
 }
 
 /**
@@ -81,7 +110,8 @@ async function keepForRetry(
     state.removalStopped = checked.stopped.error;
     state.removalCleanedUp = true;
     await deps.saveProject(project);
-    return { ...checked.stopped, runtimeCleanup: checked.cleanup };
+    const { agentDetail } = checked.cleanup;
+    return { ...checked.stopped, runtimeCleanup: checked.cleanup, ...(agentDetail ? { agentDetail } : {}) };
 }
 
 /** The catalog entry behind a record: the catalog's, else one read off the record. */

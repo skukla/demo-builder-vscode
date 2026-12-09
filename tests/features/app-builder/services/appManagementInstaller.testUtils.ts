@@ -16,7 +16,7 @@ import type { Project } from '@/types/base';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 
-export const NS_BASE = 'https://285361-kuklabodeamesh5ngv-stage.adobeioruntime.net/api/v1/web';
+export const NS_BASE = 'https://285361-acmebodeamesh5ngv-stage.adobeioruntime.net/api/v1/web';
 
 /** Live-shaped deployedUrls: package-qualified action keys → web action URLs. */
 export const DEPLOYED_URLS = {
@@ -32,10 +32,10 @@ export function paasProject(overrides: Partial<Project> = {}): Project {
         path: '/tmp/demo',
         adobe: {
             organization: '285361',
-            organizationName: 'Kukla Org',
+            organizationName: 'Acme Org',
             projectId: 'p-1',
-            projectName: 'KuklaBodeaMesh5NgV',
-            projectTitle: 'Kukla Bodea Mesh',
+            projectName: 'AcmeBodeaMesh5NgV',
+            projectTitle: 'Acme Bodea Mesh',
             workspace: 'w-1',
             workspaceName: 'Stage',
             workspaceTitle: 'Stage',

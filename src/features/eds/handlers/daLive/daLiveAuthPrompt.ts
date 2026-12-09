@@ -14,7 +14,10 @@
 import * as vscode from 'vscode';
 import { validateDaLiveTokenStrict } from '../../services/daLive/daLiveTokenValidation';
 import { getDaLiveAuthService } from '../edsServiceCache';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { askForDetailsDuringOperation, modalIsAsking } from '@/core/vscode/operationPrompt';
+import { showPlainError } from '@/core/vscode/plainNotice';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -32,6 +35,9 @@ export type DaLiveAuthContext = Pick<HandlerContext, 'context' | 'logger'>;
 // DA.live Token-First Authentication
 // ==========================================================
 
+/** A sign-in that was accepted and could not be kept; the wizard's sign-in says the same. */
+export const DA_LIVE_NOT_SAVED = plain("The DA.live sign-in couldn't be saved");
+
 /**
  * Result of multi-step authentication flow
  */
@@ -39,7 +45,7 @@ export interface QuickPickAuthResult {
     success: boolean;
     cancelled?: boolean;
     email?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /**
@@ -407,7 +413,9 @@ async function validateAndStoreToken(
             // Only when nothing else is telling them: the modal shows the reason
             // under the field it belongs to.
             if (!modalIsAsking()) {
-                await vscode.window.showErrorMessage(validation.error ?? 'Token validation failed');
+                await showPlainError(
+                    validation.error ?? plain('Token validation failed'),
+                );
             }
             return { success: false, error: validation.error };
         }
@@ -439,8 +447,8 @@ async function validateAndStoreToken(
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         context.logger.error(`[DA.live Auth] Authentication error: ${errorMessage}`);
         if (!modalIsAsking()) {
-            await vscode.window.showErrorMessage(`Authentication failed: ${errorMessage}`);
+            await showPlainError(plain('Authentication failed.'));
         }
-        return { success: false, error: errorMessage };
+        return { success: false, error: failureSentence(DA_LIVE_NOT_SAVED, error) };
     }
 }

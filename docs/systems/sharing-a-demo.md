@@ -109,8 +109,10 @@ Demo Builder reads four files from the repository's default branch:
 - **`fstab.yaml`.** The DA.live site, as above.
 - **`config.json`.** The store codes from the `headers.cs` block, and whether company (B2B)
   features are on from the `commerce-b2b-enabled` flag.
-- **`package.json` again,** when `config.json` does not say: the company drop-ins
-  (`@dropins/storefront-company-management` and the other 4) mean B2B is on.
+- **`package.json` again,** when `config.json` does not say: any of the company drop-ins
+  (`@dropins/storefront-company-management`, `@dropins/storefront-company-switcher`,
+  `@dropins/storefront-purchase-order`, `@dropins/storefront-quote-management`,
+  `@dropins/storefront-requisition-list`) means B2B is on.
 
 When neither file says whether the demo uses company features, the dialog asks the SC, and
 says what an empty account menu would mean if they answer wrong. The agent's tools do not

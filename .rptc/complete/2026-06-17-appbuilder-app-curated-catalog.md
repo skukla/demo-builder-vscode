@@ -1,8 +1,8 @@
 # ✅ SHIPPED — App Builder app — curated template catalog
 
 > **Status: SHIPPED** (verified on `develop` 2026-07-07). Delivered as part of the wizard
-> **"Add-an-Integration"** feature — commit `94b633cf` ("feat(wizard): Add-an-Integration — mesh +
-> catalog + custom deployables") plus the rename `65c40b04` ("deployable → App Builder component").
+> **"Add-an-Integration"** feature — commit `f096056d` ("feat(wizard): Add-an-Integration — mesh +
+> catalog + custom deployables") plus the rename `09155fd5` ("deployable → App Builder component").
 > Slice 2 of 5.
 >
 > **What landed (matches this plan):** a declarative catalog `config/app-builder-components.json`

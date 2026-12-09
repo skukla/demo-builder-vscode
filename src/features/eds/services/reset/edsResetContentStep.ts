@@ -9,6 +9,7 @@
  * @module features/eds/services/reset/edsResetContentStep
  */
 
+import { writeBlocksNeedingExamples } from '../blockLibrary/examplesNeededRecord';
 import { authoredSheetRefresh } from '../catalogMenu/authoredSheetRefresh';
 import { createCatalogMenuSite } from '../catalogMenu/catalogMenuSiteDeps';
 import { withDaLiveAuthRetry } from '../daLive/daLiveAuthRetry';
@@ -22,7 +23,9 @@ import { createPatchReport, addCodeResult, reportUnapplied } from '../patches/pa
 import { writeBrokenLinks } from '../storefront/brokenLinksRecord';
 import type { LeftoverPagesResult } from '../storefront/leftoverPages';
 import type { EdsResetParams } from './edsResetParams';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { PIPELINE_RESET_STAGE, RESET_STEP } from '@/core/utils/resetStages';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import type { HandlerContext } from '@/types/handlers';
 import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
 
@@ -42,7 +45,7 @@ export interface ContentPipelineOutcome {
     contentCopied: number;
     leftoverPages?: LeftoverPagesResult;
     /** The pipeline's sentences for the SC (EDS-55). */
-    pipelineWarnings: string[];
+    pipelineWarnings: PlainText[];
     /** The copy's links to pages that do not exist; absent when the content was kept. */
     brokenLinks?: StorefrontBrokenLink[];
 }
@@ -55,8 +58,6 @@ export interface ContentPipelineOutcome {
 export async function runContentPipeline(
     params: EdsResetParams,
     repoResetResult: {
-        blockCollectionIds?: string[];
-        libraryContentSources: Array<{ org: string; site: string }>;
         canonicalCodePatchResults?: import('../patches/codePatchRegistry').CodePatchResult[];
     },
     daLiveContentOps: DaLiveContentOperations,
@@ -71,8 +72,6 @@ export async function runContentPipeline(
         repoName,
         daLiveOrg,
         daLiveSite,
-        templateOwner,
-        templateRepo,
         contentSource: contentSourceConfig,
         accountContentSource: accountContentSourceConfig,
         includeBlockLibrary = false,
@@ -126,8 +125,6 @@ export async function runContentPipeline(
                     repoName,
                     daLiveOrg,
                     daLiveSite,
-                    templateOwner,
-                    templateRepo,
                     // Keep-my-current-content: an added demo's content site is gone,
                     // the SC chose to reset the code only (content is not forkable).
                     clearExistingContent: !params.keepContent,
@@ -141,8 +138,10 @@ export async function runContentPipeline(
                     codePatchSource,
                     brandAssets,
                     patchReport,
-                    blockCollectionIds: repoResetResult.blockCollectionIds,
-                    libraryContentSources: repoResetResult.libraryContentSources,
+                    blockLibraries: projectBlockLibraries(
+                        project.selectedBlockLibraries, project.selectedPackage ?? '',
+                    ),
+                    demoContentSource: project.demo?.contentSource,
                     purgeCache: true,
                     skipPublish: false,
                     byomOverlayUrl,
@@ -154,7 +153,7 @@ export async function runContentPipeline(
             );
 
             if (!pipelineResult.success) {
-                throw new Error(pipelineResult.error || 'Content pipeline failed');
+                throw new PlainError(pipelineResult.error ?? plain('Content pipeline failed'), pipelineResult.agentDetail);
             }
 
             // Surface unapplied patches (if any) via the unified toast helper.
@@ -166,6 +165,9 @@ export async function runContentPipeline(
             // the project by finalizeReset.
             const copiedAfresh = !params.keepContent && Boolean(contentSourceConfig);
             if (copiedAfresh) writeBrokenLinks(project, patchReport.brokenLinks);
+            // The blocks the rebuilt list left on a placeholder (the Draft Examples tile);
+            // absent when the list was not rebuilt, and the last record stands.
+            writeBlocksNeedingExamples(project, pipelineResult.blocksNeedingExamples);
 
             context.logger.info('[EdsReset] Content pipeline completed successfully');
             return {
@@ -177,7 +179,6 @@ export async function runContentPipeline(
         },
         {
             logPrefix: '[EdsReset]',
-            operationLabel: 'Reset',
             onExpired: async () => report(RESET_STEP.copyingContent, 'Sign in to DA.live again'),
             onBeforeRetry: async () => report(RESET_STEP.copyingContent, 'Resuming the content copy'),
         },

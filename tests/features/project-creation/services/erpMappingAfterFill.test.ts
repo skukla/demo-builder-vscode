@@ -171,8 +171,10 @@ describe('mapAfterFill', () => {
         expect(result.mapping?.filled).toStrictEqual([]);
         expect(result.mapping?.failed).toHaveLength(1);
         expect(result.note).toBe(
-            'Demo data loaded; the mapping for the website Main Website was not saved: ERP erps answered 500: store unavailable. Fill ERPs from Commerce again to retry.',
+            'Demo data loaded; the mapping for the website Main Website was not saved. Fill ERPs from Commerce again to retry.',
         );
+        // The integration's own words for an agent and the log (PL-124 slice 5).
+        expect(result.reason).toContain('store unavailable');
     });
 
     it("answers a note when the ERP's setup cannot be read", async () => {
@@ -180,8 +182,10 @@ describe('mapAfterFill', () => {
 
         const result = await done;
 
+        // The ERP's own words for an agent and the log (`reason`), never in the note (PL-124 slice 5).
         expect(result).toStrictEqual({
-            note: "Demo data loaded; the integration's mapping was not filled: the ERP's setup answered 500: down. Fill ERPs from Commerce again to retry.",
+            note: "Demo data loaded; the integration's mapping was not filled. Fill ERPs from Commerce again to retry.",
+            reason: expect.stringContaining('500'),
         });
         expect(sent.filter((call) => call.method === 'PATCH')).toStrictEqual([]);
     });

@@ -1,11 +1,11 @@
 /**
  * Shared fixtures for the demoPackageLoader suites.
  *
- * The three suites here ask different questions of the same shapes — injected
+ * The suites here ask different questions of the same shapes — injected
  * loader logic, mesh-requirement resolution, and the stacks.json lookups — and
  * each was building its own package literal. A DemoPackage is a nested shape
  * with a required `storefronts` record, so a hand-rolled one drifts: the first
- * two suites already disagreed about whether a storefront carries a `type` on
+ * suites written had already disagreed about whether a storefront carries a `type` on
  * its source.
  */
 

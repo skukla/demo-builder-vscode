@@ -12,6 +12,7 @@
 import * as vscode from 'vscode';
 import { ensureAuthenticated, getEndpoint, type AuthGuardResult } from '@/features/mesh/handlers/shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { getEndpoint as getEndpointHelper } from '@/features/mesh/services/meshEndpoint';
 import { ErrorCode } from '@/types/errorCodes';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -153,7 +154,7 @@ describe('ensureAuthenticated', () => {
         });
 
         it('should include operation name in warning message', async () => {
-            await ensureAuthenticated(panelContext, 'create mesh');
+            await ensureAuthenticated(panelContext, plain('create mesh'));
 
             expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
                 expect.stringContaining('create mesh'),
@@ -199,21 +200,22 @@ describe('ensureAuthenticated', () => {
         });
 
         it('does NOT show a notification when there is no panel', async () => {
-            await ensureAuthenticated(headlessContext, 'check mesh status');
+            await ensureAuthenticated(headlessContext, plain('check mesh status'));
             expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
             expect(vscode.commands.executeCommand).not.toHaveBeenCalled();
         });
 
         it('returns the needsAuth marker so the agent can offer the sign-in', async () => {
-            const result = await ensureAuthenticated(headlessContext, 'check mesh status');
+            const result = await ensureAuthenticated(headlessContext, plain('check mesh status'));
             expect(result.authenticated).toBe(false);
             expect(result.code).toBe(ErrorCode.AUTH_REQUIRED);
             expect(result.needsAuth).toBe('adobe');
-            expect(result.error).toContain('sign_in');
+            expect(result.error).toBe('Adobe sign-in required to check mesh status.');
+            expect(result.agentDetail).toContain('sign_in');
         });
 
         it('CONTROL: the webview surface still prompts', async () => {
-            await ensureAuthenticated(panelContext, 'check mesh status');
+            await ensureAuthenticated(panelContext, plain('check mesh status'));
             expect(vscode.window.showWarningMessage).toHaveBeenCalled();
         });
 

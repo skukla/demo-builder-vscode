@@ -1,7 +1,7 @@
 # Quality-sweep report — 2026-08-27 (evening, owner away)
 
 The owner asked for the full code-quality scan inventory run over the two days
-of work since commit `a9d99b76b` (2026-08-26 → today: 163 commits, 516 files,
+of work since commit `82ad67a33` (2026-08-26 → today: 163 commits, 516 files,
 214 of them in `src/`). Branch: `loop/2026-08-27-quality-sweep`, pushed.
 Develop untouched. No cloud writes anywhere in the run.
 
@@ -23,7 +23,7 @@ exit codes captured: all zero before any change (15,141 tests at that point).
 false-positive classes (entry points, module-internal uses) and reading each
 survivor left exactly one true positive in the two-day work:
 `CustomAppBuilderComponent` in `src/types/appBuilderComponents.ts` — zero
-users anywhere, orphaned by the optional-name rework (`b11bcf388`), which
+users anywhere, orphaned by the optional-name rework (`0439f10fa`), which
 mints instances instead of constructing that shape. Deleted. Three near-misses
 were kept with reasons: two documented test seams (`clearSessionGrants`,
 `resetComponentRegistryCache`) and one type with a real test consumer.
@@ -79,8 +79,8 @@ their items; backlog re-synced at 56 items, all valid.
 
 ## Shipped (on the branch, awaiting merge)
 
-- `9af1424f3` — dead type deleted; `guardOrBlock` extraction (4 copies → 1)
-- `7e7030e80` — two chokepoint pins; citation repair; PL-7 filed; backlog
+- `1e5da472a` — dead type deleted; `guardOrBlock` extraction (4 copies → 1)
+- `d377315c9` — two chokepoint pins; citation repair; PL-7 filed; backlog
   sync + log backfill
 
 ## Filed, not chased
@@ -113,7 +113,7 @@ needs it before merge).
 
 ## Addendum — incremental pass to the consolidation boundary (same evening)
 
-The owner set the sweep boundary at `505d5d255` (the beta.143 release bump,
+The owner set the sweep boundary at `ee1b15aa8` (the beta.143 release bump,
 Aug 24 15:09 — the cap of the Aug 20–24 consolidation week). Expanding from
 the two-day base added 25 source files of new ground; this pass covered them.
 

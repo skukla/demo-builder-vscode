@@ -14,6 +14,7 @@ import {
     sendMeshStatusUpdate,
     sendProjectDestinationUpdate,
 } from '@/features/dashboard/services/projectPanelPushes';
+import { plain } from '@/core/utils/plainText';
 
 afterEach(() => {
     jest.restoreAllMocks();
@@ -61,7 +62,7 @@ describe('push channels', () => {
 
         await sendMeshStatusUpdate(
             'deployed',
-            'Mesh is live',
+            plain('Mesh is live'),
             'https://mesh.test/graphql'
         );
 
@@ -89,7 +90,7 @@ describe('push channels', () => {
         await sendAppBuilderComponentStatusUpdate(
             'erp-sync',
             'deployed',
-            'Deployed',
+            plain('Deployed'),
             'ERP Sync'
         );
 
@@ -257,7 +258,7 @@ describe('push-channel targeting', () => {
             await sendAppBuilderComponentStatusUpdate(
                 'erp-sync',
                 'deploying',
-                'Cloning…'
+                plain('Cloning…')
             );
 
             expect(postMessage).toHaveBeenCalledWith(

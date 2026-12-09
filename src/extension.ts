@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { CommandManager } from '@/commands/commandManager';
+import { keepToolsInEveryWindow } from '@/commands/toolsInEveryWindow';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { describeBuildInfo, readBuildInfo } from '@/core/build/buildInfo';
 import { registerBuildStamp } from '@/core/build/buildStampUi';
@@ -18,11 +19,13 @@ import { sweepManifestFormat } from '@/core/state/manifestFormatSweep';
 import { StateManager } from '@/core/state/stateManager';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
 import { resolveMcpSocketPath } from '@/core/utils/mcpSocketPath';
+import { plain, plainLine, plainList, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { agentConsentRequired } from '@/core/vscode/agentConsentSetting';
 import { EnvFileWatcherService } from '@/core/vscode/envFileWatcherService';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { withProgressRegister } from '@/core/vscode/progressRegister';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { WorkspaceWatcherManager } from '@/core/vscode/workspaceWatcherManager';
@@ -91,7 +94,7 @@ import {
     screenAfterClose,
     shouldAutoReopenProjectsList,
 } from '@/features/dashboard/commands/showDashboard';
-import { seedDefaultAiPrompts } from '@/features/dashboard/services/defaultPromptsSeeder';
+import { fillPromptLibrary } from '@/features/dashboard/services/defaultPromptsSeeder';
 import { sendAuthoringExperienceUpdate } from '@/features/dashboard/services/projectPanelPushes';
 import { cleanupDaLiveSitesCommand } from '@/features/eds/commands/cleanupDaLiveSites';
 import { manageGitHubReposCommand } from '@/features/eds/commands/manageGitHubRepos';
@@ -105,7 +108,6 @@ import { renewPublishKeys } from '@/features/eds/services/pdp/publishKeyRenewalS
 import { getPrerequisitesManager } from '@/features/prerequisites/services/prerequisitesManagerInstance';
 import { refreshAiBundlesOnActivation } from '@/features/project-creation/services/aiBundle/aiBundleActivationRefresh';
 import { setThirdPartyToolsResolver } from '@/features/project-creation/services/aiBundle/aiToolingGate';
-import { refreshGlobalMcpIfPresent } from '@/features/project-creation/services/aiBundle/globalMcpRegistration';
 import {
     ensureHomeAiContext,
     refreshHomeAgentsMd,
@@ -231,13 +233,10 @@ export async function activate(context: vscode.ExtensionContext) {
     // is the first question worth being able to answer.
     await registerBuildStamp(context, logger);
 
-    // Correct a global MCP entry left pointing at a previous version. The entry
-    // embeds this directory's path and VS Code names it with the version, so every
-    // update invalidates it; nothing re-wrote it until now, and Claude Code
-    // responds by refusing to add ANY server ("conflicting scopes"). Repairs only
-    // what the user already opted into — an absent entry is never created. The
-    // common path is a read and two comparisons; only a genuine mismatch writes.
-    await refreshGlobalMcpEntry(context);
+    // Demo Builder's tools in every window's AI chat, always (AI-84, owner 2026-12-08): add the
+    // entry to each agent's own settings, or point it at this build after an update. Not awaited:
+    // the common path is a read per file, and nothing here may hold up the start-up.
+    void keepToolsInEveryWindow(context, logger);
 
     try {
         // Initialize state manager FIRST (needed by sidebar)
@@ -273,7 +272,7 @@ export async function activate(context: vscode.ExtensionContext) {
         //
         // Still fire-and-forget as a pair: activation never waits on either.
         void (async () => {
-            await refreshAiBundlesOnActivation(context.extensionPath, logger);
+            await refreshAiBundlesOnActivation(context.extensionPath, logger, { loader: { loadProject: (p, terminals) => stateManager.loadProjectFromPath(p, terminals) } });
             await sweepPublishKeyRenewals(context);
             // The ordering buys nothing structural: each sweep re-loads from disk
             // independently, and the ones before it write manifests as well. The
@@ -296,12 +295,12 @@ export async function activate(context: vscode.ExtensionContext) {
             logger.warn(`[Activation] Project upkeep sweep failed: ${(error as Error).message}`);
         });
 
-        // Seed built-in AI prompts into the global store once (starter recipes that
-        // surface in every project's prompt library). Idempotent and non-fatal.
+        // The prompt library: the built-in prompts, once, and any still in project files from
+        // before beta.154 (AI-85). Idempotent and non-fatal.
         try {
-            await seedDefaultAiPrompts(context.globalState);
+            await fillPromptLibrary(context.globalState, stateManager);
         } catch (err) {
-            logger.error('Failed to seed default AI prompts', err);
+            logger.error('Failed to fill the prompt library', err);
         }
 
         // Initialize context variables for view switching
@@ -368,8 +367,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
         // Check workspace trust
         if (!vscode.workspace.isTrusted) {
-            vscode.window.showWarningMessage(
-                'Demo Builder requires a trusted workspace to function properly.',
+            showPlainWarning(
+                plain('Demo Builder requires a trusted workspace to function properly.'),
             );
             return;
         }
@@ -530,7 +529,7 @@ export async function activate(context: vscode.ExtensionContext) {
             registerThirdPartyToolingSettingListener(
                 ServiceLocator.getCommandExecutor(),
                 context.extensionPath,
-                logger,
+                logger, (projectPath) => stateManager.loadProjectFromPath(projectPath, () => []),
             ),
         );
 
@@ -553,10 +552,6 @@ export async function activate(context: vscode.ExtensionContext) {
         // Note: Update checks are triggered when the sidebar is first activated
         // (see SidebarProvider.resolveWebviewView)
 
-        // Global MCP registration is consent-gated and triggered after first
-        // project creation completes (see executor.ts). The user is asked once;
-        // the choice persists in globalState. No activation-time auto-write.
-
         // Always-root home model: the VS Code window must stay homed at the
         // projects root so the home `.mcp.json` there reaches the root MCP socket
         // and one home Chat can address any project by name. If this window opened
@@ -574,10 +569,8 @@ export async function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // Cold start always lands on the projects list as the home screen. For a
-        // root-anchored (or non-project) workspace, focus the Demo Builder
-        // Activity Bar so the sidebar webview resolves; its visibility handler
-        // (SidebarProvider.resolveWebviewView) then opens the projects list.
+        // Cold start lands on the projects list as the home screen: focus the Activity Bar so the
+        // sidebar resolves; its visibility handler (resolveWebviewView) opens the list.
         if (shouldAutoReopenProjectsList(ws, false)) {
             await vscode.commands.executeCommand('workbench.view.extension.demoBuilder');
         }
@@ -585,9 +578,8 @@ export async function activate(context: vscode.ExtensionContext) {
         logger.info('[Extension] Ready');
     } catch (error) {
         logger.error(`Failed to activate extension: ${error}`);
-        vscode.window.showErrorMessage(
-            `Demo Builder activation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        );
+        // The reason is in the log above.
+        showPlainError(plain('Demo Builder activation failed.'));
     }
 }
 
@@ -607,28 +599,6 @@ async function replayPendingLogs(debugLogger: ReturnType<typeof initializeLogger
         }
     } catch {
         // Silently ignore errors (flag file might not exist, which is fine)
-    }
-}
-
-/**
- * Correct a global MCP entry left pointing at a previous version (see the
- * call site in activate() for why this must be visible when it fails).
- */
-async function refreshGlobalMcpEntry(context: vscode.ExtensionContext): Promise<void> {
-    try {
-        if (await refreshGlobalMcpIfPresent(path.join(context.extensionPath, 'dist'))) {
-            logger.info('[MCP] refreshed the global ~/.claude.json entry for this version');
-        }
-    } catch (error) {
-        // WARN, not debug. If the repair fails, the drift check keeps reporting
-        // user-scope drift on every dashboard open and the heal cannot clear it —
-        // regenerate rewrites project files, never ~/.claude.json. That is the
-        // dead end this whole change exists to remove, so it must be visible when
-        // it happens rather than buried in a channel nobody reads.
-        logger.warn(
-            `[MCP] could not refresh the global ~/.claude.json entry — Claude Code may report ` +
-                `conflicting scopes until it is fixed by hand: ${(error as Error).message}`,
-        );
     }
 }
 
@@ -755,6 +725,12 @@ async function startInExtensionMcpServer(context: vscode.ExtensionContext): Prom
         const mcpServerOptions: InExtensionMcpServerOptions = {
             buildLabel: buildInfo ? describeBuildInfo(buildInfo) : undefined,
             credentials,
+            // Promote and remove take a block off the Draft Examples count by writing the project
+            // file themselves; the open dashboard re-reads it (a state-manager save already does).
+            projectFileHooks: {
+                written: () => void ProjectDashboardWebviewCommand.pushStatus(),
+                warn: (message) => logger.warn(message),
+            },
             // Agent-triggered mutations get the same visible progress their
             // dashboard buttons show, plus a landed outcome — the agent's own
             // report may never reach the user. First slice of the
@@ -848,6 +824,7 @@ async function startInExtensionMcpServer(context: vscode.ExtensionContext): Prom
                 );
                 registerReportIssueTool(mcpServer, {
                     openUrl: (url) => Promise.resolve(vscode.env.openExternal(vscode.Uri.parse(url))),
+                    copyText: (text) => Promise.resolve(vscode.env.clipboard.writeText(text)),
                     loadProjects: loadAllProjects,
                     version: String(context.extension.packageJSON.version ?? ''),
                 });
@@ -1001,14 +978,17 @@ async function sweepDemoBuilderNode(context: vscode.ExtensionContext): Promise<v
         });
         if (!result.ran) return;
         if (result.nodeError) {
-            void vscode.window.showWarningMessage(`Demo Builder could not prepare Node ${node}. It will try again the `
-                + 'next time VS Code starts.');
+            void showPlainWarning(
+                plainLine`Demo Builder could not prepare Node ${plainName(node)}. It will try again the next time VS Code starts.`,
+            );
             return;
         }
         vscode.window.setStatusBarMessage(`$(check) Demo Builder now runs on Node ${node}`, TIMEOUTS.STATUS_BAR_SUCCESS);
         if (result.failed.length > 0) {
-            void vscode.window.showWarningMessage(`Could not move ${result.failed.map((f) => f.component).join(', ')} `
-                + `to Node ${node}. They still run on their old Node.`);
+            const stuck = plainList(result.failed.map((f) => plainName(f.component)));
+            void showPlainWarning(
+                plainLine`Could not move ${stuck} to Node ${plainName(node)}. They still run on their old Node.`,
+            );
         }
     } catch (error) {
         logger.debug(`[Node] Sweep skipped: ${(error as Error).message}`);

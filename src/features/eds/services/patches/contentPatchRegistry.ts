@@ -15,6 +15,7 @@
 
 import contentPatchesConfig from '../../config/content-patches.json';
 import { fetchExternalPatches } from './externalPatchFetcher';
+import { plain } from '@/core/utils/plainText';
 import type { ContentPatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
 
@@ -145,7 +146,7 @@ export async function applyContentPatches(
                 patchId: patch.id,
                 pagePath: patch.pagePath,
                 applied: false,
-                reason: 'Search pattern not found in content',
+                reason: plain('Search pattern not found in content'),
             });
             continue;
         }

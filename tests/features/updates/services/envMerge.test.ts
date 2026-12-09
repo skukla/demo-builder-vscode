@@ -2,8 +2,9 @@
  * What a component update does to a user's `.env` — asserted, not described.
  *
  * REPLACES `componentUpdater-envMigration.test.ts`, which had six `it()` blocks
- * containing setup code and comments and NOT ONE assertion of any kind. It
- * passed forever, contributed six green tests to every run, and proved nothing.
+ * containing setup code and comments and NOT ONE assertion of any kind. Until
+ * 2026-08-30 it passed, contributed six green tests to every run, and proved
+ * nothing.
  * Its prose was right about a real gap; the gap just was not pinned.
  *
  * The merge was unreachable without driving a download, an extraction, a

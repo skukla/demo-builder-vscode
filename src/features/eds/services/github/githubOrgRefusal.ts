@@ -25,6 +25,8 @@
  * @module features/eds/services/github/githubOrgRefusal
  */
 
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+
 interface RefusalLike {
     status?: number;
     message?: string;
@@ -44,7 +46,7 @@ function ssoLink(header: string | undefined): string | undefined {
  * @param owner - the organization (or owner) the call addressed
  * @returns one plain sentence saying what to do, or undefined
  */
-export function explainOrgRefusal(error: unknown, owner: string): string | undefined {
+export function explainOrgRefusal(error: unknown, owner: string): PlainText | undefined {
     const refusal = error as RefusalLike | undefined;
     if (refusal?.status !== 403) return undefined;
     const message = refusal.response?.data?.message ?? refusal.message ?? '';
@@ -53,26 +55,14 @@ export function explainOrgRefusal(error: unknown, owner: string): string | undef
 
     if (ssoHeader?.startsWith('required') || /SAML enforcement/i.test(message)) {
         const link = ssoLink(ssoHeader);
-        return (
-            `The GitHub organization ${owner} requires single sign-on, and your GitHub sign-in in ` +
-            `VS Code is not authorized for it. Complete the organization's single sign-on on ` +
-            `github.com${link ? ` (${link})` : ''}, then sign out of GitHub in VS Code's Accounts ` +
-            'menu and sign in again, so the new sign-in is authorized for it.'
-        );
+        const where = link ? plainLine` (${plainName(link)})` : plainLine``;
+        return plainLine`The GitHub organization ${plainName(owner)} requires single sign-on, and your GitHub sign-in in VS Code is not authorized for it. Complete the organization's single sign-on on github.com${where}, then sign out of GitHub in VS Code's Accounts menu and sign in again, so the new sign-in is authorized for it.`;
     }
     if (/OAuth App access restrictions/i.test(message)) {
-        return (
-            `The GitHub organization ${owner} has not approved the app VS Code signs in to GitHub ` +
-            'through. Ask an owner to approve it, or request it yourself: on github.com, Settings → ' +
-            'Applications → Authorized OAuth Apps → the app → Request access next to ' +
-            `${owner}.`
-        );
+        return plainLine`The GitHub organization ${plainName(owner)} has not approved the app VS Code signs in to GitHub through. Ask an owner to approve it, or request it yourself: on github.com, Settings → Applications → Authorized OAuth Apps → the app → Request access next to ${plainName(owner)}.`;
     }
     if (/admin access to the organization before adding a repository/i.test(message)) {
-        return (
-            `You cannot create repositories in ${owner}. Ask an owner of ${owner} to create an ` +
-            'empty repository and give you write access, then choose it as an existing repository.'
-        );
+        return plainLine`You cannot create repositories in ${plainName(owner)}. Ask an owner of ${plainName(owner)} to create an empty repository and give you write access, then choose it as an existing repository.`;
     }
     return undefined;
 }

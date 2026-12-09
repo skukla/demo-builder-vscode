@@ -2,13 +2,13 @@
  * Migrate Storefront Names — one-shot palette command
  *
  * Sweeps every project in `~/.demo-builder/projects/`, finds the ones
- * created on pre-`164fd251` builds where the DA.live site name doesn't
+ * created on pre-`7979493b` builds where the DA.live site name doesn't
  * match the GitHub repo name, and migrates each in place — copy DA
  * content to the matching name, re-point Helix at the new URL (fresh
  * contentBusId), patch the manifest, delete the old DA site root.
  *
  * Same underlying operation as the auto-migration that runs on reset
- * (commit 23efd831), but without the destructive parts of reset (no
+ * (commit 938dddc7), but without the destructive parts of reset (no
  * upstream re-copy, no publish pipeline). Lets an SC who has customized
  * a demo heal the naming bug without losing their work.
  *
@@ -28,6 +28,8 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { lostGrantsMessage } from '@/features/eds/services/configService/lostGrantsMessage';
 import {
@@ -77,10 +79,15 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
         };
         const authResult = await ensureDaLiveAuth(handlerContext, LOG_PREFIX);
         if (!authResult.authenticated) {
-            const message = authResult.cancelled
-                ? 'DA.live sign-in cancelled — no storefronts were migrated.'
-                : `DA.live sign-in required to migrate storefronts: ${authResult.error ?? 'authentication failed'}`;
-            await this.showError(message);
+            if (authResult.cancelled) {
+                await this.showError(plain('DA.live sign-in cancelled — no storefronts were migrated.'));
+                return;
+            }
+            // The sign-in's own reason goes to the log with the sentence (showError).
+            await this.showError(
+                plain('DA.live sign-in required to migrate storefronts.'),
+                new Error(authResult.error ?? 'authentication failed'),
+            );
             return;
         }
 
@@ -181,14 +188,16 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
                         );
 
                         // Reported on BOTH paths: this command runs against the
-                        // pre-164fd251 storefronts, which the migration module
+                        // pre-7979493b storefronts, which the migration module
                         // itself calls "the ones most likely to have several
                         // admins". Nothing in the app can restore them.
                         if (result.lostGrants?.length) {
-                            vscode.window.showWarningMessage(
+                            showPlainWarning(
                                 lostGrantsMessage(
                                     result.lostGrants,
-                                    `${candidate.projectName}: the storefront was migrated`,
+                                    result.migrated
+                                        ? plainLine`${plainName(candidate.projectName)}: the storefront was migrated`
+                                        : plainLine`${plainName(candidate.projectName)}: the old site configuration was removed`,
                                 ),
                             );
                         }
@@ -250,8 +259,7 @@ export class MigrateStorefrontNamesCommand extends BaseCommand {
         }
 
         await this.showWarning(
-            `Migrated ${succeeded.length} of ${outcomes.length} storefronts. ` +
-                `${failed.length} failed — check "Demo Builder: User Logs" for details.`,
+            plainLine`Migrated ${succeeded.length} of ${outcomes.length} storefronts. ${failed.length} failed — check "Demo Builder: User Logs" for details.`,
         );
     }
 }

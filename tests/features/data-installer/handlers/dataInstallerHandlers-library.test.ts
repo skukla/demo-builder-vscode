@@ -397,7 +397,12 @@ describe('the library store', () => {
 
             const res = await dataInstallerHandlers['find-datapacks'](makeHeadlessContext(), {});
 
-            expect(res).toMatchObject({ success: false, error: 'socket hang up' });
+            // A known network phrase reaches the SC as the plain sentence; the agent keeps the words.
+            expect(res).toMatchObject({
+                success: false,
+                error: 'No answer came in time.',
+                agentDetail: 'socket hang up',
+            });
         });
 
         it("keeps a sign-in failure as one when it stops both, so the screen offers the sign-in", async () => {

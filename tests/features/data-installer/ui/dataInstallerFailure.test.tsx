@@ -5,26 +5,25 @@
  * names datapacks, never the Data Installer: that failure is the datapack store's.
  */
 
+import '../../../helpers/webviewClientMock';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { renderDataInstallerFailure } from '@/features/data-installer/ui/dataInstallerFailure';
 import { ErrorCode } from '@/types/errorCodes';
-import { plainFailure } from '@/features/data-installer/plainFailure';
-import { plain } from '@/core/utils/plainText';
-
-jest.mock('@/core/ui/utils/WebviewClient', () => ({ webviewClient: { postMessage: jest.fn() } }));
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 const ADDRESS = 'demoBuilder.dataInstaller.apiBaseUrl';
-const refused = (message: string, setting?: string) => ({ message: plainFailure(message), code: ErrorCode.AUTH_FORBIDDEN, ...(setting ? { setting } : {}) });
-const unconfigured = (message: string, setting?: string) => ({ message: plainFailure(message), code: ErrorCode.INVALID_OPERATION, ...(setting ? { setting } : {}) });
+// A handler's answer is plain words already (PL-124 slice 5), so the screen shows it as it is.
+const refused = (message: PlainText, setting?: string) => ({ message, code: ErrorCode.AUTH_FORBIDDEN, ...(setting ? { setting } : {}) });
+const unconfigured = (message: PlainText, setting?: string) => ({ message, code: ErrorCode.INVALID_OPERATION, ...(setting ? { setting } : {}) });
 const TITLE = "Datapacks Aren't Available";
 
 describe('renderDataInstallerFailure, a surface about datapacks', () => {
     beforeEach(() => jest.clearAllMocks());
 
     it('shows a refused sign-in in its own words, with Open Settings opening the setting it names', () => {
-        render(renderDataInstallerFailure(refused('Its address in Settings may be wrong.', ADDRESS), jest.fn()));
+        render(renderDataInstallerFailure(refused(plain('Its address in Settings may be wrong.'), ADDRESS), jest.fn()));
 
         expect(screen.getByText('Sign-In Not Accepted')).toBeInTheDocument();
         expect(screen.getByText('Its address in Settings may be wrong.')).toBeInTheDocument();
@@ -33,7 +32,7 @@ describe('renderDataInstallerFailure, a surface about datapacks', () => {
     });
 
     it('offers no Open Settings for a refusal that names no setting, and no Data Installer advice', () => {
-        render(renderDataInstallerFailure(refused("The datapack library didn't accept your Adobe sign-in."), jest.fn()));
+        render(renderDataInstallerFailure(refused(plain("The datapack library didn't accept your Adobe sign-in.")), jest.fn()));
 
         expect(screen.queryByRole('button', { name: 'Open Settings' })).not.toBeInTheDocument();
         expect(screen.queryByText(/Data Installer/)).not.toBeInTheDocument();
@@ -41,7 +40,7 @@ describe('renderDataInstallerFailure, a surface about datapacks', () => {
     });
 
     it('opens the missing setting from a not-set-up failure', () => {
-        render(renderDataInstallerFailure(unconfigured('No Data Installer address is set. Set it in Settings.', ADDRESS), jest.fn()));
+        render(renderDataInstallerFailure(unconfigured(plain('No Data Installer address is set. Set it in Settings.'), ADDRESS), jest.fn()));
 
         expect(screen.getByText('Datapacks Not Set Up')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
@@ -51,8 +50,8 @@ describe('renderDataInstallerFailure, a surface about datapacks', () => {
 
 describe('renderDataInstallerFailure, the one list', () => {
     it.each([
-        ['a refused sign-in', refused('The store refused the sign-in.')],
-        ['an unusable address', unconfigured('The store has no usable address.')],
+        ['a refused sign-in', refused(plain('The store refused the sign-in.'))],
+        ['an unusable address', unconfigured(plain('The store has no usable address.'))],
         ['anything else', { message: plain('The store is down.'), code: ErrorCode.UNKNOWN }],
     ])('titles %s as datapacks being unavailable, with its own message and no Data Installer advice', (_name, failure) => {
         render(renderDataInstallerFailure(failure, jest.fn(), { unreachableTitle: TITLE }));

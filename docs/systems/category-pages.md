@@ -2,7 +2,7 @@
 
 How an Edge Delivery storefront's nav reaches the Commerce catalog without anyone typing
 the category structure into it (EDS-24), and how each category gets its page from the
-product page overlay (EDS-61). Design: `.rptc/plans/category-pages-overlay/overview.md`.
+product page overlay (EDS-61). Design: `.rptc/complete/category-pages-overlay/overview.md`.
 
 ## What the SC gets
 
@@ -121,7 +121,16 @@ The step never fails the flow around it: every outcome comes back as one sentenc
 progress line and the log (and as `categoryPages` on the `reset_project` and
 `republish` results), including how many authored pages the sheet keeps ("Kept 3 pages
 you wrote at category addresses (/apparel, /hazard-communication, /workplace-safety): the
-product page overlay leaves them alone.").
+product page service leaves them alone."). The SC reads "product page service" in every
+sentence; the setting keeps its own title, Product Page Overlay.
+
+When the overlay turns a page down, Helix falls back to DA.live and reports a 404 from there
+("Unable to fetch '/signs.md' from 'html2md'"). The step marks those pages as turned down and
+says so instead (EDS-114): "The product page service wouldn't serve category pages for this
+store, so 2 category pages (/signs, /tools) weren't published; republish the storefront to try
+again. If it fails again, the store's categories may not be visible to shoppers: report it, and
+choose Skip This Step if project creation has paused on it." When other category pages were
+published, it names only the pages turned down. Helix's own words stay in the Debug Logs.
 
 Category pages are published through the extension's own authenticated Helix path, five
 at a time, on ACCS — the backend product pages are published for at setup
@@ -138,7 +147,7 @@ written to a live site on extension start.
 Without the block, or with `demoBuilder.byom.enabled` off or `demoBuilder.byom.overlayUrl`
 empty, the step publishes nothing and writes no sheet, so the overlay leaves every
 category address alone. With the overlay off it says why in one sentence (owner decision
-D5): "Category pages come from the product page overlay, which is off for this storefront,
+D5): "Category pages come from the product page service, which is off for this storefront,
 so no category pages were published and the catalog menu was not added." Whatever it made
 earlier comes out — the generated category pages, the template, the switch, and the sheet.
 

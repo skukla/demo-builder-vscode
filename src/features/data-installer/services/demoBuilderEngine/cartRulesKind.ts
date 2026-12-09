@@ -38,6 +38,7 @@ import { type ProductLookups, productLookups } from './productLookups';
 import { tryRow } from './refusedRows';
 import { counted } from './rowCount';
 import { conditionsForPack, conditionsForStore, namesSegment } from './ruleConditions';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceRuleCondition, CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
@@ -75,7 +76,7 @@ const ruleRows = z.array(
 export type CartRuleRows = z.infer<typeof ruleRows>;
 type PackRule = CartRuleRows[number]['rule'];
 
-export const parseCartRuleRows = (records: unknown): CartRuleRows => parseRows(ruleRows, records, 'cart rules');
+export const parseCartRuleRows = (records: unknown): CartRuleRows => parseRows(ruleRows, records, plain('cart rules'));
 
 const defaultLabels = (labels: PackRule['store_labels']) => labels?.filter((l) => l.store_id === 0);
 
@@ -102,7 +103,7 @@ async function toCommerceRule(lk: ProductLookups, rule: PackRule, websiteId: num
 
 function websiteOf(ctx: KindContext): number {
     const websiteId = ctx.session.websiteId;
-    if (websiteId === undefined) throw new Error("The install target names no website, so the datapack's cart rules have nowhere to apply.");
+    if (websiteId === undefined) throw new PlainError(plain("The install target names no website, so the datapack's cart rules have nowhere to apply."));
     return websiteId;
 }
 
@@ -130,7 +131,7 @@ async function installCartRule(ctx: KindContext, lk: ProductLookups, rule: PackR
         return createOne(ctx, { kind: CART_RULE_KIND, key: rule.name }, async () => {
             const answer = (await ctx.send('POST', 'salesRules', { rule: await toCommerceRule(lk, rule, websiteId) })) as CommerceSalesRule | null;
             const id = Number(answer?.rule_id);
-            if (!Number.isInteger(id)) throw new Error(`Commerce did not return the new cart rule ${rule.name}'s id.`);
+            if (!Number.isInteger(id)) throw new PlainError(plainLine`Commerce did not return the new cart rule ${plainName(rule.name)}'s id.`);
             return { kind: CART_RULE_KIND, id: String(id), key: rule.name };
         });
     });

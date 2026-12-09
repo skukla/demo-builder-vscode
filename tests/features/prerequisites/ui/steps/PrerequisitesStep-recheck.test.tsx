@@ -1,3 +1,4 @@
+import '../../../../helpers/webviewClientMock';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -5,27 +6,13 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { PrerequisitesStep } from '@/features/prerequisites/ui/steps/PrerequisitesStep';
 import '@testing-library/jest-dom';
 import {
-    mockPostMessage,
+    mockRequest,
     mockOnMessage,
     baseState,
     setupScrollMock,
     resetAllMocks,
 } from './PrerequisitesStep.testUtils';
 import { WizardState } from '@/types/webview';
-
-// Mock WebviewClient
-jest.mock('@/core/ui/utils/WebviewClient', () => ({
-    webviewClient: {
-        postMessage: (...args: any[]) => {
-            const { mockPostMessage } = require('./PrerequisitesStep.testUtils');
-            return mockPostMessage(...args);
-        },
-        onMessage: (...args: any[]) => {
-            const { mockOnMessage } = require('./PrerequisitesStep.testUtils');
-            return mockOnMessage(...args);
-        },
-    },
-}));
 
 /**
  * PrerequisitesStep - Recheck Functionality Tests
@@ -83,7 +70,7 @@ describe('PrerequisitesStep - Recheck Functionality', () => {
 
         // Should trigger at least 2 checks (initial + recheck)
         // Initial check uses isRecheck: false, recheck uses isRecheck: true
-        expect(mockPostMessage).toHaveBeenCalledWith(
+        expect(mockRequest).toHaveBeenCalledWith(
             'check-prerequisites',
             expect.objectContaining({ isRecheck: expect.any(Boolean) })
         );

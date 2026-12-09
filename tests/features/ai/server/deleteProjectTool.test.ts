@@ -17,6 +17,7 @@ import {
     useRealDelete,
 } from './deleteProjectTool.testUtils';
 import { z } from 'zod';
+import { plain } from '@/core/utils/plainText';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { deleteProjectFiles } from '@/features/projects-dashboard/services/projectFilesDeletion';
 import type { AnsweredDelete, ProjectDeleteRun } from '@/features/projects-dashboard/services/projectDeletionService';
@@ -74,8 +75,10 @@ describe('delete_project', () => {
                 'deleteGithubRepo',
                 'deleteDaLiveSite',
                 'removeData',
+                'removeAdobe',
                 'changes',
                 'saveAs',
+                'added',
             ]);
             expect(z.object(shape).safeParse({ name: 'alpha' }).success).toBe(true);
             expect(z.object(shape).safeParse({}).success).toBe(false);
@@ -123,7 +126,7 @@ describe('delete_project', () => {
         registerDeleteProjectTool(s, ctxFactory);
         const res = await s.call({ name: 'gamma', confirm: true, confirmName: 'gamma' });
         expect(res).toMatchObject({
-            error: expect.stringMatching(/No project named "gamma"/),
+            error: 'There is no project named "gamma".',
             projects: ['alpha', 'beta'],
         });
         expect(deleteProjectFilesMock).not.toHaveBeenCalled();
@@ -139,6 +142,31 @@ describe('delete_project', () => {
             name: 'alpha',
             path: '/p/alpha',
         });
+    });
+
+    it('deletes the project whose title it is, and answers with its folder name', async () => {
+        getAllProjects.mockResolvedValue([{ name: 'alpha', title: 'Alpha Demo', path: '/p/alpha' }]);
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+
+        const res = await s.call({ name: 'Alpha Demo', confirm: true, confirmName: 'Alpha Demo' });
+
+        expect(res).toEqual({ deleted: true, name: 'alpha' });
+        expect(loadProjectFromPath).toHaveBeenCalledWith('/p/alpha');
+    });
+
+    it('deletes nothing when two projects have the title', async () => {
+        getAllProjects.mockResolvedValue([
+            { name: 'alpha', title: 'Demo', path: '/p/alpha' },
+            { name: 'beta', title: 'Demo', path: '/p/beta' },
+        ]);
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+
+        const res = await s.call({ name: 'Demo', confirm: true, confirmName: 'Demo' });
+
+        expect(res).toMatchObject({ deleted: false, error: expect.stringContaining('alpha, beta') });
+        expect(deleteProjectFilesMock).not.toHaveBeenCalled();
     });
 
     it('requires a name when called with no arguments at all', async () => {
@@ -184,8 +212,41 @@ describe('delete_project', () => {
         const s = fakeServer();
         registerDeleteProjectTool(s, ctxFactory);
         const res = await s.call({ name: 'alpha', confirm: true, confirmName: 'alpha' });
-        expect(res).toEqual({ error: 'Failed to load project "alpha"' });
+        expect(res).toEqual({ deleted: false, error: 'Failed to load project "alpha"' });
         expect(deleteProjectFilesMock).not.toHaveBeenCalled();
+    });
+
+    // AI-89: "Deleting alpha, done" used to show when nothing was deleted.
+    it('a delete refused before it starts reads as failed in the window, and says why', async () => {
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+        loadProjectFromPath.mockResolvedValueOnce(null);
+        expect(await s.outcome({ name: 'alpha', confirm: true, confirmName: 'alpha' })).toMatchObject({
+            kind: 'failed',
+            said: 'The project "alpha" could not be opened.',
+        });
+        expect(await s.outcome({ name: 'gone', confirm: true, confirmName: 'gone' })).toMatchObject({
+            kind: 'failed',
+            said: 'There is no project named "gone".',
+        });
+        // The call that only asks for the confirmation is not a failure.
+        expect(await s.outcome({ name: 'alpha' })).not.toMatchObject({ kind: 'failed' });
+    });
+
+    // AI-90: the same, for a call the agent got wrong.
+    it('a delete with no name, or confirmed under another name, reads as failed and says why', async () => {
+        const s = fakeServer();
+        registerDeleteProjectTool(s, ctxFactory);
+        expect(await s.outcome({ confirm: true })).toMatchObject({
+            kind: 'failed',
+            said: 'The agent did not say which project to delete.',
+        });
+        expect(await s.outcome({ name: 'alpha', confirm: true, confirmName: 'beta' })).toMatchObject({
+            kind: 'failed',
+            said: 'The agent did not confirm the name of the project, "alpha".',
+        });
+        // Not confirmed yet: still a question, whatever name came with it.
+        expect(await s.call({ name: 'alpha', confirmName: 'beta' })).not.toHaveProperty('deleted');
     });
 
     it('returns deleted:false with the error when deletion throws', async () => {
@@ -354,7 +415,7 @@ describe('the two cloud choices', () => {
 
     it("says why a sign-in it could not ask for skipped the repository", async () => {
         loadProjectFromPath.mockResolvedValue(STOREFRONT);
-        const refused = 'Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.';
+        const refused = plain('Not signed in to GitHub, so the repository was not deleted. Sign in to GitHub, then delete again.');
         deleteAnswers([{ type: 'github', name: 'robin/alpha', success: false, skipped: true, error: refused }]);
         const s = fakeServer();
         registerDeleteProjectTool(s, ctxFactory);
@@ -386,8 +447,8 @@ describe('the two cloud choices', () => {
     // EDS-65: the project is how a second try finds the pages that are still live.
     it('keeps the project, and says why, when the delete stopped with pages still live', async () => {
         loadProjectFromPath.mockResolvedValue(STOREFRONT);
-        const stopped = 'The pages could not be taken off the live site, so nothing else was deleted.';
-        const torn = { contentDeleted: false, stillPublished: true, publishState: 'still-live' as const, publishSummary: 'Pages still answer.', stopped, error: stopped };
+        const stopped = plain('The pages could not be taken off the live site, so nothing else was deleted.');
+        const torn = { contentDeleted: false, stillPublished: true, publishState: 'still-live' as const, publishSummary: plain('Pages still answer.'), stopped, error: stopped };
         deleteAnswers([{ type: 'daLive', name: 'robin/alpha', success: false, error: stopped }], { stopped, storefront: torn });
         const s = fakeServer();
         registerDeleteProjectTool(s, ctxFactory);
@@ -433,18 +494,21 @@ describe('what each input is described as', () => {
         const shape = s.schema().inputSchema as Record<string, z.ZodTypeAny>;
 
         expect(Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, v.description]))).toEqual({
-            name: 'Name of the project to delete',
+            name: 'The project to delete: its folder name or its title (from list_projects)',
             confirm: 'Must be true to proceed',
-            confirmName: 'Must equal the project name exactly — guards this irreversible deletion',
+            confirmName: 'Must equal `name` exactly — guards this irreversible deletion',
             deleteGithubRepo:
                 "Also delete the project's GitHub repository (default: false, or true when the cleanupBehavior setting is deleteAll)",
             deleteDaLiveSite:
                 "Also delete the project's DA.live site and take its pages off the CDN (default: false, or true when the cleanupBehavior setting is deleteAll)",
             removeData:
                 "Also remove the project's datapack data from its Commerce instance, before anything else (default: false under every cleanupBehavior; refused under localOnly)",
+            removeAdobe:
+                "Also remove the project's API Mesh and App Builder integrations from Adobe, after the storefront (default: true; refused under localOnly). Needs an Adobe sign-in",
             changes:
                 "With removeData: keep saves the user's changes in the pack as a new datapack named by saveAs; drop loses them, in the user's own pack too. Left out, changes in the user's own pack are saved into it",
             saveAs: 'With changes:"keep": the new datapack of the user\'s that their changes are saved as',
+            added: expect.stringContaining('Never answer for the user'),
         });
     });
 });

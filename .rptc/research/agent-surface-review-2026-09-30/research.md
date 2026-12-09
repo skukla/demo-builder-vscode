@@ -2,7 +2,7 @@
 
 Written 2026-09-30, at the owner's request ("review back against all the tool calls you've
 made so far to surface areas of improvement, perhaps for the MCP tooling"), while the
-AccuformNMC catalog loaded.
+Wingtip catalog loaded.
 
 **The evidence** is this session's own transcript (`11282aa5…`, 2026-09-17 → 2026-09-30,
 616 MB): every Demo Builder tool call went through the live probe, so the calls are Bash
@@ -56,14 +56,14 @@ Measured: callable without `--force` went from 66 to **68 of 148**; `republish` 
 ### 4. Diagnoses that blamed the wrong thing (fixed today, 4 sites)
 
 - `previewCode` reported every Helix 400 as "mirror not caught up" and never read `x-error`;
-  the real reason was "github bot not installed on repository" (`ece349c70`). The creation
+  the real reason was "github bot not installed on repository" (`e5dfd9611`). The creation
   phase said "Code synchronized" over it (same commit). The app check classes that state as
   "installed" — **EDS-23**, open.
 - Every Commerce 401/403 was "the workspace credential is not accepted — reinstall the
   integration"; a 403 that meant "AEM Assets Integration disables the gallery API" got that
-  advice (`13121afb2`).
-- `set_project_destination` kept `organization: ''` and reported success (`74a8fde77`);
-  `create_project` never recorded the Commerce endpoint (`d699b6ec4`). Both surfaced as a
+  advice (`9c4b4aea2`).
+- `set_project_destination` kept `organization: ''` and reported success (`257d42c87`);
+  `create_project` never recorded the Commerce endpoint (`d1e160e46`). Both surfaced as a
   third tool's refusal minutes later, which is the expensive way to learn it.
 
 ### 5. Timeouts and transport on the Commerce tools (10 calls)
@@ -92,7 +92,7 @@ tools answering less than the next step needs:
   "which one is selected", so the next call re-reads it to pick.
 - `get_project` ×7 near-repeats: the agent kept coming back for one field (the workspace,
   the endpoint, the list id) that a narrower tool did not expose. `get_erp_status` now carries
-  `listId` (`8623e0ebd`) for one of those.
+  `listId` (`e318f31da`) for one of those.
 - `list_runtime_activations` → `read_runtime_activation` pairs (38 + 26 calls): debugging
   the ERP integration's event handlers. Rare for an SC; fine as is.
 

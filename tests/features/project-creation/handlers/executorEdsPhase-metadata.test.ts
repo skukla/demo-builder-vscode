@@ -5,6 +5,7 @@
  */
 
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
+import { writeBlocksNeedingExamples } from '@/features/eds/services/blockLibrary/examplesNeededRecord';
 import { STOREFRONT_CHANGES, storefrontNeedsReset } from '@/features/eds/services/storefront/storefrontChanges';
 import { readPatchesRelease } from '@/features/eds/services/patches/lkgReader';
 import { resolveTemplateCommitSha } from '@/features/eds/services/templateCommitResolver';
@@ -262,6 +263,39 @@ describe('populateEdsMetadata — the steps setup left to finish', () => {
     });
 });
 
+// EDS-71 step 4c: the blocks setup's block list left on a placeholder, for the Draft Examples tile.
+describe('populateEdsMetadata — the blocks still needing an example', () => {
+    beforeEach(() => getFileContent.mockRejectedValue(new Error('not needed here')));
+
+    const withList = (blocksNeedingExamples: string[]): ProjectCreationConfig => ({
+        ...CONFIG,
+        edsConfig: { ...CONFIG.edsConfig!, blocksNeedingExamples },
+    });
+    const neededOf = (target: Project): unknown =>
+        target.componentInstances?.['eds-storefront']?.metadata?.blocksNeedingExamples;
+
+    it('records the blocks setup left on a placeholder', async () => {
+        const target = project();
+
+        await populateEdsMetadata(context(), target, withList(['carousel']), true);
+
+        expect(neededOf(target)).toStrictEqual(['carousel']);
+    });
+
+    it('records none when setup left none, and keeps the record when setup did not say', async () => {
+        const cleared = project();
+        writeBlocksNeedingExamples(cleared, ['tabs']);
+        const kept = project();
+        writeBlocksNeedingExamples(kept, ['tabs']);
+
+        await populateEdsMetadata(context(), cleared, withList([]), true);
+        await populateEdsMetadata(context(), kept, CONFIG, true);
+
+        expect(neededOf(cleared)).toStrictEqual([]);
+        expect(neededOf(kept)).toStrictEqual(['tabs']);
+    });
+});
+
 // EDS-72 decisions 1 and 3: an imported project records the import (commit, sender's repository,
 // content site) and is recorded as a project on the brand it was built on, with no `demo` row.
 describe('populateEdsMetadata — a project imported from a demo bundle', () => {
@@ -270,10 +304,10 @@ describe('populateEdsMetadata — a project imported from a demo bundle', () => 
     const IMPORTED: ProjectCreationConfig = {
         ...CONFIG,
         selectedPackage: 'bodea',
-        importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/kukla-bodea' },
+        importedFrom: { bundleName: 'Bodea Summit', bundlePath: '/x/bodea-demo-bundle.zip', sourceRepository: 'sender/acme-bodea' },
         edsConfig: {
             ...CONFIG.edsConfig!,
-            bundleImport: { commit: 'import-commit', contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' } },
+            bundleImport: { commit: 'import-commit', contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' } },
         },
     };
 
@@ -284,9 +318,9 @@ describe('populateEdsMetadata — a project imported from a demo bundle', () => 
 
         expect(target.importedFrom).toStrictEqual({
             bundleName: 'Bodea Summit',
-            sourceRepository: 'sender/kukla-bodea',
+            sourceRepository: 'sender/acme-bodea',
             commit: 'import-commit',
-            contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' },
+            contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' },
         });
         expect(target.demo).toBeUndefined();
         // Read as a brand project: the brand's template is the update record (decision 3).
@@ -313,7 +347,7 @@ describe('populateEdsMetadata — a project imported from a demo bundle', () => 
         // The import record keeps only the import: the base lives where updates read it.
         expect(target.importedFrom).toStrictEqual({
             bundleName: 'Bodea Summit',
-            sourceRepository: 'sender/kukla-bodea',
+            sourceRepository: 'sender/acme-bodea',
             commit: 'import-commit',
         });
     });

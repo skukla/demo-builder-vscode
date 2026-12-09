@@ -3,9 +3,9 @@
  * Cannot be undone: it removes things no install record lists and closes orders, so there is nothing
  * to put back.
  *
- * The plan is made again first, and the clearing goes ahead only when the new plan takes nothing
- * the shown one did not (`withinPlan`): what is gone or closed since (the pack's removal ran in
- * between) is fine, anything new is refused.
+ * The plan is made again first, looking at all the shown one meant to remove (`lookAgainAt`), and the
+ * clearing goes ahead only when it takes nothing the shown one did not (`withinPlan`): what is gone since
+ * (the pack's removal ran) is fine, anything new is refused, what now stays is said (`wipeStayed.ts`).
  *
  * **The order of writes:** orders, each with its note first and its returns closed inside its own
  * work (the one reset rule, `wipeOrders.ts` / `wipeOrderRun.ts`);
@@ -62,19 +62,22 @@ import { deleteRule, takeRuleOff } from './wipeCartRules';
 import { removeEmptyGroup } from './wipeCatalogs';
 import { type ErpClosed, type ErpRefreshed, closeErpOrders, erpProblemOf, erpSentence, refreshErp } from './wipeErp';
 import { type OrderOutcome, closeOrder } from './wipeOrderRun';
-import { type WipeInputs, type WipePlan, planWipeFor, withinPlan } from './wipePlan';
+import { type WipeInputs, type WipePlan, planWipeFor } from './wipePlan';
+import { newSince, withinPlan } from './wipePlanCompare';
 import { putBackSettings } from './wipeSettings';
+import { couldNot, withStayed } from './wipeStayed';
 import { stepLine } from './wipeStepLine';
-import type { WipeUnfinished } from './wipeUnfinished';
+import { type WipeUnfinished, lookAgainAt } from './wipeUnfinished';
 import { andList } from '@/core/utils/andList';
 import { DATAPACK_STAGES } from '@/core/utils/datapackStages';
+import { plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { errorText } from '@/features/app-builder/services/storePreparation/setupContract';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
-/** The store would now clear something the SC was not shown: nothing was written. */
+/** The store would now clear something the SC was not shown: nothing was written (state first, DI-21). */
 export class WipeChangedError extends Error {
-    constructor(readonly check: Pick<ClearCheck, 'total'>) {
-        super(`Commerce changed since the list was made, so nothing was cleared. Check what would be removed again (${check.total} things now).`);
+    constructor(readonly check: Pick<ClearCheck, 'total'>, what: string) {
+        super(`Nothing was cleared: the list no longer matches Commerce${what ? ` (${what} not on it)` : ''}. Check what would be removed again (${check.total} things now).`);
         this.name = 'WipeChangedError';
     }
 }
@@ -121,8 +124,8 @@ interface WipeWrite {
 
 /** One step of the clearing, and what it is called in the outcome. */
 interface WipeStep {
-    /** "Could not remove 2 of the products": the verb and the kind, plural, with 1 as the count. */
-    failed: string;
+    /** "remove 2 of the products": the verb and the kind, plural, with the count refused. */
+    failed: (count: number) => PlainText;
     stage: string;
     /** Each write, by the id the outcome names it by; an order's answers how it ended. */
     writes: WipeWrite[];
@@ -132,8 +135,8 @@ interface WipeStep {
 export interface WipeOutcome {
     removed: WipeCounts;
     orders: OrderCounts;
-    /** Each step with refusals, by its key (`settings` for the settings): how many, and the first in Commerce's words. */
-    failed: Array<{ what: string; count: number; first: string; step: string }>;
+    /** Each step with refusals, by its key (`settings` for the settings): how many, the first in Commerce's words, `what` for agents (count 1) and `shown`, the row's plain line (`refusal`). */
+    failed: Array<{ what: string; count: number; first: string; step: string; shown: PlainText }>;
     sentence: string;
     /** Orders left open with a note, by number (payment review, or nothing to invoice or refund): for the SC to finish in the Admin. */
     leftOpen: string[];
@@ -163,7 +166,7 @@ const ATTRIBUTE_KEY = 'attribute:';
 
 function companiesStep(commerce: RemovalAccess, plan: WipePlan): WipeStep {
     return {
-        failed: 'remove 1 of the companies',
+        failed: (n) => plainLine`remove ${n} of the companies`,
         stage: DATAPACK_STAGES.removingCompanies.label,
         writes: each(plan.companyIds, self, (id) => removeCompany(commerce.send, id), { key: (id) => `company:${id}` }),
     };
@@ -172,7 +175,7 @@ function companiesStep(commerce: RemovalAccess, plan: WipePlan): WipeStep {
 function customersStep(commerce: RemovalAccess, plan: WipePlan): WipeStep {
     const links: Links<string> = { key: (id) => `customer:${id}`, needs: (id) => (plan.memberOf[id] ? [`company:${plan.memberOf[id]}`] : []) };
     return {
-        failed: 'remove 1 of the customers',
+        failed: (n) => plainLine`remove ${n} of the customers`,
         stage: DATAPACK_STAGES.removingCustomers.label,
         writes: each(plan.customerIds, self, (id) => removeCustomer(commerce.send, id), links),
     };
@@ -184,12 +187,12 @@ function groupSteps(commerce: RemovalAccess, plan: WipePlan): Pick<Record<StepKe
     const remove = (group: Group): Promise<void> => removeEmptyGroup(commerce, group);
     return {
         catalogs: {
-            failed: 'remove 1 of the shared catalogs',
+            failed: (n) => plainLine`remove ${n} of the shared catalogs`,
             stage: DATAPACK_STAGES.removingCatalogs.label,
             writes: each(plan.groups.filter((g) => g.catalog), (g) => g.catalog?.name ?? g.groupName, remove, links),
         },
         customerGroups: {
-            failed: 'remove 1 of the customer groups',
+            failed: (n) => plainLine`remove ${n} of the customer groups`,
             stage: DATAPACK_STAGES.removingCustomerGroups.label,
             writes: each(plan.groups.filter((g) => !g.catalog), (g) => g.groupName, remove, links),
         },
@@ -199,12 +202,12 @@ function groupSteps(commerce: RemovalAccess, plan: WipePlan): Pick<Record<StepKe
 function attributeSteps(commerce: RemovalAccess, plan: WipePlan): Pick<Record<StepKey, WipeStep>, 'attributeSets' | 'attributes'> {
     return {
         attributeSets: {
-            failed: 'remove 1 of the attribute sets',
+            failed: (n) => plainLine`remove ${n} of the attribute sets`,
             stage: DATAPACK_STAGES.removingAttributeSets.label,
             writes: each(plan.attributeSets, (s) => s.name, (s) => removeEmptySet(commerce, s), { key: (s) => `${SET_KEY}${s.id}`, needs: (s) => s.needs }),
         },
         attributes: {
-            failed: 'remove 1 of the attributes',
+            failed: (n) => plainLine`remove ${n} of the attributes`,
             stage: DATAPACK_STAGES.removingAttributes.label,
             writes: each(plan.attributes, (a) => a.code, (a) => removeAttribute(commerce.send, a.code), { key: (a) => `${ATTRIBUTE_KEY}${a.code}`, needs: (a) => a.needs }),
         },
@@ -215,27 +218,27 @@ function attributeSteps(commerce: RemovalAccess, plan: WipePlan): Pick<Record<St
 function stepsOf(commerce: RemovalAccess, plan: WipePlan, day: string, onReturnClosed: () => void): Record<StepKey, WipeStep> {
     const { send } = commerce;
     return {
-        orders: { failed: 'close 1 of the orders', stage: DATAPACK_STAGES.closingOrders.label, writes: each(plan.orders, (o) => o.number, (o) => closeOrder(commerce, o, day, onReturnClosed)) },
+        orders: { failed: (n) => plainLine`close ${n} of the orders`, stage: DATAPACK_STAGES.closingOrders.label, writes: each(plan.orders, (o) => o.number, (o) => closeOrder(commerce, o, day, onReturnClosed)) },
         companies: companiesStep(commerce, plan),
         customers: customersStep(commerce, plan),
         products: {
-            failed: 'remove 1 of the products',
+            failed: (n) => plainLine`remove ${n} of the products`,
             stage: DATAPACK_STAGES.removingProducts.label,
             writes: each(plan.deleteSkus, self, afterImportDelete(commerce, plan.deleteSkus), { key: (sku) => `product:${sku}` }),
         },
         takenOff: {
-            failed: 'take 1 of the products off a website',
+            failed: (n) => plainLine`take ${n} of the products off a website`,
             stage: DATAPACK_STAGES.takingProductsOff.label,
             writes: each(plan.takeOff, (t) => t.sku, (t) => deleteIfPresent(send, `products/${encodeURIComponent(t.sku)}/websites/${segment(t.websiteId)}`)),
         },
-        cartRules: { failed: 'remove 1 of the cart rules', stage: DATAPACK_STAGES.removingCartRules.label, writes: each(plan.ruleIds, self, (id) => deleteRule(commerce, id)) },
+        cartRules: { failed: (n) => plainLine`remove ${n} of the cart rules`, stage: DATAPACK_STAGES.removingCartRules.label, writes: each(plan.ruleIds, self, (id) => deleteRule(commerce, id)) },
         rulesTakenOff: {
-            failed: 'take 1 of the cart rules off a website',
+            failed: (n) => plainLine`take ${n} of the cart rules off a website`,
             stage: DATAPACK_STAGES.takingRulesOff.label,
             writes: each(plan.ruleTakeOff, (t) => t.id, (t) => takeRuleOff(commerce, t.id, t.websiteIds)),
         },
         ...groupSteps(commerce, plan),
-        categories: { failed: 'remove 1 of the categories', stage: DATAPACK_STAGES.removingCategories.label, writes: each(plan.categoryIds, self, async (id) => (plan.categoryUnder[id] ? undefined : removeCategory(send, id)), { key: (id) => `category:${id}`, needs: (id) => (plan.categoryUnder[id] ? [`category:${plan.categoryUnder[id]}`] : []) }) },
+        categories: { failed: (n) => plainLine`remove ${n} of the categories`, stage: DATAPACK_STAGES.removingCategories.label, writes: each(plan.categoryIds, self, async (id) => (plan.categoryUnder[id] ? undefined : removeCategory(send, id)), { key: (id) => `category:${id}`, needs: (id) => (plan.categoryUnder[id] ? [`category:${plan.categoryUnder[id]}`] : []) }) },
         ...attributeSteps(commerce, plan),
     };
 }
@@ -243,9 +246,9 @@ function stepsOf(commerce: RemovalAccess, plan: WipePlan, day: string, onReturnC
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** "the website Tailspin Test", "the websites Bodea and Tailspin": by name, as the Admin shows them (owner, 2026-11-15). */
-export function websitesInWords(check: Pick<ClearCheck, 'websites'>): string {
-    const names = check.websites.map((w) => w.name || w.code);
-    return `${names.length === 1 ? 'the website' : 'the websites'} ${andList(names)}`;
+export function websitesInWords(check: Pick<ClearCheck, 'websites'>): PlainText {
+    const names = plainAnd(check.websites.map((w) => plainName(w.name || w.code)));
+    return check.websites.length === 1 ? plainLine`the website ${names}` : plainLine`the websites ${names}`;
 }
 
 /** " Canceled 1 order, refunded 2 and left 1 open with a note. Closed 1 return.", or nothing. */
@@ -288,8 +291,7 @@ function sentenceOf(check: Pick<ClearCheck, 'websites'>, removed: WipeCounts, or
     const did = parts.length > 0 ? `Removed ${andList(parts)} from ${where}.` : `Nothing was left to remove from ${where}.`;
     const off = removed.takenOff > 0 ? ` Took ${counted(removed.takenOff, 'product', 'products')} other websites also sell off the chosen websites.` : '';
     const rulesOff = removed.rulesTakenOff > 0 ? ` Took ${counted(removed.rulesTakenOff, 'cart rule', 'cart rules')} other websites also use off the chosen websites.` : '';
-    const not = failed.map((f) => ` Could not ${f.what.replace('1', String(f.count))} (${f.first}).`).join('');
-    return `${did}${ordersSentence(orders)}${off}${rulesOff}${settingsSentence(removed.settings)}${not}`;
+    return `${did}${ordersSentence(orders)}${off}${rulesOff}${settingsSentence(removed.settings)}${couldNot(failed)}`;
 }
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -320,7 +322,7 @@ export async function runWipe(commerce: RemovalAccess, plan: WipePlan, report: (
         if (step.writes.length > 0) done(0);
         const refused = await runStep(key, step, { removed, orders, notDone }, done);
         if (key === 'orders') orders.failed += refused.length;
-        if (refused.length > 0) failed.push({ what: step.failed, count: refused.length, first: refused[0], step: key });
+        if (refused.length > 0) failed.push(refusal(step.failed, refused, key));
     }
     await runSettings(commerce, plan, report, removed, failed);
     const unfinished = unfinishedOf(plan, notDone);
@@ -351,13 +353,14 @@ async function runStep(key: StepKey, step: WipeStep, tally: { removed: WipeCount
     return refused;
 }
 
+const refusal = (failed: WipeStep['failed'], refused: readonly string[], step: string): WipeOutcome['failed'][number] => ({ what: failed(1), count: refused.length, first: refused[0], step, shown: plainLine`Couldn't ${failed(refused.length)}.` });
 /** The website settings, last: one write per batch, so counted apart from the steps. */
 async function runSettings(commerce: RemovalAccess, plan: WipePlan, report: (stage: string) => void, removed: WipeCounts, failed: WipeOutcome['failed']): Promise<void> {
     if (plan.settings.length === 0) return;
     report(DATAPACK_STAGES.resettingSettings.label);
     const outcome = await putBackSettings(commerce, plan.settings, (code) => plan.check.websites.find((w) => w.code === code)?.name || code);
     removed.settings = outcome.count;
-    if (outcome.refused.length > 0) failed.push({ what: 'set 1 of the website settings back', count: outcome.refused.length, first: outcome.refused[0], step: 'settings' });
+    if (outcome.refused.length > 0) failed.push(refusal((n) => plainLine`set ${n} of the website settings back`, outcome.refused, 'settings'));
 }
 
 /** What was not done and no read would find again, or nothing when all of it was. */
@@ -387,9 +390,9 @@ function withErp(outcome: WipeOutcome, plan: WipePlan, closed: ErpClosed | undef
  */
 export async function clearShown(commerce: RemovalAccess, shown: WipePlan, inputs: WipeInputs, report: (stage: string, step?: string) => void = () => undefined): Promise<WipeOutcome> {
     const { erp } = inputs;
-    const now = await planWipeFor(commerce.get, shown.websiteCodes, inputs);
-    if (!withinPlan(shown, now)) throw new WipeChangedError(now.check);
-    const outcome = await runWipe(commerce, now, report);
+    const now = await planWipeFor(commerce.get, shown.websiteCodes, { ...inputs, unfinished: lookAgainAt(shown, inputs.unfinished) });
+    if (!withinPlan(shown, now)) throw new WipeChangedError(now.check, newSince(shown, now));
+    const outcome = withStayed(await runWipe(commerce, now, report), shown, now);
     await inputs.onWiped?.(outcome, now);
     const closed = await closeErpOrders(erp, now.erp, report);
     return withErp(outcome, now, closed, await refreshErp(erp, now.erp, report));

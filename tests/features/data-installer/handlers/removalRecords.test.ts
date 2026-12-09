@@ -8,6 +8,7 @@
 import { readRemovalRecords } from '@/features/data-installer/handlers/removalRecords';
 import { openProjectStore } from '@/features/data-installer/handlers/storeChangesHandlers';
 import { type CreatedObject, type InstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
+import { planDetach } from '@/features/data-installer/services/demoBuilderEngine/catalogDetach';
 import { decideRemovals } from '@/features/data-installer/services/demoBuilderEngine/removers';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -19,6 +20,10 @@ jest.mock('@/features/data-installer/services/demoBuilderEngine/installRecord', 
 jest.mock('@/features/data-installer/services/demoBuilderEngine/removers', () => ({
     ...jest.requireActual('@/features/data-installer/services/demoBuilderEngine/removers'),
     decideRemovals: jest.fn(),
+}));
+jest.mock('@/features/data-installer/services/demoBuilderEngine/catalogDetach', () => ({
+    ...jest.requireActual('@/features/data-installer/services/demoBuilderEngine/catalogDetach'),
+    planDetach: jest.fn(),
 }));
 jest.mock('@/features/data-installer/handlers/storeChangesHandlers', () => ({
     ...jest.requireActual('@/features/data-installer/handlers/storeChangesHandlers'),
@@ -46,6 +51,7 @@ function context() {
 
 beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(planDetach).mockResolvedValue([]);
     jest.mocked(readInstallRecord).mockResolvedValue(RECORD);
     const get = jest.fn();
     jest.mocked(openProjectStore).mockResolvedValue({
@@ -55,6 +61,33 @@ beforeEach(() => {
     jest.mocked(decideRemovals).mockResolvedValue({
         take: [POD, COFFEE],
         kept: [{ object: ROOT, kind: 'category', name: 'Frescopa', count: 0, holds: 'category', rootOfStore: 'Tailspin Test Store' }],
+    });
+});
+
+// DI-25 review F3: a shared catalog the uninstall empties first and then deletes is shown going,
+// as the uninstall decides it, and the preview writes nothing.
+describe('readRemovalRecords, with a shared catalog the uninstall would empty first', () => {
+    const CATALOG: CreatedObject = { kind: 'b2b_shared_catalogs', id: '41', key: 'Gold' };
+
+    it('decides with what the uninstall would take out of the catalog counted as gone, sending nothing', async () => {
+        jest.mocked(readInstallRecord).mockResolvedValue({ ...RECORD, created: [CATALOG] });
+        jest.mocked(planDetach).mockResolvedValue([{ catalog: CATALOG, products: ['old-sku'], categories: [], staying: () => true }]);
+        jest.mocked(decideRemovals).mockResolvedValue({ take: [CATALOG], kept: [] });
+
+        const answer = await readRemovalRecords(context(), PACK);
+
+        const options = jest.mocked(decideRemovals).mock.calls[0]?.[2];
+        expect(options?.detaching?.('41', 'products', 'old-sku')).toBe(true);
+        expect(options?.detaching?.('41', 'products', 'another')).toBe(false);
+        expect(answer).toMatchObject({ success: true, data: { records: { b2b_shared_catalogs: ['Gold'] }, kept: {} } });
+    });
+
+    it('CONTROL: with nothing to take out, decides as before', async () => {
+        jest.mocked(planDetach).mockResolvedValue([]);
+
+        await readRemovalRecords(context(), PACK);
+
+        expect(jest.mocked(decideRemovals).mock.calls[0]).toHaveLength(2);
     });
 });
 

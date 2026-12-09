@@ -100,7 +100,7 @@ Everything downstream is already id-generic post-D3 — REUSE, do not rebuild:
 
 ## Implementation status (2026-07-16, branch `feature/shell-instancing`)
 
-**✅ Implemented** per `.rptc/plans/shell-instancing/overview.md` (D3 merged first: `5d6f4956`).
+**✅ Implemented** per `.rptc/plans/shell-instancing/overview.md` (D3 merged first: `10931d04`).
 Full suite green (885 suites / 11,303 tests). Delivered beyond the original scope:
 
 - **Rename-after-add (user-added mid-implementation):** display-name rename only — the instance

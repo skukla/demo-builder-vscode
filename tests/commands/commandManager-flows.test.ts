@@ -9,7 +9,6 @@
  *   navigate          — the sidebar's internal router
  *   signInAdobe       — the already-signed-in re-login offer
  *   signInDaLive      — success, failure, and the cancel that must stay silent
- *   registerGlobalMcp — a write to each agent's user config, and what it says when it fails
  *   openComponent     — four guards over a component's local files
  */
 
@@ -20,7 +19,6 @@ import {
     mockDaLiveAuthQuickPick,
     mockGetTokenStatus,
     mockLogin,
-    mockRegisterGlobalMcp,
     mockSignInToGitHub,
     mockValidateGitHubToken,
     resetVsCode,
@@ -39,7 +37,6 @@ beforeEach(() => {
     mockGetTokenStatus.mockReset().mockResolvedValue({ isAuthenticated: false });
     mockLogin.mockReset().mockResolvedValue(true);
     mockDaLiveAuthQuickPick.mockReset().mockResolvedValue({ success: true });
-    mockRegisterGlobalMcp.mockReset().mockResolvedValue('/home/sc/.claude.json');
     mockValidateGitHubToken.mockReset().mockResolvedValue({ valid: false, reason: 'no-token' });
     mockSignInToGitHub.mockReset().mockResolvedValue({ login: 'org-j' });
     mockAccess.mockReset().mockResolvedValue(undefined);
@@ -289,15 +286,15 @@ describe('signInDaLive', () => {
         expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
     });
 
-    it('reports a failure with the reason the flow gave', async () => {
+    // The flow's reason is not repeated (PL-124): the flow logs it itself, and a refused token is
+    // already shown by the flow's own dialog.
+    it('reports a failure in our words, without the reason the flow gave', async () => {
         const h = harness();
         mockDaLiveAuthQuickPick.mockResolvedValue({ success: false, error: 'token rejected' });
 
         await h.handlerFor('demoBuilder.signInDaLive')();
 
-        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-            'DA.live sign-in failed: token rejected.'
-        );
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('DA.live sign-in failed.');
     });
 
     it('still reports a failure that names no reason', async () => {
@@ -319,54 +316,6 @@ describe('signInDaLive', () => {
 
         expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
         expect(vscode.window.setStatusBarMessage).not.toHaveBeenCalled();
-    });
-});
-
-// =============================================================================
-// registerGlobalMcp
-// =============================================================================
-
-describe('registerGlobalMcp', () => {
-    it('registers against the extension’s dist directory and names the files it wrote', async () => {
-        const h = harness();
-        const os = require('os') as { homedir: () => string };
-        mockRegisterGlobalMcp.mockResolvedValue([
-            `${os.homedir()}/.claude.json`,
-            `${os.homedir()}/.copilot/mcp-config.json`,
-        ]);
-
-        await h.handlerFor('demoBuilder.registerGlobalMcp')();
-
-        expect(mockRegisterGlobalMcp).toHaveBeenCalledWith('/test/extension/path/dist');
-        // Both agents, by the paths an SC would recognise — and no agent named, since
-        // whichever one they use is the one that just became reachable.
-        // A success: a ✅ status-bar line that goes by itself (owner, 2026-10-15).
-        expect((vscode.window.setStatusBarMessage as jest.Mock).mock.calls[0][0]).toBe(
-            '✅ Registered in ~/.claude.json and ~/.copilot/mcp-config.json'
-        );
-    });
-
-    it('reports a failed registration with its own reason', async () => {
-        const h = harness();
-        mockRegisterGlobalMcp.mockRejectedValue(new Error('EACCES'));
-
-        await h.handlerFor('demoBuilder.registerGlobalMcp')();
-
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Could not register the global MCP entry: EACCES'
-        );
-        expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
-    });
-
-    it('reports a rejection that is not an Error at all', async () => {
-        const h = harness();
-        mockRegisterGlobalMcp.mockRejectedValue('disk full');
-
-        await h.handlerFor('demoBuilder.registerGlobalMcp')();
-
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Could not register the global MCP entry: disk full'
-        );
     });
 });
 
@@ -496,9 +445,10 @@ describe('openComponent', () => {
 
         await h.handlerFor('demoBuilder.openComponent')('eds-storefront', withComponent());
 
-        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-            'Failed to open component: no workbench'
-        );
+        // Our sentence on screen; the Explorer's own words reach the log (PL-124).
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to open component.');
+        const logged = (h.logger.error as jest.Mock).mock.calls.map((args: unknown[]) => args.map(String).join(' '));
+        expect(logged.some((line) => line.includes('no workbench'))).toBe(true);
     });
 });
 

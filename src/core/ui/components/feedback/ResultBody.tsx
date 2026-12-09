@@ -21,6 +21,7 @@
 import React from 'react';
 import { RunFoot } from '@/core/ui/components/feedback/RunFoot';
 import { StatusIcon, type StatusIconStatus } from '@/core/ui/components/feedback/StatusIcon';
+import type { PlainText } from '@/core/utils/plainText';
 
 const NO_LINES: readonly React.ReactNode[] = [];
 
@@ -28,7 +29,7 @@ export interface ResultBodyProps {
     /** How it ended: the mark's icon and colour. None for an end that is neither good nor bad. */
     status?: StatusIconStatus;
     /** What happened, in bold under the mark: "Installed", "Couldn't Install". */
-    outcome: string;
+    outcome: PlainText;
     /** What is left to read, a line each. One is centred; several read left-aligned. */
     lines?: readonly React.ReactNode[];
     /** Rows, or anything else left to read, in the block under the lines. */

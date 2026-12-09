@@ -16,11 +16,11 @@ Direction chosen: **open-time self-heal** (auto-regenerate when an MCP path does
 - **Regenerate AI files fixes it.** After clicking it on `b2b-tester`, `.mcp.json` now points at
   `b2b-tester/.demo-builder-mcp/node_modules/...` and the isolated dir is populated. ✓
 - **`my-commerce-demo` was RENAMED to `b2b-tester`, not deleted.** The rename→regenerate fix
-  `eaaf44c8` (2026-06-18) already handles this correctly (calls `generateAIContextFiles(newPath, …)`
+  `15aad3a5` (2026-06-18) already handles this correctly (calls `generateAIContextFiles(newPath, …)`
   at the end of a path-changing rename). `b2b-tester` was created 2026-06-10 and renamed **before**
   that fix existed (and before the tools-dir isolation) — a **pre-fix casualty**, not a live rename
   bug. New renames are covered.
-- **Deeper gap the self-heal also covers:** `eaaf44c8` regenerates *non-fatally* during rename, so a
+- **Deeper gap the self-heal also covers:** `15aad3a5` regenerates *non-fatally* during rename, so a
   silently-failed inline regen (e.g. the b2b `@dropins` install abort) leaves the rename "successful"
   but the config stale. Open-time self-heal is the backstop for that and for all pre-fix projects.
 
@@ -57,7 +57,7 @@ The **current** writer cannot produce this. `ai-defaults.json` args are **relati
 `resolveMcpToolsDir(project.path)` = `<project>/.demo-builder-mcp` (`aiDefaultsInstaller.ts:55-57`), so
 a fresh write yields `<this-project>/.demo-builder-mcp/node_modules/...`. So `b2b-tester` (created
 2026-06-10) carries a `.mcp.json` written by an **older extension version**, before both the
-isolated-tools-dir migration and the rename-regenerate fix (`eaaf44c8`), and it was never regenerated.
+isolated-tools-dir migration and the rename-regenerate fix (`15aad3a5`), and it was never regenerated.
 Confirmed on disk: `<project>/.demo-builder-mcp/node_modules` is **missing**; the packages exist only in
 the storefront tree.
 

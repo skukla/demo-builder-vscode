@@ -157,24 +157,26 @@ describe('decideRemovals on a Luma-sized removal', () => {
 
         const decided = await store.drive(decideRemovals(store.get, listed));
 
-        const kept = (id: number, holds: 'category' | 'product') => ({
+        const kept = (id: number, holds: 'category' | 'product', by: string) => ({
             object: obj('categories', id),
             kind: 'category',
             name: `Category ${id}`,
             count: 1,
             holds,
+            heldBy: [{ kind: holds === 'product' ? 'products' : 'categories', id: by }],
         });
         expect(decided.kept).toEqual([
-            kept(130, 'product'),
-            kept(110, 'category'),
-            kept(101, 'category'),
-            kept(100, 'category'),
+            kept(130, 'product', 'sc-own'),
+            kept(110, 'category', '130'),
+            kept(101, 'category', '110'),
+            kept(100, 'category', '101'),
             {
                 object: obj('attribute_sets', 13),
                 kind: 'set',
                 name: '13',
                 count: 1,
                 holds: 'product',
+                heldBy: [{ kind: 'products', id: 'sc-own' }],
             },
         ]);
         const keptIds = new Set([
@@ -203,7 +205,7 @@ describe('decideRemovals: what each decision sees of those before it', () => {
         const decided = await decideRemovals(ctx.get, [obj('categories', '41'), obj('categories', '42')]);
 
         expect(decided.take).toEqual([obj('categories', '41')]);
-        expect(decided.kept).toEqual([{ object: obj('categories', '42'), kind: 'category', name: 'Wall Racks', count: 1, holds: 'product' }]);
+        expect(decided.kept).toEqual([{ object: obj('categories', '42'), kind: 'category', name: 'Wall Racks', count: 1, holds: 'product', heldBy: [{ kind: 'products', id: 'sc-own' }] }]);
     });
 });
 

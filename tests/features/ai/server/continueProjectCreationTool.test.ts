@@ -14,6 +14,7 @@ import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
 import { untilDone } from '@/features/project-creation/handlers/creationPause';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { expectWithinCeiling } from './responseCeilings';
+import { plain } from '@/core/utils/plainText';
 
 type ToolHandler = (args: unknown) => Promise<{ content: Array<{ text: string }> }>;
 
@@ -34,7 +35,7 @@ function serve() {
 }
 
 /** Start an agent's creation whose one step fails once, as create_project does. */
-function startPausingCreation() {
+function startPausingCreation(agentDetail?: string) {
     const context = createMockHandlerContext();
     let failed = false;
     const ended = untilDone(
@@ -47,7 +48,7 @@ function startPausingCreation() {
         async () => {
             if (failed) return undefined;
             failed = true;
-            return { reason: 'The settings files could not be written.' };
+            return { reason: plain('The settings files could not be written.'), ...(agentDetail ? { agentDetail } : {}) };
         },
     ).then(() => asText({ created: true, name: 'agent-demo' }));
     return untilAgentHearsBack(context, 'agent-demo', ended);
@@ -67,14 +68,30 @@ describe('continue_project_creation', () => {
             paused: true,
             name: 'agent-demo',
             step: 'Writing settings files',
-            reason: 'The settings files could not be written.',
+            reason: plain('The settings files could not be written.'),
             answers: ['Check Again'],
             hint: expect.stringContaining('continue_project_creation'),
         });
 
-        const raw = await tool.raw({ projectName: 'agent-demo', answer: 'Check Again' });
+        // By its title, as the agent gave it (AI-86).
+        const raw = await tool.raw({ projectName: 'Agent Demo', answer: 'Check Again' });
         expect(JSON.parse(raw)).toStrictEqual({ created: true, name: 'agent-demo' });
         expectWithinCeiling('continue_project_creation', raw);
+    });
+
+    // PL-124 (DI-27): a step that failed with raw words hands them to the agent beside the reason.
+    it("answers paused with the run's own words as agentDetail when the step had them", async () => {
+        const tool = serve();
+
+        const paused = JSON.parse((await startPausingCreation('EACCES: permission denied, open /p/.env')).content[0].text);
+        expect(paused).toEqual(
+            expect.objectContaining({
+                reason: plain('The settings files could not be written.'),
+                agentDetail: 'EACCES: permission denied, open /p/.env',
+            }),
+        );
+
+        await tool.raw({ projectName: 'agent-demo', answer: 'Check Again' });
     });
 
     it('refuses when no creation of that project is waiting', async () => {

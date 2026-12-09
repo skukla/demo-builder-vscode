@@ -9,7 +9,7 @@ first-time org-config read — and was fixed in `.115`. This one is not that.
 ## Root cause
 
 `demoBuilder.daLive.AEMRepositoryId` was renamed to `demoBuilder.daLive.aemAuthorUrl`
-on 2026-02-02 (commit `062f09f7`). **Renaming a contributed setting does not migrate the
+on 2026-02-02 (commit `846fde7f`). **Renaming a contributed setting does not migrate the
 user's value.** VS Code stops reading the old key; the value stays in `settings.json`
 doing nothing.
 

@@ -44,9 +44,9 @@ beforeEach(() => {
 });
 
 
-/** A question with this heading, whose sentence contains `part`. */
+/** A question with this heading, whose sentence contains `part`, asked under its row. */
 function question(title: string, part: string): unknown {
-    return { title, message: expect.stringContaining(part) };
+    return { title, message: expect.stringContaining(part), underRow: true };
 }
 
 describe('questionsInModal', () => {
@@ -67,6 +67,7 @@ describe('questionsInModal', () => {
                     "This update changes something that was already edited in Bodea's storefront. " +
                     'Use AI to keep both changes. Your AI asks you before anything goes live.\n' +
                     'Or use the update and drop those edits.',
+                underRow: true,
             },
             'Fix with AI',
             'Leave It As It Is',
@@ -133,6 +134,7 @@ describe('questionsInModal', () => {
                 message:
                     "The AI didn't finish fixing Bodea's storefront. You can have it keep going, pick it up " +
                     'later from Check for Updates, or drop it and skip this update.',
+                underRow: true,
             },
             'Fix with AI',
             'Keep It for Later',
@@ -160,7 +162,8 @@ describe('questionsInModal', () => {
             {
                 title: 'Replace the Blocks?',
                 message:
-                    '"Replace Blocks" puts in the new versions, and any edits you made to these blocks are lost. "Keep My Blocks" leaves them as they are.',
+                    '"Replace Blocks" puts in the new versions. A block or brand file you edited stays as it is. "Keep My Blocks" leaves them all as they are.',
+                underRow: true,
             },
             'Replace Blocks',
             'Keep My Blocks',
@@ -177,7 +180,7 @@ describe('stopRunningDemos', () => {
 
         expect(ask).toHaveBeenCalledTimes(1);
         expect(ask).toHaveBeenCalledWith(
-            { title: 'Stop the Demo to Update It?', message: 'Tailspin is running. Stop it to update it?' },
+            { title: 'Stop the Demo to Update It?', message: 'Tailspin is running. Stop it to update it?', underRow: true },
             'Stop and Update',
             'Skip',
         );

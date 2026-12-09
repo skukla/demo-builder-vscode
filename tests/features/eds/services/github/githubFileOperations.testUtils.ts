@@ -4,7 +4,7 @@
  * base class they share.
  *
  * Each operations class news up its own Octokit through the plugin factory, so
- * the mock has to provide that shape rather than an instance. The two suites
+ * the mock has to provide that shape rather than an instance. The suites
  * wrote it differently — one wrapped `plugin` in a `jest.fn()`, the other did
  * not; one passed the request mock directly, the other closed over it — and the
  * form here is the superset: an assertable plugin, and a request that resolves
@@ -16,7 +16,7 @@ export const mockRequest = jest.fn();
 
 /**
  * One call per Octokit instance actually constructed. The operations cache the
- * client on the service and drop it on `invalidateOctokit`, and a cache that
+ * client on the service until the stored sign-in changes, and a cache that
  * silently rebuilds every call looks identical through `mockRequest` — this is
  * the only handle that can tell them apart.
  */

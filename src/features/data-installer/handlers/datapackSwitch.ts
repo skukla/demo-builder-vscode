@@ -19,17 +19,20 @@
  */
 
 import { versionLabel } from '../packVersions';
+import { INSTALL_REJECTED, refusalWords } from '../plainFailure';
 import type { DatapackEngine } from '../services/datapackEngine';
 import { nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
-import type { ImportRequest } from '../services/importRequest';
+import { type ImportRequest, takesOnWhatStays } from '../services/importRequest';
 import { replacedName, replacesHeld } from '../switchWords';
 import type { ValidationResult } from '../types';
 import { heldDisplayName } from './libraryWriter';
+import { settleAdded } from './removalAdded';
 import {
     type SavedFirst,
     removalStageReporter,
     settleChangesBeforeRemoval,
 } from './removalChanges';
+import { type PlainText, plain, plainLine } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -38,6 +41,8 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 export interface ReplaceAnswerPayload {
     changes?: string;
     saveAs?: { displayName?: unknown };
+    /** What of the SC's keeps part of the old datapack in the store: `remove` or `keep` (DI-40). */
+    added?: string;
 }
 
 /** The import to start, and what it replaces when it replaces anything. */
@@ -55,7 +60,10 @@ export interface Replacement {
     validate?: () => Promise<ValidationResult>;
 }
 
-const REJECTED = 'The Data Installer rejected this install request.';
+const REJECTED = INSTALL_REJECTED;
+
+/** An answer to the changes question that is neither keep nor drop (an agent's). */
+export const CHANGES_ANSWER_UNREAD = plain('The answer to what happens to your changes could not be read.');
 
 /**
  * The pack the open project uses, when importing `importing` replaces it: another pack or version,
@@ -75,11 +83,7 @@ async function heldToReplace(
 
 /** A refusal from settling the changes, worded for an import: nothing was installed either. */
 function nothingInstalled(response: HandlerResponse): HandlerResponse {
-    const error = response.error?.replace(
-        'Nothing was uninstalled.',
-        'Nothing was uninstalled or installed.',
-    );
-    return { ...response, ...(error ? { error } : {}) };
+    return response.error ? { ...response, error: plainLine`${response.error} Nothing was installed either.` } : response;
 }
 
 /**
@@ -103,14 +107,23 @@ export async function settleReplacement(
     if (!held) return { request };
     const answer = payload?.changes;
     if (answer !== undefined && answer !== 'keep' && answer !== 'drop') {
-        return { response: { success: false, error: `changes is keep or drop, not ${answer}.` } };
+        return { response: { success: false, error: CHANGES_ANSWER_UNREAD, agentDetail: `changes is keep or drop, not ${answer}.` } };
     }
     const verdict = await engine.validateImport(request);
-    if (!verdict.valid) return { response: { success: false, error: verdict.reason ?? REJECTED } };
+    // The engine's own refusal as it wrote it, else Commerce's translated, else ours; the raw words for agents.
+    if (!verdict.valid) {
+        const error = refusalWords(verdict, REJECTED);
+        return { response: { success: false, error, ...(verdict.reason && verdict.reason !== error ? { agentDetail: verdict.reason } : {}) } };
+    }
+    const pack = { name: held.name, version: held.version };
+    // Before the changes are saved, as an uninstall settles it. Another version of it takes on what stays.
+    const project = await context.stateManager.getCurrentProject();
+    const added = takesOnWhatStays(pack, { pack: request.id }) ? {} : await settleAdded(context, project, { pack, answer: payload?.added, next: request.id });
+    if ('response' in added) return { response: nothingInstalled(added.response) };
     const settled = await settleChangesBeforeRemoval(
         context,
         {
-            pack: { name: held.name, version: held.version },
+            pack,
             ...(held.store ? { source: held.store } : {}),
             ...(answer ? { answer } : {}),
             // The SC's own pack is saved into without asking; any other is asked about (CHANGES_NEED_ANSWER).
@@ -123,7 +136,8 @@ export async function settleReplacement(
     const replaced = settled.saved?.id ?? { name: held.name, version: held.version };
     const heldName = await heldDisplayName(context, held);
     return {
-        request: { ...request, replaces: replaced },
+        // By the pack the demo had: a save as a new datapack renames only what is removed (owner's rule, 2026-12-04).
+        request: { ...request, replaces: replaced, ...(added.agreed ? { agreed: added.agreed } : {}), ...(held.name === request.id.name ? { sameDatapack: true as const } : {}) },
         replaces: replacedName(held, heldName),
         ...(held.name === request.id.name ? { replacesVersion: versionLabel(held.version) } : {}),
         ...(settled.saved ? { saved: settled.saved, savedAs: savedLabel(settled.saved, held, heldName, payload) } : {}),
@@ -145,7 +159,7 @@ function savedLabel(saved: SavedFirst, held: DatapackId, heldName: string, paylo
 export function withSavedNote(
     response: HandlerResponse,
     saved: SavedFirst | undefined,
-    failed = 'The uninstall could not be started.',
+    failed: PlainText = plain('The uninstall could not be started.'),
 ): HandlerResponse {
     if (!saved) {
         return response;
@@ -153,7 +167,7 @@ export function withSavedNote(
     if (!response.success) {
         return {
             ...response,
-            error: `${response.error ?? failed} Your changes were saved: ${saved.note}`,
+            error: plainLine`${response.error ?? failed} Your changes were saved: ${saved.note}`,
         };
     }
     return {

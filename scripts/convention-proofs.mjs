@@ -359,6 +359,19 @@ const PROOFS = [
         },
     },
     {
+        id: 'hand-counts',
+        convention: 'No sentence states how many of something the repo has now',
+        enforcer: 'tests/sop/no-hand-counts.test.ts',
+        expects: /no file has a hand-typed count/,
+        // One typed count in a file the ledger does not list.
+        plant: {
+            path: 'docs/zzProofCount.md',
+            content: ['# Planted by convention-proofs.mjs', '', 'There are 22 hook rules.', ''].join(
+                '\n'
+            ),
+        },
+    },
+    {
         id: 'stable-hook-arguments',
         convention: 'A value handed to a hook that depends on it must be stable across renders',
         enforcer: 'tests/sop/stable-hook-arguments.test.ts',
@@ -544,18 +557,18 @@ const PROOFS = [
     },
     {
         id: 'convention-scorecard',
-        convention: 'The stated convention count matches the conventions actually written',
+        convention: 'The convention index lists the conventions actually written',
         enforcer: 'tests/sop/handbook-links.test.ts',
-        expects: /the convention scorecard matches the conventions actually stated/,
+        expects: /regenerating it would produce no change/,
         plant: {
             path: 'docs/development/handbook.md',
             append: true,
-            // Cites a REAL enforcer on purpose, so the only thing broken is the COUNT.
+            // Cites a REAL enforcer on purpose, so the only thing broken is the index.
             // Naming a fake one would trip the enforcer-exists assertion instead and
             // the proof would pass for the wrong reason.
             content: [
                 '',
-                '> **Convention.** Planted by convention-proofs.mjs — the count is now stale.',
+                '> **Convention.** Planted by convention-proofs.mjs — the index is now stale.',
                 '> Enforced by `tests/sop/handbook-links.test.ts`.',
                 // TWO trailing blanks, and it is not cosmetic: a convention block is
                 // matched up to `(?=\n\n)`, so a block ending at EOF with one newline
@@ -996,14 +1009,14 @@ const PROOFS = [
     {
         id: 'user-facing-error-translated',
         convention: "A failure a person reads is translated, never the library's own words",
-        enforcer: 'tests/sop/user-facing-errors.test.ts',
-        expects: /every site handing over a raw message is a reasoned ledger entry/,
+        enforcer: 'tests/sop/plain-text-ban.test.ts',
+        expects: /no screen does/,
         plant: {
-            path: 'src/core/utils/zzProofRawMessage.ts',
+            path: 'src/core/ui/utils/zzProofRawMessage.ts',
             content: [
-                '/** Planted by convention-proofs.mjs - a library\'s own words handed to a person. */',
-                'export function zzProofRawMessage(error: unknown): { success: false; error: string } {',
-                '    return { success: false, error: (error as Error).message };',
+                "/** Planted by convention-proofs.mjs - a screen takes a thrown error's own words. */",
+                'export function zzProofRawMessage(error: unknown): string {',
+                '    return (error as Error).message;',
                 '}',
                 '',
             ].join('\n'),
@@ -1501,27 +1514,6 @@ const PROOFS = [
         },
     },
     {
-        id: 'enforcer-count-stated',
-        convention: 'The stated enforcer-suite count matches the disk',
-        enforcer: 'tests/sop/tooling-registry.test.ts',
-        expects: /the stated count equals the suites in tests\/sop\//,
-        // The SAME shape of plant as the proof above, aimed at a different suite.
-        // One new file under tests/sop/ is both an undeclared scan and an
-        // uncounted enforcer, and the two enforcers catch it independently —
-        // which is the clearest demonstration available that these proofs are
-        // attributing to the right assertion rather than to "something went red".
-        plant: {
-            path: 'tests/sop/zzProofExtraScan.test.ts',
-            content: [
-                '/** Planted by convention-proofs.mjs — an enforcer the count does not know about. */',
-                "it('CONTROL: this planted suite is visible', () => {",
-                '    expect(true).toBe(true);',
-                '});',
-                '',
-            ].join('\n'),
-        },
-    },
-    {
         id: 'ratchet-fails-both-ways',
         convention: 'A ratchet helper fails in both directions',
         enforcer: 'tests/sop/ratchet-controls.test.ts',
@@ -1580,15 +1572,19 @@ const PROOFS = [
     {
         id: 'type-erasing-cast',
         convention: 'A test never erases a type',
-        enforcer: 'tests/sop/type-erasing-casts.test.ts',
-        expects: /the count only ever falls/,
+        // An eslint ban since the ceiling suite emptied and was deleted (PL-112). The
+        // command lints only the folder the plant goes into, which is clean without it.
+        enforcer: 'eslint.config.mjs',
+        command: ['npx', 'eslint', 'tests/core/utils'],
+        expects: /Do not erase a type in a test/,
         plant: {
             path: 'tests/core/utils/zzProofCast.test.ts',
             content: [
                 '/** Planted by convention-proofs.mjs — a cast that erases its target. */',
                 "it('zz proof cast', () => {",
                 '    const widget = {} as any;',
-                '    expect(widget).toBeDefined();',
+                '    const rows = [] as never[];',
+                '    expect([widget, rows]).toBeDefined();',
                 '});',
                 '',
             ].join('\n'),
@@ -1767,7 +1763,7 @@ const PROOFS = [
         expects: /every class defined NOWHERE is a reasoned ledger entry/,
         // PLANTED INTO A BUNDLE ENTRY, not into a new file. The first attempt
         // created `src/core/ui/components/ZzProofUndefinedClass.tsx` and reported
-        // UNPROVEN: the scan walks the module graph esbuild resolves from the eight
+        // UNPROVEN: the scan walks the module graph esbuild resolves from the
         // entries, so a component NOTHING IMPORTS is never read. That is correct
         // behaviour by the enforcer — an unreachable file styles no surface — and a
         // wrong plant by me. An entry file is reachable by definition.
@@ -1880,11 +1876,11 @@ function run(cmd, args, cwd) {
 /**
  * Which assertions failed, by name.
  *
- * ATTRIBUTION IS THE POINT, and it is the same lesson the hook proofs learned: 25
- * rules share one router, so "something blocked" says nothing about which rule
- * answered, and they attribute by message instead. Here, six suites back MORE THAN ONE
- * convention — `architecture-rules.test.ts` backs ten — so "the suite went red" does
- * not say which rule caught the violation. Ten proofs against that suite could all be
+ * ATTRIBUTION IS THE POINT, and it is the same lesson the hook proofs learned: every
+ * hook rule shares one router, so "something blocked" says nothing about which rule
+ * answered, and they attribute by message instead. Here, several suites back MORE THAN
+ * ONE convention — `architecture-rules.test.ts` backs many — so "the suite went red" does
+ * not say which rule caught the violation. The proofs against that suite could all be
  * passing for the same reason, or for a reason unrelated to the convention they claim:
  * a syntax error in the planted file turns the suite red just as well.
  *

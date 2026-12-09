@@ -14,10 +14,16 @@
 
 import * as path from 'path';
 import { ComponentRegistryManager } from '@/features/components/services/ComponentRegistryManager';
+import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
+import { generateConfigJson } from '@/features/eds/services/configGenerator';
+import { parseStorefrontConfigJson } from '@/features/eds/services/storefront/servedStorefrontConfig';
+import { configGeneratorParamsFrom } from '@/features/eds/services/storefrontConfigParams';
 import { fillCreationDefaults } from '@/features/project-creation/services/creationConfigDefaults';
 import type { ComponentRegistry } from '@/types/components';
 import type { ComponentConfigs } from '@/types/webview';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
+import { createMockLogger } from '../../../helpers/loggerFake';
+import { createMockProject } from '../../../helpers/projectFake';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 
@@ -119,5 +125,56 @@ describe('fillCreationDefaults', () => {
         const input: ComponentConfigs = {};
 
         expect(fillCreationDefaults({ selectedPackage: 'citisignal' }, registry, input)).toBe(input);
+    });
+});
+
+// EDS-120 / EDS-114 (GitHub issue #4, parts 1 and 3): an agent's create_project with no
+// storeScope sends only the GraphQL endpoint. The config.json rendered from the filled settings
+// names the package's store, and that is the store the category pages are planned for.
+describe("an agent's Bodea create: the store config.json names", () => {
+    const ENDPOINT = 'https://accs.example.test/graphql';
+    const agentRequest: ComponentConfigs = { 'adobe-commerce-accs': { ACCS_GRAPHQL_ENDPOINT: ENDPOINT } };
+
+    function rendered(componentConfigs: ComponentConfigs) {
+        const params = configGeneratorParamsFrom({
+            metadata: { githubRepo: 'acme/bodea-demo' },
+            componentConfigs,
+            providedEndpoint: undefined,
+            backendId: 'adobe-commerce-accs',
+            selectedAddons: [],
+            selectedPackage: 'bodea',
+            storeStructure: undefined,
+            demo: undefined,
+        });
+        const result = generateConfigJson(params, createMockLogger());
+        return parseStorefrontConfigJson(JSON.parse(result.content ?? '{}'))?.scope;
+    }
+
+    it("is the package's, not the template's", () => {
+        const filled = fillCreationDefaults(creation('eds-accs', 'bodea'), registry, agentRequest);
+
+        expect(rendered(filled)).toEqual({ websiteCode: 'bodea', storeCode: 'bodea_store', storeViewCode: 'bodea_us' });
+    });
+
+    it('CONTROL: the raw request alone renders the template store beta.153 published', () => {
+        expect(rendered(agentRequest)).toEqual({ websiteCode: 'base', storeCode: 'default', storeViewCode: 'default' });
+    });
+
+    it('is the store the category pages are planned for', () => {
+        const filled = fillCreationDefaults(creation('eds-accs', 'bodea'), registry, agentRequest);
+        const project = createMockProject({
+            selectedPackage: 'bodea',
+            selectedStack: 'eds-accs',
+            componentSelections: { backend: 'adobe-commerce-accs' },
+            componentConfigs: filled,
+        });
+
+        const plannedWith = buildCommerceEndpoints(project).headers.cs ?? {};
+
+        expect(rendered(filled)).toEqual({
+            websiteCode: plannedWith['Magento-Website-Code'],
+            storeCode: plannedWith['Magento-Store-Code'],
+            storeViewCode: plannedWith['Magento-Store-View-Code'],
+        });
     });
 });

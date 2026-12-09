@@ -27,6 +27,7 @@ import type {
 import type { BlockLibrary, CustomBlockLibrary, InstalledBlockLibrary } from './blockLibraries';
 import type { CommerceStoreStructure } from './commerceStore';
 import type { EnvVarDefinition, TransformedComponentDefinition } from './components';
+import type { ErrorCode } from './errorCodes';
 import type { AddedDemo, BundleImportResult } from './projectFile';
 import type { ViewMode } from './viewMode';
 import type { ComponentSelection, CreationProgress, ThemeMode, UnifiedProgress } from './webview';
@@ -66,7 +67,7 @@ export interface SiteAccessInitialData {
 /** Something the Site access screen tells the SC, and what they can do about it. */
 export interface SiteAccessNotice {
     tone: 'success' | 'warning' | 'error';
-    message: string;
+    message: PlainText;
     /** Pages that fix it, opened in the browser. Only the allow-listed GitHub pages. */
     links?: SiteAccessLink[];
     /** The fix is done on GitHub and lands within minutes: offer to check for it. */
@@ -207,7 +208,8 @@ export interface WizardInitialData {
  */
 export interface AiOverviewInitialData {
     theme: ThemeMode;
-    project: Project;
+    /** Absent with no project open: the prompts are the SC's, not a project's (AI-85). */
+    project?: Project;
 }
 
 /**
@@ -348,7 +350,7 @@ export type MeshStatus =
 export interface MeshStatusInfo {
     status: MeshStatus;
     endpoint?: string;
-    message?: string;
+    message?: PlainText;
 }
 
 /**
@@ -378,6 +380,12 @@ export interface DashboardStatusUpdatePayload {
      * the Reset tile says "Needs reset". Present only when true.
      */
     storefrontNeedsReset?: true;
+    /**
+     * How many blocks the last DA.live block list build left with no example that the code still
+     * has (`examplesNeededRecord.ts`): the Draft Examples tile's dot. 0 when every block has one;
+     * absent when no build has recorded it (a project made before the record).
+     */
+    blocksNeedingExamples?: number;
     /** What a run left the SC to finish (PL-101). Present only when a run left a step. */
     finishSetup?: FinishSetupStatus;
 }
@@ -400,7 +408,7 @@ export interface FinishSetupStatus {
 /** `meshStatusUpdate` — mesh-only status push (deploy flows). */
 export interface MeshStatusUpdatePayload {
     status: MeshStatus;
-    message?: string;
+    message?: PlainText;
     endpoint?: string;
 }
 
@@ -420,7 +428,7 @@ export type AppBuilderComponentRowStatus =
 export interface AppBuilderComponentStatusUpdatePayload {
     id: string;
     status: AppBuilderComponentRowStatus;
-    message?: string;
+    message?: PlainText;
     /** Optional label refresh — the rename handler rides it on this channel. */
     name?: string;
 }
@@ -487,7 +495,7 @@ export interface OperationProgressPayload {
     /** What a run that succeeded leaves the SC to know; shown as a plain success, not a warning. */
     note?: PlainText;
     /** A success's own title, in place of the operation's `successTitle` ("No Changes to Save"). */
-    title?: string;
+    title?: PlainText;
     /**
      * What a run that succeeded left to know, one line each, listed under its result (an
      * EDS reset's page notes). A run that carries them waits to be read.
@@ -522,8 +530,18 @@ export interface OperationProgressPayload {
  * A next step offered when a run succeeds: "Add another ERP" whose new ERP owns nothing yet
  * offers "Assign products" for it (AB-74); a Clear that left payment-review orders or list settings
  * offers Open Commerce Admin (step 06 C3). The screen turns it into the modal's button.
+ *
+ * A failed run can offer one too, in place of Retry: a Clear that stopped because the store changed
+ * offers Clear Again, which opens its Clear window afresh rather than resending a list the store
+ * refused (owner, 2026-11-29).
  */
-export type OperationOffer = AssignErpProductsOffer | { action: 'open-commerce-admin' };
+export type OperationOffer = AssignErpProductsOffer | { action: 'open-commerce-admin' } | ClearAgainOffer;
+
+/** Clear Again: open the Clear window it came from, Clear Demo Data or Clear Commerce Instance. */
+export interface ClearAgainOffer {
+    action: 'clear-again';
+    window: 'clear' | 'instance';
+}
 
 /** "Assign products" for an ERP that owns nothing yet (AB-74). */
 export interface AssignErpProductsOffer {
@@ -553,6 +571,8 @@ export interface OperationPrompt {
      */
     title?: string;
     message: string;
+    /** The things the question is about, a line each, in a list that scrolls. */
+    items?: string[];
     /** How to get what the fields ask for, as numbered steps under the sentence. */
     steps?: string[];
     /** The answers, the first being the one that continues the work. */
@@ -690,7 +710,7 @@ export interface PrerequisiteStatusPayload {
     /** Senders never push 'pending' — a row is born pending, not set to it. */
     status: 'checking' | 'success' | 'error' | 'warning';
     /** Absent on the bare 'checking' pushes; the row keeps its spinner text. */
-    message?: string;
+    message?: PlainText;
     description?: string;
     /** Sent by every push; the webview derives optionality from the loaded list and ignores this. */
     required: boolean;
@@ -706,11 +726,13 @@ export interface PrerequisiteStatusPayload {
 
 /**
  * `prerequisite-install-complete` — an install finished (or was already
- * satisfied); the webview resumes checking from the next row.
+ * satisfied); the webview resumes checking from the next row, or from this one
+ * when there was nothing to install, because then the row has had no status.
  */
 export interface PrerequisiteInstallCompletePayload {
     index: number;
     continueChecking: boolean;
+    nothingToInstall?: true;
 }
 
 /** One prerequisite's outcome in the completion summary. */
@@ -764,6 +786,26 @@ export interface GitHubUser {
     avatarUrl: string | null;
 }
 
+/** `auth-status`: where an Adobe sign-in stands, for the sign-in step. */
+export interface AuthStatusPayload {
+    /** Left out while the first check runs. */
+    isAuthenticated?: boolean;
+    authenticated?: boolean;
+    isChecking?: boolean;
+    message?: string;
+    /** What the sign-in step says under its heading. */
+    subMessage?: PlainText;
+    /** A code for what went wrong, never words: `code` picks what the step says. */
+    error?: 'network' | 'timeout' | 'failed';
+    code?: ErrorCode;
+    email?: string;
+    requiresOrgSelection?: boolean;
+    orgLacksAccess?: boolean;
+    tokenExpiresIn?: number;
+    tokenExpiringSoon?: boolean;
+    organization?: { id: string; code: string; name: string };
+}
+
 /**
  * `github-auth-status` and `github-auth-complete` — the wizard's GitHub auth
  * state. Both channels carry the same shape; `orgs` feeds the namespace
@@ -774,12 +816,12 @@ export interface GitHubAuthStatusPayload {
     user?: GitHubUser;
     /** GitHub orgs the user is a member of — populates the wizard's namespace picker */
     orgs?: string[];
-    error?: string;
+    error?: PlainText;
 }
 
 /** `github-oauth-error` — OAuth flow failure/cancellation. */
 export interface GitHubOAuthErrorPayload {
-    error: string;
+    error: PlainText;
 }
 
 /** `dalive-auth-status` — DA.live token state for the wizard. */
@@ -793,7 +835,7 @@ export interface DaLiveAuthStatusPayload {
     orgName?: string;
     /** Bookmarklet URL for token extraction (provided eagerly) */
     bookmarkletUrl?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /** `dalive-login-opened` — browser login launched; the token bookmarklet URL. */
@@ -806,7 +848,7 @@ export interface DaLiveTokenStoredPayload {
     success: boolean;
     /** From the token's claims, on success. */
     email?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /** `dalive-token-with-org-result` — combined token store + org verification. */
@@ -814,7 +856,7 @@ export interface DaLiveTokenWithOrgResultPayload {
     success: boolean;
     email?: string;
     orgName?: string;
-    error?: string;
+    error?: PlainText;
 }
 
 /** `configChanged` — projects-list view-mode setting changed (or re-sent on reveal). */
@@ -927,7 +969,7 @@ export interface StorefrontSetupCompletePayload {
     repoOwner?: string;
     repoName?: string;
     /** Present when setup finished with caveats (e.g. PDP routing degraded). */
-    warnings?: string[];
+    warnings?: PlainText[];
     /** Links the copied content carries to pages the source lacks; the project records them. */
     brokenLinks?: StorefrontBrokenLink[];
     /**
@@ -940,6 +982,8 @@ export interface StorefrontSetupCompletePayload {
     storefrontBuildComplete?: boolean;
     /** The code files the live site did not serve yet; creation saves them as the Republish the Code step (PL-101). */
     codeNotServed?: string[];
+    /** The blocks the DA.live block list left on a placeholder; creation records them (EDS-71 4c). */
+    blocksNeedingExamples?: string[];
     /** What setup made from an imported bundle; creation records it on the project (EDS-72). */
     bundleImport?: BundleImportResult;
 }
@@ -947,7 +991,10 @@ export interface StorefrontSetupCompletePayload {
 /** `storefront-setup-error` — the pipeline failed; the wizard offers Retry. */
 export interface StorefrontSetupErrorPayload {
     message: string;
-    error: string;
+    /** What failed, in our words: the failed screen's message. */
+    error: PlainText;
+    /** Set when the failure has a way on of its own: `GITHUB_ACCOUNT_MANAGED` offers the account switch (AI-87). */
+    code?: ErrorCode;
 }
 
 /**

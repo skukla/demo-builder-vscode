@@ -12,7 +12,7 @@ import {
 } from '@/features/eds/services/contentIndex';
 import { createMockLogger } from '../../../helpers/loggerFake';
 
-const SOURCE = { org: 'skukla', site: 'kukla-bodea' };
+const SOURCE = { org: 'skukla', site: 'acme-bodea' };
 
 function fetchAnswering(paths: string[], data: unknown[] = [{}, {}, {}]): jest.Mock {
     return jest.fn(async (url: string) => {
@@ -24,10 +24,10 @@ function fetchAnswering(paths: string[], data: unknown[] = [{}, {}, {}]): jest.M
 describe('contentIndexUrl', () => {
     it('builds the published URL from the stated path — the same URL every reader uses; no path is ever guessed here', () => {
         expect(contentIndexUrl({ ...SOURCE, indexPath: '/full-index.json' })).toBe(
-            'https://main--kukla-bodea--skukla.aem.live/full-index.json',
+            'https://main--acme-bodea--skukla.aem.live/full-index.json',
         );
         expect(contentIndexUrl({ ...SOURCE, indexPath: '/sitemap.json' })).toBe(
-            'https://main--kukla-bodea--skukla.aem.live/sitemap.json',
+            'https://main--acme-bodea--skukla.aem.live/sitemap.json',
         );
         expect(FALLBACK_CONTENT_INDEX_PATH).toBe(CONTENT_INDEX_PATHS[0]);
     });
@@ -41,8 +41,8 @@ describe('resolveContentIndex', () => {
 
         expect(index).toEqual({ indexPath: '/sitemap.json', found: true, pageCount: 3 });
         expect(fetchImpl.mock.calls.map((c) => c[0])).toEqual([
-            'https://main--kukla-bodea--skukla.aem.live/full-index.json',
-            'https://main--kukla-bodea--skukla.aem.live/sitemap.json',
+            'https://main--acme-bodea--skukla.aem.live/full-index.json',
+            'https://main--acme-bodea--skukla.aem.live/sitemap.json',
         ]);
     });
 

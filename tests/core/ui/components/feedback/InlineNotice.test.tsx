@@ -7,11 +7,12 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { plain } from '@/core/utils/plainText';
 
 function renderNotice(actionBelow?: boolean) {
     return render(
         <Provider theme={defaultTheme}>
-            <InlineNotice title="Needs attention" action={<button>Fix it</button>} actionBelow={actionBelow}>
+            <InlineNotice title={plain("Needs attention")} action={<button>Fix it</button>} actionBelow={actionBelow}>
                 A long explanation.
             </InlineNotice>
         </Provider>,
@@ -29,7 +30,7 @@ describe('InlineNotice', () => {
     it('renders a title alone as one line, with no empty body line under it', () => {
         render(
             <Provider theme={defaultTheme}>
-                <InlineNotice title="Guests won't see any products in this store view." testId="one-line" />
+                <InlineNotice title={plain("Guests won't see any products in this store view.")} testId="one-line" />
             </Provider>,
         );
 
@@ -41,8 +42,8 @@ describe('InlineNotice', () => {
     it('draws the success tone green, apart from info', () => {
         render(
             <Provider theme={defaultTheme}>
-                <InlineNotice title="Done" tone="success" testId="ok" />
-                <InlineNotice title="Note" tone="info" testId="note" />
+                <InlineNotice title={plain("Done")} tone="success" testId="ok" />
+                <InlineNotice title={plain("Note")} tone="info" testId="note" />
             </Provider>,
         );
 

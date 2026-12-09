@@ -148,7 +148,6 @@ describe('initializePrerequisiteCheck', () => {
         expect(payloadsOfType(context, 'prerequisites-complete')).toEqual([
             { allInstalled: true, prerequisites: [] },
         ]);
-        expect(payloadsOfType(context, 'error')).toStrictEqual([]);
     });
 
     it('records an empty prerequisite list when there is no manager to resolve one', async () => {
@@ -249,7 +248,6 @@ describe('prerequisites-loaded payload', () => {
         expect(payloadsOfType(context, 'prerequisites-complete')).toEqual([
             { allInstalled: true, prerequisites: [] },
         ]);
-        expect(payloadsOfType(context, 'error')).toStrictEqual([]);
     });
 
     it('waits the UI update delay after publishing the list', async () => {
@@ -260,15 +258,12 @@ describe('prerequisites-loaded payload', () => {
 });
 
 describe('failure of the whole check', () => {
-    it('reports the underlying message to the UI and returns a failure result', async () => {
+    it('returns a failure in our words', async () => {
         const context = createCheckHandlerContext();
         (context.prereqManager!.loadConfig as jest.Mock).mockRejectedValue(new Error('config unreadable'));
 
         const result = await handleCheckPrerequisites(context);
 
-        expect(payloadsOfType(context, 'error')).toEqual([
-            { message: 'Failed to check prerequisites', details: 'config unreadable' },
-        ]);
         expect(result).toEqual({
             success: false,
             error: 'Failed to check prerequisites',

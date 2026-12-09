@@ -2,7 +2,7 @@
 
 ## In short
 
-The goal is met. One Tailspin order, split between Tailspin ERP and Accuform ERP, now goes
+The goal is met. One Tailspin order, split between Tailspin ERP and Wingtip ERP, now goes
 from cart to shipped, invoiced, returned and credited, with every system showing its part, and
 it ran end to end three times live with no hand step (orders 5000000005, 5000000006,
 5000000007). The steps to show it are written: `commerce-erp-integration/docs/walkthrough.md`,
@@ -46,8 +46,8 @@ the parts' statuses reset). Fixed, and confirmations now name their ERP (AB-56).
 | AB-56 | A split order is no longer re-sent; confirmations name the ERP | commerce-erp-integration 83cb0a0, ce2cde4 |
 | AB-54 | ERP lookup no longer fails on a product Commerce lacks | commerce-erp-integration 3b13fe2 |
 | AB-26v | Partial invoicing written up as a customization | commerce-erp-integration docs/partial-invoicing.md |
-| AB-53 (part) | All 24 AccuformNMC signs read in stock on the storefront | live data fix, cause recorded |
-| — | Demo Builder's Commerce write tool sends a DELETE body | this repo 502bec122 |
+| AB-53 (part) | All 24 Wingtip signs read in stock on the storefront | live data fix, cause recorded |
+| — | Demo Builder's Commerce write tool sends a DELETE body | this repo b733af095 |
 | AB-38 | A business user sets when the price publish runs (heartbeat + six settings) | commerce-erp-integration 3c55ebf, app 0.12.0 |
 | AB-57 | An ERP's own shipment echoed from Commerce is no longer refused and re-delivered for hours | commerce-erp-integration c84a116 |
 

@@ -5,6 +5,7 @@ import type { SavedState } from './orgServicesSavedCatalog';
 import { getLogger } from '@/core/logging/debugLogger';
 import { StepLogger } from '@/core/logging/stepLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import type { PlainText } from '@/core/utils/plainText';
 import { CACHE_TTL } from '@/core/utils/timeoutConfig';
 import {
     createEntityServices,
@@ -288,7 +289,7 @@ export class AuthenticationService {
      * Test if the current user has Developer or System Admin permissions
      * These permissions are required to create and manage App Builder projects
      */
-    async testDeveloperPermissions(): Promise<{ hasPermissions: boolean; error?: string }> {
+    async testDeveloperPermissions(): Promise<{ hasPermissions: boolean; error?: PlainText }> {
         // Target the probe at the token's reachable org so a stale ambient CLI
         // selection can't make the underlying `aio app list` check a DIFFERENT
         // org. Token org = the cached org (already the token org after auth) or,

@@ -1,7 +1,7 @@
 # Plain failure wording, everywhere (PL-102)
 
 Research pass, 2026-11-19. Hybrid: this codebase, plus outside practice. Read-only; the compiler
-probe ran on a throwaway copy of `fix/release-walk-fixes` at `37f85965c` and changed nothing in the
+probe ran on a throwaway copy of `fix/release-walk-fixes` at `754089fa3` and changed nothing in the
 working tree.
 
 **The question.** How do we make "a failure a person reads is in plain words" a rule the whole
@@ -24,10 +24,10 @@ what does a message say when the cause is unknown, and in what order is it built
    (`src/features/ai/server/agentOperationNotifier.ts:242`). So the raw words cannot simply move to
    "the agent's copy"; a failure needs a plain field for people and a separate raw field for agents
    and logs. That split was already decided once, on 2026-09-11, and never built
-   (`.rptc/plans/error-handling-strategy/overview.md:215-219`: "Those are two fields, not one").
+   (`.rptc/complete/error-handling-strategy/overview.md:215-219`: "Those are two fields, not one").
 4. **The "Debug Logs" rule is narrower than it has been stated.** What the owner objected to (F221)
    was failure text that named Debug Logs. The owner chose an **Open Debug Logs button** as a failed
-   run's action on 2026-11-10 (`.rptc/plans/datapack-simplification/overview.md:298-302`). So: a
+   run's action on 2026-11-10 (`.rptc/complete/datapack-simplification/overview.md:298-302`). So: a
    button is endorsed; a sentence sending a person there is not. The house rule for translated
    failures still recommends that sentence, and 23 strings use it.
 5. **Recommended shape:** one core door with two layers (plain for people, raw kept beside it),
@@ -147,7 +147,7 @@ an agent is meant to relay to a person (memory note, owner 2026-11-15).
 
 ## The honest fallback, and Debug Logs
 
-**What the record says.** F221 (`.rptc/plans/beta-153-release-tests/overview.md:251`) records the
+**What the record says.** F221 (`.rptc/complete/beta-153-release-tests/overview.md:251`) records the
 owner reading failures "each named in Debug Logs" and finding them hard to read. The phrase "sends an
 SC to a developer tool" appears only in PL-102's own text; no owner quote of it was found. The owner
 chose **Open Debug Logs** as a failed background run's button on 2026-11-10. So the evidence

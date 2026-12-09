@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ErpDemoControlsResult, ErpMaintenance } from '@/types/erpDemoControls';
 
 /** Which ERP the modal is open on: the integration that serves it, the ERP, its name. */
@@ -30,7 +31,7 @@ export interface ErpDemoControls {
     /** Null until the ERP has been read. */
     state: ErpDemoState | null;
     /** Why the last read or control did not go through, in the extension's words. */
-    error: string | null;
+    error: PlainText | null;
     busy: boolean;
     /** Run one control; resolves whether the ERP took it. */
     run: (type: string, payload: object) => Promise<boolean>;
@@ -44,7 +45,7 @@ async function ask(type: string, payload: object): Promise<ErpDemoControlsResult
     try {
         return await webviewClient.request<ErpDemoControlsResult>(type, payload);
     } catch {
-        return { success: false, error: 'No answer came back from the ERP. Try again.' };
+        return { success: false, error: plain('No answer came back from the ERP. Try again.') };
     }
 }
 
@@ -64,7 +65,7 @@ function merged(prev: ErpDemoState | null, data: ErpDemoControlsResult['data']):
 export function useErpDemoControls(target: ErpDemoControlTarget): ErpDemoControls {
     const { id, erp } = target;
     const [state, setState] = useState<ErpDemoState | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<PlainText | null>(null);
     const [busy, setBusy] = useState(true);
 
     useEffect(() => {
@@ -72,7 +73,7 @@ export function useErpDemoControls(target: ErpDemoControlTarget): ErpDemoControl
         void ask('getErpDemoControls', { id, erp }).then((result) => {
             if (!live) return;
             if (result.success) setState((prev) => merged(prev, result.data));
-            else setError(result.error ?? 'Could not read the ERP.');
+            else setError(result.error ?? plain('Could not read the ERP.'));
             setBusy(false);
         });
         return () => {
@@ -87,7 +88,7 @@ export function useErpDemoControls(target: ErpDemoControlTarget): ErpDemoControl
             const result = await ask(type, { id, erp, ...payload });
             setBusy(false);
             if (!result.success) {
-                setError(result.error ?? 'The ERP did not take the change.');
+                setError(result.error ?? plain('The ERP did not take the change.'));
                 return false;
             }
             setState((prev) => merged(prev, result.data));

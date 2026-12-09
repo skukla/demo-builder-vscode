@@ -20,6 +20,7 @@ import {
 } from '../services/importScopeDiscovery';
 import { installFailedOf } from '../services/installFailure';
 import { heldDisplayName } from './libraryWriter';
+import { plain } from '@/core/utils/plainText';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import { discoverStoreStructure } from '@/features/eds/services/commerceStoreDiscovery';
 import type { Project } from '@/types/base';
@@ -80,7 +81,7 @@ export const importTargetHandlers = defineHandlers({
         // depending on which surface asked, with nothing to report the difference.
         const instance = deriveImportInstance(configs);
         // When Demo Builder's engine installed the pack: so the demo's card can tell a team pack
-        // updated in place since (owner, 2026-11-03, `.rptc/plans/datapack-save-as/`).
+        // updated in place since (owner, 2026-11-03, `.rptc/complete/datapack-save-as/`).
         const { installedAt, updateBehind } = await installStateOf(project?.path, datapack);
         // By the name the SC knows it, for the form's "Replaces …" when another pack is imported (walk F97).
         const heldName = installedAt && datapack ? await heldDisplayName(context, datapack) : undefined;
@@ -137,7 +138,8 @@ export const importTargetHandlers = defineHandlers({
 
         const result = await discoverStoreStructure(params);
         if (!result.success) {
-            return { success: false, error: result.error };
+            // The discovery's own words go to the agent; the SC reads what could not be read.
+            return { success: false, error: plain("This project's websites and store views could not be read."), agentDetail: result.error };
         }
         return { success: true, data: { websites: groupStoreViewsByWebsite(result.data) } };
     },

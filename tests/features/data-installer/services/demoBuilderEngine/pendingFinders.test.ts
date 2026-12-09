@@ -9,7 +9,8 @@ import { filterBy, filterIn } from '@/features/data-installer/services/demoBuild
 import { type CreatedObject, installRecordPath, openInstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import type { PendingObject } from '@/features/data-installer/services/demoBuilderEngine/pendingRecord';
 import { SETTLED_KINDS, settlePending } from '@/features/data-installer/services/demoBuilderEngine/pendingFinders';
-import { installPack, removePack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import { NOW, PACK, PROJECT, type SentCall, childSearch, fakeContext, memoryFiles, page } from './demoBuilderEngine.testUtils';
 import { GRID, configStore, storeContext } from './storeConfig.testUtils';
 

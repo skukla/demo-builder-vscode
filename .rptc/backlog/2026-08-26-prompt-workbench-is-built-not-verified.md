@@ -16,7 +16,7 @@ superseded-by: AI-3b
 *The item in one paragraph.*
 
 **Step 10 of Evaluation Mode shipped on `feature/evaluation-mode-dry-run`
-(`38c79205d`) and is `built`, not `shipped`: green tests, clean build, and no
+(`790a96402`) and is `built`, not `shipped`: green tests, clean build, and no
 human has looked at the panel.** It rewrote the transcript to read as a
 conversation (phase bands in plain English instead of a numbered list of tool
 names), did the visual pass the first attempt skipped, and gave the workbench a
@@ -29,7 +29,7 @@ and this is its first real occupant. **Tests passing is not use.**
 
 ## What was built
 
-Committed `38c79205d` on `feature/evaluation-mode-dry-run`:
+Committed `790a96402` on `feature/evaluation-mode-dry-run`:
 
 - `transcriptPhases.ts` — the grouping and the wording, pure and testable without
   a panel. Consecutive same-tool calls become one phase with a plain-English
@@ -72,8 +72,8 @@ has opened the panel built in step 10 and said whether it works.
 
 ## Shipped so far
 
-- 2026-08-26  Step 10 built and committed (`38c79205d`) — transcript rendering, the visual pass, the sidebar door. NOT verified by use.
+- 2026-08-26  Step 10 built and committed (`790a96402`) — transcript rendering, the visual pass, the sidebar door. NOT verified by use.
 
 Filed 2026-08-26.
-- 2026-08-26  Backlog: trailer convention documented (6a8d8d97a) — commits can now name the item they belong to, and `unlogged` checks the record caught up.
+- 2026-08-26  Backlog: trailer convention documented (09c73a68b) — commits can now name the item they belong to, and `unlogged` checks the record caught up.
 - 2026-08-27  Superseded by AI-3b: the Workbench is no longer on develop, so 'built and nobody has opened it' is no longer the open question. It is on feature/prompt-workbench, and the decision to make is whether to bring it back at all — which is AI-3b's job now.

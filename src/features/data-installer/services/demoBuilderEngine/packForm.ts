@@ -20,16 +20,14 @@
  * @module features/data-installer/services/demoBuilderEngine/packForm
  */
 
-import { B2B_KEYS } from './b2bKeys';
+import { OPTION_INPUTS } from './attributeInputs';
+import { ALL_GROUPS, ALL_GROUPS_ID, B2B_KEYS } from './b2bKeys';
 import { AMOUNTS_CODE, amountsForPack, withoutAmounts } from './giftCardAmounts';
 import type { ProductLookups, StoreAttribute, StoreCategory } from './productLookups';
 import type { CommerceBundleOption, CommerceCustomOption, CommerceProduct } from '@/types/commerceWire';
 
 /** What a root category is called, whatever its name: the top of a pack's tree. */
 export const ROOT_KEY = '(root)';
-
-/** Inputs whose stored values are option ids. */
-const OPTION_INPUTS = new Set(['select', 'multiselect']);
 
 /** A category's custom attributes the store works out for itself (export spec §3). */
 const DERIVED_CATEGORY_FIELDS = new Set(['path', 'children_count', 'url_path']);
@@ -113,6 +111,11 @@ function bundleOption({ option_id: _id, product_links: links, ...option }: Comme
     return { ...option, ...(links ? { product_links: links.map(({ id: _link, option_id: _option, ...link }) => link) } : {}) };
 }
 
+/** A tier price's group by its code; the one that means every group by the name an install reads it by (DI-22). */
+async function tierGroupName(lk: ProductLookups, group: number | string): Promise<number | string> {
+    return Number(group) === ALL_GROUPS_ID ? ALL_GROUPS : nameOrId(lk, 'customer group', group, () => lk.groupCode(group));
+}
+
 /** A product row, as a pack holds it. */
 export async function productPackForm(lk: ProductLookups, raw: CommerceProduct): Promise<{ product: CommerceProduct }> {
     const { id: _id, created_at: _created, updated_at: _updated, media_gallery_entries: _media, options, ...product } = raw;
@@ -127,7 +130,7 @@ export async function productPackForm(lk: ProductLookups, raw: CommerceProduct):
             ...(raw.tier_prices
                 ? {
                       tier_prices: await Promise.all(
-                          raw.tier_prices.map(async (t) => ({ ...t, customer_group_id: await nameOrId(lk, 'customer group', t.customer_group_id, () => lk.groupCode(t.customer_group_id)) })),
+                          raw.tier_prices.map(async (t) => ({ ...t, customer_group_id: await tierGroupName(lk, t.customer_group_id) })),
                       ),
                   }
                 : {}),

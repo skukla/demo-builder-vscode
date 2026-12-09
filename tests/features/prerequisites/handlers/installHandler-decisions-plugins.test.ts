@@ -214,7 +214,7 @@ describe('which majors the tool ITSELF is installed for', () => {
         expect((context.sendMessage as jest.Mock).mock.calls
             .filter(([t]) => t === 'prerequisite-install-complete')
             .map(([, p]) => p),
-        ).toEqual([{ index: 0, continueChecking: true }]);
+        ).toEqual([{ index: 0, continueChecking: true, nothingToInstall: true }]);
         expect(result).toEqual({ success: true });
     });
 

@@ -152,7 +152,7 @@ describe('codeNotServedSentence', () => {
 });
 
 describe('confirmStorefrontCodeServed', () => {
-    const SITE = { owner: 'skukla', repo: 'kukla-tailspin' };
+    const SITE = { owner: 'skukla', repo: 'acme-tailspin' };
     const originalFetch = global.fetch;
 
     function github(overrides: Record<string, jest.Mock> = {}) {
@@ -193,8 +193,8 @@ describe('confirmStorefrontCodeServed', () => {
         const said = await confirmStorefrontCodeServed(files, { previewCode: jest.fn() }, SITE, 'reset', createMockLogger());
 
         expect(said).toStrictEqual({ files: [] });
-        expect(files.treeCommits.filesChangedSince).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'reset');
-        expect(files.getFileContent).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'scripts/commerce.js', 'head');
+        expect(files.treeCommits.filesChangedSince).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'reset');
+        expect(files.getFileContent).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'scripts/commerce.js', 'head');
         expect(files.treeCommits.earliestRecentCommitSha).not.toHaveBeenCalled();
     });
 
@@ -216,7 +216,7 @@ describe('confirmStorefrontCodeServed', () => {
 
         expect(said).toStrictEqual({ files: [] });
         expect(previewCode).not.toHaveBeenCalled();
-        expect(files.getFileContent).toHaveBeenCalledWith('skukla', 'kukla-tailspin', '.hlxignore', 'head');
+        expect(files.getFileContent).toHaveBeenCalledWith('skukla', 'acme-tailspin', '.hlxignore', 'head');
         const fetched = (global.fetch as jest.Mock).mock.calls.map(([url]) => new URL(url).pathname);
         expect(fetched).not.toContain('/blocks/hero-3/_hero-3.json');
     });
@@ -241,7 +241,7 @@ describe('confirmStorefrontCodeServed', () => {
 
         await confirmStorefrontCodeServed(files, { previewCode: jest.fn() }, SITE, undefined, createMockLogger());
 
-        expect(files.treeCommits.filesChangedSince).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'template');
+        expect(files.treeCommits.filesChangedSince).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'template');
     });
 
     it('publishes the stale file on its own and says so when the site never catches up', async () => {
@@ -250,14 +250,14 @@ describe('confirmStorefrontCodeServed', () => {
 
         const said = await confirmStorefrontCodeServed(github(), { previewCode }, SITE, 'reset', createMockLogger());
 
-        expect(previewCode).toHaveBeenCalledWith('skukla', 'kukla-tailspin', '/scripts/commerce.js');
+        expect(previewCode).toHaveBeenCalledWith('skukla', 'acme-tailspin', '/scripts/commerce.js');
         expect(said.sentence).toContain('1 code file did not reach the live site (scripts/commerce.js)');
         // PL-101: the files themselves, so the project's Finish Setup step can check them later.
         expect(said.files).toStrictEqual(['scripts/commerce.js']);
     });
 
     /**
-     * mrajkovich/bodea, 2026-10-27 (EDS-66): AEM accepted the publish of `/*` and never
+     * A colleague's storefront, 2026-10-27 (EDS-66): AEM accepted the publish of `/*` and never
      * brought the template's own files, so the site served no styles and no scripts. Those
      * files are in no later commit, so the changed-file check never looked at them.
      */
@@ -271,7 +271,7 @@ describe('confirmStorefrontCodeServed', () => {
         const said = await confirmStorefrontCodeServed(github(), { previewCode }, SITE, undefined, createMockLogger());
 
         expect(previewCode).toHaveBeenCalledTimes(1);
-        expect(previewCode).toHaveBeenCalledWith('skukla', 'kukla-tailspin', '/*');
+        expect(previewCode).toHaveBeenCalledWith('skukla', 'acme-tailspin', '/*');
         expect(said).toStrictEqual({ files: [] });
     });
 
@@ -320,7 +320,7 @@ describe('confirmStorefrontCodeServed', () => {
  * anything: a check never changes the site it checks.
  */
 describe('codeServedNow', () => {
-    const SITE = { owner: 'skukla', repo: 'kukla-tailspin' };
+    const SITE = { owner: 'skukla', repo: 'acme-tailspin' };
     const originalFetch = global.fetch;
 
     function github(head: string | null = 'head') {
@@ -348,7 +348,7 @@ describe('codeServedNow', () => {
         const files = github();
 
         await expect(codeServedNow(files, SITE, ['scripts/a.js', 'scripts/b.js'])).resolves.toStrictEqual(['scripts/b.js']);
-        expect(files.getFileContent).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'scripts/b.js', 'head');
+        expect(files.getFileContent).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'scripts/b.js', 'head');
     });
 
     it('answers none when the site serves every file now', async () => {

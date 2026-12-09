@@ -313,9 +313,11 @@ describe('GitHubRepoLifecycle — Octokit paths', () => {
                 }),
             );
 
-            await expect(build().createEmptyRepository('demo')).rejects.toThrow(
-                'Repository name already exists',
-            );
+            // Carried as our own sentence, so the GitHub translator keeps these words.
+            await expect(build().createEmptyRepository('demo')).rejects.toMatchObject({
+                name: 'PlainError',
+                plain: 'Repository name already exists',
+            });
         });
 
         it('rethrows a 422 that is not a name collision', async () => {

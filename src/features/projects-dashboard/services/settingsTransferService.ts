@@ -15,6 +15,7 @@ import {
     getSuggestedFilename,
 } from './settingsSerializer';
 import { readProjectFile } from '@/core/state/projectFileReader';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { showWebviewQuickPick } from '@/core/utils/quickPickUtils';
 import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
 import { assertPathInsideSync } from '@/core/validation/PathSafetyValidator';
@@ -23,6 +24,12 @@ import { recordSharedInFile, type SharedInFilesMemento } from '@/features/data-i
 import { getProjectDescription } from '@/features/projects-dashboard/utils/componentSummaryUtils';
 import type { Project } from '@/types/base';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
+
+/** A transfer that did nothing, answered inside a success: why, or that the SC dismissed the picker. */
+export interface TransferRefusal {
+    success: false;
+    error: PlainText | 'cancelled';
+}
 
 /**
  * Import settings from a JSON file
@@ -77,10 +84,7 @@ export async function importSettingsFromUri(context: HandlerContext, fileUri: vs
         if (!read.ok) {
             return {
                 success: true,
-                data: {
-                    success: false,
-                    error: read.error,
-                },
+                data: { success: false, error: read.error } satisfies TransferRefusal,
             };
         }
 
@@ -114,7 +118,7 @@ export async function importSettingsFromUri(context: HandlerContext, fileUri: vs
         );
         return {
             success: false,
-            error: 'Failed to import settings file',
+            error: plain('Failed to import settings file'),
         };
     }
 }
@@ -179,10 +183,7 @@ export async function copySettingsFromProject(context: HandlerContext): Promise<
         if (projects.length === 0) {
             return {
                 success: true,
-                data: {
-                    success: false,
-                    error: 'No existing projects to copy from.',
-                },
+                data: { success: false, error: plain('No existing projects to copy from.') } satisfies TransferRefusal,
             };
         }
 
@@ -198,7 +199,7 @@ export async function copySettingsFromProject(context: HandlerContext): Promise<
         // The file Import would read for this project, read the same way (PL-56e).
         const read = copySeedFromProject(sourceProject);
         if (!read.ok) {
-            return { success: true, data: { success: false, error: read.error } };
+            return { success: true, data: { success: false, error: read.error } satisfies TransferRefusal };
         }
         const settings = read.file;
 
@@ -225,7 +226,7 @@ export async function copySettingsFromProject(context: HandlerContext): Promise<
         );
         return {
             success: false,
-            error: 'Failed to copy settings from project',
+            error: plain('Failed to copy settings from project'),
         };
     }
 }
@@ -322,7 +323,7 @@ export async function exportProjectSettings(
         );
         return {
             success: false,
-            error: 'Failed to export project settings',
+            error: plain('Failed to export project settings'),
         };
     }
 }

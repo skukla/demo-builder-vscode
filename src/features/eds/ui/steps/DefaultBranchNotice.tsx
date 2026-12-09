@@ -9,6 +9,7 @@
 
 import React from 'react';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { plain } from '@/core/utils/plainText';
 import type { GitHubRepoItem } from '@/types/webview';
 
 /**
@@ -34,7 +35,7 @@ export function DefaultBranchNotice({
 
     return (
         <InlineNotice
-            title="This repository uses a different default branch"
+            title={plain('This repository uses a different default branch')}
             testId="default-branch-notice"
         >
             Demo Builder builds storefronts from <strong>main</strong>, and {selectedRepo.fullName}{' '}

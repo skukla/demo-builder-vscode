@@ -17,11 +17,12 @@ import type { GitHubTreeInput } from '../types';
 import { GitHubAuthenticatedOperations } from './githubAuthenticatedOperations';
 import type { GitHubTokenService } from './githubTokenService';
 import {
-    describePushProtectionBlock,
+    pushProtectionError,
     describeRejectionDiagnostics,
     isRulesetRejection,
 } from './githubWriteRejection';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plainLine, plainName, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -223,6 +224,8 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
      * @param branch - Branch to commit onto
      * @param treeEntries - Files to write (paths not listed keep the branch's content)
      * @param message - Commit message
+     * @param beforeBuildingOn - Called with each head before the tree is built on it. A caller whose
+     *   entries must not win over somebody's newer edit looks there and throws to stop the commit
      * @returns The SHA of the commit the branch now points at; the head as it was when the entries
      *   change nothing, since then no commit is made
      */
@@ -232,11 +235,13 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
         branch: string,
         treeEntries: GitHubTreeInput[],
         message: string,
+        beforeBuildingOn?: (commitSha: string) => Promise<void>,
     ): Promise<string> {
         let lastError: Error | undefined;
 
         for (let attempt = 1; attempt <= COMMIT_REBASE_ATTEMPTS; attempt++) {
             const { treeSha, commitSha } = await this.getBranchInfo(owner, repo, branch);
+            await beforeBuildingOn?.(commitSha);
             const newTreeSha = await this.createTree(owner, repo, treeEntries, treeSha);
             // Nothing would change: no commit. An empty one landed in a repository adopted as it
             // was, where the files were already right (owner, 2026-11-20).
@@ -262,7 +267,8 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
             }
         }
 
-        throw new Error(
+        throw new PlainError(
+            plainLine`Could not commit to ${plainName(branch)}: it moved during every attempt (${COMMIT_REBASE_ATTEMPTS}). Nothing was overwritten.`,
             `Could not commit to ${branch}: it moved during every attempt ` +
                 `(${COMMIT_REBASE_ATTEMPTS}). Nothing was overwritten. ` +
                 `Last rejection: ${lastError?.message ?? 'not a fast forward'}`,
@@ -318,11 +324,11 @@ export class GitHubTreeCommits extends GitHubAuthenticatedOperations {
             // Contents PUT there is no single path to name, so say which commit and
             // let the reader open it. Without this the message is the same anonymous
             // "Repository rule violations found" the Contents path used to give.
-            const blocked = describePushProtectionBlock(error, `commit ${sha.slice(0, 7)}`);
+            const blocked = pushProtectionError(error, `commit ${sha.slice(0, 7)}`);
             if (blocked) {
                 const detail = describeRejectionDiagnostics(error);
                 if (detail) this.logger.debug(`[GitHub] ${detail}`);
-                throw new Error(blocked);
+                throw blocked;
             }
             throw error;
         }

@@ -72,7 +72,7 @@ written for it (4 failures, no others).
 EXEMPT entries still rest on the SHAPE argument rather than a recorded measurement, which the
 probe supports: the responses were 51–95 bytes.
 
-## Wave 3 — DONE (`9d52a5de`, pushed)
+## Wave 3 — DONE (`3e126d70`, pushed)
 
 `add_integration`'s panel branch, plus the tool itself. Three parts:
 
@@ -154,7 +154,7 @@ taken from the server would agree with the mistake.
 
 ## The Group 4/5 live probe (2026-08-17) — two real findings, one wrong one
 
-12 paths probed against build `94c8bb18`. Every refusal, gate and validation path behaved as
+12 paths probed against build `673deac5`. Every refusal, gate and validation path behaved as
 designed, and `open_url`'s `available` list matched `get_project_urls` exactly — the
 shared-resolver claim, proven rather than argued.
 
@@ -212,7 +212,7 @@ Pass `componentId`.
 
 - **`remove_integration` left the integration SELECTED** — keyed entry and instance cleared,
   `componentSelections.appBuilder` not. The mesh branch of that same function had been fixed on
-  the identical argument and nobody carried it across. Fixed (`06ccb91d`); it bites at RESET,
+  the identical argument and nobody carried it across. Fixed (`30405cd8`); it bites at RESET,
   which rebuilds the component list from the selections.
 - **`restart_demo` never returns inside 60 s** though it completes — the storefront URL resolved
   afterwards. `start_demo`/`stop_demo` share the shape, so this is a property of the
@@ -231,7 +231,7 @@ carried such a row from an earlier session, independently of this probe.
 ## Group 6 — built AND probed 2026-08-17
 
 **All four run correctly against a real Configuration Service**, on build
-`feature/ai-surface-coverage@0c9d0bc6` with exactly one Dev Host, `info` read immediately
+`feature/ai-surface-coverage@4d742489` with exactly one Dev Host, `info` read immediately
 before the first measurement. `info` reported **90 tools** — an independent confirmation of the
 53 bespoke + 37 descriptor count, arrived at by a different route than the greps.
 
@@ -258,7 +258,7 @@ one claim about this tool that a fixture could never have supported.
 | `migrate_storefront_name` | 105 no-op · 82 unknown path · 35 blank arg | every branch that refuses |
 
 **The migration SUCCESS branch was NOT probed, and cannot be from here.** No project with a
-name mismatch exists — this is a heal for pre-`164fd251` storefronts and both live projects are
+name mismatch exists — this is a heal for pre-`7979493b` storefronts and both live projects are
 newer. Manufacturing one means corrupting a real manifest, which costs more than the branch is
 worth. Its ceiling therefore comes from the SHAPE plus a unit-driven measurement, and the
 ceiling entry says so rather than implying a live number.
@@ -287,7 +287,7 @@ do, and is the check that the fixture is not a simplification.
 
 ### The earlier probe attempt answered from the wrong build
 
-The first `info` returned `develop@8e5f40c2` from the MAIN checkout — 58 tools, none of them
+The first `info` returned `develop@3460eeb5` from the MAIN checkout — 58 tools, none of them
 these. Same shared-socket rebinding as the Group 4/5 session, and it would have reported all four
 tools missing. Caught because `info` was read first rather than after a confusing result. This is
 the second session in a row where that rule paid, and both times the wrong answer would have read

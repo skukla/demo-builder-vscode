@@ -179,7 +179,8 @@ describe('list-installed-datapacks from both engines', () => {
 
         const res = await dataInstallerHandlers['list-installed-datapacks'](context(), {});
 
-        expect(res).toMatchObject({ success: true, data: { items: [], count: 0, serviceError: 'down' } });
+        // The service's own words are not ours: the SC reads what failed (PL-124 slice 5).
+        expect(res).toMatchObject({ success: true, data: { items: [], count: 0, serviceError: 'Could not list installed datapacks.' } });
     });
 
     // The one failure with a fix worth stopping for.

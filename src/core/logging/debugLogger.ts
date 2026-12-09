@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import { currentCallTag } from './callTagContext';
 import type { CommandResult } from '@/core/shell/types';
 import { slowCommandThreshold } from '@/core/utils/timeoutConfig';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeErrorForLogging, sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 
 /**
  * Extended CommandResult with additional context for logging
@@ -207,10 +207,7 @@ export class DebugLogger {
                 // blob reduced every trace payload to "{": the data this method
                 // exists to record was discarded, and the redaction it advertises
                 // never ran on any line but the first.
-                const sanitized = formatted
-                    .split('\n')
-                    .map((line) => sanitizeErrorForLogging(line))
-                    .join('\n');
+                const sanitized = sanitizeLinesForLogging(formatted);
                 this.debugChannel.info(this.tagged(`[trace] ${sanitized}`));
             } catch {
                 this.debugChannel.info(this.tagged(`[trace] ${String(data)}`));

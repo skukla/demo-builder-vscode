@@ -115,15 +115,35 @@ describe('installAttributes', () => {
         expect(ctx.recorder.pending).toStrictEqual([]);
     });
 
-    it('fails when Commerce does not keep an option it was sent', async () => {
-        const ctx = await fakeContext({
-            'products/attributes/bodea_fabric': { attribute_code: 'bodea_fabric' },
-            'products/attributes/bodea_fabric/options': [{ label: 'Canvas', value: '50' }],
-        });
-
-        await expect(installAttributes(ctx, parseAttributeRows([FABRIC]))).rejects.toThrow(
-            'Commerce did not keep the option "Nylon" on bodea_fabric.',
+    // DI-32: this stopped the whole install. Nothing stays pending: an entry left behind would take an
+    // option the SC then adds by hand for the pack's, and an uninstall would delete it.
+    it('skips an option Commerce did not keep, adds the rest, and leaves nothing of it on the record', async () => {
+        let options = [{ label: 'Canvas', value: '50' }];
+        const ctx = await fakeContext(
+            {
+                'products/attributes/bodea_fabric': { attribute_code: 'bodea_fabric', frontend_input: 'select' },
+                'products/attributes/bodea_fabric/options': () => options,
+            },
+            (call) => {
+                const { label } = (call.body as { option: { label: string } }).option;
+                if (label !== 'Nylon') options = [...options, { label, value: '52' }];
+                return '52';
+            },
         );
+        const row = { attribute: { ...FABRIC.attribute, options: [{ label: 'Nylon' }, { label: 'Wool' }] } };
+
+        await installAttributes(ctx, parseAttributeRows([row]));
+
+        expect(ctx.session.skipped).toEqual([
+            {
+                kind: ATTRIBUTE_OPTION_KIND,
+                key: 'bodea_fabric/Nylon',
+                reason: 'Commerce did not keep it',
+                cause: { by: 'commerce', message: 'Commerce did not keep it' },
+            },
+        ]);
+        expect(ctx.recorder.created.map((o) => o.key)).toEqual(['bodea_fabric/Wool']);
+        expect(ctx.recorder.pending).toStrictEqual([]);
     });
 
     it('on a re-run, skips an attribute it created last time', async () => {

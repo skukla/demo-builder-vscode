@@ -120,7 +120,7 @@ describe('GitHub App Service', () => {
             const result = await service.isAppInstalled('test-owner', 'test-repo');
 
             // Then: NOT installed and NOT a definitive "no" — undetermined (EDS-23).
-            // Measured 2026-09-30/10-01 on skukla/kukla-tailspin: an inner 400 both
+            // Measured 2026-09-30/10-01 on skukla/acme-tailspin: an inner 400 both
             // before the App covered the repo and after it did, so it proves neither.
             expect(result).toEqual({ isInstalled: false, codeStatus: 400, transient: true });
         });
@@ -395,6 +395,7 @@ describe('GitHub App Service', () => {
             });
             mockFetch.mockResolvedValue({
                 ok: true,
+                status: 200,
                 json: jest.fn().mockResolvedValue({
                     preview: { status: 200 },
                     // No code field
@@ -404,8 +405,20 @@ describe('GitHub App Service', () => {
 
             const result = await service.isAppInstalled('test-owner', 'test-repo');
 
-            // Unrecognized shape → don't trust it as "not installed" — flag transient.
-            expect(result).toEqual({ isInstalled: false, transient: true });
+            // Unrecognized shape → don't trust it as "not installed" — flag transient. AEM did answer,
+            // so its status goes along: without one the SC read "no response from AEM" (EDS-88).
+            expect(result).toEqual({ isInstalled: false, transient: true, httpStatus: 200 });
+        });
+
+        it('an answer that is not JSON is an answer; one cut off is not (EDS-88)', async () => {
+            mockTokenService.getToken.mockResolvedValue({ token: 'ghp_xxx', tokenType: 'bearer', scopes: ['repo'] });
+            const service = new GitHubAppService(mockTokenService);
+
+            mockFetch.mockResolvedValue({ ok: true, status: 200, json: jest.fn().mockRejectedValue(new SyntaxError('Unexpected token <')) });
+            expect(await service.isAppInstalled('test-owner', 'test-repo')).toEqual({ isInstalled: false, transient: true, httpStatus: 200 });
+
+            mockFetch.mockResolvedValue({ ok: true, status: 200, json: jest.fn().mockRejectedValue(new Error('terminated')) });
+            expect(await service.isAppInstalled('test-owner', 'test-repo')).toEqual({ isInstalled: false, transient: true });
         });
     });
 
@@ -588,12 +601,13 @@ describe('GitHubAppService — decisions with a consequence', () => {
     it('does not read a missing code.status as installed in lenient mode', async () => {
         mockFetch.mockResolvedValue({
             ok: true,
+            status: 200,
             json: jest.fn().mockResolvedValue({ preview: { status: 200 } }),
         });
         const service = new GitHubAppService(tokenService);
 
         const result = await service.isAppInstalled('skukla', 'demo', { lenient: true });
 
-        expect(result).toEqual({ isInstalled: false, transient: true });
+        expect(result).toEqual({ isInstalled: false, transient: true, httpStatus: 200 });
     });
 });

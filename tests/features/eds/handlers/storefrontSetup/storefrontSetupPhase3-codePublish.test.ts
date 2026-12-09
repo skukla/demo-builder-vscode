@@ -29,7 +29,7 @@ import type {
     RepoInfo,
     SetupServices,
 } from '@/features/eds/handlers/storefrontSetup/storefrontSetupTypes';
-import { ADMIN_API_401_MESSAGE } from '@/features/eds/services/helix/helixAdminErrors';
+import { adminApi401 } from '@/features/eds/services/helix/helixAdminErrors';
 import type { HandlerContext } from '@/types/handlers';
 import {
     makePhase3Context,
@@ -42,7 +42,7 @@ import {
     PREVIEW_CODE_SITE_NOT_FOUND_ERROR,
 } from '../../../../helpers/helixAdminFixtures';
 
-const REPO: RepoInfo = { repoOwner: 'skukla', repoName: 'kukla-bodea' };
+const REPO: RepoInfo = { repoOwner: 'skukla', repoName: 'acme-bodea' };
 
 /** Records the sequence whose ORDER is the thing under test. */
 let order: string[];
@@ -52,7 +52,7 @@ const makeServices = (): SetupServices => makePhase3Services(() => order.push('p
 
 const EDS_CONFIG = {
     daLiveOrg: 'skukla',
-    daLiveSite: 'kukla-bodea',
+    daLiveSite: 'acme-bodea',
     repoMode: 'new',
     githubAuth: { user: { login: 'skukla' } },
 } as unknown as StorefrontSetupStartPayload['edsConfig'];
@@ -128,7 +128,8 @@ describe('the code is published to a site that exists', () => {
 
         expect(result).toMatchObject({
             success: false,
-            error: expect.stringContaining('config for site not found'),
+            error: expect.stringMatching(/could not be published, so the site would serve no pages/),
+            agentDetail: expect.stringContaining('config for site not found'),
         });
         expect(sentTypes(context)).not.toContain('storefront-setup-github-app-required');
         expect(messages(context)).not.toMatch(/Publishing code/);
@@ -148,7 +149,7 @@ describe('the code is published to a site that exists', () => {
  * DA.live Bearer. So the setup's publish waits a 401 out instead of failing on it.
  */
 describe('a 401 right after the site gained its admin', () => {
-    const refused = () => new Error(ADMIN_API_401_MESSAGE);
+    const refused = adminApi401;
 
     it('is waited out, and the code is published', async () => {
         const services = makeServices();
@@ -187,7 +188,8 @@ describe('a 401 right after the site gained its admin', () => {
 
         expect(result).toMatchObject({
             success: false,
-            error: expect.stringContaining('Adobe rejected the request (401)'),
+            error: expect.stringContaining('Adobe rejected the request. If this site has site-access admins'),
+            agentDetail: expect.stringContaining('(401)'),
         });
     });
 });

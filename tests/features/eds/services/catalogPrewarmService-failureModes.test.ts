@@ -41,7 +41,7 @@ describe('prewarmCatalog — non-fatal failure modes', () => {
         );
 
         expect(result.skipped).toBe(true);
-        expect(result.skipReason).toContain('enumeration failed');
+        expect(result.skipReason).toBe('the catalog could not be read');
     });
 
     /**
@@ -145,7 +145,7 @@ describe('prewarmCatalog — non-fatal failure modes', () => {
         );
 
         expect(result.skipped).toBe(true);
-        expect(result.skipReason).toContain('GraphQL errors');
+        expect(result.skipReason).toBe('the catalog could not be read');
     });
 
     it('returns skipped when catalog is empty', async () => {

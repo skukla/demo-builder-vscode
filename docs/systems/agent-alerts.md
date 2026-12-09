@@ -51,6 +51,7 @@ keying on `confirm` alone put a modal on `open_url` (opens a browser tab) while
 Deleting things
 - `delete_project` · `delete_github_repo` · `delete_adobe_project` · `delete_page`
 - `cleanup_dalive_site` · `remove_block_from_library` · `remove_integration`
+- `remove_custom_block_library` (the blocks it added leave the storefront and DA.live)
 
 Replacing or wiping
 - `reset_project` · `uninstall_datapack` · `migrate_storefront_name` · `reset_erp_records`
@@ -137,8 +138,8 @@ switch the gate off exactly when the agent is doing most, and
 unattended.
 
 **Which tools qualify is authored, not inferred** — `sessionGrant` on each
-`AGENT_ALERT_COPY` entry, required so every entry decides. Two tests, and a tool
-must pass BOTH:
+`AGENT_ALERT_COPY` entry, required so every entry decides. A tool must pass both
+of these tests:
 
 1. **Repeating it is recoverable.** Anything whose consequence says "can't be
    undone" fails immediately.

@@ -7,7 +7,7 @@
 `demo-packages.json`. SCs want to build on a storefront a colleague made and shared.
 What does that touch, what could break, and what should the SC's experience be?
 
-Branch: `feature/colleague-storefront` (worktree from `origin/develop` at `22d41eb74`).
+Branch: `feature/colleague-storefront` (worktree from `origin/develop` at `b1b5f871c`).
 
 ---
 

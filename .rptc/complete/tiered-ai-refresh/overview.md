@@ -1,6 +1,6 @@
 # Plan: Tiered AI-Bundle Refresh + Hash-and-Skip Edit Survival + Skill Gating
 
-**Branch/worktree**: `/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system/demo-builder-vscode.worktrees/feature/tiered-ai-refresh` (all paths below are relative to this root)
+**Branch/worktree**: `/Users/acme/Documents/Repositories/app-builder/adobe-demo-system/demo-builder-vscode.worktrees/feature/tiered-ai-refresh` (all paths below are relative to this root)
 **Perspective**: Clean — one write seam, deep interfaces, no speculative abstraction.
 **Governing artifacts**: ADR-013, `.claude/skills/ai-context-authoring/SKILL.md`, backlog `2026-08-13-tier-the-ai-bundle-refresh.md`.
 

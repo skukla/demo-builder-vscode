@@ -11,7 +11,9 @@ jest.mock('@/features/eds/services/edsPipeline', () => ({
 // DaLiveAuthError is referenced for the auth-retry branch; defined inside the
 // factory because jest.mock is hoisted above all top-level code.
 jest.mock('@/features/eds/services/types', () => {
-    class DaLiveAuthError extends Error {
+    // The real one is a PlainError: its sentence is what the SC reads.
+    const { PlainError } = jest.requireActual('@/core/utils/plainText');
+    class DaLiveAuthError extends PlainError {
         constructor(message = 'DA.live token expired') {
             super(message);
             this.name = 'DaLiveAuthError';
@@ -56,11 +58,14 @@ import { executeEdsPipeline } from '@/features/eds/services/edsPipeline';
 import { ensureDaLiveAuth, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { extractResetParams } from '@/features/eds/services/reset/edsResetParams';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
 import { createMockPipelineResult } from '../../../helpers/pipelineResultFake';
+import { makeAddedDemo } from '../../../helpers/demoPackageFixtures';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 
 const pipelineMock = executeEdsPipeline as jest.Mock;
 const ensureAuthMock = ensureDaLiveAuth as jest.Mock;
@@ -88,6 +93,7 @@ function deps(overrides: Record<string, unknown> = {}) {
         context: createMockExtensionContext(),
         logger: makeLogger(),
         helixService: fakeHelix,
+        stateManager: { saveProject: jest.fn().mockResolvedValue(undefined) },
         ...overrides,
     };
 }
@@ -128,7 +134,6 @@ describe('refreshBlockLibraryHeadless', () => {
         // The site's pages are untouched by a block list change; the library's own
         // pages publish whatever this says (2026-10-15).
         expect(params.skipPublish).toBe(true);
-        expect(params.blockCollectionIds).toStrictEqual([]);
         // The full rebuild: every doc page, unless a caller names the blocks it added.
         expect(params).not.toHaveProperty('publishLibraryBlocksOnly');
 
@@ -136,6 +141,69 @@ describe('refreshBlockLibraryHeadless', () => {
             success: true,
             libraryPaths: ['/.da/library/blocks/hero'],
         });
+    });
+
+    // EDS-71 step 4c: the Draft Examples tile counts what the rebuilt list left on a placeholder.
+    it('records and saves the blocks the rebuilt list left on a placeholder', async () => {
+        const project = createMockProject({
+            name: 'Demo', path: '/p',
+            componentInstances: {
+                'eds-storefront': { id: 'eds-storefront', name: 'Storefront', status: 'ready', metadata: {} },
+            },
+        });
+        const saveProject = jest.fn().mockResolvedValue(undefined);
+        pipelineMock.mockResolvedValue(createMockPipelineResult({ blocksNeedingExamples: ['tabs'] }));
+
+        await refreshBlockLibraryHeadless(deps({ project, stateManager: { saveProject } }));
+
+        expect(project.componentInstances?.['eds-storefront']?.metadata?.blocksNeedingExamples)
+            .toStrictEqual(['tabs']);
+        expect(saveProject).toHaveBeenCalledWith(project);
+    });
+
+    it('saves nothing when the pipeline did not say which blocks need an example', async () => {
+        const saveProject = jest.fn().mockResolvedValue(undefined);
+
+        await refreshBlockLibraryHeadless(deps({ stateManager: { saveProject } }));
+
+        expect(saveProject).not.toHaveBeenCalled();
+    });
+
+    it('still answers success when the record cannot be saved', async () => {
+        pipelineMock.mockResolvedValue(createMockPipelineResult({ blocksNeedingExamples: ['tabs'] }));
+        const saveProject = jest.fn().mockRejectedValue(new Error('disk full'));
+
+        const result = await refreshBlockLibraryHeadless(deps({ stateManager: { saveProject } }));
+
+        expect(result.success).toBe(true);
+    });
+
+    it("hands the library the project's content sources, its libraries and its demo's site", async () => {
+        const contentSource = { org: 'brand', site: 'brand-content', indexPath: '/full-index.json' };
+        const accountContentSource = { org: 'adobe-commerce', site: 'boilerplate-b2b' };
+        extractParamsMock.mockReturnValue({
+            success: true,
+            params: {
+                repoOwner: 'demo-org', repoName: 'demo-repo',
+                daLiveOrg: 'demo-org', daLiveSite: 'demo-site',
+                contentSource, accountContentSource,
+            },
+        });
+        const demoSource = { org: 'org-e', site: 'tailspin', indexPath: '/query-index.json' };
+        const project = createMockProject({
+            name: 'Demo', path: '/p', selectedPackage: 'citisignal',
+            selectedBlockLibraries: ['isle5'],
+            demo: makeAddedDemo({ contentSource: demoSource }),
+        });
+
+        await refreshBlockLibraryHeadless(deps({ project }));
+
+        expect(pipelineMock.mock.calls[0][0]).toEqual(expect.objectContaining({
+            contentSource,
+            accountContentSource,
+            blockLibraries: projectBlockLibraries(['isle5'], 'citisignal'),
+            demoContentSource: demoSource,
+        }));
     });
 
     it('publishes only the blocks a caller names, when it names them', async () => {
@@ -174,7 +242,7 @@ describe('refreshBlockLibraryHeadless', () => {
 
     it('retries once after DaLiveAuthError, then succeeds', async () => {
         pipelineMock
-            .mockRejectedValueOnce(new DaLiveAuthError('DA.live authentication expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live authentication expired')))
             .mockResolvedValueOnce({ success: true, libraryPaths: ['/.da/library/blocks/hero'] });
         ensureAuthMock.mockResolvedValueOnce({ authenticated: true });
 
@@ -186,7 +254,7 @@ describe('refreshBlockLibraryHeadless', () => {
     });
 
     it('returns the re-auth failure reason when the re-auth itself fails', async () => {
-        pipelineMock.mockRejectedValueOnce(new DaLiveAuthError('DA.live authentication expired'));
+        pipelineMock.mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live authentication expired')));
         ensureAuthMock.mockResolvedValueOnce({ authenticated: false, error: 'IMS refused' });
 
         const result = await refreshBlockLibraryHeadless(deps());
@@ -208,25 +276,33 @@ describe('refreshBlockLibraryHeadless', () => {
 
         const result = await refreshBlockLibraryHeadless(deps());
 
-        expect(result).toEqual({ success: false, error: 'GitHub rate limit exceeded' });
+        expect(result).toEqual({
+            success: false,
+            error: "The block library couldn't be refreshed.",
+            agentDetail: 'GitHub rate limit exceeded',
+        });
         expect(pipelineMock).toHaveBeenCalledTimes(1);
         expect(ensureAuthMock).not.toHaveBeenCalled();
     });
 
-    it('reports a thrown non-Error as an unknown failure', async () => {
+    it('reports a thrown non-Error the same way', async () => {
         pipelineMock.mockRejectedValueOnce('a string, not an Error');
 
         const result = await refreshBlockLibraryHeadless(deps());
 
-        expect(result).toEqual({ success: false, error: 'Unknown error' });
+        expect(result).toEqual({
+            success: false,
+            error: "The block library couldn't be refreshed.",
+            agentDetail: 'a string, not an Error',
+        });
     });
 
     // The retry is bounded at ONE. A second expiry gives up rather than looping
     // the SC through re-authentication for as long as the token keeps dying.
     it('gives up after the single retry rather than re-authenticating again', async () => {
         pipelineMock
-            .mockRejectedValueOnce(new DaLiveAuthError('expired'))
-            .mockRejectedValueOnce(new DaLiveAuthError('expired again'));
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('expired')))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('expired again')));
         ensureAuthMock.mockResolvedValue({ authenticated: true });
 
         const result = await refreshBlockLibraryHeadless(deps());
@@ -249,7 +325,7 @@ describe('refreshBlockLibraryHeadless', () => {
     });
 
     it('returns a cancelled result when the user declines re-auth', async () => {
-        pipelineMock.mockRejectedValueOnce(new DaLiveAuthError('DA.live authentication expired'));
+        pipelineMock.mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live authentication expired')));
         ensureAuthMock.mockResolvedValueOnce({ authenticated: false, cancelled: true });
 
         const result = await refreshBlockLibraryHeadless(deps());
@@ -337,7 +413,7 @@ describe('refreshBlockLibraryHeadless — its steps', () => {
                     onProgress: (info: { operation: string; message: string }) => void
                 ) => {
                     onProgress({ operation: 'eds-settings', message: 'Applying DA.live settings' });
-                    throw new DaLiveAuthError('DA.live token expired');
+                    throw new DaLiveAuthError(plain('DA.live token expired'));
                 }
             )
             .mockResolvedValueOnce(

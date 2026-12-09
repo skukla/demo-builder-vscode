@@ -7,17 +7,17 @@
  * and a tool that answers in some other shape breaks that silently: the SDK does
  * not validate output, so the failure surfaces as a model misreading a result.
  *
- * ## Why this is two tests and not one
+ * ## Why the surface is checked in two halves, not as one
  *
  * The surface has two halves with different risks, and a single check would
- * either miss one or invoke 103 tools against live services to cover both.
+ * either miss one or invoke every tool against live services to cover both.
  *
- *   **Descriptor rows** — 46 of them, ALL wrapped by one line in
+ *   **Descriptor rows** — ALL wrapped by one line in
  *   `registerDescriptorTools`. One code path, so it is checked once, at runtime,
  *   by driving a row through the real registrar. If that line changes, every row
  *   changes with it and this fails.
  *
- *   **Bespoke tools** — 57 of them, each returning its own result. There is no
+ *   **Bespoke tools** — each returning its own result. There is no
  *   shared wrapper to test, and invoking them would mean real Adobe, GitHub and
  *   Commerce calls. So they are checked at the SOURCE: a module that registers a
  *   tool must build its answer with a shared builder rather than hand-rolling
@@ -30,21 +30,21 @@
  *
  * ## Where the source scan looks, and why it is a LIST
  *
- * 47 of the 57 bespoke tools live in `src/features/ai/server`. The other TEN are
+ * Most bespoke tools live in `src/features/ai/server`. The rest are
  * `registerProjectTools` in `src/mcp-server.ts` — the vscode-free half, reached
  * through the same server (`inExtensionMcpServer.ts` registers it), so an agent
  * sees one tool list and cannot tell which file a tool came from.
  *
  * The first version of this suite scanned the directory only. It passed, and its
- * control passed with it, because the control shared the wrong scope — ten tools
- * hand-rolling the envelope sat outside the glob while this file claimed to cover
- * "both halves". Two reviewers found it independently. Hence the explicit list:
- * a directory is a guess about where the surface lives, and it was wrong.
+ * control passed with it, because the control shared the wrong scope — the tools
+ * in `src/mcp-server.ts` hand-rolling the envelope sat outside the glob while this
+ * file claimed to cover "both halves". Two reviewers found it independently. Hence
+ * the explicit list: a directory is a guess about where the surface lives, and it was wrong.
  *
  * ## One envelope, two builders — established by writing this test
  *
  * The convention was stated here as "every tool answers JSON-as-text". That is
- * wrong, and the check caught it: FOUR bespoke tools plus the shared descriptor
+ * wrong, and the check caught it: several bespoke tools plus the shared descriptor
  * registrar answer refusals and errors as bare PROSE, which `JSON.parse` rejects.
  * That is not drift to be corrected — a refusal an agent reads is the right shape,
  * and it predates every tool here.

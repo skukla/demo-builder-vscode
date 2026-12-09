@@ -39,8 +39,8 @@ function uri(p: string): unknown {
  *
  * The default fake's `globalState.get` is a bare `jest.fn()` returning undefined,
  * which is right for a suite that only asserts the call. It is wrong for one that
- * writes a value and reads it back — a token cached, then fetched again — and
- * three DaLive auth suites each hand-rolled this Map to get it, byte-identical
+ * writes a value and reads it back — a token cached, then fetched again — and by
+ * 2026-09-01 three DaLive auth suites had each hand-rolled this Map to get it, byte-identical
  * apart from the variable name, and each cast the whole context to escape the
  * type.
  *

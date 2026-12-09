@@ -81,6 +81,17 @@ describe('deployAppComponent — a failed deploy keeps its whole output', () => 
         expect(mockFs.writeFile).not.toHaveBeenCalled();
     });
 
+    it("says Adobe's licence refusal in plain words, read off the CLI's own", async () => {
+        const cm = createMockCommandManager();
+        const stderr = "› Error: 403 - Forbidden: the user doesn't have the matching licenses";
+        cm.execute.mockResolvedValue({ code: 1, stdout: '', stderr, duration: 0 });
+
+        const result = await deployAppComponent('/app', cm, createMockLogger());
+
+        expect(result.error).toContain('not a developer on every product profile');
+        expect(result.agentDetail).toContain('matching licenses');
+    });
+
     it("still answers the deploy's failure when the file cannot be written", async () => {
         const cm = createMockCommandManager();
         cm.execute.mockResolvedValue(longFailure());
@@ -88,7 +99,7 @@ describe('deployAppComponent — a failed deploy keeps its whole output', () => 
 
         const result = await deployAppComponent('/app', cm, createMockLogger(), { failureLogFile: LOG });
 
-        expect(result).toMatchObject({ success: false });
-        expect(result.error).toContain('boom');
+        expect(result).toMatchObject({ success: false, error: "The app didn't deploy." });
+        expect(result.agentDetail).toContain('boom');
     });
 });

@@ -5,6 +5,7 @@
  * for Close like any other (walk F195). The real Modal over the shared Spectrum mock.
  */
 
+import { plain } from '@/core/utils/plainText';
 import '@testing-library/jest-dom';
 
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
@@ -17,7 +18,7 @@ function renderResult(props: Partial<ResultDialogProps> = {}) {
     const onClose = jest.fn();
     render(
         <Provider theme={defaultTheme}>
-            <ResultDialog isOpen title="My Luma" outcome="Installed" status="success" onClose={onClose} {...props} />
+            <ResultDialog isOpen title="My Luma" outcome={plain("Installed")} status="success" onClose={onClose} {...props} />
         </Provider>,
     );
     return { onClose };
@@ -64,7 +65,7 @@ describe('ResultDialog', () => {
     });
 
     it('offers Close alone, and Close closes', () => {
-        const { onClose } = renderResult({ status: 'error', outcome: "Couldn't Install" });
+        const { onClose } = renderResult({ status: 'error', outcome: plain("Couldn't Install") });
 
         expect(buttonNames()).toEqual(['Close']);
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -113,7 +114,7 @@ describe('ResultDialog', () => {
             renderResult({
                 status: 'warning',
                 title: 'Luma',
-                outcome: 'Partly Loaded',
+                outcome: plain('Partly Loaded'),
                 rows: [
                     { label: 'Customers', status: 'warning', note: 'Too large to send.' },
                     { label: 'Luma, main', status: 'success', action: <button type="button">Delete Datapack</button> },

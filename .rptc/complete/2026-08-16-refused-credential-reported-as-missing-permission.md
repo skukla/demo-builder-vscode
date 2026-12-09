@@ -32,7 +32,7 @@
 > the warn now carries both counts; revisit only if stale-page complaints
 > arrive from the field.
 >
-> ## PARTLY FIXED 2026-08-16 — `dcac1475`, `e79cca3c`
+> ## PARTLY FIXED 2026-08-16 — `37dbf80b`, `0e901a52`
 >
 > **Done.** Helix 403s at the preview/publish/code sites now throw
 > `DaLiveAuthError` rather than "you do not have permission", and the Code Sync
@@ -142,7 +142,7 @@ earlier and independently.
 
 | Surface | Message | State |
 |---|---|---|
-| `githubAppService` code.status | "the App is not installed" | **FIXED** `dcac1475` — non-definitive inner statuses are now `transient` |
+| `githubAppService` code.status | "the App is not installed" | **FIXED** `37dbf80b` — non-definitive inner statuses are now `transient` |
 | `configAccessRecovery.ts:85,169` | "this Adobe identity holds no admin role on the site configuration" | open |
 | `configurationService.ts:525` | "…lacks admin access… **ask an Adobe admin to grant it**" | open |
 
@@ -186,7 +186,7 @@ whole pipeline stop early instead of failing 52 times.
 
 > Read `.rptc/backlog/2026-08-16-refused-credential-reported-as-missing-permission.md`,
 > then `daLiveAuthService.isAuthenticated`, `ensureDaLiveAuth` in `daLiveAuthPrompt.ts`, and the
-> `dcac1475` fix in `githubAppService.ts` — that one is the pattern to follow at the
+> `37dbf80b` fix in `githubAppService.ts` — that one is the pattern to follow at the
 > classification layer. Decide between the probe and the classify shapes (or both) BEFORE
 > writing code; the wording is downstream of that choice. Every test must use a resolved
 > 403 with a locally-valid token, since a rejected promise passes against today's code and

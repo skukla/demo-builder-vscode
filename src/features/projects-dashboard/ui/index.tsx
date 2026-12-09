@@ -19,7 +19,9 @@ import { useOperationRunner } from '@/core/ui/hooks/useOperationRunner';
 import { useRefreshPress } from '@/core/ui/hooks/useRefreshPress';
 import { useViewModePreference } from '@/core/ui/hooks/useViewModePreference';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { COPY_SETTINGS_OPERATION_ID, IMPORT_FILE_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import type { Project } from '@/types/base';
 import type {
@@ -52,7 +54,7 @@ import './styles/project-cards.css';
 import './styles/updates-modal.css';
 // Selection mode and the Reset Selected / Delete Selected window. This entry alone draws them.
 import './styles/projects-batch.css';
-// The shared UI vocabulary — 19 small families. Seven of the eight entries.
+// The shared UI vocabulary — small families most entries import.
 import '@/core/ui/styles/shared-ui.css';
 // `CardActionsMenu`'s labelled "More ▾" trigger, wherever the menu renders.
 import '@/core/ui/styles/menu-trigger.css';
@@ -247,8 +249,8 @@ function ProjectsDashboardApp() {
             message: 'copyFromExisting',
             title: 'Copy Settings from a Project',
             thing: 'Settings',
-            failureTitle: "Couldn't Copy the Settings",
-            successTitle: 'Settings Copied',
+            failureTitle: plain("Couldn't Copy the Settings"),
+            successTitle: plain('Settings Copied'),
         });
     }, [startOperation]);
 
@@ -261,8 +263,8 @@ function ProjectsDashboardApp() {
             message: 'importFromFile',
             title: 'Import from File',
             thing: 'Demo',
-            failureTitle: "Couldn't Import the File",
-            successTitle: 'Demo Imported',
+            failureTitle: plain("Couldn't Import the File"),
+            successTitle: plain('Demo Imported'),
         });
     }, [startOperation]);
 
@@ -372,11 +374,11 @@ function ProjectsDashboardApp() {
     // Inline rename commit (the card's InlineRenameField): post the rename,
     // refresh the list on success, or hand the error back for inline display.
     const handleRenameSubmit = useCallback(
-        async (project: Project, newName: string): Promise<string | null> => {
+        async (project: Project, newName: string): Promise<PlainText | null> => {
             try {
                 const response = await webviewClient.request<{
                     success: boolean;
-                    error?: string;
+                    error?: PlainText;
                     data?: { success: boolean; newName: string };
                 }>('renameProject', {
                     projectPath: project.path,
@@ -386,10 +388,10 @@ function ProjectsDashboardApp() {
                     fetchProjects(true);
                     return null;
                 }
-                return response?.error ?? 'Rename failed';
+                return response?.error ?? plain('Rename failed');
             } catch (error) {
                 console.error('Failed to rename project:', error);
-                return error instanceof Error ? error.message : 'Rename failed';
+                return failureSentence(plain("Renaming didn't finish"), error);
             }
         },
         [fetchProjects],

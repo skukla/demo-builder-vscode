@@ -6,6 +6,7 @@
  *   AUTH_FORBIDDEN-coded error the UI telegraphs inline (no pre-flight probe).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { handleCreateAdobeWorkspace } from '@/features/authentication/handlers/workspaceHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -77,7 +78,7 @@ describe('workspaceHandlers - Create', () => {
     it('returns a permission-typed error and does NOT create when permission is denied', async () => {
         mockContext.authManager.testDeveloperPermissions.mockResolvedValue({
             hasPermissions: false,
-            error: 'Developer or System Admin role required.',
+            error: plain('Developer or System Admin role required.'),
         });
 
         const result = await handleCreateAdobeWorkspace(mockContext, { name: 'Stage' });
@@ -127,18 +128,23 @@ describe('workspaceHandlers - Create', () => {
      * while appearing to cover something else.
      *
      * The failure path production ACTUALLY implements had no test here either.
-     * Production's own comment says the quota guess was replaced by Console's
-     * reason; this asserts that reason reaches the user.
+     * The SC reads the reason when it is ours, and never Console's own words.
      */
-    it("surfaces Console's own reason when createWorkspace reports a failure", async () => {
+    it("says the reason when it is ours, never Console's own words", async () => {
         entityServicesOf(mockContext.authManager).workspaceOps.createWorkspace.mockResolvedValue({
-            error: 'Workspace limit reached for this project',
+            error: '400 - Bad Request ("limit reached")',
         });
+        expect((await handleCreateAdobeWorkspace(mockContext, { name: 'Stage' })).error).toBe(
+            'Could not create the workspace.',
+        );
 
-        const result = await handleCreateAdobeWorkspace(mockContext, { name: 'Stage' });
-
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Workspace limit reached for this project');
+        entityServicesOf(mockContext.authManager).workspaceOps.createWorkspace.mockResolvedValue({
+            error: 'A workspace with this name already exists in the project (409).',
+            said: plain('A workspace with this name already exists in the project.'),
+        });
+        expect((await handleCreateAdobeWorkspace(mockContext, { name: 'Stage' })).error).toBe(
+            'Could not create the workspace: A workspace with this name already exists in the project.',
+        );
     });
 
     it('returns the refreshed list ON THE RESPONSE (the caller is unmounted, a push is lost)', async () => {

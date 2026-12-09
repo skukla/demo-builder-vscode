@@ -19,6 +19,7 @@
 import { runGuards } from './appBuilderComponentHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { deployWorkspaceId } from '@/features/app-builder/services/componentWorkspace';
 import {
     listRuntimeNames,
@@ -35,7 +36,7 @@ import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/ha
 import { toError } from '@/types/typeGuards';
 
 /** What a person reads when the namespace cannot be listed. */
-const LIST_FAILED = "Could not list what is deployed in this project's Adobe Runtime namespace.";
+const LIST_FAILED = plain("Could not list what is deployed in this project's Adobe Runtime namespace.");
 
 /**
  * The namespace that was read, and what is in it: the packages, and the triggers (timers)
@@ -59,12 +60,12 @@ export const handleListRuntimePackages: MessageHandler<{ componentId?: string }>
 ) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     if (!project.adobe?.organization) {
         return {
             success: false,
-            error: 'Project has no Adobe org context. Complete Adobe setup first.',
+            error: plain('Project has no Adobe org context. Complete Adobe setup first.'),
         };
     }
 
@@ -72,7 +73,7 @@ export const handleListRuntimePackages: MessageHandler<{ componentId?: string }>
     if (componentId && !project.appBuilderComponents?.[componentId]) {
         return {
             success: false,
-            error: `This project has no integration "${componentId}".`,
+            error: plainLine`This project has no integration "${plainName(componentId)}".`,
             code: ErrorCode.COMPONENT_NOT_FOUND,
         };
     }
@@ -131,13 +132,13 @@ async function openForDelete(
 ): Promise<{ project: Project; componentId: string } | { refusal: HandlerResponse }> {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { refusal: { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND } };
+        return { refusal: { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND } };
     }
     if (!componentId || !project.appBuilderComponents?.[componentId]) {
         return {
             refusal: {
                 success: false,
-                error: `This project has no integration "${componentId ?? ''}".`,
+                error: plainLine`This project has no integration "${plainName(componentId ?? '')}".`,
                 code: ErrorCode.COMPONENT_NOT_FOUND,
             },
         };

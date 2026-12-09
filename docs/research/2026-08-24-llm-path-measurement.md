@@ -133,7 +133,7 @@ task genuinely suggests a retry loop.
 
 ## Reading 4 — six DRIVEN runs, and the cost is not where we thought
 
-Six headless agent runs against the live extension (`develop@043fa0db6`, 103
+Six headless agent runs against the live extension (`develop@919df7877`, 103
 tools), each a plain-English prompt with a 43-tool read-only allowlist so the
 agent could choose freely but not mutate. Reproduce with
 `claude -p "<prompt>" --allowed-tools <read-only set> --permission-mode dontAsk`

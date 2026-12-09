@@ -15,6 +15,7 @@
  * @module features/app-builder/services/pairNames
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { systemBoundTo } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 
@@ -55,8 +56,8 @@ export function pairNames(
 }
 
 /**
- * A system's name ending in what it is: "Accuform" → "Accuform ERP", and
- * "Accuform erp" → "Accuform ERP". For a system added on its own (Add another ERP).
+ * A system's name ending in what it is: "Wingtip" → "Wingtip ERP", and
+ * "Wingtip erp" → "Wingtip ERP". For a system added on its own (Add another ERP).
  *
  * @param typed - the name the SC typed
  * @param systemWord - what the system is ("ERP")
@@ -80,13 +81,13 @@ export const MAX_ERP_NAME = 40;
  * @param takenNames - the names already in the project (`takenSystemNames`)
  * @returns the problem in words
  */
-export function erpNameProblem(name: string | undefined, takenNames: readonly string[]): string | undefined {
+export function erpNameProblem(name: string | undefined, takenNames: readonly string[]): PlainText | undefined {
     const trimmed = name?.trim() ?? '';
-    if (!trimmed) return 'Name the ERP, e.g. "Brand B ERP".';
-    if (trimmed.length > MAX_ERP_NAME) return `An ERP name is at most ${MAX_ERP_NAME} characters.`;
+    if (!trimmed) return plain('Name the ERP, e.g. "Brand B ERP".');
+    if (trimmed.length > MAX_ERP_NAME) return plainLine`An ERP name is at most ${MAX_ERP_NAME} characters.`;
     const lower = trimmed.toLowerCase();
     return takenNames.some((taken) => taken.trim().toLowerCase() === lower)
-        ? `An ERP named "${trimmed}" is already in this project. Enter a different name.`
+        ? plainLine`An ERP named "${plainName(trimmed)}" is already in this project. Enter a different name.`
         : undefined;
 }
 

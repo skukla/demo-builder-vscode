@@ -5,12 +5,50 @@
  * store already has. Neither made the row, but a save must follow it once it is renamed or edited,
  * and the save follows a datapack's rows by its record. So the record lists it, marked `adopted`:
  * a save, a repeat install and Save Changes read it as the datapack's, and every removal leaves it
- * in the store, as it found it, taking it off the record only.
+ * in the store, as it found it: off the record once none of the datapack is left there (`removePack`).
  *
  * @module features/data-installer/services/demoBuilderEngine/adoptedObjects
  */
 
+import { nounOf } from '../../plainFailure';
 import type { CreatedObject, InstallRecorder } from './installRecord';
+import { plainAnd, plainLine, type PlainText } from '@/core/utils/plainText';
+
+/** How many of each data type, in the order first met: `{ products: 56, categories: 11 }`. */
+export type CountsByKind = Record<string, number>;
+
+/** What the store had before, counted by data type; undefined when there is none. */
+export function adoptedCounts(objects: readonly CreatedObject[]): CountsByKind | undefined {
+    const counts: CountsByKind = {};
+    for (const o of objects) if (isAdopted(o)) counts[o.kind] = (counts[o.kind] ?? 0) + 1;
+    return Object.keys(counts).length > 0 ? counts : undefined;
+}
+
+const countsInWords = (counts: CountsByKind): PlainText =>
+    plainAnd(Object.entries(counts).map(([kind, n]) => plainLine`${n} ${nounOf(kind, n)}`));
+
+const isOne = (counts: CountsByKind): boolean => Object.values(counts).reduce((a, b) => a + b, 0) === 1;
+
+/**
+ * An install's line for what the store already had (DI-20): left as it is, and an uninstall leaves
+ * it, so "uninstalled" never reads as the pack's data gone.
+ */
+export function alreadyInStoreLine(counts: CountsByKind | undefined): PlainText | undefined {
+    if (!counts) return undefined;
+    const what = countsInWords(counts);
+    return isOne(counts)
+        ? plainLine`${what} was already in your store, so it was left as it is. Uninstall leaves it there.`
+        : plainLine`${what} were already in your store, so they were left as they are. Uninstall leaves them there.`;
+}
+
+/** An uninstall's line for what it left because the store had it first, and what removes it (DI-20). */
+export function leftAsFoundLine(counts: CountsByKind | undefined): PlainText | undefined {
+    if (!counts) return undefined;
+    const what = countsInWords(counts);
+    return isOne(counts)
+        ? plainLine`Left ${what} your store had before the datapack. Clear Demo Data can remove it.`
+        : plainLine`Left ${what} your store had before the datapack. Clear Demo Data can remove them.`;
+}
 
 /** The store had it before the datapack: never removed. */
 export const isAdopted = (object: Pick<CreatedObject, 'adopted'>): boolean =>

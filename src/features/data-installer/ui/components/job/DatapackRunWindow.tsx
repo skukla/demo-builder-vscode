@@ -86,7 +86,7 @@ export interface DatapackRunWindowProps {
     actionButtons: ActionButton[];
     onClose: () => void;
     /** Fix with AI had nothing to fix: the extension's refusal, on the problem line (step-07 P5). */
-    problem?: string;
+    problem?: PlainText;
     /**
      * A question the run is paused on: it takes the window over, its title the window's, its
      * sentence the body and its answers the buttons, as in the house progress window. It used to be an

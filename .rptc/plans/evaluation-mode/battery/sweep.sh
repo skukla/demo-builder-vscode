@@ -3,7 +3,7 @@
 # sweep.sh — the release-cut FULL-COVERAGE run (AI-1q's third done-condition).
 #
 # Runs every unattended-safe prompt: the full tier-1/skills set (read-only
-# allowlist), then the tier-2 batch (scratch project + pointer choreography).
+# allowlist), then the tier-2 batch (run inside the scratch project).
 # Tier 3 never runs here BY DESIGN — the named floor in
 # unprompted-baseline.json documents each exclusion, and the coverage test
 # enforces that every floor entry stays reasoned.
@@ -24,6 +24,10 @@ d = json.load(open('$AB/prompts.json'))
 print(','.join(p['id'] for p in d if p.get('tier') == 2))
 ")
 node "$AB/run.mjs" --tier2 --only "$TIER2_IDS" || exit 1
+
+# Both tiers ran: the release check reads this date (PL-107). A red coverage gate
+# below is a finding about the run, not a run that did not happen.
+node "$AB/../../../../scripts/lib/pipelineLast.js" battery
 
 echo
 echo "== sweep: coverage gates =="

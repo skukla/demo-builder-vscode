@@ -93,7 +93,7 @@ describe('useScrollToSelectedRow triggers', () => {
     it('centres it again when the filter changes, so a re-measured list cannot hide it', () => {
         const { scrollTo, rerender } = mount('');
 
-        rerender({ filterQuery: 'Kukla' });
+        rerender({ filterQuery: 'Acme' });
         settle();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -114,9 +114,9 @@ describe('useScrollToSelectedRow triggers', () => {
     });
 
     it('does not re-centre on a re-render that changes nothing', () => {
-        const { scrollTo, rerender } = mount('Kukla');
+        const { scrollTo, rerender } = mount('Acme');
 
-        rerender({ filterQuery: 'Kukla' });
+        rerender({ filterQuery: 'Acme' });
         settle();
 
         expect(scrollTo).not.toHaveBeenCalled();

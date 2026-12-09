@@ -16,8 +16,10 @@
  *   at its project's own (rule 3, as every record reader does); one whose website nothing says is
  *   kept, since it may be one of these. **This project's own records** are respected too, except,
  *   for the check, the record of the datapack the clearing uninstalls first (`asIfRemoved`, step 06
- *   C3): the list is made as if that datapack were already gone, and the clearing re-plans after its
- *   removal with whatever record is left (what the removal kept on purpose stays respected).
+ *   C3) and the ones earlier datapacks left, which that uninstall finishes too (DI-40): the list is made
+ *   as if they were already gone, and the clearing re-plans after its removal with whatever record is
+ *   left (what the removal kept on purpose stays respected). A record no uninstall would read again kept
+ *   what it lists in the store for good. One from another Commerce instance is no part of it.
  * - **What any project's records list of the instance-wide kinds is left, whatever its website**
  *   (owner, 2026-11-02): a company, catalog, group, attribute set or attribute belongs to no website,
  *   so another demo's pack may have made one these websites also use (`everyRecord`). The same for a
@@ -29,12 +31,14 @@
  */
 
 import { type InstallRecord, type RecordFiles, readProjectRecords } from '../demoBuilderEngine/installRecord';
+import { deriveImportInstance } from '../importInstance';
+import { onAnotherInstance } from '../instanceKey';
 import { isPack, projectWebsites } from './recordWebsites';
 import { WipeScopeError } from './wipeReads';
-import { recordedSettings, settingsKeptBy } from './wipeRecorded';
+import { settingsKeptBy, settingsPutBack } from './wipeRecorded';
 import { type WipeScope, resolveWipeScope } from './wipeScope';
 import { type WipeUnfinished, readWipeUnfinished } from './wipeUnfinished';
-import { andList } from '@/core/utils/andList';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { resolveInstallTarget } from '@/features/data-installer/installTarget';
 import type { Project } from '@/types/base';
@@ -59,10 +63,10 @@ export interface WipeClaims {
     /** Everything to respect, this project's records included. */
     respects: WipeRespects;
     /** Another local project uses one of these websites: the sentence naming it (Clear Demo Data's). */
-    warning?: string;
+    warning?: PlainText;
     /**
-     * The datapack record dropped for `asIfRemoved`, when the project has one: the clearing uninstalls
-     * it first. `setBack` is each website setting it wrote, which that removal puts back.
+     * The records dropped for `asIfRemoved`, when the project has them: the clearing uninstalls them
+     * first. `setBack` is each website setting they wrote, which that removal puts back.
      */
     removing?: { setBack: string[] };
 }
@@ -82,7 +86,7 @@ export interface ClaimsOptions {
 function websitesOf(project: Project, own: readonly InstallRecord[], shown?: readonly string[]): string[] {
     if (shown) return [...shown];
     const websites = projectWebsites(project, own);
-    if (websites.length === 0) throw new WipeScopeError('This project records no website to clear.');
+    if (websites.length === 0) throw new WipeScopeError(plain('This project records no website to clear.'));
     return websites;
 }
 
@@ -96,15 +100,17 @@ function recordsOnWebsites(records: readonly InstallRecord[], other: Project, we
 }
 
 /** "The project Tailspin also uses the website Tailspin. Clearing it also removes …" */
-function warningOf(users: readonly Project[], websites: readonly string[]): string | undefined {
+function warningOf(users: readonly Project[], websites: readonly string[]): PlainText | undefined {
     if (users.length === 0) return undefined;
-    const one = users.length === 1;
-    const sites = websites.length === 1;
-    return (
-        `The ${one ? 'project' : 'projects'} ${andList(users.map(getProjectDisplayName))} also ${one ? 'uses' : 'use'} ` +
-        `the ${sites ? 'website' : 'websites'} ${andList([...websites])}. ` +
-        `Clearing ${sites ? 'it' : 'them'} also removes what was added there by hand for ${one ? 'that project' : 'those projects'}.`
-    );
+    const projects = plainAnd(users.map((user) => plainName(getProjectDisplayName(user))));
+    const sites = plainAnd(websites.map(plainName));
+    const who = users.length === 1
+        ? plainLine`The project ${projects} also uses`
+        : plainLine`The projects ${projects} also use`;
+    const where = websites.length === 1 ? plainLine`the website ${sites}.` : plainLine`the websites ${sites}.`;
+    const what = websites.length === 1 ? plain('Clearing it') : plain('Clearing them');
+    const whose = users.length === 1 ? plain('that project') : plain('those projects');
+    return plainLine`${who} ${where} ${what} also removes what was added there by hand for ${whose}.`;
 }
 
 /** What every other project lists: its records on these websites, all of its records, and the settings it wrote. */
@@ -139,8 +145,11 @@ async function readOthers(files: RecordFiles, project: Project, others: readonly
  */
 export async function readWipeClaims(files: RecordFiles, project: Project, others: readonly Project[], structure: CommerceStoreStructure, options: ClaimsOptions = {}): Promise<WipeClaims> {
     const all = await readProjectRecords(files, project.path);
-    const dropped = all.filter((r) => isPack(r, options.asIfRemoved));
-    const own = all.filter((r) => !isPack(r, options.asIfRemoved));
+    // A datapack the service installed has no record, so no removal runs that would finish the others.
+    const removed = options.asIfRemoved !== undefined && all.some((r) => isPack(r, options.asIfRemoved));
+    const instance = deriveImportInstance(project.componentConfigs);
+    const dropped = removed ? all.filter((r) => !onAnotherInstance(r.instance, instance)) : [];
+    const own = all.filter((r) => !dropped.includes(r));
     const scope = resolveWipeScope(structure, websitesOf(project, all, options.websites));
     const theirs = await readOthers(files, project, others, new Set(scope.websites.map((w) => w.code)));
     const note = await readWipeUnfinished(files, project.path);
@@ -151,6 +160,7 @@ export async function readWipeClaims(files: RecordFiles, project: Project, other
     // By name, as the Admin shows them (owner, 2026-11-15).
     const nameOf = (code: string): string => scope.websites.find((w) => w.code === code)?.name || code;
     const warning = warningOf(theirs.users.map((u) => u.project), shared.map(nameOf));
-    const removing = dropped.length > 0 ? { removing: { setBack: recordedSettings(project, dropped) } } : {};
+    const setBack = settingsPutBack(project, dropped, scope.websites.map((w) => w.code));
+    const removing = dropped.length > 0 ? { removing: { setBack } } : {};
     return { scope, respects, ...(warning ? { warning } : {}), ...removing };
 }

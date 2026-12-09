@@ -28,6 +28,7 @@ import {
 } from './erpActionRun';
 import type { ErpKeyMapEntry, ResolvedErpSettings } from './erpFill';
 import type { ErpListEntry } from './erpList';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { noteStoreWrite } from '@/core/utils/storeWrites';
 import type {
     ErpDetachReport,
@@ -56,22 +57,21 @@ type RunFlag = 'detachRuns' | 'priceRuns' | 'closesOrdersByStore';
 /** The detach's words while a cut-off undo is followed (`erpActionRun`). */
 const DETACH_RUN_WORDS: ActionRunWords = {
     stillRunning: "Still undoing the ERP's changes in Commerce",
-    stillRunningAtEnd:
-        "The integration is still undoing the ERP's changes in Commerce. Try again in a few minutes.",
+    stillRunningAtEnd: plain("The integration is still undoing the ERP's changes in Commerce. Try again in a few minutes."),
     failed: 'ERP detach failed',
 };
 
 /** The store close's words while a cut-off close is followed. */
 const CLOSE_RUN_WORDS: ActionRunWords = {
     stillRunning: "Still closing the stores' orders",
-    stillRunningAtEnd: "The integration is still closing the stores' orders. Check again in a few minutes.",
+    stillRunningAtEnd: plain("The integration is still closing the stores' orders. Check again in a few minutes."),
     failed: 'Closing the orders failed',
 };
 
 /** The publish's words while a cut-off publish is followed: plain, nothing about Runtime. */
 const PRICES_RUN_WORDS: ActionRunWords = {
     stillRunning: 'Publishing prices, still running',
-    stillRunningAtEnd: 'The integration is still publishing the prices.',
+    stillRunningAtEnd: plain('The integration is still publishing the prices.'),
     failed: 'ERP prices failed',
 };
 
@@ -295,7 +295,7 @@ export class ErpIntegrationClient {
     ): Promise<unknown> {
         const base = deriveErpActionUrl(this.deployedUrls, action);
         if (!base) {
-            throw new Error(`This integration deployed no erp/${action} action.`);
+            throw new PlainError(plain("This project's ERP integration can't do this yet. Update it, then try again."), `This integration deployed no erp/${action} action.`);
         }
         const url = query ? `${base}?${new URLSearchParams(query).toString()}` : base;
         const answer = await callWithIms(url, method, this.auth, this.fetchImpl, payload);
@@ -377,19 +377,20 @@ export async function callErpApi(
     route: string,
     body: unknown,
     fetchImpl: typeof fetch = globalThis.fetch,
-): Promise<ImsCallAnswer | { refusal: string }> {
+): Promise<ImsCallAnswer | { refusal: PlainText; agentDetail?: string }> {
     const trimmed = route.trim().replace(/^\/+/, '');
     if (!ERP_ROUTE.test(trimmed)) {
+        // The route's form is for the agent that wrote it; the screen says ours.
         return {
-            refusal:
-                'An ERP route is <action>[/<rest>], e.g. "partners/C2" or "orders/0000001003/confirm".',
+            refusal: plain("That isn't a route the ERP has."),
+            agentDetail: 'An ERP route is <action>[/<rest>], e.g. "partners/C2" or "orders/0000001003/confirm".',
         };
     }
     const [action, ...rest] = trimmed.split('?')[0].split('/');
     const query = trimmed.includes('?') ? `?${trimmed.split('?')[1]}` : '';
     const actionUrl = Object.values(deployedUrls ?? {}).find((url) => url.endsWith(`/${action}`));
     if (!actionUrl) {
-        return { refusal: `The ERP deploys no "${action}" action.` };
+        return { refusal: plainLine`The ERP deploys no "${plainName(action)}" action.` };
     }
     const url = `${actionUrl}${rest.length ? `/${rest.join('/')}` : ''}${query}`;
     return callWithIms(url, method, auth, fetchImpl, body);

@@ -9,8 +9,8 @@
         "A row with no `reversedBy` at all must be an exemption.",
         "`exemptionCeiling` counts the exemptions. It only falls."
     ],
-    "_method": "Static, and it says so. The net finds a write by its call shape, not by tracing data; a write whose verb arrives through a variable and is never written as a literal anywhere in its file would be missed (none found 2026-11-18: every request helper's caller names its verb). Claims are per file with a count, so a second write added to an already-claimed file fails on the count but is not classified by itself. Reachability is import reachability: it proves the removal is loaded on the path, not that the path calls it. It was calibrated on the two known gaps: the Configuration Service delete (EDS-73) and the mesh delete and undeploy (AB-87) are all unreachable from Delete Project, while the repository delete and the DA.live content delete are reachable. A removal pattern names a CALL SITE on the reversal path, not the function's definition: Delete Project's closure loads componentWorkspace.ts, where the integration workspace delete is defined, without calling it.",
-    "exemptionCeiling": 8,
+    "_method": "Static, and it says so. The net finds a write by its call shape, not by tracing data; a write whose verb arrives through a variable and is never written as a literal anywhere in its file would be missed (none found 2026-11-18: every request helper's caller names its verb). Claims are per file with a count, so a second write added to an already-claimed file fails on the count but is not classified by itself. Reachability is import reachability: it proves the removal is loaded on the path, not that the path calls it. It was calibrated on the two known gaps: the Configuration Service delete (EDS-73) and the mesh delete and undeploy (AB-87) were unreachable from Delete Project, while the repository delete and the DA.live content delete were reachable. EDS-73 has since closed the first (2026-12-07): the record goes with the repository. A removal pattern names a CALL SITE on the reversal path, not the function's definition: Delete Project's closure loads componentWorkspace.ts, where the integration workspace delete is defined, without calling it.",
+    "exemptionCeiling": 7,
     "reversals": {
         "delete-project": {
             "name": "Delete Project (and the agent's delete_project), through runProjectDelete",
@@ -81,10 +81,8 @@
             },
             "sites": {
                 "features/eds/services/daLive/daLiveSiteCopy.ts": 1,
-                "features/eds/services/daLive/daLiveFileCopy.ts": 1,
-                "features/eds/services/daLive/daLiveSpreadsheetCopy.ts": 1,
+                "features/eds/services/daLive/daLiveSourcePost.ts": 1,
                 "features/eds/services/daLive/daLiveSourceOperations.ts": 3,
-                "features/eds/services/daLive/daLiveAccountChrome.ts": 1,
                 "features/eds/services/daLive/daLiveBlockLibrarySheet.ts": 1,
                 "features/eds/services/daLive/daLiveOrgOperations.ts": 1
             }
@@ -107,11 +105,13 @@
         "config-service-site": {
             "what": "The AEM Configuration Service site record (PUT /config/{owner}/sites/{repo}.json), with the access grants and admin API keys stored under it.",
             "create": "async registerSite\\(",
-            "remove": "requestConfigService\\(this\\.tokenProvider, this\\.logger, 'DELETE'",
-            "reversedBy": [],
+            "remove": "service\\.deleteSiteConfig\\(",
+            "reversedBy": [
+                "delete-project",
+                "manage-github-repos"
+            ],
             "projectDelete": {
-                "exemption": "No path removes the record: its one delete is inside updateSiteConfig's delete-and-re-register. Delete Project removes the admin API key under it (tearDownStorefront) and leaves the record.",
-                "backlog": "EDS-73"
+                "removes": "deleteStorefrontRepository deletes the record once the repository is gone, and confirms by a re-read (EDS-73)."
             },
             "sites": {
                 "features/eds/services/configService/configurationService.ts": 2,
@@ -263,7 +263,7 @@
             }
         },
         "datapack-data": {
-            "what": "The Commerce records a datapack install makes (Demo Builder's engine: every kind records each object before it creates it), and the demo-data wipe that closes what a demo made.",
+            "what": "The Commerce records a datapack install makes (Demo Builder's engine: every kind records each object before it creates it), and the demo-data wipe that closes what a demo made. Also the uninstall's shared-catalog detach (DI-25, catalogDetach.ts): it unassigns what the pack did not make from a pack catalog the removal then deletes, makes nothing, and when part fails reverses its own unassign with the put-back assign (sharedCatalogKinds.ts assignPairs); a put-back that is refused leaves those members out of that catalog, never deleted, and the note says so.",
             "create": "\\bcreateOne\\(",
             "remove": "\\btakeBack(?:All)?\\(",
             "reversedBy": [
@@ -289,7 +289,7 @@
                 "features/data-installer/services/demoBuilderEngine/productExportKind.ts": 3,
                 "features/data-installer/services/demoBuilderEngine/productsKind.ts": 1,
                 "features/data-installer/services/demoBuilderEngine/repeatInstall.ts": 3,
-                "features/data-installer/services/demoBuilderEngine/sharedCatalogKinds.ts": 3,
+                "features/data-installer/services/demoBuilderEngine/sharedCatalogKinds.ts": 4,
                 "features/data-installer/services/demoBuilderEngine/sourceItemsKind.ts": 1,
                 "features/data-installer/services/demoBuilderEngine/stockKinds.ts": 6,
                 "features/data-installer/services/demoDataWipe/wipeCartRules.ts": 1,

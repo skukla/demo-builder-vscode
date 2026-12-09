@@ -4,7 +4,14 @@
  * it ships) or a version or a date: no list of what to hide, so a field added later is covered.
  */
 
-import { ISSUES_NEW_URL, issueBody, issueUrl, knownNamesOf, publicWords, redactForIssue } from '@/features/ai/server/demoBuilderIssue';
+import {
+    ISSUES_NEW_URL,
+    MAX_LINK,
+    issueLink,
+    knownNamesOf,
+    publicWords,
+    redactForIssue,
+} from '@/features/ai/server/demoBuilderIssue';
 import { createMockProject } from '../../../helpers/projectFake';
 
 const PROJECT = createMockProject({
@@ -49,9 +56,29 @@ describe('what a draft hides', () => {
     });
 });
 
+/** A long field as an AI writes one: paragraphs, a list, a code block, a name in the third paragraph. */
+const MULTI = [
+    'The update stopped half way.',
+    '',
+    'Steps taken:',
+    '- opened the Updates window',
+    '- ticked the storefront row',
+    '',
+    'It ran against acme-widgets and then:',
+    '```',
+    'fatal: refusing to merge unrelated histories',
+    '```',
+    '',
+    'Last paragraph, still here.',
+].join('\n');
+
+function bodyOf(url: string): string {
+    return new URL(url).searchParams.get('body') ?? '';
+}
+
 describe('the draft', () => {
     it("opens GitHub's new-issue page with nothing from the demo in it", () => {
-        const url = issueUrl(
+        const { url } = issueLink(
             { title: 'Update fails for acme-widgets', whatFailed: 'Applying the update to acme-widgets', diagnosis: 'The jdoe/acme-storefront merge' },
             '1.0.0-beta.153',
             knownNamesOf([PROJECT], PUBLIC),
@@ -61,9 +88,32 @@ describe('the draft', () => {
         expect(decodeURIComponent(url)).toContain('Demo Builder version: 1.0.0-beta.153');
     });
 
-    it('is cut short to fit a link', () => {
-        const body = issueBody({ title: 't', whatFailed: 'it failed. '.repeat(900), diagnosis: 'y' }, '1', []);
-        expect(body.length).toBeLessThan(5100);
-        expect(body.endsWith('(cut short)')).toBe(true);
+    it('carries every paragraph, list item and code line of each long field, names still taken out', () => {
+        const draft = { title: 't', whatFailed: MULTI, diagnosis: MULTI, errorText: `first line\nsecond line ghp_${'a'.repeat(32)}` };
+
+        const { url, cut } = issueLink(draft, '1', knownNamesOf([PROJECT], PUBLIC));
+
+        const body = bodyOf(url);
+        expect(cut).toBe(false);
+        expect(body).toContain(MULTI.replace('acme-widgets', '<name>'));
+        expect(body.indexOf('Last paragraph, still here.')).not.toBe(body.lastIndexOf('Last paragraph, still here.'));
+        expect(body).toContain('second line');
+        expect(body).not.toMatch(/acme|ghp_/u);
+    });
+
+    it('when too long for a link, says so at the top, closes an open code block, and hands back the whole text', () => {
+        const long = `${MULTI}\n\n\`\`\`\n${'a line of log output\n'.repeat(600)}\`\`\`\n\nThe very last line.`;
+
+        const { url, cut, fullBody } = issueLink({ title: 't', whatFailed: long, diagnosis: 'y' }, '1', []);
+
+        const body = bodyOf(url);
+        expect(cut).toBe(true);
+        expect(url.length).toBeLessThanOrEqual(MAX_LINK);
+        expect(body.startsWith('**This report is too long for a GitHub link')).toBe(true);
+        expect(body).toContain('clipboard');
+        expect((body.match(/```/gu) ?? []).length % 2).toBe(0);
+        expect(body).not.toContain('The very last line.');
+        expect(fullBody).toContain('The very last line.');
+        expect(fullBody).toContain('Demo Builder version: 1');
     });
 });

@@ -21,14 +21,16 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { numberedSteps } from '@/core/utils/numberedSteps';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import {
     datapackLeftSomething,
+    datapackNote,
     datapackStepLine,
     FailedAfterDatapack,
+    RESET_CANCELED,
     removeAnsweredDatapack,
-    savedIntoLine,
     type AnsweredDatapack,
     type DatapackRemoval,
 } from '@/features/eds/services/reset/resetDatapackStep';
@@ -136,7 +138,9 @@ export interface ProjectResetDeps {
 /** A reset's answer, with what the mesh leg did (an agent has no notification to read it from). */
 export interface ProjectResetOutcome {
     success: boolean;
-    error?: string;
+    error?: PlainText;
+    /** The mesh deploy's own words behind `error`, for an agent. */
+    agentDetail?: string;
     meshRedeployed?: boolean;
     /** What the datapack step did to the store, when it ran (the agent's reset, step-05 S7). */
     datapackRemoval?: DatapackRemoval;
@@ -223,10 +227,9 @@ async function rebuildComponents(
 async function runResetSteps(
     deps: ProjectResetDeps,
     show: ReportStage,
-    beforeRebuild?: () => Promise<string | undefined>,
+    beforeRebuild?: () => Promise<PlainText | undefined>,
 ): Promise<ProjectResetOutcome> {
     const { project, context, logPrefix = '[ProjectReset]', commandManager, authManager } = deps;
-    const vscode = await import('vscode');
     context.logger.info(`${logPrefix} Resetting project: ${project.name}`);
     const report: ReportStage = numberedSteps(projectResetSteps(project), show);
 
@@ -234,7 +237,7 @@ async function runResetSteps(
     report(S.loadingComponents.label);
     const loaded = await loadComponentDefinitionsFromProject(project, context);
     if (loaded.componentDefinitions.size === 0) {
-        return { success: false, error: 'No components found for this project stack' };
+        return { success: false, error: plain('No components found for this project stack') };
     }
     context.logger.info(`${logPrefix} Found ${loaded.componentDefinitions.size} components to reset`);
 
@@ -248,12 +251,12 @@ async function runResetSteps(
         context,
         logPrefix,
         report,
-        vscode,
         commandManager,
         authManager,
     );
     if (mesh?.earlyReturn) {
-        return { success: true, error: mesh.earlyReturn.error, meshRedeployed: false };
+        const { error, agentDetail } = mesh.earlyReturn;
+        return { success: true, error, ...(agentDetail ? { agentDetail } : {}), meshRedeployed: false };
     }
     const meshRedeployed = mesh?.redeployed ?? false;
 
@@ -311,8 +314,9 @@ async function resetWithDatapack(
     stopUnanswered: boolean,
 ): Promise<{ outcome: ProjectResetOutcome; removal?: DatapackRemoval }> {
     const step: { removal?: DatapackRemoval } = {};
-    const removeFirst = async (): Promise<string | undefined> => {
+    const removeFirst = async (): Promise<PlainText | undefined> => {
         step.removal = await removeAnsweredDatapack(deps.project, deps.context, report, answered);
+        if (step.removal?.canceled) return RESET_CANCELED;
         return stopUnanswered && step.removal?.unanswered ? step.removal.kept : undefined;
     };
     try {
@@ -332,7 +336,7 @@ export interface AnsweredResetOutcome {
      * all come out; on a failure it returns after the datapack step, what that step did to the store.
      */
     warnings?: string[];
-    /** A plain note on a done row: where the changes went first (owner, 2026-11-14). */
+    /** A plain note on a done row: where the changes went first (owner, 2026-11-14), and what the uninstall took out of a shared catalog (DI-25). */
     note?: string;
 }
 
@@ -340,10 +344,11 @@ export interface AnsweredResetOutcome {
 function asRowOutcome({ success, error }: ProjectResetOutcome, removal: DatapackRemoval | undefined): AnsweredResetOutcome {
     const warnings: string[] = [];
     if (success && error) warnings.push(error);
-    // A clean removal is said only beside a failure: the SC then needs to know the store was emptied.
-    if (removal && (!success || datapackLeftSomething(removal))) warnings.push(datapackStepLine(removal));
+    // A removal is a warning only beside a failure (the SC then needs to know the store was emptied) or
+    // when it kept part. What a clean one took out of a shared catalog is the note (DI-25), never amber.
+    if (removal && !removal.canceled && (!success || datapackLeftSomething(removal))) warnings.push(datapackStepLine(removal));
     const reason = !success && error ? { error } : {};
-    const note = success ? savedIntoLine(removal) : undefined;
+    const note = success ? datapackNote(removal) : undefined;
     return { success, ...reason, ...(warnings.length > 0 ? { warnings } : {}), ...(note ? { note } : {}) };
 }
 

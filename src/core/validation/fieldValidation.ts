@@ -11,6 +11,7 @@
  * for consistent validation logic across the codebase.
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     required,
     alphanumeric,
@@ -53,9 +54,9 @@ function toFieldValidation(result: ValidationResult): FieldValidation {
  */
 export function validateProjectNameUI(value: string): FieldValidation {
     const validator = compose(
-        required('Project name is required'),
-        alphanumeric('Project name can only contain letters, numbers, hyphens, and underscores'),
-        maxLength(50, 'Project name must be 50 characters or less'),
+        required(plain('Project name is required')),
+        alphanumeric(plain('Project name can only contain letters, numbers, hyphens, and underscores')),
+        maxLength(50, plain('Project name must be 50 characters or less')),
     );
 
     return toFieldValidation(validator(value));
@@ -75,7 +76,8 @@ export function validateProjectNameUI(value: string): FieldValidation {
  * validateCommerceUrlUI('invalid'); // { isValid: false, message: 'Invalid URL format' }
  */
 export function validateCommerceUrlUI(value: string): FieldValidation {
-    const validator = optional(url('Invalid URL format. Must start with http:// or https://'));
+    // url()'s own refusal is this field's sentence word for word.
+    const validator = optional(url());
     return toFieldValidation(validator(value));
 }
 

@@ -16,19 +16,20 @@ import { useDataInstallerRequest } from '../../hooks/useDataInstallerRequest';
 import type { TypeRow } from '../job/installRows';
 import type { PackBeingSaved } from './packBeingSaved';
 import { saveRows } from './saveRows';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DatapackRecordsRequest, DatapackRecordsResult } from '@/types/webviewRequests';
 
 const READ_CHANGES = { timeout: TIMEOUTS.DATAPACK_IMPORT_COMPARE };
-const RECORD_UNREAD = "What the datapack installed couldn't be read.";
-const CHANGES_UNCHECKED = "Your changes couldn't be checked.";
+const RECORD_UNREAD = plain("What the datapack installed couldn't be read.");
+const CHANGES_UNCHECKED = plain("Your changes couldn't be checked.");
 
 export interface SaveSummary {
     /** Both reads have answered, either way. */
     ready: boolean;
     rows: TypeRow[];
     /** What could not be read, as the problem line under the table says it. */
-    problem?: string;
+    problem?: PlainText;
 }
 
 /** The datapack as the reads name it: its store only when it is the library. */
@@ -47,7 +48,7 @@ function kindsOfRecords(value: DatapackRecordsResult | null | undefined): Record
 }
 
 /** The problem line: the record first, since the table stands on it. */
-function problemOf(scopeFailed: boolean, changesFailed: boolean): string | undefined {
+function problemOf(scopeFailed: boolean, changesFailed: boolean): PlainText | undefined {
     if (scopeFailed) return RECORD_UNREAD;
     return changesFailed ? CHANGES_UNCHECKED : undefined;
 }

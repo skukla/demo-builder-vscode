@@ -124,8 +124,8 @@ describe('the progress window', () => {
         const frame = progressFrame({
             title: 'Saving My Luma',
             thing: 'My Luma',
-            successTitle: 'Saved to My Luma',
-            failureTitle: "Couldn't Save My Luma",
+            successTitle: plain('Saved to My Luma'),
+            failureTitle: plain("Couldn't Save My Luma"),
             failed: progress.state === 'failed',
             succeeded: progress.state === 'succeeded',
             ending: progressEnding(progress),

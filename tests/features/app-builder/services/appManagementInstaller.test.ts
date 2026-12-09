@@ -68,10 +68,10 @@ describe('deriveCommerceTarget', () => {
         });
     });
 
-    it('backend selected but endpoint unconfigured → an error naming the key', () => {
+    it('backend selected but endpoint unconfigured → an error saying the address is missing', () => {
         const project = paasProject({ componentConfigs: {} });
         expect(deriveCommerceTarget(project)).toEqual({
-            error: expect.stringContaining('ADOBE_COMMERCE_URL'),
+            error: expect.stringContaining('no Commerce address'),
         });
     });
 });
@@ -80,10 +80,10 @@ describe('buildAppData', () => {
     it('maps the persisted Adobe context onto the spec-required eight fields', () => {
         expect(buildAppData(paasProject(), 'app')).toEqual({
             consumerOrgId: '285361',
-            orgName: 'Kukla Org',
+            orgName: 'Acme Org',
             projectId: 'p-1',
-            projectName: 'KuklaBodeaMesh5NgV',
-            projectTitle: 'Kukla Bodea Mesh',
+            projectName: 'AcmeBodeaMesh5NgV',
+            projectTitle: 'Acme Bodea Mesh',
             workspaceId: 'w-1',
             workspaceName: 'Stage',
             workspaceTitle: 'Stage',
@@ -96,7 +96,7 @@ describe('buildAppData', () => {
         delete project.adobe?.workspaceTitle;
         const data = buildAppData(project, 'app');
         expect(data).toMatchObject({
-            projectTitle: 'KuklaBodeaMesh5NgV',
+            projectTitle: 'AcmeBodeaMesh5NgV',
             workspaceTitle: 'Stage',
         });
     });
@@ -141,7 +141,7 @@ describe('buildAppData', () => {
         const project = paasProject();
         delete project.adobe?.workspaceName;
         expect(buildAppData(project, 'app')).toEqual({
-            error: expect.stringContaining('workspaceName'),
+            error: "This project doesn't record its Adobe workspace name.",
         });
     });
 });
@@ -477,7 +477,8 @@ describe('installAppManagementApp', () => {
         );
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('HTTP 500');
+        expect(result.detail).toContain('The install call failed.');
+        expect(result.reason).toBe('Set association failed (HTTP 500)');
         expect(result.detail).toContain(APP_MANAGEMENT_HANDS_BACK);
         expect(client.reconcileInstallation).not.toHaveBeenCalled();
     });
@@ -501,7 +502,7 @@ describe('installAppManagementApp', () => {
         );
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('no app-management install API URL');
+        expect(result.detail).toContain('no installer Demo Builder can call');
         expect(client.setAssociation).not.toHaveBeenCalled();
     });
 });

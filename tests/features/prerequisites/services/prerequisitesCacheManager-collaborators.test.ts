@@ -13,7 +13,7 @@
  * hands the collaborator in, so something has to fail when the wrong one is
  * used. Behaviour tests cannot see it, because the behaviour is identical.
  *
- * Two seams, and why each is load-bearing:
+ * The seams, and why each is load-bearing:
  *
  *  1. `getCacheTTLWithJitter(ttlMs)` decides how long an entry lives. Jitter
  *     exists so a hundred cached prerequisites do not all expire in the same

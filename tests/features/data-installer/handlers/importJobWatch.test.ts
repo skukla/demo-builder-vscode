@@ -280,7 +280,9 @@ describe('the shared progress channel', () => {
         expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'succeeded' });
     });
 
-    it('closes the notice with the line about what it kept, so a backgrounded install still says it', async () => {
+    // PL-124 slice 5: the note is in Commerce's or the service's words, for agents, so a success with
+    // only a note closes the notice with nothing more to say.
+    it('closes the notice without a note that has no lines for the SC', async () => {
         happyEngine();
         mockedWatch.mockResolvedValue({
             outcome: 'success',
@@ -292,11 +294,8 @@ describe('the shared progress channel', () => {
         await importHandlers['start-datapack-import'](context, PAYLOAD);
         await new Promise((r) => setTimeout(r, 25));
 
-        expect(pushes()).toContainEqual({
-            id: DATAPACK_OPERATION_ID,
-            state: 'succeeded',
-            note: 'Kept 1 item changed in the Admin.',
-        });
+        expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'succeeded' });
+        expect(pushes()).not.toContainEqual(expect.objectContaining({ note: 'Kept 1 item changed in the Admin.' }));
     });
 
     // Owner walk, 2026-11-16: the notice read like the whole report. It says what is left to do.
@@ -316,7 +315,8 @@ describe('the shared progress channel', () => {
         expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'succeeded', note: 'One step is left in the Admin: set Root Category.' });
     });
 
-    it('closes the notice as failed with the runner reason', async () => {
+    // PL-124 slice 5: a runner reason no one here wrote reads the fallback.
+    it('closes the notice as failed, the fallback for a runner reason no one here wrote', async () => {
         happyEngine();
         mockedWatch.mockResolvedValue({
             outcome: 'error',
@@ -331,8 +331,23 @@ describe('the shared progress channel', () => {
         expect(pushes()).toContainEqual({
             id: DATAPACK_OPERATION_ID,
             state: 'failed',
-            error: 'two types failed',
+            error: "Demo Builder couldn't tell what went wrong.",
         });
+    });
+
+    // PL-124 slice 2a: the engine's own stop closes the notice in its plain words, and the record keeps them.
+    it("closes the notice with the engine's own plain words for a stop, and records them", async () => {
+        happyEngine();
+        const shown = plain('Choose the website and store view to install into first.');
+        mockedWatch.mockResolvedValue({ outcome: 'error', perType: {}, reason: 'raw: target', shown });
+        const { context, stores } = makeImportHarness();
+
+        await importHandlers['start-datapack-import'](context, PAYLOAD);
+        await new Promise((r) => setTimeout(r, 25));
+
+        expect(pushes()).toContainEqual({ id: DATAPACK_OPERATION_ID, state: 'failed', error: shown });
+        const records = stores.globalState.update.mock.calls.map((call) => call[1]);
+        expect(records).toContainEqual(expect.objectContaining({ reason: 'raw: target', shown }));
     });
 
     // Walk F221: the notification says it plainly; the record keeps Commerce's words for agents.

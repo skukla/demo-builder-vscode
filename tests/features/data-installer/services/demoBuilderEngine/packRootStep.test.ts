@@ -98,7 +98,14 @@ describe('checkPackRoot', () => {
         const { ctx } = await settling();
 
         await expect(checkPackRoot(ctx.get, { ...STEP, storeCode: 'gone' })).resolves.toEqual({ note: 'Tailspin Test Store is not in Commerce any more.' });
-        await expect(checkPackRoot(async () => Promise.reject(new Error('Commerce answered 500')), STEP)).resolves.toEqual({ note: 'Could not read the stores: Commerce answered 500' });
+        // Commerce's status is translated after our stem (PL-124 slice 5), never quoted.
+        await expect(checkPackRoot(async () => Promise.reject(new Error('Commerce answered 500')), STEP)).resolves.toEqual({ note: 'Could not read the stores: Commerce ran into a problem.' });
+        // A cause no translator knows: our stem alone.
+        await expect(checkPackRoot(async () => Promise.reject(new Error('the shelf fell over')), STEP)).resolves.toEqual({ note: 'Could not read the stores.' });
+        // A network failure translates only its own words; the sentence saying what failed stays.
+        await expect(checkPackRoot(async () => Promise.reject(new Error('socket hang up')), STEP)).resolves.toEqual({
+            note: 'Could not read the stores: No answer came in time.',
+        });
     });
 });
 

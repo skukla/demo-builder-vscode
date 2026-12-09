@@ -218,7 +218,7 @@ describe('pinRepoToLkg — target/template separation', () => {
         );
 
         // resetRepoToTemplate signature: (templateOwner, templateRepo, targetOwner, targetRepo, fileOverrides, templateRef)
-        // The hot fix on 550ada90 separated target branch from template ref;
+        // The hot fix on 39ab7ced separated target branch from template ref;
         // this test pins the helper's args to the correct slots.
         expect(ops.resetRepoToTemplate).toHaveBeenCalledWith(
             'canonical-owner',   // templateOwner

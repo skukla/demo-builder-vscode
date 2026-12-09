@@ -150,7 +150,7 @@ describe('each table row answers with its own words', () => {
     const helixRows: [string, string, string][] = [
         [
             'SERVICE_UNAVAILABLE',
-            'The Helix configuration service is temporarily unavailable. Please try again in a few minutes.',
+            'The Helix service is temporarily unavailable. Please try again in a few minutes.',
             'This is usually a temporary issue. Try again in a few minutes.',
         ],
         [

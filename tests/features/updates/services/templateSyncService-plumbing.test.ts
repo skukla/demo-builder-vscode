@@ -153,6 +153,7 @@ describe('before touching git', () => {
                 strategy,
                 syncedCommit: '',
                 error: 'Not authenticated with GitHub',
+                said: 'Not authenticated with GitHub',
             });
             expect(mockMkdtemp).not.toHaveBeenCalled();
             expect(mockExecute).not.toHaveBeenCalled();
@@ -199,6 +200,8 @@ describe('merge strategy — the exact git conversation', () => {
             ...FETCH_STEPS,
             ...BASE_CHECK_STEPS,
             ['git rev-parse template/main', opts(REPO_DIR, TIMEOUTS.QUICK)],
+            // What the template deletes, checked against the storefront before anything applies.
+            [`git diff-tree -r -z --name-only --diff-filter=D ${RANGE_AND_SPEC}`, opts(REPO_DIR, TIMEOUTS.NORMAL)],
             [`git diff-tree -r --name-only ${RANGE_AND_SPEC}`, opts(REPO_DIR, TIMEOUTS.NORMAL)],
             [
                 `git diff-tree -r -p --binary --full-index --output="${PATCH_FILE}" ${RANGE_AND_SPEC}`,
@@ -244,7 +247,29 @@ describe('merge strategy — the exact git conversation', () => {
 
         const result = await service().syncWithTemplate(edsProject(), { strategy: 'merge' });
 
-        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error });
+        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error, said: error });
+        expect(pushed()).toBe(false);
+    });
+
+    // git answers 1 for "this file differs"; anything else is git failing, never an edit.
+    it('a git error while checking a deleted file is reported as one, and never pushed', async () => {
+        mockExecute.mockImplementation(async (cmd: string) => {
+            if (/--diff-filter=D /.test(cmd)) return { code: 0, stdout: 'blocks/old/old.js\0', stderr: '' };
+            if (/^git ls-files -z$/.test(cmd)) return { code: 0, stdout: 'blocks/old/old.js\0', stderr: '' };
+            if (/^git diff --quiet /.test(cmd)) return { code: 128, stdout: '', stderr: 'fatal: bad object' };
+            return happyGit(cmd);
+        });
+
+        const result = await service().syncWithTemplate(edsProject(), { strategy: 'merge' });
+
+        expect(result).toEqual({
+            success: false,
+            strategy: 'merge',
+            syncedCommit: '',
+            error: 'Could not compare blocks/old/old.js with the template\'s.',
+            said: 'Could not compare blocks/old/old.js with the template\'s.',
+        });
+        expect(gitCalls()).toContainEqual(`git diff --quiet ${BASE_SHA} -- "blocks/old/old.js"`);
         expect(pushed()).toBe(false);
     });
 
@@ -286,6 +311,7 @@ describe('merge strategy — the exact git conversation', () => {
             strategy: 'merge',
             syncedCommit: '',
             error: `The template update could not be applied: ${reason}.`,
+            said: 'The template update could not be applied.',
         });
         expect(gitCalls()).not.toContainEqual(expect.stringMatching(/reset --hard|read-tree/));
         expect(pushed()).toBe(false);
@@ -313,6 +339,7 @@ describe('merge strategy — the exact git conversation', () => {
             success: false,
             strategy: 'merge',
             syncedCommit: '',
+            said: expect.stringMatching(/^The update stopped on 1 file/),
             conflicts: ['blocks/hero/hero.js'],
             clash: {
                 source: { owner: 'adobe', repo: 'aem-boilerplate-commerce' },
@@ -351,6 +378,7 @@ describe('merge strategy — the exact git conversation', () => {
             strategy: 'merge',
             syncedCommit: '',
             error: "Could not commit the template's changes.",
+            said: "Could not commit the template's changes.",
         });
         expect(pushed()).toBe(false);
     });
@@ -426,7 +454,7 @@ describe('reset strategy — the exact git conversation', () => {
 
         const result = await service().syncWithTemplate(edsProject(), { strategy: 'reset' });
 
-        expect(result).toEqual({ success: false, strategy: 'reset', syncedCommit: '', error });
+        expect(result).toEqual({ success: false, strategy: 'reset', syncedCommit: '', error, said: error });
         expect(pushed()).toBe(false);
     });
 
@@ -440,6 +468,7 @@ describe('reset strategy — the exact git conversation', () => {
             strategy: 'reset',
             syncedCommit: '',
             error: "Could not commit the template's changes.",
+            said: "Could not commit the template's changes.",
         });
         expect(pushed()).toBe(false);
     });
@@ -454,15 +483,20 @@ describe('reset strategy — the exact git conversation', () => {
             strategy: 'reset',
             syncedCommit: '',
             error: 'Could not push the update to GitHub.',
+            said: 'Could not push the update to GitHub.',
         });
     });
 
     it("keeps git's own words out of the result", async () => {
         failOn(/git push/, 'remote: error: GH006: Protected branch update failed');
+        const logger = createMockLogger();
 
-        const result = await service().syncWithTemplate(edsProject(), { strategy: 'reset' });
+        const result = await service(logger).syncWithTemplate(edsProject(), { strategy: 'reset' });
 
         expect(result.error).toBe('Could not push the update to GitHub.');
+        // ...and they reach the log instead (PL-124 slice 2d: the door answers with the sentence).
+        const logged = logger.error.mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('GH006: Protected branch update failed'))).toBe(true);
     });
 
     it('an unexpected error gets an honest generic rather than its own text', async () => {

@@ -6,6 +6,7 @@
  */
 import { ErrorCode } from '@/types/errorCodes';
 import type { AdobeAuthState, WizardState } from '@/types/webview';
+import { plain } from '@/core/utils/plainText';
 
 describe('webview types with ErrorCode', () => {
     describe('AdobeAuthState', () => {
@@ -23,7 +24,7 @@ describe('webview types with ErrorCode', () => {
             const state: AdobeAuthState = {
                 isAuthenticated: false,
                 isChecking: false,
-                error: 'some error',
+                error: 'failed',
                 // code is optional - should work without it
             };
             expect(state.code).toBeUndefined();
@@ -33,7 +34,7 @@ describe('webview types with ErrorCode', () => {
             const state: AdobeAuthState = {
                 isAuthenticated: false,
                 isChecking: false,
-                error: 'no app builder access',
+                error: 'failed',
                 code: ErrorCode.AUTH_NO_APP_BUILDER,
                 orgLacksAccess: true,
             };
@@ -44,7 +45,7 @@ describe('webview types with ErrorCode', () => {
             const state: AdobeAuthState = {
                 isAuthenticated: false,
                 isChecking: false,
-                error: 'authentication required',
+                error: 'failed',
                 code: ErrorCode.AUTH_REQUIRED,
             };
             expect(state.code).toBe(ErrorCode.AUTH_REQUIRED);
@@ -54,7 +55,7 @@ describe('webview types with ErrorCode', () => {
             const state: AdobeAuthState = {
                 isAuthenticated: false,
                 isChecking: false,
-                error: 'network error',
+                error: 'failed',
                 code: ErrorCode.NETWORK,
             };
             expect(state.code).toBe(ErrorCode.NETWORK);
@@ -68,7 +69,7 @@ describe('webview types with ErrorCode', () => {
                     isChecking: false,
                     apiEnabled: false,
                     meshExists: false,
-                    error: 'deployment failed',
+                    error: plain('deployment failed'),
                     code: ErrorCode.MESH_DEPLOY_FAILED,
                 },
             };
@@ -81,7 +82,7 @@ describe('webview types with ErrorCode', () => {
                     isChecking: false,
                     apiEnabled: false,
                     meshExists: false,
-                    error: 'mesh not found',
+                    error: plain('mesh not found'),
                     code: ErrorCode.MESH_NOT_FOUND,
                 },
             };
@@ -94,7 +95,7 @@ describe('webview types with ErrorCode', () => {
                     isChecking: false,
                     apiEnabled: false,
                     meshExists: false,
-                    error: 'operation timed out',
+                    error: plain('operation timed out'),
                     code: ErrorCode.TIMEOUT,
                 },
             };
@@ -107,7 +108,7 @@ describe('webview types with ErrorCode', () => {
                     isChecking: false,
                     apiEnabled: false,
                     meshExists: false,
-                    error: 'some error',
+                    error: plain('some error'),
                     // code is optional
                 },
             };
@@ -120,7 +121,7 @@ describe('webview types with ErrorCode', () => {
             const wizardState: Partial<WizardState> = {
                 apiVerification: {
                     isChecking: false,
-                    error: 'verification failed',
+                    error: plain('verification failed'),
                     code: ErrorCode.MESH_VERIFY_FAILED,
                 },
             };
@@ -131,7 +132,7 @@ describe('webview types with ErrorCode', () => {
             const wizardState: Partial<WizardState> = {
                 apiVerification: {
                     isChecking: false,
-                    error: 'some error',
+                    error: plain('some error'),
                     // code is optional
                 },
             };

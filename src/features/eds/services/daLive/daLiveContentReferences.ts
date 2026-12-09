@@ -22,6 +22,7 @@ import {
     isDeferredReference,
     type PatchReport,
 } from '../patches/patchReportHelper';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -83,6 +84,11 @@ export function extractReferencedPaths(html: string, sourceBaseUrl: string): str
 
         // Internal site-relative paths only (drops #anchors, ./relatives, mailto:).
         if (!href.startsWith('/')) return;
+        // A language switcher's link to another locale (`/fr/#nolocal`) names a
+        // different language's site, not a document this one uses: following the
+        // template's store switcher copied `/fr/index` into a demo with no French
+        // pages, and listed it in the sitemap (EDS-75, measured 2026-12-07).
+        if (/#nolocal$/i.test(href)) return;
 
         href = href.split('#')[0].split('?')[0];
         if (!href || href === '/') return;
@@ -148,7 +154,7 @@ export function auditUncopiedReferences(
         }
         logger.warn(`[DA.live] Completeness audit — referenced document not copied: ${ref}`);
         if (patchReport) {
-            addReferenceResult(patchReport, ref, 'referenced by copied content but could not be copied');
+            addReferenceResult(patchReport, ref, plain('referenced by copied content but could not be copied'));
         }
     }
 }

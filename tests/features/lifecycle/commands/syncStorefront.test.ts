@@ -32,6 +32,7 @@ import {
     SyncStorefrontCommand,
     type SyncStorefrontOutcome,
 } from './syncStorefront.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { StateManager } from '@/core/state/stateManager';
 
 beforeEach(() => {
@@ -206,9 +207,9 @@ describe('SyncStorefrontCommand', () => {
         // nothing to pull and then blamed conflicts that never existed, while the
         // accurate diagnosis reached only the debug log (`showError` displays its
         // first argument and logs the second).
-        const RULESET_MESSAGE =
-            "git push blocked: the repository's rules rejected it (for example push " +
-            'protection finding a secret). Rebasing will not clear this.';
+        const RULESET_MESSAGE = plain(
+            "git push blocked: the repository's rules rejected it (for example push protection finding a secret). Rebasing will not clear this.",
+        );
 
         const rejectWithRuleset = (): void => {
             syncAndPublishMock.mockRejectedValueOnce(
@@ -269,7 +270,7 @@ describe('SyncStorefrontCommand', () => {
                 ) => cb(null, { stdout: '', stderr: '' })
             );
             syncAndPublishMock
-                .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+                .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
                 // The re-push after a clean rebase.
                 .mockResolvedValueOnce({
                     committed: false,
@@ -288,7 +289,7 @@ describe('SyncStorefrontCommand', () => {
     });
 
     it('on PushRejectedError + "Cancel and Reset", runs git rebase --abort and shows info', async () => {
-        syncAndPublishMock.mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'));
+        syncAndPublishMock.mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'));
         // First execFile call is git pull --rebase -> simulate conflict
         execFileMock.mockImplementation(
             (
@@ -357,7 +358,7 @@ describe('SyncStorefrontCommand', () => {
     it('on PushRejectedError + "Continue", registers the nested storefront repo and opens the conflicts', async () => {
         // First sync push is rejected; after conflict resolution the re-push succeeds.
         syncAndPublishMock
-            .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+            .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
             .mockResolvedValueOnce({
                 committed: false,
                 pushed: true,
@@ -477,7 +478,7 @@ describe('SyncStorefrontCommand', () => {
 
         it('auto-resolves when every conflicted file is managed (no manual prompt)', async () => {
             syncAndPublishMock
-                .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+                .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
                 .mockResolvedValueOnce({
                     committed: false,
                     pushed: true,
@@ -509,7 +510,7 @@ describe('SyncStorefrontCommand', () => {
 
         it('resolves managed conflicts with --ours (remote), never --theirs', async () => {
             syncAndPublishMock
-                .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+                .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
                 .mockResolvedValueOnce({
                     committed: false,
                     pushed: true,
@@ -534,7 +535,7 @@ describe('SyncStorefrontCommand', () => {
 
         it('falls back to the manual flow when the conflict set is mixed', async () => {
             syncAndPublishMock
-                .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+                .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
                 .mockResolvedValueOnce({
                     committed: false,
                     pushed: true,
@@ -559,7 +560,7 @@ describe('SyncStorefrontCommand', () => {
 
         it('treats an unknown-class file as content and falls back to the manual flow', async () => {
             syncAndPublishMock
-                .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+                .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
                 .mockResolvedValueOnce({
                     committed: false,
                     pushed: true,
@@ -584,7 +585,7 @@ describe('SyncStorefrontCommand', () => {
 
         it('skips the emptied commit when rebase --continue reports no changes', async () => {
             syncAndPublishMock
-                .mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'))
+                .mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'))
                 .mockResolvedValueOnce({
                     committed: false,
                     pushed: true,
@@ -609,7 +610,7 @@ describe('SyncStorefrontCommand', () => {
         });
 
         it('aborts the rebase and does not push when the auto-resolve fails', async () => {
-            syncAndPublishMock.mockRejectedValueOnce(new PushRejectedError('push rejected', 'non-fast-forward'));
+            syncAndPublishMock.mockRejectedValueOnce(new PushRejectedError(plain('push rejected'), 'non-fast-forward'));
             mockConflictFlow({ conflicted: ['config.json'], checkoutError: true });
 
             const command = new SyncStorefrontCommand(

@@ -46,6 +46,7 @@ import createEdsProjectContent from '../../templates/skills/create-eds-project.m
 import datapacksContent from '../../templates/skills/datapacks.md';
 import demoDataInjectorContent from '../../templates/skills/demo-data-injector.md';
 import diagnoseDemoContent from '../../templates/skills/diagnose-demo.md';
+import draftBlockExamplesContent from '../../templates/skills/draft-block-examples.md';
 import extendAppBuilderAppContent from '../../templates/skills/extend-app-builder-app.md';
 import headerNavFooterContent from '../../templates/skills/header-nav-footer.md';
 import refineVisualMatchContent from '../../templates/skills/refine-visual-match.md';
@@ -78,14 +79,14 @@ const ADOBE_PACKAGE_DIST_RELATIVE = path.join(
  * reads, so the writer and the classifier cannot disagree about what counts as
  * first-party. A missing key here is a compile error.
  *
- * Delivery of the three Playwright-driven skills is gated per
+ * Delivery of the Playwright-driven skills is gated per
  * `SKILL_MCP_TOOL_DEPENDENCIES` — they are NOT written into every project.
  * Exported so other writers — notably the single home Chat
  * (`homeAiContextWriter`) — consume the same set without duplicating the import
  * list. Order is not significant.
  *
- * A second docstring used to sit above this one restating the count ("the 13
- * first-party skills"). It was wrong the moment a fourteenth was added, and the
+ * A second docstring used to sit above this one restating the count of
+ * first-party skills. It was wrong the moment one more was added, and the
  * paragraph below it already said not to restate counts here. Merged.
  */
 const SKILL_CONTENT: Record<(typeof DEMO_BUILDER_ALWAYS_ON_SKILLS)[number], string> = {
@@ -240,6 +241,15 @@ export async function writeSkillFiles(
         // written them: they are instructions, and they are wrong.
         await removeAdobeSkillBundle('appbuilder', writer);
         await removeSkill('extend-app-builder-app', extendAppBuilderAppContent);
+    }
+
+    // Drafting examples for the DA.live block list is storefront work (EDS-71 step 4c);
+    // a project without a storefront has its copy reconciled away with proof.
+    if (projectHasEdsStorefront(project)) {
+        await writeSkill('draft-block-examples', draftBlockExamplesContent);
+        written.push('draft-block-examples');
+    } else {
+        await removeSkill('draft-block-examples', draftBlockExamplesContent);
     }
 
     // Summary for the handler boundary to log (Adobe bundle skills are copied

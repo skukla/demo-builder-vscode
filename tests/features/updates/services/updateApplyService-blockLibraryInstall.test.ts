@@ -119,6 +119,7 @@ describe('applyUpdatesHeadless — block library installs', () => {
                 commitSha: 'src-1',
                 blockIds: ['commerce-nav'],
                 installedAt: expect.any(String),
+                blocksCommit: 'src-1',
             },
         ]);
         expect(ctx.stateManager.saveProject).toHaveBeenCalledWith(project);
@@ -164,11 +165,87 @@ describe('applyUpdatesHeadless — block library installs', () => {
         expect(res.blockLibraryInstall).toEqual({
             successCount: 0,
             failCount: 1,
-            errors: [`${LIBRARY.name}: No blocks found in source libraries`],
+            errors: [`${LIBRARY.name}: The block library was not added.`],
+            agentDetail: ['No blocks found in source libraries'],
         });
         expect(res.totalFailed).toBe(1);
         expect(project.installedBlockLibraries).toStrictEqual(recordsBefore);
         expect(ctx.stateManager.saveProject).not.toHaveBeenCalled();
+    });
+
+    // The blocks reached the repository and not the DA.live picker until Refresh Blocks (EDS-116).
+    describe('the DA.live block list', () => {
+        function installsOneBlock() {
+            mockInstallBlockLibraryFiles.mockResolvedValue({
+                success: true,
+                blocksCount: 1,
+                blockIds: ['commerce-nav'],
+                libraryVersions: [{ ...LIBRARY, commitSha: 'src-1', blockIds: ['commerce-nav'] }],
+            });
+        }
+
+        it('rebuilds it through the boundary\'s refresher with the blocks the install added', async () => {
+            installsOneBlock();
+            const refreshBlockList = jest.fn().mockResolvedValue(undefined);
+            const project = edsProject({ selectedBlockLibraries: ['demo-team-blocks'] });
+            const sel = { ...emptySelections(), blockLibraryInstall: [{ project, library: LIBRARY }] };
+
+            const res = await applyUpdatesHeadless(sel, { ...makeCtx(), refreshBlockList });
+
+            expect(refreshBlockList).toHaveBeenCalledWith(project, ['commerce-nav']);
+            expect(res.blockLibraryInstall.leftOut).toBeUndefined();
+        });
+
+        // The Configure refresh rebuilds the whole list, so two libraries into one project rebuild it once.
+        it('rebuilds each project\'s list once, with every block its installs added', async () => {
+            mockInstallBlockLibraryFiles
+                .mockResolvedValueOnce({
+                    success: true, blocksCount: 1, blockIds: ['commerce-nav'],
+                    libraryVersions: [{ ...LIBRARY, commitSha: 'src-1', blockIds: ['commerce-nav'] }],
+                })
+                .mockResolvedValueOnce({
+                    success: true, blocksCount: 1, blockIds: ['catalog-menu'],
+                    libraryVersions: [{ ...DEMO_BUILDER, commitSha: 'src-2', blockIds: ['catalog-menu'] }],
+                });
+            const refreshBlockList = jest.fn().mockResolvedValue(undefined);
+            const project = edsProject({ selectedBlockLibraries: ['demo-team-blocks'] });
+            const sel = {
+                ...emptySelections(),
+                blockLibraryInstall: [{ project, library: LIBRARY }, { project, library: DEMO_BUILDER }],
+            };
+
+            await applyUpdatesHeadless(sel, { ...makeCtx(), refreshBlockList });
+
+            expect(refreshBlockList.mock.calls).toStrictEqual([[project, ['commerce-nav', 'catalog-menu']]]);
+        });
+
+        it('says so under leftOut, naming the project, when the list could not be rebuilt', async () => {
+            installsOneBlock();
+            const refreshBlockList = jest.fn().mockResolvedValue('The DA.live block list was not refreshed.');
+            const project = edsProject({ selectedBlockLibraries: ['demo-team-blocks'] });
+            const sel = { ...emptySelections(), blockLibraryInstall: [{ project, library: LIBRARY }] };
+
+            const res = await applyUpdatesHeadless(sel, { ...makeCtx(), refreshBlockList });
+
+            expect(res.blockLibraryInstall.leftOut).toEqual(['demo: The DA.live block list was not refreshed.']);
+            expect(res.blockLibraryInstall.successCount).toBe(1);
+        });
+
+        it('is not rebuilt when the install added no block', async () => {
+            mockInstallBlockLibraryFiles.mockResolvedValue({
+                success: true,
+                blocksCount: 0,
+                blockIds: [],
+                libraryVersions: [{ ...LIBRARY, commitSha: 'src-1', blockIds: [] }],
+            });
+            const refreshBlockList = jest.fn();
+            const project = edsProject({ selectedBlockLibraries: ['demo-team-blocks'] });
+            const sel = { ...emptySelections(), blockLibraryInstall: [{ project, library: LIBRARY }] };
+
+            await applyUpdatesHeadless(sel, { ...makeCtx(), refreshBlockList });
+
+            expect(refreshBlockList).not.toHaveBeenCalled();
+        });
     });
 
     it('never calls the installer when no install is selected', async () => {

@@ -21,6 +21,7 @@ import {
 import type { IntegrationUpdateProbe } from '@/features/updates/services/integrationUpdates';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
+import { plain } from '@/core/utils/plainText';
 
 const SOURCE = { owner: 'skukla', repo: 'commerce-erp-integration', branch: 'main' };
 const NEWER = { commit: 'abc', checkedAt: '2026-10-09T00:00:00.000Z' };
@@ -93,7 +94,7 @@ describe('computeProjectUpdateSelections — integrations', () => {
 
 describe('applyUpdatesHeadless — integrations', () => {
     it('applies the pair through the context updater, last, and counts it', async () => {
-        const ctx = { ...makeCtx(), updateIntegrationPair: jest.fn(async () => ({ success: true, detail: 'Updated from a to b.' })) };
+        const ctx = { ...makeCtx(), updateIntegrationPair: jest.fn(async () => ({ success: true, detail: plain('Updated from a to b.') })) };
         const project = pairProject();
         const sel = {
             ...emptySelections(),
@@ -110,7 +111,7 @@ describe('applyUpdatesHeadless — integrations', () => {
     });
 
     it('a failed pair counts as failed, in words', async () => {
-        const ctx = { ...makeCtx(), updateIntegrationPair: jest.fn(async () => ({ success: false, error: 'npm ERR! ERESOLVE' })) };
+        const ctx = { ...makeCtx(), updateIntegrationPair: jest.fn(async () => ({ success: false, error: plain('npm ERR! ERESOLVE') })) };
         const sel = {
             ...emptySelections(),
             integration: [{ project: pairProject(), componentId: 'demo-erp', members: ['demo-erp'], label: 'ERP Integration and Tailspin ERP', otherOrg: false }],

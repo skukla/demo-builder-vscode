@@ -1,30 +1,13 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { webviewLogger } from '@/core/ui/utils/webviewLogger';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import { canProceedFromAuth } from '@/types/typeGuards';
 import { AdobeAuthSessionState, WizardState } from '@/types/webview';
+import type { AuthStatusPayload } from '@/types/webviewPayloads';
 
 const log = webviewLogger('useAuthStatus');
-
-interface AuthStatusData {
-    message?: string;
-    subMessage?: string;
-    error?: string;
-    code?: ErrorCode;  // Typed error code for programmatic handling
-    isAuthenticated: boolean;
-    isChecking?: boolean;
-    email?: string;
-    requiresOrgSelection?: boolean;
-    orgLacksAccess?: boolean;
-    tokenExpiresIn?: number;
-    tokenExpiringSoon?: boolean;
-    organization?: {
-        id: string;
-        code: string;
-        name: string;
-    };
-}
 
 interface UseAuthStatusProps {
     state: AdobeAuthSessionState;
@@ -34,7 +17,7 @@ interface UseAuthStatusProps {
 
 interface UseAuthStatusReturn {
     authStatus: string;
-    authSubMessage: string;
+    authSubMessage: PlainText;
     authTimeout: boolean;
     showLoadingSpinner: boolean;
     checkAuthentication: () => void;
@@ -48,7 +31,7 @@ export function useAuthStatus({
     setCanProceed,
 }: UseAuthStatusProps): UseAuthStatusReturn {
     const [authStatus, setAuthStatus] = useState<string>('');
-    const [authSubMessage, setAuthSubMessage] = useState<string>('');
+    const [authSubMessage, setAuthSubMessage] = useState<PlainText>(plain(''));
     const [authTimeout, setAuthTimeout] = useState(false);
     const isSwitchingRef = useRef(false);
 
@@ -73,7 +56,7 @@ export function useAuthStatus({
     const handleLogin = useCallback((force: boolean = false, fresh: boolean = false) => {
         setAuthTimeout(false);
         setAuthStatus('');
-        setAuthSubMessage('');
+        setAuthSubMessage(plain(''));
 
         // A fresh sign-in can still land in another org, so it holds checks and
         // compares orgs exactly as a switch does.
@@ -111,7 +94,7 @@ export function useAuthStatus({
         checkAuthenticationRef.current();
 
         const unsubscribe = webviewClient.onMessage('auth-status', (data) => {
-            const authData = data as AuthStatusData;
+            const authData = data as AuthStatusPayload;
 
             log.debug('Auth status received:', authData);
 
@@ -127,7 +110,7 @@ export function useAuthStatus({
                     },
                 });
                 setAuthStatus(authData.message || '');
-                setAuthSubMessage(authData.subMessage || '');
+                setAuthSubMessage(authData.subMessage || plain(''));
                 return;
             }
 
@@ -190,7 +173,7 @@ export function useAuthStatus({
                 }),
             });
             setAuthStatus(authData.message || '');
-            setAuthSubMessage(authData.subMessage || '');
+            setAuthSubMessage(authData.subMessage || plain(''));
         });
 
         return unsubscribe;

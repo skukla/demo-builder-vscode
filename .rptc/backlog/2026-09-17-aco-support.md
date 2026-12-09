@@ -4,7 +4,8 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: active
+status: backlog
+plan: aco-support
 ---
 
 # Finish Adobe Commerce Optimizer (ACO) support
@@ -72,7 +73,7 @@ waits on it, and `EDS-1` (multisite) specifies ACO catalog views per locale.
 
 ## The ACO pack kinds, and why Demo Builder's engine does not install them (2026-10-30)
 
-Decided in datapack-engine step 11 (`.rptc/plans/datapack-engine/step-11-later.md`): the eight
+Decided in datapack-engine step 11 (`.rptc/complete/datapack-engine/step-11-later.md`): the eight
 `aco_<brand>` packs (`aco_bodea`, `aco_carvello`, `aco_citisignal_new`, `aco_citisignal_original`,
 `aco_frescopa`, `aco_healthbeauty`, `aco_wecafe`, `aco_wknd`, all `main`) stay refused by Demo
 Builder's engine, before anything is written, until this item is planned. Rows read from
@@ -106,17 +107,20 @@ packs by name, which it already does.
 
 ## Shipped so far
 
-- 2026-09-17  docs(backlog): PL-60 finishes ACO support; AB-14 asks where ERP prices go on an ACO storefront (`599c3d9de`)
+- 2026-09-17  docs(backlog): PL-60 finishes ACO support; AB-14 asks where ERP prices go on an ACO storefront (`b29dd1788`)
 - 2026-10-04  2026-10-04 loop (night 4): research + design, nothing built (every next step waits on a product choice). Item re-verified accurate; also dead: executeCommerceCleanup and filterAddonsByPackage. Research (.rptc/research/aco-support/research.md): the generated ACO config is wrong in shape (documented: AC-View-ID required, AC-Source-Locale, optional AC-Price-Book-ID, no all.Store, ACO analytics block); only ACO_TENANT_ID survives as an input (ingestion uses an IMS client id+secret, not an API key); catalog views have no create API; ingestion has deletes but no list. Plan with five owner decisions P1-P5: .rptc/plans/aco-support/overview.md.
-- 2026-10-04  feat(eds,ai): adopt an empty org repository, explain GitHub org refusals, and a skill for building catalog data (`dd6784bb0`)
+- 2026-10-04  feat(eds,ai): adopt an empty org repository, explain GitHub org refusals, and a skill for building catalog data (`739532bc3`)
 - 2026-10-20  DI-4 (has the Data Installer superseded the ACO ingestion tool?) folds in here, owner 2026-10-19: it is this item's data decision (P3). DI-4's findings stand: nothing reaches the ingestion tool, its data source repository is gone, and its own repo is named two ways.
 - 2026-10-30  Datapack-engine step 11 decided the eight ACO packs do not map onto Demo Builder's engine (another backend, no read-back); their kinds, row shapes and endpoints recorded above. Not committed.
-- 2026-10-30  Merge parity/g5-aco-export: an ACO pack from a Commerce store (step 14, G5) (`becfcb2b6`)
-- 2026-10-30  docs(datapack): the ACO pack in the Data Installer doc and step 14 item 19 marked built (`f996b62a2`)
-- 2026-10-30  refactor(data-installer): the ACO export opens the library through the house writer (`6622c51c3`)
-- 2026-10-30  feat(data-installer): the export screen and start_datapack_export can make an ACO pack (`08711b848`)
-- 2026-10-30  feat(data-installer): make an ACO pack from the project's store and save it to the library (`47f47c9c2`)
-- 2026-10-30  feat(data-installer): ACO pack rows made from Commerce answers, as the service makes them (`8a3c43e2f`)
-- 2026-10-30  docs(datapack): port spec for the Data Installer's ACO export (`6bf5fe8ac`)
-- 2026-10-30  fix(data-installer): an ACO pack reads Commerce's "0"/"1" attribute flags and category descriptions as Commerce sends them (`83817aa33`)
-- 2026-11-03  feat(data-installer): hold ACO datapacks back until ACO support ships (`29e5644fd`)
+- 2026-10-30  Merge parity/g5-aco-export: an ACO pack from a Commerce store (step 14, G5) (`02df3cc85`)
+- 2026-10-30  docs(datapack): the ACO pack in the Data Installer doc and step 14 item 19 marked built (`f10b0401a`)
+- 2026-10-30  refactor(data-installer): the ACO export opens the library through the house writer (`d18bb6dd1`)
+- 2026-10-30  feat(data-installer): the export screen and start_datapack_export can make an ACO pack (`103ef022a`)
+- 2026-10-30  feat(data-installer): make an ACO pack from the project's store and save it to the library (`facae88a8`)
+- 2026-10-30  feat(data-installer): ACO pack rows made from Commerce answers, as the service makes them (`db6d432e0`)
+- 2026-10-30  docs(datapack): port spec for the Data Installer's ACO export (`dbbb38fd7`)
+- 2026-10-30  fix(data-installer): an ACO pack reads Commerce's "0"/"1" attribute flags and category descriptions as Commerce sends them (`25b725299`)
+- 2026-11-03  feat(data-installer): hold ACO datapacks back until ACO support ships (`8af018447`)
+- 2026-11-21  Reconciled 2026-11-21: ACO is still held back on develop (8af018447). The build sits on branch loop/2026-10-31-aco-clear, 59 commits not in develop, last 2026-11-02. Left: finish and merge that branch, then the owner's live check on an ACO tenant.
+- 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-03. Where it stopped is the 2026-11-21 reconcile line above. The owner named ACO as the next item to work (2026-11-22).
+- 2026-11-30  Note for the ACO merge (2026-11-30): PL-124 slice 2b (develop e6cf6ee13) changed ToolManagerError to extend PlainError and reworded toolManager.ts's sentences, and added a ToolManagerError row to tests/features/eds/plainWordsSurvive.test.ts plus own-sentences/mutation ledger rows for toolManager.ts. Commit 74ec3ec2a deletes all of it: take the deletion, drop that test row, and run `npm run plain:words -- --drift` and `npm run ledger -- check mutation` to clear the ledgers. Owner chose (2026-11-30) to let the deletion land with this item, not on develop first.

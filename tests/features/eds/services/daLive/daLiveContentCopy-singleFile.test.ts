@@ -20,6 +20,7 @@ import {
     type CopyHarness,
 } from './daLiveContentCopy.testUtils';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 
 const SOURCE = { org: 'src-org', site: 'src-site' };
@@ -296,7 +297,7 @@ describe('DaLiveContentCopy.copySingleFile', () => {
 
         it('never retries an auth error — it propagates on the first attempt', async () => {
             routeHtmlSource();
-            h.apiClient.fetchWithRetry.mockRejectedValue(new DaLiveAuthError('expired'));
+            h.apiClient.fetchWithRetry.mockRejectedValue(new DaLiveAuthError(plain('expired')));
 
             await expect(
                 h.copy.copySingleFile(TEST_TOKEN, SOURCE, '/about', DEST, '/about')

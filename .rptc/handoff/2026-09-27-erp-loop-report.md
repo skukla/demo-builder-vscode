@@ -12,12 +12,12 @@ changes cross only as events. Nothing was deployed. Bodea still runs the integra
 
 | Where | Commit | What |
 |---|---|---|
-| Demo Builder | `bef6b4fff` | The add and Reset records fill the ERP through Demo Builder. Reset is: undo the ERP's writes in Commerce, wipe the ERP, fill it again. |
-| Demo Builder | `6670494a9` | "Load demo data" on the ERP card. No confirm, because it removes nothing. |
+| Demo Builder | `de2a73f11` | The add and Reset records fill the ERP through Demo Builder. Reset is: undo the ERP's writes in Commerce, wipe the ERP, fill it again. |
+| Demo Builder | `de35a44d9` | "Load demo data" on the ERP card. No confirm, because it removes nothing. |
 | Integration | `4eaf6ac` | Removed the copy (mirror, reset, the minute refresh and its timer, partner refresh) and the Admin page's Sync, Refresh and Reset buttons. 418 tests pass. |
 | Integration | `4649ef0` | Contract copy without Sync records. |
 | ERP | `ef7727b` | Removed the Sync records button and the progress record only the old copy fed. 256 tests pass. |
-| Demo Builder | `37fe91fb3` | Plan updated, with the key-map design (below). |
+| Demo Builder | `b829663b3` | Plan updated, with the key-map design (below). |
 
 Demo Builder's full gate passed before each push: 1,732 suites and 30,683 tests.
 
@@ -37,7 +37,7 @@ integration subscribes to it. The backlog item now carries the correction.
 
 A stored table of which Commerce record is which ERP record. Today the pairing is implied:
 customer `C12` is Commerce company 12, and products match by SKU. The design is in
-`.rptc/plans/erp-demo-filling/overview.md`, and nothing is built yet. It follows the model you
+`.rptc/complete/erp-demo-filling/overview.md`, and nothing is built yet. It follows the model you
 decided on 2026-09-25, so I can build it next unless you say otherwise.
 
 ## Your decisions

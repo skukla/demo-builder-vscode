@@ -178,7 +178,7 @@ describe('runWipe, website settings', () => {
         expect(stages).toEqual(['Restoring default configuration']);
         expect(outcome.removed.settings).toBe(1);
         expect(outcome.sentence).toContain("Set 1 website setting to the default's value. Commerce can't clear a website's own value, so a later change to the default won't reach it.");
-        expect(outcome.failed).toEqual([{ what: 'set 1 of the website settings back', count: 1, first: expect.stringContaining(REFUSED_SETTING), step: 'settings' }]);
+        expect(outcome.failed).toEqual([{ what: 'set 1 of the website settings back', count: 1, first: expect.stringContaining(REFUSED_SETTING), step: 'settings', shown: "Couldn't set 1 of the website settings back." }]);
     });
 
     it('reads the same as the default afterwards, so a second clearing has only the setting Commerce refused', async () => {
@@ -219,7 +219,7 @@ describe('clearShown', () => {
         const shown = await planWipeFor(sandbox({ ...B2B, customers: [], instance: b2bInstance() }).get, TEST_STORE, { records: [] });
         const store = sandbox({ ...B2B, instance: b2bInstance() });
 
-        await expect(clearShown(store, shown, { records: [] })).rejects.toThrow('Commerce changed since the list was made');
+        await expect(clearShown(store, shown, { records: [] })).rejects.toThrow(/^Nothing was cleared: the list no longer matches Commerce \(.*\b1 company\b.* not on it\)\./);
         expect(store.sent).toStrictEqual([]);
     });
 });

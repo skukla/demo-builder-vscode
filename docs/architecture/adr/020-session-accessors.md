@@ -75,8 +75,8 @@ carrying?*
 
 **A composition point that runs more than once must not construct a class that
 accumulates state.** `extension.ts` runs once, so it may. `createPanelHandlerContext`
-and `createHeadlessHandlerContext` do not: all six webview surfaces call the panel
-one PER INCOMING MESSAGE — 17 call sites between them.
+and `createHeadlessHandlerContext` do not: they run once PER INCOMING MESSAGE (on
+2026-08-29 the panel one was called from 17 sites across the webview panels).
 
 **The evidence.** `PrerequisitesCacheManager` exists to skip repeated CLI checks;
 its own header says a hit is under 10ms and a miss is 500–3000ms, for "95%

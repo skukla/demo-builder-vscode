@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: active
+status: shipped
 ---
 
 # A storefront delete carries on when AEM refuses the sign-in
@@ -20,7 +20,7 @@ listing of published pages ("Helix refused the status job's results (HTTP 403)")
 teardown read that as publishState `unknown` and went on deleting the DA.live content and
 config.
 
-EDS-65 (`d3ebc9945`) made `still-live` stop the teardown, and left `unknown` carrying on on
+EDS-65 (`27ed628cd`) made `still-live` stop the teardown, and left `unknown` carrying on on
 purpose: it is also the answer for a site whose content is already gone and whose home page
 answers 404. A refused sign-in was landing in that bucket.
 
@@ -42,4 +42,5 @@ A 401/403 from AEM is "sign-in refused", not "can't tell":
 (`liveFailed`) still reads `still-live`, which already stopped.
 
 ## Shipped so far
-- 2026-10-28  fix(eds): a storefront delete removes the site's code, and stops when DA.live is signed out (`a2072e04f`)
+- 2026-10-28  fix(eds): a storefront delete removes the site's code, and stops when DA.live is signed out (`eda1212c8`)
+- 2026-11-21  Reconciled 2026-11-21: done. helixPublishedPaths.ts throws DaLiveAuthError on 401/403, and the teardown stops on sign-in-refused. eda1212c8 is in v1.0.0-beta.153.

@@ -1,7 +1,7 @@
 /**
  * createHandler — the DECISIONS behind the payloads it sends.
  *
- * The four sibling suites assert with objectContaining almost everywhere, which
+ * The sibling suites assert with objectContaining almost everywhere, which
  * proves the fields they name and leaves the rest of every payload free. This
  * one pins the payloads WHOLE where the handler builds them, and drives the
  * three branches nothing reached: edit mode against the duplicate-name check,
@@ -38,7 +38,9 @@ jest.mock('@/core/di/serviceLocator');
 jest.mock('fs', () => ({
     existsSync: jest.fn(),
     promises: {
-        rm: jest.fn(),
+        rm: jest.fn().mockResolvedValue(undefined),
+        // The empty folder a mesh delete runs from (meshDeleteCommand.ts, AB-97).
+        mkdtemp: jest.fn().mockResolvedValue('/tmp/demo-builder-mesh-delete-test'),
     },
 }));
 
@@ -128,7 +130,7 @@ describe('Project Creation - Create Handler - Decisions', () => {
                 progress: 0,
                 message: '',
                 logs: [],
-                error: 'Something broke',
+                error: 'Demo Builder could not finish the project.',
             });
         });
 
@@ -181,7 +183,7 @@ describe('Project Creation - Create Handler - Decisions', () => {
             expect(result.success).toBe(true);
             expect(mockContext.sendMessage).toHaveBeenCalledWith(
                 'creationFailed',
-                expect.objectContaining({ error: 'just a string', isTimeout: false })
+                expect.objectContaining({ error: 'Demo Builder could not finish the project.', isTimeout: false })
             );
         });
 
@@ -243,6 +245,8 @@ describe('Project Creation - Create Handler - Decisions', () => {
             await handleCreateProject(mockContext, mockConfig);
 
             expect(mockCommandExecutor.execute).toHaveBeenCalledWith(MESH_DELETE_COMMAND, {
+                // A new empty folder, never wherever the extension happens to be (AB-97).
+                cwd: expect.stringContaining('demo-builder-mesh-delete-'),
                 timeout: TIMEOUTS.LONG,
                 configureTelemetry: false,
                 enhancePath: true,

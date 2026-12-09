@@ -16,6 +16,7 @@
  * @module features/data-installer/services/demoDataWipe/shownClears
  */
 
+import type { PlainText } from '@/core/utils/plainText';
 import type { ClearUnread } from '@/types/demoDataWipe';
 
 /** A data type the check could not read: how (`ClearUnread`), and Commerce's own words. */
@@ -43,7 +44,7 @@ export interface ShownClear {
     /** The websites, by name, as the consent dialog names them. */
     websites: string[];
     /** Another local project uses one of them: the sentence naming it. */
-    warning?: string;
+    warning?: PlainText;
     /** The types it could not read, for Fix with AI's prompt (`importFixHandlers.ts`). */
     unread?: Record<string, ShownUnread>;
     /** The project's datapack, as the SC knows it, which the clearing uninstalls first (step 06, C3). */

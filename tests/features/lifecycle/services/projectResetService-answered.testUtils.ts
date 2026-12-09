@@ -55,7 +55,9 @@ jest.mock('@/features/project-creation/helpers/envFileRegeneration', () => ({
 // (projectResetService-meshContext). One test flips it on to pin the
 // early return and the success wording.
 export const mockGetMeshComponentInstance = jest.fn();
+// The real guards stay: the mesh failure words (meshDeploymentFailure) read `toError`.
 jest.mock('@/types/typeGuards', () => ({
+    ...jest.requireActual('@/types/typeGuards'),
     getMeshComponentInstance: (...a: unknown[]) => mockGetMeshComponentInstance(...a),
 }));
 export const mockEnsureProjectAdobeContext = jest.fn();

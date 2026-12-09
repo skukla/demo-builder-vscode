@@ -11,6 +11,7 @@ import { expectResult } from '../../../../helpers/resultQueries';
 import { loadedFile } from '../../../../helpers/datapackFileFixtures';
 import type { LoadOutcome } from '@/features/data-installer/ui/components/AddDatapackFileModal';
 import { deleteCalls, loadCall, mockRequest, OPENED, openModal, withService } from './AddDatapackFileModal.testUtils';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 
 beforeEach(() => withService());
 
@@ -134,23 +135,24 @@ it('into the Data Installer: warns it is shared, and sends the pack name back as
     });
 });
 
-it('lists each refused type with its reason when only part of the file landed', async () => {
+// PL-124 slice 5: the store's raw words are not the SC's, and not Commerce's: the row names the store,
+// or says why plainly when Demo Builder can (a request too large, HTTP 413).
+it.each([
+    // Read through the Commerce translator, "HTTP 500" said "Commerce didn't accept it."
+    ['My Datapacks refusing it', 'library' as const, { reason: 'customer_groups: the library refused it (HTTP 500)' }, "My Datapacks didn't take it.", 'Added to My Datapacks.'],
+    ['the Data Installer refusing it', 'installer' as const, { reason: 'customer_groups: the library refused it (HTTP 500)' }, "The Data Installer didn't take it.", 'Added to the Data Installer.'],
+    [
+        'a list too large for one request',
+        'library' as const,
+        { reason: 'customer_groups: too large to send in one request', shown: plain("It's too large to send in one request.") },
+        "It's too large to send in one request.",
+        'Added to My Datapacks.',
+    ],
+])('lists a refused type in plain words, never as Commerce, when only part of the file landed (%s)', async (_what, target, refusal, line, where) => {
     withService({
         'load-datapack-zip': {
             success: true,
-            data: {
-                datapackName: 'tailspin',
-                version: 'v1',
-                target: 'library',
-                pack: 'created',
-                stored: ['categories'],
-                failed: [
-                    {
-                        dataType: 'customer_groups',
-                        reason: 'customer_groups: too large to send in one request',
-                    },
-                ],
-            },
+            data: { datapackName: 'tailspin', version: 'v1', target, pack: 'created', stored: ['categories'], failed: [{ dataType: 'customer_groups', ...refusal }] },
         },
     });
     await openModal();
@@ -159,8 +161,10 @@ it('lists each refused type with its reason when only part of the file landed', 
     await settle();
 
     expectResult('Tailspin B2B', 'Partly Loaded', 'warning');
-    expect(screen.getByText('Loaded 1 of 2 data types. Added to My Datapacks.')).toBeInTheDocument();
-    expect(screen.getByText(/too large to send in one request/)).toBeInTheDocument();
+    expect(screen.getByText(`Loaded 1 of 2 data types. ${where}`)).toBeInTheDocument();
+    expect(screen.getAllByText(line).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Commerce didn't accept/)).toBeNull();
+    expect(screen.queryByText(/HTTP 500|too large to send in one request$/)).toBeNull();
 });
 
 it('titles a load the service refused, with its reason in the body', async () => {
@@ -174,6 +178,35 @@ it('titles a load the service refused, with its reason in the body', async () =>
     expect(screen.getByText('The library is not reachable.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+});
+
+// DI-29: nothing was stored, so the handler refuses; each data type's reason is still in its `data`.
+it('names every data type and why when none could be added', async () => {
+    withService({
+        'load-datapack-zip': {
+            success: false,
+            error: 'No data type could be stored.',
+            data: {
+                datapackName: 'tailspin-b2b',
+                version: 'v1',
+                target: 'library',
+                pack: 'created',
+                stored: [],
+                failed: [{ dataType: 'products', reason: 'products: HTTP 500' }],
+            },
+        },
+    });
+    await openModal();
+
+    await press(screen.getByRole('button', { name: 'Add' }));
+    await settle();
+
+    expectResult('Tailspin B2B', "Couldn't Add", 'error');
+    expect(screen.getByText('No data type could be stored.')).toBeInTheDocument();
+    expect(screen.getByText('Products')).toBeInTheDocument();
+    expect(screen.getByText("My Datapacks didn't take it.")).toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 500/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 });
 
 it('explains a file that cannot be opened, in the handler words', async () => {
@@ -237,6 +270,20 @@ describe('a file that carries a settings layer (datapack-engine step 09)', () =>
         expect(screen.queryByText(/store configuration/i)).not.toBeInTheDocument();
     });
 
+    it("says My Datapacks didn't take the store configuration when the library refused it in its own words", async () => {
+        withService({
+            'open-datapack-zip': opened,
+            'load-datapack-zip': loaded({ datapackName: 'tailspin-settings', version: 'v1', outcome: 'failed', reason: 'store_config: the library refused it (HTTP 500)' }),
+        });
+        await openModal();
+
+        await press(screen.getByRole('button', { name: 'Add' }));
+        await settle();
+
+        expect(screen.getAllByText("My Datapacks didn't take it.").length).toBeGreaterThan(0);
+        expect(screen.queryByText(/Commerce didn't accept|HTTP 500/)).toBeNull();
+    });
+
     it('offers one row and one Delete that removes the datapack and the layer the load created', async () => {
         withService({ 'open-datapack-zip': opened, 'load-datapack-zip': loaded({ datapackName: 'tailspin-settings', version: 'v1', outcome: 'created' }) });
         await openModal();
@@ -259,7 +306,7 @@ describe('a file that carries a settings layer (datapack-engine step 09)', () =>
         ['the same version', 'v1'],
         ['another version', '3'],
     ])('never removes a layer that was there before the load, at %s', async (_what, version) => {
-        const left = { datapackName: 'tailspin-settings', version, outcome: 'left' as const, reason: `My Datapacks already holds tailspin-settings@${version}, so it was left as it is.` };
+        const left = { datapackName: 'tailspin-settings', version, outcome: 'left' as const, reason: `My Datapacks already holds tailspin-settings@${version}, so it was left as it is.`, shown: plainLine`My Datapacks already holds tailspin-settings@${plainName(version)}, so it was left as it is.` };
         withService({ 'open-datapack-zip': opened, 'load-datapack-zip': loaded(left) });
         await openModal();
 

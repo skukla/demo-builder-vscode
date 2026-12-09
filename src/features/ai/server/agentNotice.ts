@@ -13,10 +13,12 @@
  * @module features/ai/server/agentNotice
  */
 
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+
 /** The word, and a colon. */
-export const AGENT_PREFIX = 'Agent:';
+export const AGENT_PREFIX = plain('Agent:');
 
 /** "Agent: <text>" — for a title, a status line or a toast. */
-export function agentNotice(text: string): string {
-    return `${AGENT_PREFIX} ${text}`;
+export function agentNotice(text: PlainText): PlainText {
+    return plainLine`${AGENT_PREFIX} ${text}`;
 }

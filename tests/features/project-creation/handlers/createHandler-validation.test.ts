@@ -151,17 +151,16 @@ describe('Project Creation - Create Handler - Validation', () => {
             expect(executor.executeProjectCreation).toHaveBeenCalled();
         });
 
-        it('should check case-sensitive duplicates correctly', async () => {
-            // Mock getAllProjects with lowercase project
+        // On macOS and Windows both are one folder, which creation would remove (AI-86).
+        it('refuses a name another project has in other letters', async () => {
             (mockContext.stateManager.getAllProjects as jest.Mock).mockResolvedValue([
                 {
-                    name: 'my-project',
-                    path: '/mock/home/.demo-builder/projects/my-project',
+                    name: 'My-Project',
+                    path: '/mock/home/.demo-builder/projects/My-Project',
                     lastModified: new Date(),
                 },
             ]);
 
-            // Try to create with exact match (should fail)
             const result = await handleCreateProject(mockContext, {
                 projectName: 'my-project',
             });

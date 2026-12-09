@@ -27,7 +27,10 @@ describe('GitHubRepoOperations — organization refusals', () => {
 
     it('getRepository names single sign-on for an SSO-protected org', async () => {
         mockRequest.mockRejectedValue(refusal(SAML));
-        await expect(build().getRepository('acme', 'site')).rejects.toThrow(/acme requires single sign-on/);
+        // In `plain`, or the screen drops it for its own general sentence (PL-124).
+        await expect(build().getRepository('acme', 'site')).rejects.toMatchObject({
+            plain: expect.stringMatching(/acme requires single sign-on/),
+        });
     });
 
     it('checkRepositoryAccess answers the SSO explanation as its error', async () => {
@@ -39,7 +42,9 @@ describe('GitHubRepoOperations — organization refusals', () => {
 
     it('an ordinary 403 keeps the message it always had', async () => {
         mockRequest.mockRejectedValue(refusal('Must have admin rights to Repository.'));
-        await expect(build().getRepository('acme', 'site')).rejects.toThrow('Access denied to this repository');
+        await expect(build().getRepository('acme', 'site')).rejects.toMatchObject({
+            plain: 'Access denied to this repository',
+        });
     });
 
     it('logs when GitHub left out an SSO organization’s repositories from the list', async () => {

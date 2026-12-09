@@ -26,17 +26,26 @@ The integrations tile shipped a naked one for months before that was enforced.
 Which tile takes the dot matters: **Republish**, not Sync Storefront, because Sync
 pushes storefront *code* and never clears the drift it would appear to fix.
 
-## Three handler maps, three surfaces
+**Draft Examples** (Storefront zone, EDS-71 step 4c) is a remedy tile whose fix is the
+SC's AI: its amber dot counts the blocks the last DA.live block list build left with no
+example (`metadata.blocksNeedingExamples`, read into the status payload), hover "13 blocks
+have no example", and pressing it sends the seeded **Draft Block Examples** prompt through
+`openInClaude`, the door the prompts list's cards use. A promote takes a block off the count.
+
+## The handler maps and their surfaces
 
 | map | surface |
 |---|---|
 | `dashboardHandlers` | the project dashboard |
 | `configureHandlers` | the Configure screen |
-| `aiHandlers` | the standalone AI surface |
+| `aiHandlers` | the standalone AI surface, and the dashboard's AI zone (the dashboard dispatches it beside `dashboardHandlers`) |
 
 AI prompts are **scope-routed by `pinned`**: a pinned prompt persists in globalState
 and appears in every project, an unpinned one in that project's manifest. Toggling
-the pin is a cross-scope move, not a flag flip.
+the pin is a cross-scope move, not a flag flip. The starter prompts are seeded once into
+the global store (`DEFAULT_AI_PROMPTS` in `defaultPromptsSeeder`): Create an EDS demo
+project, and Draft Block Examples (`draftBlockExamplesPrompt.ts`, the same text the Draft
+Examples tile sends).
 
 ## Related
 

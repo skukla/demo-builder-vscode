@@ -12,17 +12,19 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import {
     basePipelineParams,
     executeEdsPipeline,
+    pipelineBlockLibOps,
     pipelineServices,
     type EdsPipelineParams,
     type EdsPipelineServices,
 } from './edsPipeline.testUtils';
 import { createMockProject } from '../../../helpers/projectFake';
-import { publishLibraryPaths } from '@/features/eds/handlers/edsHelpers';
+import { publishLibraryPaths, publishSheetPaths } from '@/features/eds/handlers/edsHelpers';
 
 jest.mock('@/features/eds/handlers/edsHelpers', () => ({
     applyDaLiveOrgConfigSettings: jest.fn().mockResolvedValue(undefined),
     resolveProjectAuthoringExperience: () => 'da-live-classic',
     publishLibraryPaths: jest.fn().mockResolvedValue(undefined),
+    publishSheetPaths: jest.fn().mockResolvedValue({ published: 1, failed: 0 }),
     verifyLibraryPreviewed: jest.fn().mockResolvedValue(true),
 }));
 
@@ -36,11 +38,18 @@ jest.mock('@/features/eds/services/catalogPrewarmService', () => ({
     prewarmCatalog: (...args: unknown[]) => mockPrewarmCatalog(...args),
 }));
 
+const mockRefreshOwnSitemapImages = jest.fn();
+jest.mock('@/features/eds/services/daLive/daLiveOwnSitemapImages', () => ({
+    ...jest.requireActual('@/features/eds/services/daLive/daLiveOwnSitemapImages'),
+    refreshOwnSitemapImages: (...args: unknown[]) => mockRefreshOwnSitemapImages(...args),
+}));
+
+const API_CLIENT = { name: 'the shared DA.live client' };
 const PROJECT = createMockProject({ name: 'demo-project' });
 const CODE_PATCH_SOURCE = { owner: 'patch-owner', repo: 'patches', path: 'ledger' };
 
 describe('executeEdsPipeline - step gating', () => {
-    let mockCreateBlockLibrary: jest.Mock;
+    let mockWriteBlockLibrary: jest.Mock;
     let mockPurgeCacheAll: jest.Mock;
     let mockPublishAllSiteContent: jest.Mock;
     let mockCopyContentFromSource: jest.Mock;
@@ -50,9 +59,8 @@ describe('executeEdsPipeline - step gating', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockPrewarmCatalog.mockResolvedValue({ skipped: false, succeeded: 3, attempted: 3 });
-        mockCreateBlockLibrary = jest
-            .fn()
-            .mockResolvedValue({ success: true, blocksCount: 0, paths: [] });
+        const blockLibOps = pipelineBlockLibOps();
+        mockWriteBlockLibrary = blockLibOps.writeStorefrontBlockLibrary;
         mockPurgeCacheAll = jest.fn().mockResolvedValue(undefined);
         mockPublishAllSiteContent = jest.fn().mockResolvedValue(undefined);
         mockCopyContentFromSource = jest.fn().mockResolvedValue({
@@ -63,20 +71,23 @@ describe('executeEdsPipeline - step gating', () => {
             sheetPaths: [],
             codePathsOnSource: [],
         });
+        mockRefreshOwnSitemapImages.mockResolvedValue({ updated: 2, written: true });
 
         services = pipelineServices({
             daLiveContentOps: {
                 copyOps: {
                     copyContentFromSource: mockCopyContentFromSource,
                 },
-                blockLibOps: {
-                    createBlockLibraryFromTemplate: mockCreateBlockLibrary,
-                },
+                apiClient: API_CLIENT,
+                blockLibOps,
                 sourceOps: {
                     deleteAllSiteContent: jest.fn(),
                 },
             },
-            githubFileOps: { getFileContent: jest.fn().mockResolvedValue({ content: '{}' }) },
+            githubFileOps: {
+                getFileContent: jest.fn().mockResolvedValue({ content: '{}' }),
+                listRepoFiles: jest.fn().mockResolvedValue([]),
+            },
             helixService: {
                 purgeCacheAll: mockPurgeCacheAll,
                 publishAllSiteContent: mockPublishAllSiteContent,
@@ -102,14 +113,15 @@ describe('executeEdsPipeline - step gating', () => {
             const result = await executeEdsPipeline(params, services);
 
             expect(result.success).toBe(false);
-            expect(result.error).toBe('Content source is required when skipContent is false');
+            expect(result.error).toBe("The content couldn't be copied to DA.live.");
+            expect(result.agentDetail).toBe('Content source is required when skipContent is false');
         });
 
         it('does not rebuild the block library', async () => {
             // Rebuilding one nobody asked for overwrites an SC's promoted blocks.
             await executeEdsPipeline({ ...params, skipContent: true }, services);
 
-            expect(mockCreateBlockLibrary).not.toHaveBeenCalled();
+            expect(mockWriteBlockLibrary).not.toHaveBeenCalled();
         });
 
         it('does not purge the cache', async () => {
@@ -258,15 +270,15 @@ describe('executeEdsPipeline - step gating', () => {
     // again on every refresh (17s), and every doc page with them (37s).
     describe('a block library refresh', () => {
         const LIBRARY = ['/.da/library/blocks.json', '/.da/library/blocks/hero', '/.da/library/blocks/cards'];
+        const TEMPLATES = ['/.da/library/templates.json', '/.da/library/templates/category-page'];
 
         beforeEach(() => {
-            mockCreateBlockLibrary.mockResolvedValue({ success: true, blocksCount: 2, paths: LIBRARY });
+            mockWriteBlockLibrary.mockResolvedValue({ success: true, blocksCount: 2, paths: LIBRARY });
             params = {
                 ...basePipelineParams(),
                 includeBlockLibrary: true,
                 skipContent: true,
                 skipPublish: true,
-                blockCollectionIds: [],
             };
         });
 
@@ -287,6 +299,18 @@ describe('executeEdsPipeline - step gating', () => {
                 ['/.da/library/blocks.json', '/.da/library/blocks/cards'],
                 expect.anything(),
             );
+        });
+
+        it("publishes Adobe's templates with the named blocks: an older storefront has none live", async () => {
+            mockWriteBlockLibrary.mockResolvedValue({
+                success: true, blocksCount: 2, paths: [...LIBRARY, ...TEMPLATES],
+            });
+
+            await executeEdsPipeline({ ...params, publishLibraryBlocksOnly: ['cards'] }, services);
+
+            expect((publishLibraryPaths as jest.Mock).mock.calls[0][3]).toEqual([
+                '/.da/library/blocks.json', '/.da/library/blocks/cards', ...TEMPLATES,
+            ]);
         });
 
         it('publishes just the block list when no block was added (a removal)', async () => {
@@ -330,6 +354,66 @@ describe('executeEdsPipeline - step gating', () => {
             const result = await executeEdsPipeline({ ...params, ...SOURCE, beforeContentPublish }, services);
 
             expect(mockPublishAllSiteContent).toHaveBeenCalled();
+            expect(result.success).toBe(true);
+        });
+    });
+
+    /**
+     * EDS-75 live check, 2026-12-07: a copied page can serve its image under a new name,
+     * known only once the page is published. So the sitemap's rows take their pages' own
+     * images after the page publish and before the sheet publish puts the sitemap live.
+     */
+    describe("the sitemap's images", () => {
+        const SOURCE = { contentSource: { org: 'src-org', site: 'src-site', indexPath: '/full-index.json' } };
+
+        function copyWrites(sheetPaths: string[]): void {
+            mockCopyContentFromSource.mockResolvedValue({
+                success: true,
+                totalFiles: 1,
+                copiedFiles: ['/page'],
+                failedFiles: [],
+                sheetPaths,
+                codePathsOnSource: [],
+            });
+        }
+
+        it('are refreshed on the destination after the pages are published and before the sheets', async () => {
+            copyWrites(['/sitemap.json']);
+
+            await executeEdsPipeline({ ...params, ...SOURCE }, services);
+
+            expect(mockRefreshOwnSitemapImages).toHaveBeenCalledWith(
+                { apiClient: API_CLIENT, logger: services.logger },
+                { org: params.daLiveOrg, site: params.daLiveSite },
+            );
+            const refresh = mockRefreshOwnSitemapImages.mock.invocationCallOrder[0];
+            expect(mockPublishAllSiteContent.mock.invocationCallOrder[0]).toBeLessThan(refresh);
+            expect(refresh).toBeLessThan((publishSheetPaths as jest.Mock).mock.invocationCallOrder[0]);
+        });
+
+        it('are not refreshed when the copy wrote no sitemap', async () => {
+            copyWrites(['/metadata.json']);
+
+            await executeEdsPipeline({ ...params, ...SOURCE }, services);
+
+            expect(mockRefreshOwnSitemapImages).not.toHaveBeenCalled();
+        });
+
+        it('are not refreshed on a run that publishes nothing', async () => {
+            copyWrites(['/sitemap.json']);
+
+            await executeEdsPipeline({ ...params, ...SOURCE, skipPublish: true }, services);
+
+            expect(mockRefreshOwnSitemapImages).not.toHaveBeenCalled();
+        });
+
+        it('never stop the run: a failed refresh still publishes the sitemap', async () => {
+            copyWrites(['/sitemap.json']);
+            mockRefreshOwnSitemapImages.mockRejectedValue(new Error('DA.live 503'));
+
+            const result = await executeEdsPipeline({ ...params, ...SOURCE }, services);
+
+            expect(publishSheetPaths).toHaveBeenCalled();
             expect(result.success).toBe(true);
         });
     });

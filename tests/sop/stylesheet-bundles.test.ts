@@ -38,7 +38,7 @@ let report: UsageReport;
 
 beforeAll(async () => {
     report = await reportBundleClassUsage(ROOT);
-    // Building eight bundles takes ~1.2s; the default 5s timeout is tight on a
+    // Building every bundle takes ~1.2s; the default 5s timeout is tight on a
     // cold cache and a timeout here would read as a broken check.
 }, 60_000);
 
@@ -115,7 +115,7 @@ describe('ADR-018 step 3: Spectrum in @layer vendor, one entry at a time', () =>
      * specificity. That is why this repo carries ~1,300 `!important`. Doing the
      * whole repo at once was measured on 2026-09-08: 762 of 2,700 elements moved,
      * including inputs losing 11px of line-height and buttons losing their bold.
-     * That is a redesign. One entry at a time is reviewable; eight is not.
+     * That is a redesign. One entry at a time is reviewable; all at once is not.
      *
      * These two checks are cheap and they guard the thing a rebuild could silently
      * undo: the order string drifting from the sheets, and the list growing without
@@ -151,7 +151,7 @@ describe('ADR-018 step 3: Spectrum in @layer vendor, one entry at a time', () =>
         //   its own tamper control, and the wizard document was confirmed to have
         //   32 live @layer vendor blocks with the order statement parsed.
         //
-        // ALL EIGHT ARE NOW LAYERED, so this list is complete and the assertion
+        // EVERY BUNDLE IS NOW LAYERED, so this list is complete and the assertion
         // is no longer a ratchet — it is the finished state. What it still guards
         // is an entry being ADDED to WEBVIEW_ENTRIES and quietly left out.
         // siteAccess, 2026-10-05: layered from its first build — it never had an
@@ -200,14 +200,14 @@ describe('ADR-018 §1: one cascade order, declared, and every bundle carries it'
      * beat Spectrum, and projectsList moved 45 of 77 elements. ADR-018 §1 has the
      * correction; this block had the version it replaced.
      *
-     * `vendor` is no longer empty either. All EIGHT entries wrap Spectrum's CSS in
+     * `vendor` is no longer empty either. Every entry wraps Spectrum's CSS in
      * it as of 2026-09-10, which is what makes "vendor CSS sits in the lowest
      * cascade layer" a rule the code follows rather than a rule with a start date.
      *
      * WHY EVERY BUNDLE AND NOT JUST ONE SHEET. Layer precedence is fixed by the
      * FIRST declaration a bundle sees, and sheets arrive in whatever order the
-     * bundle graph produces. The declaration lived only in index.css, which seven
-     * of the eight entries import — the SIDEBAR imported none of it and took
+     * bundle graph produces. The declaration lived only in index.css, which every
+     * entry but the sidebar imported — the SIDEBAR imported none of it and took
      * whatever order its own graph happened to emit. It worked by luck, which is
      * the failure ADR-018 named in advance and nothing was checking for.
      */
@@ -589,5 +589,89 @@ describe('the CSS migration ratchets', () => {
         const props = [...block![1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
         expect(props).toContain('letter-spacing'); // the 2026-09-08 blind spot
         expectFloor(LEDGER, 'capturedProperties', props.length);
+    });
+
+    /** A `const NAME = { key: 1, ... };` object literal of numbers, read from a skill script. */
+    const numberMap = (src: string, name: string): Record<string, number> => {
+        const block = new RegExp(`const ${name} = \\{([\\s\\S]*?)\\};`).exec(src);
+        expect(block).not.toBeNull();
+        return Object.fromEntries(
+            [...block![1].matchAll(/(\w+):\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]),
+        );
+    };
+    const surfacesOf = (src: string): string[] => {
+        const block = /const SURFACES = \[([\s\S]*?)\];/.exec(src);
+        expect(block).not.toBeNull();
+        return [...block![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    };
+
+    /**
+     * Counts measured 2026-11-23 in headless Chrome against the harness (identical in both
+     * themes and all three widths). Each floor is 75% of its count, rounded down, so a floor
+     * lowered in the script and the ledger together still fails here. When a surface renders
+     * more, raise its count here and its floor in both places.
+     */
+    const MEASURED_ELEMENTS: Record<string, number> = {
+        wizard: 108, dashboard: 114, configure: 30, sidebar: 52, projectsList: 93,
+        aiOverview: 30, integrations: 86, dataInstaller: 49, siteAccess: 53,
+    };
+    const MEASURED_INTERACTIVE: Record<string, number> = {
+        wizard: 9, dashboard: 14, configure: 2, sidebar: 7, projectsList: 9,
+        aiOverview: 2, integrations: 10, dataInstaller: 4, siteAccess: 3,
+    };
+    const threeQuarters = (counts: Record<string, number>): Record<string, number> =>
+        Object.fromEntries(Object.entries(counts).map(([k, n]) => [k, Math.floor(n * 0.75)]));
+    /** Under four controls, 75% rounds to a floor that allows losing one; take the full count. */
+    const interactiveFloors = (counts: Record<string, number>): Record<string, number> =>
+        Object.fromEntries(
+            Object.entries(counts).map(([k, n]) => [k, n < 4 ? n : Math.floor(n * 0.75)]),
+        );
+    /** The comparison must lead straight to a refusal, not merely appear in the file. */
+    const refusesOn = (condition: string): RegExp =>
+        new RegExp(`${condition}\\) \\{\\s*(?:await cdp\\.detach\\(\\);\\s*)?throw new Error\\(`);
+    const CAPTURE = '.claude/skills/webview-visual-baseline/capture.js';
+    const INTERACTIONS = '.claude/skills/webview-visual-baseline/capture-interactions.js';
+
+    it('every surface keeps its element floor, and a six-element cell fails it', () => {
+        // ADR-018 step 1: one global floor of 20 would let a wizard that rendered half its
+        // 108 elements through, so each surface carries its own, set from a measured count.
+        const capture = readFileSync(CAPTURE, 'utf8');
+        const floors = numberMap(capture, 'SURFACE_ELEMENT_FLOOR');
+        expect(Object.keys(floors).sort()).toEqual(surfacesOf(capture).sort());
+        expect(Object.values(floors).every((n) => n > 6)).toBe(true); // the 2026-09-08 cell
+        expect(capture).toMatch(refusesOn('lines\\.length < SURFACE_ELEMENT_FLOOR\\[bundle\\]'));
+        expect(floors).toEqual(threeQuarters(MEASURED_ELEMENTS));
+        expect(floors).toEqual(LEDGER.surfaceElementFloor);
+        // A name outside the map would compare against undefined and pass, so both doors
+        // (one cell, and a whole run before it loads anything) refuse it.
+        expect(capture).toMatch(refusesOn('if \\(!\\(bundle in SURFACE_ELEMENT_FLOOR\\)'));
+        expect(capture).toMatch(refusesOn('if \\(unfloored\\.length > 0'));
+    });
+
+    it('every surface keeps its interactive floor, and a full run its cell floor', () => {
+        const interactions = readFileSync(INTERACTIONS, 'utf8');
+        const capture = readFileSync(CAPTURE, 'utf8');
+        expect(surfacesOf(interactions)).toEqual(surfacesOf(capture));
+        expect(interactions).toMatch(/const STATES = \['hover', 'focus', 'active'\];/);
+
+        const perSurface = numberMap(interactions, 'SURFACE_INTERACTIVE_FLOOR');
+        expect(perSurface).toEqual(interactiveFloors(MEASURED_INTERACTIVE));
+        expect(perSurface).toEqual(LEDGER.surfaceInteractiveFloor);
+        expect(interactions).toMatch(
+            refusesOn('nodeIds\\.length < SURFACE_INTERACTIVE_FLOOR\\[surface\\]'),
+        );
+
+        const floor = /const INTERACTION_CELL_FLOOR = (\d+);/.exec(interactions);
+        expect(floor).not.toBeNull();
+        expect(interactions).toMatch(refusesOn('if \\(fullRun && cells < INTERACTION_CELL_FLOOR'));
+        expect(interactions).toMatch(/const fullRun = SURFACES\.every\(\(s\) => surfaces\.includes\(s\)\);/);
+        expect(interactions).toMatch(refusesOn('if \\(unfloored\\.length > 0'));
+        // A forced state that changes nothing still returns values, so a full run must show
+        // each state changing some element from rest.
+        expect(interactions).toMatch(/fullRun \? STATES\.filter\(\(st\) => !changedFromRest\(st\)\)/);
+        expect(interactions).toMatch(refusesOn('if \\(unapplied\\.length > 0'));
+        const cellsMeasured = Object.values(MEASURED_INTERACTIVE).reduce((a, n) => a + n, 0) * 4;
+        expect(Number(floor![1])).toBe(Math.floor(cellsMeasured * 0.75)); // rest + 3 states
+        expectFloor(LEDGER, 'interactionCells', Number(floor![1]));
     });
 });

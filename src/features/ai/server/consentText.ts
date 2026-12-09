@@ -15,6 +15,7 @@
 
 import { alertCopyFor } from './agentAlertCopy';
 import { agentNotice } from './agentNotice';
+import { plain, plainLine, plainLines, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** Longest arg value the consent dialog will print before eliding. */
 const CONSENT_DETAIL_VALUE_MAX = 60;
@@ -34,6 +35,8 @@ const CONSENT_KEY_LABELS: Record<string, string> = {
     projectName: 'Project',
     // uninstall_datapack: "keep" or "drop" alone would not say whose changes.
     changes: 'Your changes',
+    // The same tools: what the user added that keeps part of the datapack in the store.
+    added: 'What you added',
     // delete_project and reset_project: the button's box, Uninstall Datapack.
     removeData: 'Uninstall Datapack',
 };
@@ -79,10 +82,10 @@ function consentValue(value: unknown): string | undefined {
  * wrapper shows only keys: "publish /products/x" is the substance the user
  * is consenting to.
  */
-export function renderTargetForConsent(args: unknown, keys: string[]): string {
-    if (!args || typeof args !== 'object') return '';
+export function renderTargetForConsent(args: unknown, keys: string[]): PlainText {
+    if (!args || typeof args !== 'object') return plain('');
     const record = args as Record<string, unknown>;
-    const lines: string[] = [];
+    const lines: PlainText[] = [];
     // AUTHORED order, not schema order. The previous version walked
     // Object.entries and printed everything, so deleting an Adobe project led
     // with a 19-digit id and buried the name.
@@ -93,18 +96,16 @@ export function renderTargetForConsent(args: unknown, keys: string[]): string {
             // Belt and braces. A key should never be authored into `target` if
             // it holds a credential, but authoring is not a guarantee, and the
             // cost of being wrong here is a secret in a screenshot.
-            lines.push(`${humanizeKey(key)}: ***`);
+            lines.push(plainLine`${plainName(humanizeKey(key))}: ***`);
             continue;
         }
         const text = consentValue(value);
         if (text === undefined) continue;
-        lines.push(
-            `${humanizeKey(key)}: ${
-                text.length > CONSENT_DETAIL_VALUE_MAX ? `${text.slice(0, CONSENT_DETAIL_VALUE_MAX)}… (${text.length} chars)` : text
-            }`,
-        );
+        // What the agent named (a page, a project, a repository), shown as it named it.
+        const shownValue = text.length > CONSENT_DETAIL_VALUE_MAX ? `${text.slice(0, CONSENT_DETAIL_VALUE_MAX)}… (${text.length} chars)` : text;
+        lines.push(plainLine`${plainName(humanizeKey(key))}: ${plainName(shownValue)}`);
     }
-    return lines.join('\n');
+    return plainLines(lines);
 }
 
 /**
@@ -124,18 +125,18 @@ export function renderTargetForConsent(args: unknown, keys: string[]): string {
 export function buildConsentPrompt(
     toolName: string,
     args: unknown,
-    fallbackTarget?: string,
-): { title: string; detail: string } | undefined {
+    fallbackTarget?: PlainText,
+): { title: PlainText; detail: PlainText } | undefined {
     const copy = alertCopyFor(toolName);
     if (!copy) return undefined;
     const target = copy.target.length
         ? renderTargetForConsent(args, copy.target)
-        : (fallbackTarget ?? '');
+        : fallbackTarget;
     // What the arguments cannot name (`clear_demo_data`'s websites, from its token), then the choices
     // the call made (`reset_project`'s Uninstall Datapack), under the target.
-    const named = [target, copy.describe?.(args) ?? '', renderTargetForConsent(args, copy.choices ?? [])].filter(Boolean).join('\n');
+    const named = plainLines([target, copy.describe?.(args), renderTargetForConsent(args, copy.choices ?? [])]);
     return {
-        title: `${agentNotice(copy.action)}?`,
-        detail: [copy.consequence, named].filter(Boolean).join('\n\n'),
+        title: plainLine`${agentNotice(copy.action)}?`,
+        detail: plainLines([copy.consequence, named], '\n\n'),
     };
 }

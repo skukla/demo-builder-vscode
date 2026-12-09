@@ -72,8 +72,11 @@ jest.mock('@/features/eds/handlers/edsServiceCache', () => ({
 // The shared flip is exercised by its own suite; here it is the thing the command
 // must CALL CORRECTLY, so the fake records the deps it was handed.
 const mockApplyAuthoringExperienceFlip = jest.fn().mockResolvedValue(undefined);
+// An unchanged save re-applies the editor row alone (EDS-71 step 5b).
+const mockReapplyEditorPath = jest.fn().mockResolvedValue('ok');
 jest.mock('@/features/eds/services/authoringExperienceFlip', () => ({
     applyAuthoringExperienceFlip: (...args: unknown[]) => mockApplyAuthoringExperienceFlip(...args),
+    reapplyEditorPath: (...args: unknown[]) => mockReapplyEditorPath(...args),
 }));
 
 const mockSendAuthoringExperienceUpdate = jest.fn().mockResolvedValue(undefined);
@@ -189,7 +192,7 @@ describe('ConfigureProjectWebviewCommand - save spine', () => {
 
             expect(result).toEqual({
                 success: false,
-                error: 'No project found',
+                error: 'Failed to save configuration: No project found',
                 code: ErrorCode.CONFIG_INVALID,
             });
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
@@ -197,16 +200,22 @@ describe('ConfigureProjectWebviewCommand - save spine', () => {
             );
         });
 
-        it('surfaces a persistence failure with the underlying message', async () => {
+        it('surfaces a persistence failure in our words', async () => {
             stateManager.saveProject.mockRejectedValue(new Error('disk full'));
 
             const result = await save(command).handleSaveConfiguration({ configChanges: {} });
 
             expect(result).toEqual({
                 success: false,
-                error: 'disk full',
+                error: 'Failed to save configuration.',
                 code: ErrorCode.CONFIG_INVALID,
             });
+            // The notification says it in plain words (PL-124 2e); the raw words reach the log.
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Failed to save configuration.');
+            const logged = (logger.error as jest.Mock).mock.calls
+                .flat()
+                .map((part: unknown) => (part instanceof Error ? part.message : String(part)));
+            expect(logged.some((line) => line.includes('disk full'))).toBe(true);
         });
 
         it('hands the SANITIZED configs to the mesh detector, inside the project org context', async () => {

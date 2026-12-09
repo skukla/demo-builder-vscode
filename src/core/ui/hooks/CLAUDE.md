@@ -15,14 +15,10 @@ is the inventory plus the handful of behaviours the source will not tell you.
 | `useVSCodeRequest` | Request/response with loading/error/data state — **see the gotcha below before using it** |
 | `useViewModePreference` | A list's cards/rows choice: `choose` switches and tells the extension (kept for the session), `adopt` takes a view the extension announced |
 | **State** | |
-| `useLoadingState` | Loading/error/data, plus `hasLoadedOnce` and `isRefreshing` |
 | `useRefreshPress` | Whether the read under way was a pressed Refresh, so its wait goes in the body (`FullScreenSurface`'s `waiting`) while a re-read nobody pressed keeps the content |
 | `useSelection` | Single-item selection with key extraction |
 | `useSelectionStep` | A whole wizard selection step (see below) |
-| `useAsyncData` | Async fetch wired to VS Code messages; auto-select-single |
-| `useAsyncOperation` | Run an async operation with `isExecuting`/message/error, safe across unmount |
 | `useCanProceed` | Drive the wizard's `canProceed` from a validation value |
-| `usePollingWithTimeout` | Poll until a condition holds or a timeout elapses |
 | **Interaction** | |
 | `useAutoScroll` | Keep items visible in a scrolling container |
 | `useSearchFilter` | Filter arrays over configurable fields, memoized |
@@ -45,10 +41,7 @@ is the inventory plus the handful of behaviours the source will not tell you.
 | `useOperationProgress` | Follow one long operation's progress for its modal, asking where it is when reopened mid-run (PL-59) |
 | `useShowWhenStartedElsewhere` | Open a screen's progress modal for an operation something else started (Configure's Republish, from a save's prompt): on its first step, once per run |
 
-**Choosing between the three async ones**, which is the question this list gets asked
-most: `useAsyncData` fetches data that arrives by VS Code message · `useAsyncOperation`
-runs an operation that needs no message plumbing · `useSelectionStep` is an entire
-selection step, and is what you want if you are building one.
+For a wizard step that fetches a list and picks from it, use `useSelectionStep`: it is the whole step.
 
 ## `useVSCodeRequest` reports success when the handler REFUSES
 
@@ -70,7 +63,7 @@ then branch on `.success`, as `GitHubAppInstallDialog` does) — is in
 [webview-command-handler](../../../../.claude/skills/webview-command-handler/SKILL.md),
 which is where you will be when you wire one.
 
-## Three hooks whose contract is not visible in their signature
+## Hooks whose contract is not visible in their signature
 
 **`useSelectionStep`** composes a whole wizard step: cached items from a message type,
 debounced loading, search, auto-select, and selected-item sync that survives both
@@ -96,8 +89,7 @@ rejected: more overhead, and unreliable against React's render cycle.
 ## Composing them
 
 ```tsx
-const { data, loading } = useAsyncData<Project[]>({ messageType: 'projects' });
-const { query, setQuery, filteredItems } = useSearchFilter(data ?? [], { searchFields: ['title'] });
+const { query, setQuery, filteredItems } = useSearchFilter(projects, { searchFields: ['title'] });
 const { selectedItem, select } = useSelection<Project>({ getKey: (p) => p.id });
 ```
 

@@ -12,6 +12,7 @@
 
 import { claudeFootprintLines, type ClaudeCodeFootprint } from './claudeCodeFootprint';
 import { maskEmail } from '@/core/utils/maskEmail';
+import type { GlobalMcpAgent } from '@/features/ai/engine/agentEngine';
 import type { SamplePdp } from '@/features/eds/services/catalogSampleSku';
 import { type ConfigServiceProbeResult } from '@/features/eds/services/configService/configServiceProbe';
 import type { CredentialProbeResult } from '@/features/eds/services/github/githubCredentialProbe';
@@ -118,6 +119,8 @@ export interface TestResults {
 }
 
 export interface McpInfo {
+    /** The agents whose chats have the tools in every window, not only in Demo Builder's own. */
+    everyWindow: GlobalMcpAgent[];
     /** True when a workspace is open and the in-extension server was reachable. */
     running: boolean;
     /** Absolute socket path probed (when a workspace is open). */
@@ -490,10 +493,11 @@ function adobeLines(adobe: DiagnosticsReport['adobe']): string[] {
     return lines;
 }
 
-/** In-extension MCP server: reachable, with what, or why not. */
+/** In-extension MCP server: reachable, with what, or why not, and from which windows' chats. */
 function mcpLines(mcp: DiagnosticsReport['mcp']): string[] {
+    const windows = `  Tools in every window's chats: ${mcp.everyWindow.join(', ') || 'none'}`;
     if (!mcp.running) {
-        return ['  Reachable: No', `  Reason: ${mcp.error ?? 'unknown'}`];
+        return ['  Reachable: No', `  Reason: ${mcp.error ?? 'unknown'}`, windows];
     }
     const tools = mcp.tools ?? [];
     // The full roster is ~680 characters on one line. Pasted into Slack or a
@@ -503,6 +507,7 @@ function mcpLines(mcp: DiagnosticsReport['mcp']): string[] {
     return [
         `  Reachable: Yes (${tools.length} tool${tools.length === 1 ? '' : 's'})`,
         `  sign_in tool: ${mcp.hasSignIn ? '✅ present' : '❌ missing'}`,
+        windows,
     ];
 }
 

@@ -12,7 +12,7 @@ banner the right approach?
 ## 1. What the feature currently does
 
 Org-context surfacing on the **Project Dashboard** (a React/Spectrum *webview screen*)
-is split into two decoupled halves — see commits `fbf4aef` and `67cb402`:
+is split into two decoupled halves — see commits `afe76c7` and `89e73ae`:
 
 1. **"IMS Org" status badge** — a `StatusCard` peer of the Frontend / API Mesh / AI
    badges. Ambient health: blue `Checking…` → green *org name* (reachable) / red
@@ -121,7 +121,7 @@ These fire at *different moments*, which is why it's **not either/or**:
 - The blocking gate only triggers **when the user initiates a gated action**. A user
   who just opens the dashboard to look around would get **no signal** that anything is
   wrong until they click Deploy/Configure. The mismatch is knowable at *load* time, and
-  the banner is what telegraphs it non-surprisingly (the stated design goal in `67cb402`).
+  the banner is what telegraphs it non-surprisingly (the stated design goal in `89e73ae`).
 - A modal that auto-pops on load (before any action) would be the *surprising* behavior
   the team explicitly designed against.
 

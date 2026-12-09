@@ -13,6 +13,8 @@
  * @module types/erpOwnership
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /** The ways an ERP can own products (the integration's `structure_owns`). */
 export type ErpOwnsMode = 'all' | 'websites' | 'attribute';
 
@@ -21,7 +23,7 @@ export interface ErpOwnsRule {
     mode: ErpOwnsMode;
     /** Commerce website codes, for `websites`. */
     websites?: string[];
-    /** `code=value`, for `attribute`, e.g. `erp_owner=accuform`. */
+    /** `code=value`, for `attribute`, e.g. `erp_owner=wingtip`. */
     attribute?: string;
 }
 
@@ -53,7 +55,7 @@ export interface ErpOwnershipOptions {
 /** What `getErpOwnershipOptions` answers (Pattern B: a refusal is `success: false`). */
 export type ErpOwnershipOptionsResult =
     | { success: true; data: ErpOwnershipOptions }
-    | { success: false; error?: string; code?: string };
+    | { success: false; error?: PlainText; code?: string };
 
 /** One ERP as it will stand once the new one is added (AB-75). */
 export interface ErpAddPreviewRow {

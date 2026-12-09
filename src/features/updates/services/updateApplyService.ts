@@ -10,10 +10,11 @@
  * library logic — in `applyBlockLibraryUpdateResolved`. This module is the thin
  * per-item loop and the result shaping.
  *
- * Headless block-library policy: when `demoBuilder.blockLibraries.syncBehavior`
- * is `ask` (which would prompt in the UI), this resolves to the SAFE `disabled`
- * action — it records the upstream marker without overwriting local edits, and
- * reports the library as deferred. Set the behavior to `enabled` to apply.
+ * Block libraries follow `demoBuilder.blockLibraries.syncBehavior`. `disabled` (Off)
+ * records the upstream marker, changes no block and reports the library as deferred.
+ * `ask` asks a caller with a person to ask. Without one, the SC's confirmation of the
+ * agent's call is enough (`librariesConfirmed`; owner, EDS-112): an update never writes
+ * over a block the SC changed (EDS-91). Nobody asked and nobody confirmed is `disabled`.
  *
  * A caller with a person to ask (the Updates modal, PL-80) passes `questions`: the
  * `ask` setting and a template merge conflict are then asked rather than defaulted.
@@ -22,14 +23,15 @@
 
 import * as vscode from 'vscode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
-import { describeUpdateLeftOut } from '@/features/eds/services/addedEntriesRecord';
 import { applyAdobeMcpUpdate } from '@/features/updates/services/adobeMcpUpdateCore';
 import {
     applyBlockLibraryInstall,
     describeInstallOutcome,
+    refreshBlockListsAfterInstalls,
 } from '@/features/updates/services/blockLibraryInstall';
+import { describeLibraryUpdate } from '@/features/updates/services/blockLibraryPlan';
 import { ComponentUpdater } from '@/features/updates/services/componentUpdater';
 import { ForkSyncService } from '@/features/updates/services/forkSyncService';
 import { applyIntegrationUpdates } from '@/features/updates/services/integrationUpdates';
@@ -41,6 +43,8 @@ import {
     emptyResult,
     mergeInto,
     outcomeOf,
+    recordFailed,
+    recordFailure,
     type ApplyUpdatesResult,
     type CategoryResult,
     type ItemOutcome,
@@ -67,6 +71,8 @@ export type { TemplateConflictPolicy, UpdateQuestions } from '@/features/updates
 export interface ApplyUpdatesOptions {
     templateConflicts?: TemplateConflictPolicy;
     questions?: UpdateQuestions;
+    /** Whether a person confirmed this apply, which answers for a library under the `ask` setting (EDS-112). */
+    librariesConfirmed?: boolean;
     onItem?: ItemObserver;
     /** Project paths, first to last: the order the Updates modal lists them in. */
     projectOrder?: readonly string[];
@@ -84,9 +90,16 @@ function storefrontWrites(s: UpdateSelections): Array<{ project: Project }> {
     return [...s.template, ...s.boilerplate, ...s.blockLibrary, ...s.blockLibraryInstall];
 }
 
-/** A library kept under the `ask` setting: the core records only its name. */
-const KEPT_BLOCKS: DescribeItem = (result) => outcomeOf(result, () => 'Not updated — your blocks were kept.');
+/** A library kept by the setting or the answer, said under its own row, which names it. */
+const KEPT_BLOCKS: DescribeItem = (result) => outcomeOf(result, () => plain('Not updated — your blocks were kept.'));
 
+/** Why a library was kept: what an agent's call says when nothing else was applied either (AI-91). */
+function whyKept(library: string, isOff: boolean, wasAsked: boolean): PlainText {
+    const name = plainName(library);
+    if (isOff) return plainLine`${name} was not updated, because library updates are set to Off.`;
+    if (wasAsked) return plainLine`${name} was not updated. Its blocks were kept.`;
+    return plainLine`${name} was not updated, because library updates are set to Ask First and nobody was asked.`;
+}
 
 // ==========================================================
 // Per-category apply cores (modal-free)
@@ -101,23 +114,19 @@ async function applyForkSync(
     if (items.length === 0) return result;
     const svc = new ForkSyncService(ctx.secrets, ctx.logger);
     for (const item of items) {
-        onProgress?.(S.syncingSourceRepos.label, `${item.owner}/${item.repo}`);
+        const repo = plainName(`${item.owner}/${item.repo}`);
+        onProgress?.(S.syncingSourceRepos.label, repo);
         try {
             const r = await svc.syncFork(item.owner, item.repo, item.branch);
             if (r.success) {
                 result.successCount++;
                 ctx.logger.info(`[Updates] Fork synced: ${item.owner}/${item.repo}`);
             } else {
-                result.failCount++;
-                result.errors.push(
-                    `${item.owner}/${item.repo}: ${r.conflict ? 'diverged from upstream (cannot fast-forward)' : r.message || 'sync failed'}`,
-                );
+                // Only a fork with changes of its own answers without succeeding; any other failure throws.
+                recordFailed(result, plainLine`${repo}: this repository has changes of its own, so it was not updated.`, r.message);
             }
         } catch (error) {
-            result.failCount++;
-            result.errors.push(
-                `${item.owner}/${item.repo}: ${sanitizeErrorForLogging(error as Error)}`,
-            );
+            recordFailure(result, repo, plain('The repository was not updated.'), error);
             ctx.logger.error(
                 `[Updates] Fork sync error: ${item.owner}/${item.repo}`,
                 error as Error,
@@ -161,10 +170,7 @@ async function applyComponents(
                 result.successCount++;
                 ctx.logger.info(`[Updates] Updated ${update.componentId} in ${project.name}`);
             } catch (error) {
-                result.failCount++;
-                result.errors.push(
-                    `${update.componentId} in ${project.name}: ${sanitizeErrorForLogging(error as Error)}`,
-                );
+                recordFailure(result, plainName(`${shown} in ${project.name}`), plain('The component was not updated.'), error);
                 ctx.logger.error(
                     `[Updates] Failed to update ${update.componentId} in ${project.name}`,
                     error as Error,
@@ -195,8 +201,7 @@ async function applyAdobeMcp(
             await applyAdobeMcpUpdate(project, packageName, latestVersion, ctx);
             result.successCount++;
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${project.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            recordFailure(result, plainName(project.name), plain('The AI tools were not updated.'), error);
             ctx.logger.error(
                 `[Updates] Failed to update ${packageName} in ${project.name}`,
                 error as Error,
@@ -211,18 +216,19 @@ async function applyAddons(
     succeededTemplatePaths: Set<string>,
     ctx: UpdateContext,
     onProgress?: OnProgress,
-    questions?: UpdateQuestions,
+    { questions, librariesConfirmed }: ApplyUpdatesOptions = {},
 ): Promise<CategoryResult> {
     const result = emptyResult();
 
-    // 'ask' asks a person when there is one; headless, it is the safe 'disabled'
-    // (record the marker; do not overwrite local edits).
     const setting = vscode.workspace
         .getConfiguration('demoBuilder.blockLibraries')
         .get<'ask' | 'enabled' | 'disabled'>('syncBehavior', 'ask');
     const behaviorFor = async (item: UpdateSelections['blockLibrary'][number]): Promise<'enabled' | 'disabled'> => {
         if (setting !== 'ask') return setting === 'enabled' ? 'enabled' : 'disabled';
-        return (await questions?.replaceLibraryBlocks(item.library.name, item.project)) ? 'enabled' : 'disabled';
+        const yes = questions
+            ? await questions.replaceLibraryBlocks(item.library.name, item.project)
+            : librariesConfirmed;
+        return yes ? 'enabled' : 'disabled';
     };
 
     for (const item of blockLibraries) {
@@ -235,18 +241,24 @@ async function applyAddons(
         onProgress?.(S.updatingAddOns.label, item.library.name);
         try {
             const behavior = await behaviorFor(item);
-            const leftOut = await applyBlockLibraryUpdateResolved(item, behavior, ctx);
-            const note = describeUpdateLeftOut(item, leftOut);
-            if (note) (result.leftOut ??= []).push(note);
-            // Kept under 'ask', by a person's answer or by the headless default: not applied.
-            if (setting === 'ask' && behavior === 'disabled') {
-                (result.deferred ??= []).push(item.library.name);
+            const outcome = await applyBlockLibraryUpdateResolved(item, behavior, ctx);
+            // Under its own row (the Updates window runs one library at a time) the lines need no
+            // name; over several, each says which library in which project.
+            const lead = blockLibraries.length > 1
+                ? plainLine`${plainName(item.library.name)} in ${plainName(getProjectDisplayName(item.project))}`
+                : undefined;
+            const { applied, leftOut, detail } = describeLibraryUpdate(outcome, lead);
+            if (applied) (result.applied ??= []).push(...applied);
+            if (leftOut) (result.leftOut ??= []).push(...leftOut);
+            if (detail) (result.agentDetail ??= []).push(detail);
+            // Kept, by the setting or by a person's answer: not applied.
+            if (behavior === 'disabled') {
+                (result.deferred ??= []).push(whyKept(item.library.name, setting === 'disabled', questions !== undefined));
             } else {
                 result.successCount++;
             }
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${item.library.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            recordFailure(result, plainName(item.library.name), plain('The block library was not updated.'), error);
             ctx.logger.error(
                 `[Updates] Failed to update block library "${item.library.name}"`,
                 error as Error,
@@ -258,10 +270,9 @@ async function applyAddons(
 }
 
 /**
- * Install each selected-but-missing block library. Not gated by
- * `syncBehavior`: an install only adds block folders that are not in the
- * storefront yet (see blockLibraryInstall.ts), and the caller's `confirm:true`
- * is the consent for the commit it makes.
+ * Install each selected-but-missing block library, then refresh each project's DA.live block list
+ * (EDS-116). Not gated by `syncBehavior`: an install only adds block folders not in the storefront
+ * yet (blockLibraryInstall.ts), and the caller's `confirm:true` consents to its commit.
  */
 async function applyBlockLibraryInstalls(
     items: UpdateSelections['blockLibraryInstall'],
@@ -269,21 +280,23 @@ async function applyBlockLibraryInstalls(
     onProgress?: OnProgress,
 ): Promise<CategoryResult> {
     const result = emptyResult();
+    const added = new Map<Project, string[]>();
     for (const item of items) {
         onProgress?.(S.addingBlockLibraries.label, item.library.name);
         try {
             const outcome = await applyBlockLibraryInstall(item, ctx);
             result.successCount++;
             (result.installed ??= []).push(describeInstallOutcome(outcome, getProjectDisplayName(item.project)));
+            added.set(item.project, [...(added.get(item.project) ?? []), ...outcome.blockIds]);
         } catch (error) {
-            result.failCount++;
-            result.errors.push(`${item.library.name}: ${sanitizeErrorForLogging(error as Error)}`);
+            recordFailure(result, plainName(item.library.name), plain('The block library was not added.'), error);
             ctx.logger.error(
                 `[Updates] Failed to install block library "${item.library.name}"`,
                 error as Error,
             );
         }
     }
+    await refreshBlockListsAfterInstalls(added, ctx, result);
     return result;
 }
 
@@ -334,7 +347,7 @@ async function applyProject(s: UpdateSelections, run: ApplyRun, into: Record<Cat
     add('component', await eachItem('component', s.component, (some) => applyComponents(some, ctx, onProgress), onItem));
     add('adobeMcp', await eachItem('adobeMcp', s.adobeMcp, (some) => applyAdobeMcp(some, ctx, onProgress), onItem));
     add('addon', await eachItem('blockLibrary', s.blockLibrary, (some) =>
-        applyAddons(some, succeededPaths, ctx, onProgress, questions), onItem, KEPT_BLOCKS));
+        applyAddons(some, succeededPaths, ctx, onProgress, run.options), onItem, KEPT_BLOCKS));
     add('blockLibraryInstall', await eachItem('blockLibraryInstall', s.blockLibraryInstall, (some) =>
         applyBlockLibraryInstalls(some, ctx, onProgress), onItem));
     add('integration', await eachItem('integration', s.integration, (some) =>

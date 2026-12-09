@@ -1,7 +1,7 @@
 /**
  * DaLiveSourceOperations Tests — single-path source CRUD.
  *
- * listDirectory, createSource, deleteSource, readSource and sourceExists: the
+ * listDirectory, createSource, deleteSource, readSource, readVersionList and sourceExists: the
  * operations that address ONE path. The whole-site operations (deleteSiteRoot and
  * deleteAllSiteContent) live in `daLiveSourceOperations-siteContent.test.ts`, and
  * the shared harness in `daLiveSourceOperations.testUtils.ts`.
@@ -327,6 +327,38 @@ describe('DaLiveSourceOperations', () => {
                 'https://admin.da.live/source/org/site/page',
                 GET_INIT,
             );
+        });
+    });
+
+    describe('readVersionList', () => {
+        it('sends a GET with the bearer token to the versionlist endpoint', async () => {
+            apiClient.fetchWithRetry.mockResolvedValue(makeResponse(200, { body: [] }));
+
+            await service.readVersionList('org', 'site', '/index.html');
+
+            expect(apiClient.fetchWithRetry).toHaveBeenCalledWith(
+                'https://admin.da.live/versionlist/org/site/index.html',
+                GET_INIT,
+            );
+        });
+
+        it('returns the parsed list with the status', async () => {
+            const list = [{ users: [{ email: 'a@example.com' }], timestamp: 1, path: 'site/index.html' }];
+            apiClient.fetchWithRetry.mockResolvedValue(makeResponse(200, { body: list }));
+
+            await expect(service.readVersionList('org', 'site', 'index.html')).resolves.toEqual({
+                status: 200,
+                versions: list,
+            });
+        });
+
+        it('reports a refusal by status, with no list', async () => {
+            apiClient.fetchWithRetry.mockResolvedValue(makeResponse(403, { body: { error: 'x' } }));
+
+            await expect(service.readVersionList('org', 'site', 'index.html')).resolves.toEqual({
+                status: 403,
+                versions: null,
+            });
         });
     });
 });

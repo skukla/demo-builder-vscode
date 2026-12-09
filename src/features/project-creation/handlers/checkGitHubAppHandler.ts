@@ -18,6 +18,8 @@
  * This handles the case where the GitHub app is installed but Helix hasn't indexed yet.
  */
 
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getGitHubServices, tryCreateDaLiveTokenProvider } from '@/features/eds/handlers/edsHelpers';
 import { buildUndeterminedAppCheckError } from '@/features/eds/services/appInstallationResolver';
 import type { AppInstalledResult } from '@/features/eds/services/github/githubAppService';
@@ -50,7 +52,7 @@ interface CheckGitHubAppResponse {
     /** The actual code.status from the Helix admin endpoint (200, 400, 404, etc.) */
     codeStatus?: number;
     installUrl?: string;
-    error?: string;
+    error?: PlainText;
     /** Whether automatic code sync was triggered */
     codeSyncTriggered?: boolean;
     /**
@@ -108,7 +110,7 @@ export interface CheckGitHubAppServices {
  * It deliberately does NOT wait for anything afterwards. It used to poll
  * `https://main--{repo}--{owner}.aem.page/scripts/aem.js` for up to three
  * minutes and report success only if that file appeared, which was wrong twice
- * over. Measured against `skukla/kukla-bodea` on 2026-08-20:
+ * over. Measured against `skukla/acme-bodea` on 2026-08-20:
  *
  *   11:20:07.940  Successfully previewed code: /*      <- Helix accepted it
  *   11:22:41.850  Code sync polling failed: Maximum polling attempts reached
@@ -304,7 +306,8 @@ export async function checkGitHubApp(
         return {
             success: false,
             isInstalled: false,
-            error: (error as Error).message,
+            error: failureSentence(plain('Demo Builder could not check the AEM Code Sync app'), error),
+            ...agentDetailOf(error),
         };
     }
 }

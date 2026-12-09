@@ -71,8 +71,11 @@ describe('apply', () => {
         });
         const applied = await erpAttributesSetup.apply({ commerce, ...DEPS });
         expect(applied.rejected).toEqual([
-            'Create the erp_owner product attribute as a Text Field: Commerce answered 400 for products/attributes: bad',
-            'Add erp_owner to the attribute set Default (1 products): erp_owner was not created',
+            "Couldn't create the erp_owner product attribute.",
+            'erp_owner was not added to any attribute set, because it was not created.',
+        ]);
+        expect(applied.reasons).toEqual([
+            "Couldn't create the erp_owner product attribute: Commerce answered 400 for products/attributes: bad",
         ]);
         expect(applied.record).toBeUndefined();
     });

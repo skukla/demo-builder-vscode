@@ -131,7 +131,7 @@ describe('when verification after the install fails', () => {
             description: 'Version control',
             required: true,
             installed: false,
-            message: 'Installation completed but verification failed: command not found. Click Recheck to verify.',
+            message: 'Installation completed but verification failed. Click Recheck to verify.',
             canInstall: false,
         });
         expect(context.errorLogger!.logError).toHaveBeenCalledTimes(1);
@@ -161,7 +161,8 @@ describe('when verification after the install fails', () => {
 
         expect(await handleInstallPrerequisite(context, { prereqId: 0 })).toEqual({
             success: false,
-            error: 'Installation verification failed',
+            error: 'Installation verification failed. Click Recheck to verify.',
+            agentDetail: 'No result returned when Git was checked after its install',
             code: 'UNKNOWN',
         });
     });

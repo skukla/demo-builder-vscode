@@ -39,7 +39,7 @@ cases.** Confirmed 2026-07-15 (research doc + the "state-coherence seam", parent
 6. **Mesh is still special-cased** (own badge, own `meshState`/staleness, excluded from the keyed
    list). The ADR's whole point is mesh = one kind of deployable.
 
-> The 2026-07-15 `appState` persistence fix (`f91669cb`) made the **singular** `appState` durable —
+> The 2026-07-15 `appState` persistence fix (`76b576a6`) made the **singular** `appState` durable —
 > correct for today's authority, and a stepping stone. D3 **supersedes** it: once the keyed map is
 > the persisted source, the singular `appState` write-side is retired (Step 07).
 
@@ -136,4 +136,4 @@ the others. Component count ≠ App Builder project count (always 1).
 > (persist `appBuilderComponents` in `writeManifest` + loader-prefer + add the `name` field), RED-first.
 > Keep the `MESH_ENDPOINT`→`config.json` edge byte-identical throughout (golden test in Step 06); retire
 > the singular `meshState`/`appState` write-side (Step 07) only after mesh parity is proven. The
-> 2026-07-15 `appState` persistence fix (`f91669cb`) is superseded by Step 01/07.
+> 2026-07-15 `appState` persistence fix (`76b576a6`) is superseded by Step 01/07.

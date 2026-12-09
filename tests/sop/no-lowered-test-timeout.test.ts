@@ -21,7 +21,7 @@
  * rule is NOT: it does not push jest budgets towards the `TIMEOUTS` constants.
  * A `TIMEOUTS` value states how long the extension waits; a jest budget states
  * how long a loaded machine may take to run a test. They change for unrelated
- * reasons, which is why the other two SOP tests scan `src/` and this one scans
+ * reasons, which is why those sibling SOP tests scan `src/` and this one scans
  * `tests/`.
  */
 

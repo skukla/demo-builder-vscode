@@ -6,7 +6,11 @@
  * whole job of this view is which method, with which flags, on which project.
  */
 
-import { createNonSwitchingStateManager, createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
+import {
+    createNonSwitchingStateManager,
+    createWorkingProjectStateManager,
+    saveOnFreshRead,
+} from '@/core/state/workingProjectStateManager';
 import { createMockProject } from '../../helpers/projectFake';
 import { createMockStateManager } from '../../helpers/stateManagerFake';
 
@@ -147,5 +151,59 @@ describe('createNonSwitchingStateManager', () => {
         await createNonSwitchingStateManager(real).getCurrentProject();
 
         expect(real.getCurrentProject).toHaveBeenCalled();
+    });
+});
+
+describe('saveOnFreshRead', () => {
+    const rename = (project: { name: string }): boolean => {
+        project.name = 'changed';
+        return true;
+    };
+
+    it('makes the change on what is on disk now, and opens nothing', async () => {
+        const real = makeReal(OTHER);
+
+        await saveOnFreshRead(real, WORKING, rename);
+
+        expect(real.loadProjectFromPath).toHaveBeenCalledWith(WORKING);
+        expect(real.saveProjectConfigOnly).toHaveBeenCalledWith(expect.objectContaining({ name: 'changed', path: WORKING }));
+        expect(real.saveProject).not.toHaveBeenCalled();
+    });
+
+    it('gives the open project the ordinary save', async () => {
+        const real = makeReal(WORKING);
+
+        await saveOnFreshRead(real, WORKING, rename);
+
+        expect(real.saveProject).toHaveBeenCalledWith(expect.objectContaining({ name: 'changed' }));
+    });
+
+    it('keeps both changes when two are saved at once', async () => {
+        const real = makeReal(OTHER);
+        let onDisk = createMockProject({ name: 'tailspin', path: WORKING });
+        real.loadProjectFromPath.mockImplementation(async () => ({ ...onDisk }));
+        real.saveProjectConfigOnly.mockImplementation(async (project) => {
+            onDisk = project;
+        });
+
+        await Promise.all([
+            saveOnFreshRead(real, WORKING, rename),
+            saveOnFreshRead(real, WORKING, (project) => {
+                project.organization = 'org-e';
+                return true;
+            }),
+        ]);
+
+        expect(onDisk).toMatchObject({ name: 'changed', organization: 'org-e' });
+    });
+
+    it('saves nothing when the change says so, or the project is gone', async () => {
+        const real = makeReal(OTHER);
+        await saveOnFreshRead(real, WORKING, () => false);
+        real.loadProjectFromPath.mockResolvedValue(null);
+        await saveOnFreshRead(real, WORKING, rename);
+
+        expect(real.saveProject).not.toHaveBeenCalled();
+        expect(real.saveProjectConfigOnly).not.toHaveBeenCalled();
     });
 });

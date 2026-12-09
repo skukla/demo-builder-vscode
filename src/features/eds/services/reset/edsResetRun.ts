@@ -25,6 +25,7 @@ import { findMissingApp, recordSignedInOrg, type MissingApp } from './edsResetPr
 import { executeEdsReset } from './edsResetService';
 import {
     FailedAfterDatapack,
+    RESET_CANCELED,
     removeAnsweredDatapack,
     type AnsweredDatapack,
     type DatapackRemoval,
@@ -32,6 +33,7 @@ import {
 import { decideResetSource } from './resetSourceDecision';
 import { whileRunning } from '@/core/state/projectWorkRunning';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import type { PlainText } from '@/core/utils/plainText';
 import { resetStageLabel } from '@/core/utils/resetStages';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import { commerceBackendOf } from '@/features/data-installer/services/commerceBackend';
@@ -147,7 +149,9 @@ export async function resetEdsProject(options: EdsResetRunOptions): Promise<EdsR
         context,
         options.fetchImpl,
     );
-    if (source.refused) return { success: false, ...source.refused };
+    if (source.refused) {
+        return { success: false, ...source.refused };
+    }
     const kept = source.keepContent ? { contentKept: CONTENT_KEPT_LINE } : {};
 
     const paramsResult = extractResetParams(project, options.packages);
@@ -201,12 +205,12 @@ export async function resetEdsProject(options: EdsResetRunOptions): Promise<EdsR
  * The datapack's data, then the reset's steps. The data step runs BEFORE the steps, because their
  * last pre-warms the catalog: run after, reset pre-published product pages and then deleted
  * those products (measured twice, 2026-08-17). It never fails the reset; changes nobody answered
- * are the asker's to settle (step-05 S7).
+ * are the asker's to settle (step-05 S7), and a Cancel there ends the reset (DI-40).
  */
 async function runSteps(
     options: EdsResetRunOptions,
     resetParams: EdsResetParams,
-    kept: { contentKept?: string },
+    kept: { contentKept?: PlainText },
     tokenProvider: Parameters<typeof executeEdsReset>[2],
 ): Promise<EdsResetResult> {
     const { project, context, report } = options;
@@ -216,6 +220,7 @@ async function runSteps(
         report,
         options.answered,
     );
+    if (datapackRemoval?.canceled) return { success: false, error: RESET_CANCELED };
     const unanswered = datapackRemoval?.unanswered ? await options.asker.changesUnanswered(datapackRemoval) : null;
     if (unanswered) return unanswered;
 

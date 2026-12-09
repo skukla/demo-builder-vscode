@@ -2,7 +2,7 @@
 
 **Filed:** 2026-08-20 · **DONE 2026-08-20 (third session)** — see the final Progress entry.
 **Origin:** The project-title feature. `getProjectDisplayName` existed and was still
-missed four times; the display-name brand added in `95bdf0b0` could not cross this
+missed four times; the display-name brand added in `df73a323` could not cross this
 boundary, which is what made the misses invisible to `tsc`.
 
 ## Progress 2026-08-20 (third session) — DONE
@@ -10,25 +10,25 @@ boundary, which is what made the misses invisible to `tsc`.
 All seven producers and their consumers now check against one declaration in
 `src/types/webviewPayloads.ts`, per-command commits, full gate green each:
 
-- `58763ed2` integrations + data-installer payloads (module created)
-- `20f45f8f` **fix(dashboard)**: the dashboard entry (`ui/index.tsx`) was the ONE
+- `62d0d7f4` integrations + data-installer payloads (module created)
+- `c320169c` **fix(dashboard)**: the dashboard entry (`ui/index.tsx`) was the ONE
   tsx file tsc never checked — its `index.ts` barrel sibling shadows it (tsc
   include globs keep one file per basename). Renamed to `main.tsx`. That gap hid
   a brandName-class bug: producer sends `packageName`, entry read
   `data?.brandName`, so the dashboard subtitle's brand half never rendered.
   Regression test written first (RED confirmed). The entry's phantom
   `initialMeshStatus` pass-through (never produced) dropped with it.
-- `2d4e67dc` dashboard + projects-list payloads; screen props derive via Partial
-- `6e2396df` **fix(configure)**: producer has always sent `componentSecretFlags`;
+- `8cd40f93` dashboard + projects-list payloads; screen props derive via Partial
+- `42c02d22` **fix(configure)**: producer has always sent `componentSecretFlags`;
   the entry's hand-rolled shape never listed it, so the screen always saw
   EMPTY_SECRET_FLAGS (keychain-migrated credentials rendered as unset)
-- `a23630f2` configure payload — finding 7 resolved: buckets are
+- `a2e26df8` configure payload — finding 7 resolved: buckets are
   `TransformedComponentDefinition[]` (registry passes entries through), the
   consumer-only `ComponentData` subset and dead `ConfigureScreenProps` deleted;
   orphaned `componentsData.appBuilder` reads removed (producer side deleted in
-  `c98e5125`; App Builder fields flow via the catalog path)
-- `dfed0e4c` ai-overview payload
-- `912edb5d` wizard payload — finding 4: `componentDefaults` is
+  `720aa8cd`; App Builder fields flow via the catalog path)
+- `955202bf` ai-overview payload
+- `8574d964` wizard payload — finding 4: `componentDefaults` is
   `ComponentSelection` (defaults.json carries services too; stale
   `externalSystems` key with zero readers dropped); finding 5:
   `importedSettings` is `SettingsFile | null` on the wire (all three fill sites
@@ -38,10 +38,10 @@ All seven producers and their consumers now check against one declaration in
   WizardContainer.testUtils died, and the canonical type caught an invented
   fixture (`version: '1.0.0'` string + nonexistent `exportedFrom`); finding 10:
   wire nulls stay `null` in the payload type, entries convert to `undefined`
-- `9144bee9` `BaseWebviewCommand<TInitialData>` — all four MessagePayload casts
+- `d6c41f1e` `BaseWebviewCommand<TInitialData>` — all four MessagePayload casts
   gone; comm-manager `sendMessage`/`request` take `unknown` (one documented
   widening inside each)
-- `84397e2f` step 5 — `ProjectDisplayName` brand on the integrations,
+- `bc70596d` step 5 — `ProjectDisplayName` brand on the integrations,
   data-installer and dashboard display fields; local annotated consts trimmed
 
 Divergences found beyond the recorded ten: the untypechecked dashboard entry,
@@ -55,15 +55,15 @@ Premise re-measured and confirmed (the two `initialData` casts, the
 `Promise<unknown>` abstract, the single-file `ConfigureInitialData` — plus two
 newer `payload` casts at `baseWebviewCommand.ts:370`/`:389` for step 4 to close).
 
-- **Findings 3 and 8 FIXED** — `e1221a66`. Regression tests written first, both
+- **Findings 3 and 8 FIXED** — `a0c76dfc`. Regression tests written first, both
   confirmed failing against the unfixed code. `isWizardStepConfig` now requires
   a boolean `enabled` and gates `getInitialData`; both envVars producers inject
   the record key via `withEnvVarKeys` (componentTransforms.ts).
-- **Step 0 DONE** — `3f74eabe`. One declaration each: wizard-step shape
+- **Step 0 DONE** — `01ba14b6`. One declaration each: wizard-step shape
   (in `@/types/wizard`, `StepCondition` moved with it), `EditProjectConfig`
   (wizardHelpers), env-var type (`EnvVarDefinition`; `ComponentEnvVar`
   deleted). Zero test edits; full gate green both commits.
-- **Canonical step type renamed** to `WizardStepDefinition` — `91fa6c93`
+- **Canonical step type renamed** to `WizardStepDefinition` — `111b3d65`
   (pure rename, wizardHelpers re-export removed).
 
 Remaining: steps 1–5 of the execution plan below (findings 4, 5, 7, 10 land
@@ -205,13 +205,13 @@ the two cannot drift.
   means step 1 was done wrong.
 - Do NOT delete the local annotations in step 5 before the type reaches the consumer.
   They are the only check at those two sites today.
-- `StatusPayload.name` is already branded (`95bdf0b0`) and already crosses a real
+- `StatusPayload.name` is already branded (`df73a323`) and already crosses a real
   typed boundary. Leave it; it is the worked example.
 
 ## Why it is filed rather than done
 
 Filed first because no bug was attached to it; the one it caused is fixed
-(`02cac443`), and the brand plus the local annotations stop that class recurring at
+(`4cc9e38e`), and the brand plus the local annotations stop that class recurring at
 the three sites that matter.
 
 **Then attempted, and abandoned for cause** — see the section above. Two bugs DID turn
@@ -240,7 +240,7 @@ consumer shared a declaration. The reason to do this is no longer tidiness.
 
 > Continue the webview payload typing — see the Progress section of
 > `.rptc/backlog/2026-08-20-webview-payloads-are-typed-then-cast-away.md`.
-> Bugs 3+8 are fixed (`e1221a66`) and Step 0 is done (`3f74eabe`, `91fa6c93`):
+> Bugs 3+8 are fixed (`a0c76dfc`) and Step 0 is done (`01ba14b6`, `111b3d65`):
 > the wizard-step shape is `WizardStepDefinition` (@/types/wizard), the env-var
 > type is `EnvVarDefinition`, `EditProjectConfig` is declared once.
 >

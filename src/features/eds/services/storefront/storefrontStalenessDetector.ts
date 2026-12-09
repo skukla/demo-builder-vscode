@@ -23,6 +23,7 @@ import {
     ACCS_CUSTOMER_GROUP,
 } from '@/core/config/envVarKeys';
 import { getLogger } from '@/core/logging/debugLogger';
+import { normalizeIfUrl } from '@/core/validation/Validator';
 import { mergeComponentConfigs } from '@/features/eds/services/storefrontConfigParams';
 import type { Project } from '@/types/base';
 import { isEdsProject } from '@/types/typeGuards';
@@ -183,13 +184,13 @@ export function detectStorefrontChanges(
     // Compare each storefront env var
     const changedEnvVars: string[] = [];
     for (const key of STOREFRONT_CONFIG_ENV_VARS) {
-        const oldValue = currentState.envVars[key] || '';
-        const newValue = newEnvVars[key] || '';
+        // A `.env` file is written without a URL's trailing slash, and the mesh's settings are read back
+        // from one, so an address typed with one is the same address (EDS-76).
+        const oldValue = normalizeIfUrl(currentState.envVars[key] || '');
+        const newValue = normalizeIfUrl(newEnvVars[key] || '');
 
-        if (oldValue !== newValue) {
-            changedEnvVars.push(key);
-            logger.debug(`[Storefront Staleness] ${key} changed: "${oldValue}" -> "${newValue}"`);
-        }
+        // Names only, in the line below: one of these is an API key.
+        if (oldValue !== newValue) changedEnvVars.push(key);
     }
 
     const hasChanges = changedEnvVars.length > 0;
@@ -244,6 +245,16 @@ export function updateStorefrontState(
         userDeclinedUpdate: undefined,
         declinedAt: undefined,
     };
+}
+
+/**
+ * What the storefront is right after a publish: `stale` when the project's settings changed while it
+ * ran, since the live site has the ones it started with (EDS-76).
+ *
+ * @param project - the project, its published settings just recorded ({@link updateStorefrontState})
+ */
+export function statusAfterPublish(project: Project): 'published' | 'stale' {
+    return detectStorefrontChanges(project, project.componentConfigs ?? {}).hasChanges ? 'stale' : 'published';
 }
 
 // Note: isEdsProject is imported from @/types/typeGuards (single source of truth)

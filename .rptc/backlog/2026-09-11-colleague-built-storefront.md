@@ -4,7 +4,8 @@ kind: epic
 area: eds
 needs: []
 value: high
-status: active
+status: backlog
+plan: portable-demos
 ---
 
 # Portable demos: share storefronts, move whole projects
@@ -13,7 +14,7 @@ Filed 2026-09-11 by the owner. An SC can only build a project on a demo that shi
 `demo-packages.json`. SCs want to build on a demo a colleague made, and to share their own.
 Research and every decision: `.rptc/research/colleague-storefront/research.md`. Plans:
 `.rptc/plans/portable-demos/` (program: ledger, contract step, track order) and
-`.rptc/plans/shareable-demo/` (the feature: nine steps and its iteration log).
+`.rptc/complete/shareable-demo/` (the feature: nine steps and its iteration log).
 
 Expanded 2026-09-11 (owner) from "shareable storefronts" into a PROGRAM with two tracks: a
 storefront is a piece of a project, and the project's own export, import and copy have
@@ -82,25 +83,26 @@ shared storefront is one of its parts. The decision of record, with the parts ta
 
 - 2026-09-11  Research, seam map and design on `feature/colleague-storefront` (worktree
   from `origin/develop`); children filed.
-- 2026-09-11  Research, design and program filing (d5f84e1f5)
-- 2026-09-11  Program plan + shareable-demo feature plan (0c78af9a0)
-- 2026-09-11  Decisions D16–D17 and four smaller ones recorded in the plans (b72ee40aa)
-- 2026-09-11  Walkthrough decisions D18–D23, D5 amended; EDS-14 filed (4adf0aadc)
-- 2026-09-11  Reuse map + plain step names (94c217020)
-- 2026-09-11  Plan review: D26–D30 (1b214f7f8)
-- 2026-09-11  D31–D32, DI-3 spike filed at the head (1d0248ac1)
-- 2026-09-11  DI-3 spiked, not a gate (17b0509ee)
-- 2026-09-11  chore(backlog): log the DI-3 spike commit (`09511a3d1`)
-- 2026-09-11  chore(backlog): log the DI-3 commit on EDS-13 and DI-3 (`3c2b71f8a`)
-- 2026-09-11  chore(backlog): log the review commit on EDS-13 (`4cdea8e8d`)
-- 2026-09-11  chore(backlog): log the reuse-map commit on EDS-13 (`ce2b28658`)
-- 2026-09-11  chore(backlog): log the walkthrough commit on EDS-13 (`b807407b1`)
+- 2026-09-11  Research, design and program filing (11d43b280)
+- 2026-09-11  Program plan + shareable-demo feature plan (a4154aefd)
+- 2026-09-11  Decisions D16–D17 and four smaller ones recorded in the plans (48f114201)
+- 2026-09-11  Walkthrough decisions D18–D23, D5 amended; EDS-14 filed (8988c252a)
+- 2026-09-11  Reuse map + plain step names (1f93652be)
+- 2026-09-11  Plan review: D26–D30 (0847b3534)
+- 2026-09-11  D31–D32, DI-3 spike filed at the head (b318aad19)
+- 2026-09-11  DI-3 spiked, not a gate (06252f8fc)
+- 2026-09-11  chore(backlog): log the DI-3 spike commit (`8bf297461`)
+- 2026-09-11  chore(backlog): log the DI-3 commit on EDS-13 and DI-3 (`2beb4c4b6`)
+- 2026-09-11  chore(backlog): log the review commit on EDS-13 (`744f94994`)
+- 2026-09-11  chore(backlog): log the reuse-map commit on EDS-13 (`1dcd808e8`)
+- 2026-09-11  chore(backlog): log the walkthrough commit on EDS-13 (`a62020c1e`)
 - 2026-09-11  chore(backlog): log the decisions commit on EDS-13 (`381493518`)
-- 2026-09-11  chore(backlog): log the plan commit on EDS-13 (`fd387cd53`)
-- 2026-09-11  chore(backlog): log the program's first commit on EDS-13 (`92b75ccfc`)
-- 2026-09-17  fix(eds): read a colleague's PUBLIC demo without a credential, and say what really failed (`10a3562ba`)
-- 2026-09-15  Merge develop into feature/colleague-storefront (`c53ccefed`)
-- 2026-09-17  feat(commands): Sign in to GitHub from the command palette (`9ea0ce23a`)
-- 2026-10-12  fix(project-creation): a project built on an added demo publishes its config flags (`fb0bc2185`)
-- 2026-10-12  refactor(eds): creation, reset and republish build config.json params in one place (`01b7e84c1`)
-- 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`c75b52793`)
+- 2026-09-11  chore(backlog): log the plan commit on EDS-13 (`51a8b99fc`)
+- 2026-09-11  chore(backlog): log the program's first commit on EDS-13 (`8f6850a52`)
+- 2026-09-17  fix(eds): read a colleague's PUBLIC demo without a credential, and say what really failed (`995ab5092`)
+- 2026-09-15  Merge develop into feature/colleague-storefront (`a7abb2e79`)
+- 2026-09-17  feat(commands): Sign in to GitHub from the command palette (`5855a4b66`)
+- 2026-10-12  fix(project-creation): a project built on an added demo publishes its config flags (`8496772f9`)
+- 2026-10-12  refactor(eds): creation, reset and republish build config.json params in one place (`1ba31088f`)
+- 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`9a83d0c7e`)
+- 2026-11-22  Paused 2026-11-22: back to backlog, last direct work 2026-10-23; no child is in progress after today's sort (EDS-56 gated on a live check, the rest backlog).

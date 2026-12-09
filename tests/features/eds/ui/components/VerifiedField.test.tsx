@@ -15,6 +15,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import '@testing-library/jest-dom';
+import { plain } from '@/core/utils/plainText';
 
 // Test wrapper with Spectrum provider
 const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -282,7 +283,7 @@ describe('VerifiedField', () => {
                         onBlur={mockOnBlur}
                         isVerifying={false}
                         isVerified={false}
-                        error="Organization not found"
+                        error={plain('Organization not found')}
                     />
                 </TestWrapper>
             );
@@ -307,7 +308,7 @@ describe('VerifiedField', () => {
                         onBlur={mockOnBlur}
                         isVerifying={false}
                         isVerified={false}
-                        error="Organization not found"
+                        error={plain('Organization not found')}
                     />
                 </TestWrapper>
             );
@@ -361,7 +362,7 @@ describe('VerifiedField', () => {
                         onBlur={mockOnBlur}
                         isVerifying={false}
                         isVerified={false}
-                        error="Organization not found"
+                        error={plain('Organization not found')}
                     />
                 </TestWrapper>
             );
@@ -387,7 +388,7 @@ describe('VerifiedField', () => {
                         onBlur={mockOnBlur}
                         isVerifying={false}
                         isVerified={true}
-                        error="Validation error"
+                        error={plain('Validation error')}
                     />
                 </TestWrapper>
             );

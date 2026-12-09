@@ -14,6 +14,7 @@ jest.mock('@/features/eds/services/reset/edsResetDatapack', () => ({
     removeProjectSampleDataOutcome: jest.fn(),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import {
     mockGetDependencies,
     mockGetFrontends,
@@ -29,7 +30,7 @@ import {
 } from './projectResetService-answered.testUtils';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
 import { FailedAfterDatapack } from '@/features/eds/services/reset/resetDatapackStep';
-import { LEFT_NOTE, REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
+import { LEFT_LINE, REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
 import type { Project } from '@/types/base';
 
 const mockedRemove = removeProjectSampleDataOutcome as jest.MockedFunction<typeof removeProjectSampleDataOutcome>;
@@ -99,7 +100,7 @@ describe('a headless reset with Uninstall Datapack ticked', () => {
     });
 
     it('says on the row why the datapack stayed, and the reset still runs', async () => {
-        mockedRemove.mockResolvedValue({ kept: 'Its changes could not be saved.' });
+        mockedRemove.mockResolvedValue({ kept: plain('Its changes could not be saved.') });
 
         const { outcome } = run(withPack(), {
             removeDatapack: true,
@@ -117,11 +118,21 @@ describe('a headless reset with Uninstall Datapack ticked', () => {
 // Owner 2026-11-14 (item 5): a save into the SC's own pack first is said on the row.
 describe("a headless reset whose changes went into the SC's own pack", () => {
     it('says where they went on the row', async () => {
-        mockedRemove.mockResolvedValue({ savedInto: 'My Luma' });
+        mockedRemove.mockResolvedValue({ savedInto: plain('My Luma') });
 
         const { outcome } = run(withPack(), { removeDatapack: true });
 
         await expect(outcome).resolves.toEqual({ success: true, note: 'Saved to My Luma.' });
+    });
+
+    // DI-25 final review F1: what a clean removal took out of a shared catalog is a note on a green
+    // row, never a warning: nothing went wrong.
+    it('says what the uninstall took out of a shared catalog as the note, with no warning', async () => {
+        mockedRemove.mockResolvedValue({ savedInto: plain('My Luma'), detached: plain('Took 1 product out of the shared catalog Gold; it stays in the store.') });
+
+        const { outcome } = run(withPack(), { removeDatapack: true });
+
+        await expect(outcome).resolves.toEqual({ success: true, note: 'Saved to My Luma. Took 1 product out of the shared catalog Gold; it stays in the store.' });
     });
 });
 
@@ -132,7 +143,19 @@ describe('a headless reset whose removal left part in Commerce', () => {
 
         const { outcome } = run(withPack(), { removeDatapack: true, changes: 'drop' });
 
-        await expect(outcome).resolves.toEqual({ success: true, warnings: [`Part of its datapack was left in Commerce: ${LEFT_NOTE}`] });
+        await expect(outcome).resolves.toEqual({ success: true, warnings: [`Part of its datapack was left in Commerce: ${LEFT_LINE}`] });
+    });
+});
+
+// DI-40: their Cancel on "Remove Everything?" is of the whole reset, which has touched nothing yet.
+describe('a headless reset whose question about what keeps the datapack was canceled', () => {
+    it('resets nothing, and the row says so once', async () => {
+        mockedRemove.mockResolvedValue({ kept: plain('You canceled the uninstall.'), canceled: true });
+
+        const { outcome } = run(withPack(), { removeDatapack: true, changes: 'drop', added: 'ask' });
+
+        await expect(outcome).resolves.toEqual({ success: false, error: 'You canceled the uninstall. Nothing was reset.' });
+        expect(mockCloneAllComponents).not.toHaveBeenCalled();
     });
 });
 
@@ -212,7 +235,7 @@ describe('a headless reset that fails after the datapack step', () => {
 
     it('carries that only part of it came out when the removal stopped partway', async () => {
         mockCloneAllComponents.mockRejectedValue(new Error('git clone failed'));
-        mockedRemove.mockResolvedValue({ kept: 'Categories could not be removed.', partly: true });
+        mockedRemove.mockResolvedValue({ kept: plain('Categories could not be removed.'), partly: true });
 
         const thrown = await run(withPack(), { removeDatapack: true }).outcome.catch((e: unknown) => e);
 

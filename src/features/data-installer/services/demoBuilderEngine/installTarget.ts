@@ -13,6 +13,7 @@
 
 import type { TargetCodes } from './installRecord';
 import { type CatalogSession, newCatalogSession } from './kindContext';
+import { PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { storeScopeOf } from '@/features/app-builder/services/erpAssignSelection';
 import type { CommerceGet } from '@/types/commerceWire';
 
@@ -27,9 +28,9 @@ export interface EngineTarget extends TargetCodes {
 }
 
 /** The chosen website and store view are not in the store. */
-export class InstallTargetError extends Error {
-    constructor(message: string) {
-        super(message);
+export class InstallTargetError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'InstallTargetError';
     }
 }
@@ -42,8 +43,9 @@ export class InstallTargetError extends Error {
 export async function resolveEngineTarget(get: CommerceGet, codes: TargetCodes): Promise<EngineTarget> {
     const scope = await storeScopeOf(get, codes.websiteCode, codes.storeCode);
     if (!scope || scope.storeId === undefined) {
+        // The codes as the SC chose them in the Commerce step: Commerce has nothing by them, so no names.
         throw new InstallTargetError(
-            `Commerce has no store view ${codes.storeCode} on a website ${codes.websiteCode}. Choose them again in the Commerce step.`,
+            plainLine`Commerce has no store view ${plainName(codes.storeCode)} on a website ${plainName(codes.websiteCode)}. Choose them again in the Commerce step.`,
         );
     }
     return { ...codes, websiteId: scope.websiteId, storeId: scope.storeId, rootCategoryId: Number(scope.rootCategoryId) };

@@ -48,6 +48,7 @@ import { readRemovalChangesOf } from './removalChanges';
 import { loadOtherProjects } from '@/core/state/otherProjects';
 import { openCommerceAdmin } from '@/core/utils/commerceAdmin';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
@@ -63,7 +64,7 @@ async function openAdmin(deps: DemoDataDeps, context: HandlerContext): Promise<H
     if (!project) return NO_PROJECT;
     const opening = await deps.openAdmin(project);
     if (opening.outcome === 'opened') return { success: true };
-    return { success: false, error: opening.outcome === 'no-url' ? 'No Admin Panel URL is set for this project.' : "This project's Admin Panel URL is not valid." };
+    return { success: false, error: opening.outcome === 'no-url' ? plain('No Admin Panel URL is set for this project.') : plain("This project's Admin Panel URL is not valid.") };
 }
 
 const isCodeList = (value: unknown): value is string[] => Array.isArray(value) && value.every((code) => typeof code === 'string' && code !== '');
@@ -72,7 +73,7 @@ const isCodeList = (value: unknown): value is string[] => Array.isArray(value) &
 function check(deps: DemoDataDeps, plans: { project: ShownPlans; instance: ShownPlans }, context: HandlerContext, payload?: DemoDataRequest): Promise<HandlerResponse> {
     const websites = payload?.websites;
     if (websites === undefined) return checkDemoData(deps, plans.project, context);
-    if (!isCodeList(websites)) return Promise.resolve({ success: false, error: 'Name the websites by their codes.', code: ErrorCode.INVALID_OPERATION });
+    if (!isCodeList(websites)) return Promise.resolve({ success: false, error: plain('Name the websites by their codes.'), code: ErrorCode.INVALID_OPERATION });
     return websites.length === 0 ? instanceChoices(deps, context) : checkInstance(deps, plans.instance, context, websites);
 }
 
@@ -106,7 +107,7 @@ export const DEFAULT_DEMO_DATA_DEPS: DemoDataDeps = {
     erp: findWipeErp,
     // No button spinner waits on it, so the notification shows Chrome starting (`openCommerceAdmin`).
     openAdmin: (project) => openCommerceAdmin(project, { notify: true }),
-    remove: (project, context, report, given, leaving) => removeProjectSampleDataOutcome(project, context, report, { given }, leaving),
+    remove: (project, context, report, given, leaving, leftoversOn) => removeProjectSampleDataOutcome(project, context, report, { given }, { alsoLeaving: leaving, ...(leftoversOn ? { leftoversOn } : {}) }),
     changes: (context, project) => readRemovalChangesOf(context, project),
     ownNames: (context) => ownNames(context),
 };

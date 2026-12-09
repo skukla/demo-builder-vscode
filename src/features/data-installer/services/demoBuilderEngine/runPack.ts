@@ -1,6 +1,6 @@
 /**
- * Install a whole pack, kind by kind in the order the store needs, and remove one from its
- * install record (DI-5).
+ * Install a whole pack, kind by kind in the order the store needs (DI-5). Taking one back out is
+ * `packRemoval.ts`.
  *
  * The order is the service's (catalog spec §0): sets before the attributes put in them,
  * categories and stock before the products that name them, products before their quantities.
@@ -8,47 +8,34 @@
  * half-installed pack is never the answer to "we don't do that kind yet" (the ACO kinds, today). Customers and B2B
  * (step 08) come after the catalog, in the service's order: groups before the products whose tier
  * prices name them, customers before the companies that make them admins. Store configuration (step 09)
- * comes last, once the pack's data is in, and is put back first on removal. Gift cards, cart rules
+ * comes last, once the pack's data is in. Gift cards, cart rules
  * and coupons (step 11) sit where the service puts them.
- *
- * Removal walks the record in reverse, dropping each object from it as it goes, so a removal
- * that stops part way can be run again; the record goes once it is empty.
  *
  * @module features/data-installer/services/demoBuilderEngine/runPack
  */
 
-import { type KeptRootStep, PREPARING_UNINSTALL } from '../../types';
-import { leaveAdopted } from './adoptedObjects';
 import { installAssignments, installAttributeSets, parseAssignmentRows, parseAttributeSetRows } from './attributeSetsKind';
 import { INSTALLS_WITH, installAttributes, parseAttributeRows } from './attributesKind';
 import { ASSIGNMENT_KINDS, CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from './b2bKeys';
 import { CART_RULE_KIND, installCartRules, parseCartRuleRows } from './cartRulesKind';
+import { underPackNames } from './catalogNames';
 import { installCategories, parseCategoryPack } from './categoriesKind';
 import { installCompanies, parseCompanyRows } from './companiesKind';
 import { COUPON_KIND, installCoupons, parseCouponRows } from './couponsKind';
 import { installCustomerGroups, installCustomers, parseCustomerGroupRows, parseCustomerRows } from './customerKinds';
 import { CUSTOMERS_EXPORT_KIND, installCustomersExport, parseCustomersExport } from './customersExportKind';
-import {
-    type CreatedObject,
-    type InstallRecord,
-    type RecordFiles,
-    forgetInstallRecord,
-    openInstallRecord,
-    readInstallRecord,
-    removalOrder,
-} from './installRecord';
-import { jobClock } from './jobClock';
+import type { CreatedObject } from './installRecord';
 import type { KindContext, SettingsDone, SkippedRow } from './kindContext';
 import { type RootPlacement, placeCategories, rootPlacement } from './packRoot';
-import { type PackRootStep, keptRootStep, settlePackRoot } from './packRootStep';
+import { type PackRootStep, settlePackRoot } from './packRootStep';
 import { settlePending } from './pendingFinders';
 import { PRODUCT_EXPORT_KIND, installProductExport, parseProductExport } from './productExportKind';
 import { GIFT_CARD_KIND, PRODUCT_KINDS } from './productKinds';
+import { productLookups } from './productLookups';
 import { installProducts, parseProductRows } from './productsKind';
 import { recordFingerprints } from './recordFingerprints';
-import { removalCounter } from './removalProgress';
-import { type RefusedRemoval, takeBackAll } from './removalRuns';
-import { type KeptContainer, type RemovalAccess, decideRemovals } from './removers';
+import type { RefusedRemoval } from './removalRuns';
+import type { KeptContainer } from './removers';
 import { type KeptThing, type KindPlan, applyRemovals, applyUpdates, keptOf, ownedFrom, planRepeat, rowsToCount } from './repeatInstall';
 import { startRowCount } from './rowCount';
 import { flatAssignments, installCatalogs, installAssignments as installCatalogAssignments, parseCatalogRows } from './sharedCatalogKinds';
@@ -61,11 +48,10 @@ import {
     parseStockSourceLinks,
     parseStocks,
 } from './stockKinds';
-import { STORE_CONFIG_KIND, installStoreConfig, packSettings, putBackSettings } from './storeConfigKind';
-import { packKindOf } from './storeCopies';
+import { STORE_CONFIG_KIND, installStoreConfig, packSettings } from './storeConfigKind';
 import { UrlKeyClashError, placedClashes } from './urlKeyClashes';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { CommerceProduct } from '@/types/commerceWire';
-import type { DatapackId } from '@/types/datapack';
 
 /** A pack's rows, by data kind, as its items hold them. */
 export type PackItems = Record<string, unknown>;
@@ -137,7 +123,8 @@ export function unsupportedKinds(items: PackItems): string[] {
 
 /**
  * Why an install asked for these kinds is refused: a kind that goes in with another names the one
- * to ask for (`INSTALLS_WITH`); the rest are kinds this engine does not install yet.
+ * to ask for (`INSTALLS_WITH`); the rest are kinds this engine does not install yet. In the data
+ * kinds' own keys, words for the agent that asked; the SC never asks for these.
  */
 export function refusedKindsReason(kinds: readonly string[]): string {
     const partOf = kinds.filter((kind) => kind in INSTALLS_WITH);
@@ -147,6 +134,9 @@ export function refusedKindsReason(kinds: readonly string[]): string {
         ...(notYet.length > 0 ? [`Demo Builder does not install ${notYet.join(', ')} yet.`] : []),
     ].join(' ');
 }
+
+/** What the SC reads for a refusal of kinds (`refusedKindsReason` is the agent's). */
+export const KINDS_REFUSED = plain("Some of the data types asked for can't be installed on their own, or not yet.");
 
 /** One kind of a pack the install would refuse, from its rows alone, and the install's reason. */
 export interface KindRefusal {
@@ -181,10 +171,18 @@ export function packRowProblems(items: PackItems, websiteCode?: string): string[
 
 const sentence = (text: string): string => (/[.!?]$/u.test(text) ? text : `${text}.`);
 
-/** A pack holds rows Commerce could not take; nothing was written. */
-export class PackRowsError extends Error {
-    constructor(readonly problems: string[], verb = 'was') {
-        super(`Nothing ${verb} installed: ${problems.map(sentence).join(' ')}`);
+const ROWS_REFUSED = {
+    was: plain("Nothing was installed: the datapack has rows Commerce can't take."),
+    'would be': plain("Nothing would be installed: the datapack has rows Commerce can't take."),
+};
+
+/**
+ * A pack holds rows Commerce could not take; nothing was written. Its plain sentence says so; its
+ * message names each problem, with a library's words in some (zod's), for agents and the log.
+ */
+export class PackRowsError extends PlainError {
+    constructor(readonly problems: string[], verb: keyof typeof ROWS_REFUSED = 'was') {
+        super(ROWS_REFUSED[verb], `Nothing ${verb} installed: ${problems.map(sentence).join(' ')}`);
         this.name = 'PackRowsError';
     }
 }
@@ -228,6 +226,13 @@ function writesProducts(plans: readonly KindPlan[]): boolean {
     return plans.some((plan) => PRODUCT_KINDS.includes(plan.kind) && (plan.added.length > 0 || plan.objects.some((o) => o.outcome === 'update')));
 }
 
+/** Write down the names this version gives what an earlier one made (`catalogNames.ts`), before anything is compared by name. */
+async function recordPackNames(ctx: KindContext, items: PackItems): Promise<void> {
+    const named = await underPackNames(ctx, productLookups(ctx), items, ctx.recorder.created);
+    const changed = named.filter((object, i) => object !== ctx.recorder.created[i]);
+    if (changed.length > 0) await ctx.recorder.update(...changed);
+}
+
 /**
  * Install every kind in `packItems`, in order. A caller installing part of a pack hands in only
  * those kinds (`askedRows`), so nothing here sees the rest: not installed, not compared, and still on
@@ -257,6 +262,7 @@ export async function installPack(
     // Step 12: under the store's own root, the pack's root is left out; the record says which once made.
     const placement = rootPlacement(packItems.categories, ctx.recorder.created, ctx.session.storeRoot);
     const items = placeCategories(packItems, placement);
+    await recordPackNames(ctx, items);
     const plans = earlier(ctx.recorder.created, items) ?? (await planRepeat(ctx, items, ctx.recorder.created));
     ctx.session.owned = ownedFrom(plans);
     const scope = { storeRootId: ctx.session.rootCategory.id, created: ctx.recorder.created, owned: ctx.session.owned };
@@ -295,82 +301,4 @@ export async function installPack(
         ...(placement ? { rootPlacement: placement } : {}),
         ...(rootStep ? { rootStep } : {}),
     };
-}
-
-/** What a removal did. */
-export interface RemovalResult {
-    /** Objects taken back. */
-    removed: number;
-    /** True when the pack had no record: this engine never installed it here. */
-    noRecord: boolean;
-    /**
-     * Containers the pack made that were kept because they hold what the engine did not make
-     * (step 05). They stay on the record, so a later removal takes them once they are empty.
-     */
-    kept: KeptContainer[];
-    /** What putting the pack's store configuration back did (step 09), when it had any. */
-    settings?: SettingsDone;
-    /** The kept root's Admin step, when a store shows the pack's root (step 12). */
-    keptRoot?: KeptRootStep;
-    /** What Commerce would not take back: still in the store and on the record. */
-    refused: RefusedRemoval[];
-}
-
-/**
- * What a removal of this record takes, by pack kind in install order: what it lists, and what it is
- * waiting to hear about, since a create that landed unanswered goes too. Read by the confirm and by
- * the removal's own job, so a removal says what it does whatever an install was asked for.
- */
-export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>): string[] {
-    const kinds = new Set([...record.created, ...(record.pending ?? [])].map((object) => packKindOf(object.kind)));
-    return [...INSTALLABLE_KINDS.filter((kind) => kinds.has(kind)), ...[...kinds].filter((kind) => !INSTALLABLE_KINDS.includes(kind))];
-}
-
-/**
- * Take back everything the record lists, newest first, dropping each from the record as it
- * goes; keep a container that holds what the engine did not make, and what stays with it
- * (`decideRemovals`, which decides all of it before the first write); delete the record once it
- * is empty. What is kept stays on the record, so the project still names the pack
- * (`leftInStore`, `importJobWatch.ts`).
- *
- * @throws Error naming the object when Commerce refuses one; what was taken back stays off the
- *   record, so running it again carries on from there
- */
-export async function removePack(
-    commerce: RemovalAccess,
-    files: RecordFiles,
-    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: readonly string[] },
-): Promise<RemovalResult> {
-    const record = await readInstallRecord(files, target.projectPath, target.pack);
-    if (!record) return { removed: 0, noRecord: true, kept: [], refused: [] };
-    const recorder = await openInstallRecord(files, target.projectPath, target.pack, () => record.startedAt);
-    const took = jobClock(target.log ?? (() => undefined), `Removal of ${target.pack.name}`);
-    // Walk F161: the first stretch reads Commerce, and says so, before anything is taken back.
-    target.progress?.(PREPARING_UNINSTALL);
-    // Step 14 item 1: a create that landed unanswered is taken back too; one that never did costs nothing.
-    await settlePending(commerce.get, recorder, () => undefined);
-    took('settled what an earlier run left half made');
-    // What the store had before stays there, off the record (walk F187).
-    const created = await leaveAdopted(recorder, [...recorder.created]);
-    // Settings first: they went in last. Each leaves the record once put back or kept.
-    const settingObjects = created.filter((o) => o.kind === STORE_CONFIG_KIND);
-    const settings = settingObjects.length > 0 ? await putBackSettings(commerce, settingObjects, (o) => recorder.drop(o)) : undefined;
-    const leaving = target.alsoLeaving ? { alsoLeaving: target.alsoLeaving } : {};
-    const { take, kept } = await decideRemovals(commerce.get, removalOrder({ ...record, created: [...created] }).filter((o) => o.kind !== STORE_CONFIG_KIND), leaving);
-    took(`decided what to take back: ${take.length} objects, ${kept.length} kept`);
-    // In the record's order, with as few calls as Commerce allows (`removalRuns.ts`).
-    let taken = 0;
-    // How far it has got, by data type (walk F161): "1,200 of 2,046 products".
-    const counter = removalCounter(take, target.progress);
-    counter.begin();
-    const said = (objects: readonly CreatedObject[]) => {
-        taken += objects.length;
-        counter.said(objects);
-    };
-    const refused = await takeBackAll({ ...commerce, log: target.log, deleted: counter.deleted }, recorder, take, said);
-    took('took everything back');
-    if (kept.length === 0 && refused.length === 0) await forgetInstallRecord(files, target.projectPath, target.pack);
-    const keptRoot = await keptRootStep(commerce.get, kept, record.rootStep?.storeRootId);
-    const removed = taken + settingObjects.length;
-    return { removed, noRecord: false, kept, refused, ...(settings ? { settings } : {}), ...(keptRoot ? { keptRoot } : {}) };
 }

@@ -1,5 +1,5 @@
 /**
- * The wall and fixtures behind the two ORCHESTRATION suites of the
+ * The wall and fixtures behind the ORCHESTRATION suites of the
  * `edsResetService` family (`-orchestration` and `-finalize`).
  *
  * Those suites pin what the reset HANDS each collaborator — the arguments, the
@@ -113,10 +113,9 @@ const SKIPPED: StorefrontMigrationResult = { skipped: true, migrated: false };
 
 export const REPO_RESULT = {
     filesReset: 5,
-    blockCollectionIds: ['hero', 'cards'],
-    libraryContentSources: [{ org: 'lib-org', site: 'lib-site' }],
     canonicalCodePatchResults: [] as CodePatchResult[],
     buildComplete: true,
+    publishedConfigs: {} as Record<string, unknown>,
 };
 
 function createProject(): Project {

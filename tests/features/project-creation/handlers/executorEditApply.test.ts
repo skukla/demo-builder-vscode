@@ -23,7 +23,7 @@ jest.mock('@/features/project-creation/handlers/executorEditPackage', () => ({
 }));
 jest.mock('@/features/project-creation/handlers/executorEditDatapack', () => ({
     planDatapackChange: jest.fn().mockResolvedValue({ changes: false, removeOld: false }),
-    applyDatapackChange: jest.fn().mockResolvedValue(undefined),
+    applyDatapackChange: jest.fn().mockResolvedValue({}),
 }));
 // The Integrations screen's own Add: what Edit adds through, mesh and integration alike.
 jest.mock('@/features/dashboard/handlers/appBuilderComponentAdd', () => ({
@@ -206,6 +206,29 @@ describe('finishEditWithoutRebuild — an integration added', () => {
         expect(progress).not.toHaveBeenCalledWith('Project Created', 100, expect.any(String));
     });
 
+    it('offers Retry by the raw words of a failed add, not by our sentence (PL-124)', async () => {
+        const { context, progress, ask } = setup();
+        (addWithSteps as jest.Mock).mockResolvedValueOnce({
+            success: false,
+            error: "The app didn't deploy.",
+            agentDetail: 'aio app deploy timed out',
+        });
+        const failures: unknown[] = [];
+        const skipping: StepRunner = async (_step, attempt) => {
+            failures.push(await attempt());
+        };
+
+        await finishEditWithoutRebuild(context, ADD_ERP, progress, ask, skipping);
+
+        expect(failures).toEqual([
+            expect.objectContaining({
+                reason: "The app didn't deploy.",
+                retryable: true,
+                agentDetail: 'aio app deploy timed out',
+            }),
+        ]);
+    });
+
     it('hands a failed add to the step runner, and a skip finishes the Edit without it (F307)', async () => {
         const { context, stateManager, progress, ask, project } = setup();
         (addWithSteps as jest.Mock).mockResolvedValueOnce({ success: false, error: 'deploy failed' });
@@ -350,7 +373,7 @@ describe('finishEditWithoutRebuild — the datapack changed', () => {
         const { context, progress, ask } = setup();
         const line = "Luma couldn't be uninstalled, so the datapack is still Luma: Commerce refused 2 products.";
         (planDatapackChange as jest.Mock).mockResolvedValueOnce({ changes: true, removeOld: true });
-        (applyDatapackChange as jest.Mock).mockResolvedValueOnce(line);
+        (applyDatapackChange as jest.Mock).mockResolvedValueOnce({ stopped: line });
 
         expect(await finishEditWithoutRebuild(context, NEW_PACK, progress, ask)).toBe(true);
 
@@ -430,6 +453,7 @@ describe('finishEditWithoutRebuild — the package changed on Edge Delivery', ()
     it("tells the SC what the storefront reset finished around: warnings warn, notes inform", async () => {
         const { context, progress, ask } = setup();
         (planPackageChange as jest.Mock).mockResolvedValueOnce({ resets: true });
+        (applyDatapackChange as jest.Mock).mockResolvedValueOnce({ note: 'Saved to My Luma.' });
         (applyPackageChange as jest.Mock).mockResolvedValueOnce({
             warnings: ['The code was not published.'],
             notes: ["Content kept: the demo's pages can't be reached."],
@@ -438,7 +462,7 @@ describe('finishEditWithoutRebuild — the package changed on Edge Delivery', ()
         await finishEditWithoutRebuild(context, NEW_PACKAGE, progress, ask);
 
         expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('The code was not published.');
-        expect(vscode.window.showInformationMessage).toHaveBeenCalledWith("Content kept: the demo's pages can't be reached.");
+        expect(vscode.window.showInformationMessage).toHaveBeenCalledWith("Saved to My Luma. Content kept: the demo's pages can't be reached.");
     });
 
     it('asks first, then resets last, and tells the datapack step the reset writes the pages', async () => {
@@ -448,7 +472,7 @@ describe('finishEditWithoutRebuild — the package changed on Edge Delivery', ()
         (planPackageChange as jest.Mock).mockResolvedValueOnce({ resets: true });
         (applyDatapackChange as jest.Mock).mockImplementationOnce(async () => {
             order.push('datapack');
-            return undefined;
+            return {};
         });
         (applyPackageChange as jest.Mock).mockImplementationOnce(async () => {
             order.push('reset');

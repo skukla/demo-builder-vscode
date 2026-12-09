@@ -206,6 +206,9 @@ describe('demo-packages.json — bodea package details (thin-layer B2B shape)', 
             expect(brandAssets!.files).toEqual([
                 { from: 'styles/bodea-theme.css', to: 'styles/bodea-theme.css' },
                 { from: 'scripts/bodea-customer-group.js', to: 'scripts/bodea-customer-group.js' },
+                // The library's form block imports it, and a library install copies only
+                // block folders (EDS-78).
+                { from: 'scripts/submit-json.js', to: 'scripts/submit-json.js' },
                 {
                     from: 'data/guided-selling/bodea-rack-finder.json',
                     to: 'data/guided-selling/bodea-rack-finder.json',
@@ -220,8 +223,9 @@ describe('demo-packages.json — bodea package details (thin-layer B2B shape)', 
             const headSnippet = (sf.brandAssets as { headSnippet?: string } | undefined)
                 ?.headSnippet;
             expect(headSnippet).toContain('<link rel="stylesheet" href="/styles/bodea-theme.css">');
+            // The storefront's security policy runs only scripts with its nonce (EDS-122).
             expect(headSnippet).toContain(
-                '<script type="module" src="/scripts/bodea-customer-group.js"></script>'
+                '<script nonce="aem" type="module" src="/scripts/bodea-customer-group.js"></script>'
             );
         });
     });

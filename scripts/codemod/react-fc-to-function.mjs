@@ -5,8 +5,9 @@
  *   node scripts/codemod/react-fc-to-function.mjs            # dry run
  *   node scripts/codemod/react-fc-to-function.mjs --write
  *
- * WHY. The repo declares components two ways — 98 files as plain functions, 31 as
- * `React.FC` — and two ways of doing one thing is what a convention exists to stop.
+ * WHY. On 2026-09-01 the repo declared components two ways — 98 files as plain
+ * functions, 31 as `React.FC` — and two ways of doing one thing is what a convention
+ * exists to stop.
  * The plain function wins on numbers and on merit: `React.FC` used to add an
  * implicit `children` (React 18's types dropped it), it pins the return type, and it
  * gets in the way of generic components. Nothing here needs what it offers.

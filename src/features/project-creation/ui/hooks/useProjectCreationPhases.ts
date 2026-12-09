@@ -25,6 +25,8 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/vscode-api';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import type { EnsureResult } from '@/features/project-creation/ui/components/integration-flow/meshApiSubscription';
 import type { WizardSessionState, AdobeProject, WizardState, Workspace } from '@/types/webview';
@@ -51,7 +53,7 @@ interface HandlerResult<T> {
      * push — with its centered spinner. Absent when the refresh fetch failed.
      */
     projects?: AdobeProject[];
-    error?: string;
+    error?: PlainText;
     code?: string;
 }
 
@@ -73,7 +75,7 @@ export interface UseProjectCreationPhasesResult {
     phaseMessage?: string;
     /** The secondary detail line under the phase message; undefined when idle. */
     phaseSubMessage?: string;
-    error?: string;
+    error?: PlainText;
     /** Which phase failed (create failures return to the form; others get Retry). */
     failedPhase?: ProjectCreationActivePhase;
     /** The creation-time subscribe result (success OR failure), exposed for the creation UI. */
@@ -118,10 +120,6 @@ function phaseSubMessageFor(phase: ProjectCreationPhase): string | undefined {
     return undefined;
 }
 
-function toMessage(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
-}
-
 /**
  * Drives the create → workspace → enable sequence for the mesh card.
  *
@@ -134,7 +132,7 @@ export function useProjectCreationPhases({
     skipEnabling,
 }: UseProjectCreationPhasesOptions): UseProjectCreationPhasesResult {
     const [phase, setPhase] = useState<ProjectCreationPhase>('idle');
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<PlainText | undefined>(undefined);
     const [failedPhase, setFailedPhase] = useState<ProjectCreationActivePhase | undefined>(
         undefined,
     );
@@ -174,7 +172,7 @@ export function useProjectCreationPhases({
         return token;
     }, []);
 
-    const fail = useCallback((at: ProjectCreationActivePhase, message: string): void => {
+    const fail = useCallback((at: ProjectCreationActivePhase, message: PlainText): void => {
         setFailedPhase(at);
         setError(message);
         setPhase('failed');
@@ -201,11 +199,11 @@ export function useProjectCreationPhases({
                 if (result.success) {
                     setPhase('done');
                 } else {
-                    fail('enabling', result.error ?? 'Could not enable API access.');
+                    fail('enabling', result.error ?? plain('Could not enable API access.'));
                 }
             } catch (err) {
                 if (token.cancelled) return;
-                fail('enabling', toMessage(err));
+                fail('enabling', failureSentence(plain("Enabling API access didn't finish"), err));
             }
         },
         [fail],
@@ -225,7 +223,7 @@ export function useProjectCreationPhases({
                 if (!workspaces || workspaces.length === 0) {
                     fail(
                         'workspace',
-                        (!res?.success && res?.error) || 'No workspaces found in the new project.',
+                        (!res?.success && res?.error) || plain('No workspaces found in the new project.'),
                     );
                     return;
                 }
@@ -244,7 +242,7 @@ export function useProjectCreationPhases({
                 }
             } catch (err) {
                 if (token.cancelled) return;
-                fail('workspace', toMessage(err));
+                fail('workspace', failureSentence(plain('The workspaces could not be read'), err));
             }
         },
         [fail, runEnable],
@@ -282,11 +280,11 @@ export function useProjectCreationPhases({
                     });
                     await runWorkspace(token);
                 } else {
-                    fail('creating', res?.error ?? 'Could not create the project.');
+                    fail('creating', res?.error ?? plain('Could not create the project.'));
                 }
             } catch (err) {
                 if (token.cancelled) return;
-                fail('creating', toMessage(err));
+                fail('creating', failureSentence(plain("Creating the project didn't finish"), err));
             }
         },
         [fail, runWorkspace],

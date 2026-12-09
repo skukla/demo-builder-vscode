@@ -11,12 +11,16 @@
  * `configure.ts` rather than in it because that file is far past its size limit.
  *
  * Nothing here runs until the SC presses the apply notification's action:
- * `ConfigureProjectWebviewCommand.republishStorefront` is the only caller.
+ * `ConfigureProjectWebviewCommand.republishStorefront` calls it, and so do the
+ * agent's `remove_custom_block_library`, for the one library it was asked to remove,
+ * and `apply_updates`, for the libraries `configure_project` unticked (EDS-118).
  */
 
 import type * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plainLine, type PlainText } from '@/core/utils/plainText';
 import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import {
@@ -24,6 +28,7 @@ import {
     findPendingBlockLibraryWork,
     type BlockLibraryWorkDeps,
     type BlockLibraryWorkLine,
+    type PendingBlockLibraryWork,
 } from '@/features/dashboard/services/configureBlockLibraryWork';
 import {
     ensureDaLiveAuth,
@@ -59,7 +64,7 @@ async function daLiveBlockList(
 }
 
 /**
- * Rebuild the DA.live block list from the storefront's `component-definition.json`
+ * Rebuild the DA.live block list from the storefront's code and pages
  * and publish it — the dashboard's Refresh Block Library, not a second one. An
  * install needs it (nothing else puts the new blocks in the DA.live picker); a
  * removal needs it to republish the list its rows were just taken out of. Only the
@@ -69,35 +74,55 @@ async function daLiveBlockList(
  */
 async function refreshDaLiveBlockList(
     project: Project,
-    { context, logger }: BlockLibraryWorkParts,
+    { context, logger, stateManager }: BlockLibraryWorkParts,
     report: ReportStage,
     addedBlockIds: string[],
 ): Promise<BlockLibraryWorkLine | undefined> {
     const stage = OPERATION_STAGES.publishingBlockList.label;
     report(stage);
-    let reason: string | undefined;
+    let said: PlainText | undefined;
+    let raw: string;
     try {
         const result = await refreshBlockLibraryHeadless({
             project,
             context,
             logger,
+            stateManager,
             onProgress: (message) => report(stage, message),
             // The other doc pages are live already; publishing them all again was
             // the slow half of the refresh (2026-10-15, 37s for 49 pages).
             publishOnlyBlocks: addedBlockIds,
         });
         if (result.success) return undefined;
-        reason = result.error;
+        raw = sanitizeErrorForLogging(result.agentDetail ?? result.error ?? 'no reason given');
+        said = result.error;
     } catch (error) {
-        reason = sanitizeErrorForLogging(error as Error);
+        // A throw's raw words go to the log; the line gets a sentence of ours it carries, or a
+        // cause the core knows, else none (`failureSentence`'s rule).
+        raw = sanitizeErrorForLogging(error as Error);
+        said = knownCause(error);
     }
-    logger.warn(`[Configure] DA.live block list not refreshed: ${reason}`);
+    logger.warn(`[Configure] DA.live block list not refreshed: ${raw}`);
     return {
         level: 'warning',
-        text:
-            'The storefront files were changed, but the DA.live block list was not refreshed ' +
-            `(${reason ?? 'unknown error'}). Run Refresh Block Library from the dashboard.`,
+        text: plainLine`The storefront files were changed, but the DA.live block list was not refreshed${inBrackets(said)}. Run Refresh Block Library from the dashboard.`,
     };
+}
+
+/**
+ * The same refresh, for the updater's installs (EDS-116): Check for Updates and
+ * `apply_updates` hand it to the installer, so blocks they add reach the DA.live
+ * picker as Configure's do. Answers the line when the list was not refreshed.
+ *
+ * @param parts - the boundary's context, state manager and logger
+ * @param report - where the refresh's stage is told
+ */
+export function blockListRefresherFor(
+    parts: BlockLibraryWorkParts,
+    report: ReportStage,
+): (project: Project, addedBlockIds: string[]) => Promise<PlainText | undefined> {
+    return async (project, addedBlockIds) =>
+        (await refreshDaLiveBlockList(project, parts, report, addedBlockIds))?.text;
 }
 
 /**
@@ -108,14 +133,15 @@ async function refreshDaLiveBlockList(
  * @param project - the project being configured
  * @param parts - the command's context, state manager and logger
  * @param report - each stage as it starts, with the step under it
+ * @param pending - only this much of it; all that is pending when left out
  * @returns one line per library, and one more when the DA.live block list was not refreshed
  */
 export async function runPendingBlockLibraryWork(
     project: Project,
     parts: BlockLibraryWorkParts,
     report: ReportStage,
+    pending: PendingBlockLibraryWork = findPendingBlockLibraryWork(project),
 ): Promise<BlockLibraryWorkLine[]> {
-    const pending = findPendingBlockLibraryWork(project);
     if (pending.install.length + pending.remove.length === 0) return [];
 
     const { context, stateManager, logger } = parts;
@@ -138,7 +164,7 @@ export async function runPendingBlockLibraryWork(
         },
     };
 
-    const { lines, storefrontChanged, addedBlockIds } = await applyPendingBlockLibraryWork(project, deps, report);
+    const { lines, storefrontChanged, addedBlockIds } = await applyPendingBlockLibraryWork(project, deps, report, pending);
     // Before the result is told, so "Added 2 blocks" is true of the DA.live picker too.
     const refreshFailure = storefrontChanged
         ? await refreshDaLiveBlockList(project, parts, report, addedBlockIds)

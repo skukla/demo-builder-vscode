@@ -29,6 +29,7 @@ import {
 } from '@/core/config/envVarKeys';
 import { COMPONENT_IDS } from '@/core/constants';
 import { FULL_COMMIT_SHA } from '@/core/utils/commitSha';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import { lookupComponentConfigValue } from '@/features/components/services/envVarHelpers';
@@ -266,20 +267,20 @@ function datapackCheckFor(pack: DatapackLocation, found: DatapackWhereabouts | u
     if (found === undefined) return undefined;
     const shown = found.displayName ?? pack.name;
     if (found.where === 'installer' || found.where === 'library-shared') {
-        return { id: 'datapack', ok: true, message: `Colleagues can install the same sample data (${shown}).` };
+        return { id: 'datapack', ok: true, message: plainLine`Colleagues can install the same sample data (${plainName(shown)}).` };
     }
     if (found.where === 'library-yours-only') {
         return {
             id: 'datapack',
             ok: false,
-            title: "Colleagues Can't Use This Demo's Data Yet",
-            message: `${shown} is only visible to you.`,
+            title: plain("Colleagues Can't Use This Demo's Data Yet"),
+            message: plainLine`${plainName(shown)} is only visible to you.`,
             // Its fix (walk F229): Share Datapack shares the pack the project records.
             share: { pack: { name: pack.name, version: pack.version }, displayName: shown },
         };
     }
     // Missing: no store has it, so there is no name to give, and never the code (walk F240).
-    return { id: 'datapack', ok: false, message: "The sample data this demo uses isn't available to colleagues yet." };
+    return { id: 'datapack', ok: false, message: plain("The sample data this demo uses isn't available to colleagues yet.") };
 }
 
 /**
@@ -311,7 +312,7 @@ export async function packageChecks(
         checks.push({
             id: 'repository',
             ok: false,
-            message: "This storefront's code can't be read with your GitHub sign-in.",
+            message: plain("This storefront's code can't be read with your GitHub sign-in."),
         });
     } else {
         checks.push(
@@ -319,18 +320,18 @@ export async function packageChecks(
                 ? {
                       id: 'repository',
                       ok: false,
-                      message: "This storefront's code is private. Colleagues will need access to it, or make it public.",
+                      message: plain("This storefront's code is private. Colleagues will need access to it, or make it public."),
                   }
-                : { id: 'repository', ok: true, message: "Colleagues can open this storefront's code." },
+                : { id: 'repository', ok: true, message: plain("Colleagues can open this storefront's code.") },
         );
     }
     checks.push(
         index.indexFound
-            ? { id: 'index', ok: true, message: 'Colleagues start with your published pages.' }
+            ? { id: 'index', ok: true, message: plain('Colleagues start with your published pages.') }
             : {
                   id: 'index',
                   ok: false,
-                  message: 'Colleagues would start with an empty site.',
+                  message: plain('Colleagues would start with an empty site.'),
                   action: 'republish',
               },
     );
@@ -356,11 +357,11 @@ export async function customIntegrationChecks(
         const custom = await readRepository(deps.repoOps, state.source.owner, state.source.repo, deps.logger);
         checks.push(
             custom && !custom.isPrivate
-                ? { id: 'custom-app', ok: true, message: `Colleagues can add the ${name} integration.`, repository: fullName }
+                ? { id: 'custom-app', ok: true, message: plainLine`Colleagues can add the ${plainName(name)} integration.`, repository: fullName }
                 : {
                       id: 'custom-app',
                       ok: false,
-                      message: `The ${name} integration's code is private. Colleagues will need access to it.`,
+                      message: plainLine`The ${plainName(name)} integration's code is private. Colleagues will need access to it.`,
                       repository: fullName,
                   },
         );

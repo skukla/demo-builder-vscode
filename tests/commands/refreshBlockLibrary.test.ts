@@ -79,6 +79,7 @@ import { withStepSink } from '@/core/utils/operationStepChannel';
 import { executeEdsPipeline } from '@/features/eds/services/edsPipeline';
 import { ensureDaLiveAuth } from '@/features/eds/handlers/edsHelpers';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { StateManager } from '@/core/state/stateManager';
 import type { Logger } from '@/types/logger';
 import type { Project } from '@/types/base';
@@ -171,10 +172,6 @@ describe('RefreshBlockLibraryCommand', () => {
         expect(params.skipContent).toBe(true);
         // Not the site's pages (2026-10-15); the library's publish runs regardless.
         expect(params.skipPublish).toBe(true);
-        // Load-bearing: an empty (truthy) blockCollectionIds array signals the
-        // pipeline to read component-definition.json from the USER's repo so
-        // MCP-promoted blocks survive the destructive rebuild.
-        expect(params.blockCollectionIds).toStrictEqual([]);
     });
 
     it('surfaces progress messages during pipeline execution', async () => {
@@ -334,7 +331,7 @@ describe('RefreshBlockLibraryCommand', () => {
         });
 
         it('says nothing when the user cancelled the mid-rebuild DA.live re-auth', async () => {
-            executePipelineMock.mockRejectedValue(new DaLiveAuthError('DA.live token expired'));
+            executePipelineMock.mockRejectedValue(new DaLiveAuthError(plain('DA.live token expired')));
             ensureAuthMock.mockResolvedValue({ authenticated: false, cancelled: true });
 
             await command().execute();
@@ -346,7 +343,7 @@ describe('RefreshBlockLibraryCommand', () => {
         });
 
         it('still errors when the re-auth failed rather than being cancelled', async () => {
-            executePipelineMock.mockRejectedValue(new DaLiveAuthError('DA.live token expired'));
+            executePipelineMock.mockRejectedValue(new DaLiveAuthError(plain('DA.live token expired')));
             ensureAuthMock.mockResolvedValue({ authenticated: false, error: 'token rejected' });
 
             await command().execute();
@@ -381,7 +378,7 @@ describe('RefreshBlockLibraryCommand', () => {
             await command().execute();
 
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-                expect.stringContaining('Unknown error'),
+                'Failed to refresh block library.',
                 'OK'
             );
             expect(vscode.window.setStatusBarMessage).not.toHaveBeenCalled();
@@ -391,7 +388,7 @@ describe('RefreshBlockLibraryCommand', () => {
     it('retries the pipeline once after DaLiveAuthError (auth recovery)', async () => {
         // First call throws DaLiveAuthError; second succeeds.
         executePipelineMock
-            .mockRejectedValueOnce(new DaLiveAuthError('DA.live authentication expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live authentication expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({
                     contentFilesCopied: 0,

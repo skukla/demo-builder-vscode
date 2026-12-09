@@ -4,6 +4,17 @@ Owner, 2026-11-19: build slices 1 and 2 of the research's six now, in beta.153; 
 the release, and PL-102 stays open until they are built. Research and the five owner decisions:
 `.rptc/research/plain-failure-wording-everywhere/research.md`, `.rptc/backlog/2026-11-17-plain-failure-wording-everywhere.md`.
 
+## Steps
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Slice 1: the door | done |
+| 2 | Slice 2: the funnels | done |
+| 3 | Provider translators | not started |
+| 4 | `OperationOutcome`, `HandlerResponse.error`, `SimpleResult.error` typed | not started |
+| 5 | ResultBody, StatusDisplay, InlineNotice, typed notification wrapper | not started |
+| 6 | Words check widened; rule retired; convention in the handbook | not started |
+
 ## The one design point to know
 
 Until slice 4 types the handler errors, some text reaching a progress window is untyped: it may be a
@@ -55,7 +66,7 @@ before push (no layout change is intended).
 
 ## What was built, and where it differs from the plan (2026-11-19)
 
-Slice 1 as planned (`bb12f00d6`). Slice 2 types what the windows SHOW: the progress payload's
+Slice 1 as planned (`d7527fe7e`). Slice 2 types what the windows SHOW: the progress payload's
 `error`, `warning`, `note`, `details` and a row's `problem`; `UpdateRowStatus.message`; the wizard's
 `CreationFailedPayload.error` and `CreationProgress.error`. The catch-all says the fallback line; the
 wizard's catch reads a `PlainError`'s sentence first. Two changes from the plan, both moved to after

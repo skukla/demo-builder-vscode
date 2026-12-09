@@ -12,6 +12,7 @@
 import type { UnpublishPagesResult } from '@/features/eds/services/helix/helixPageDeletion';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import {
     STOPPED_NOT_SIGNED_IN,
     STOPPED_SIGN_IN_REFUSED,
@@ -183,7 +184,7 @@ describe('with a repo to unpublish against', () => {
     // product-page step said "30 of 49 removed" and the delete carried on; a second run had
     // its listing refused with 403, read it as "could not tell", and deleted the content.
     describe('when AEM refuses the sign-in', () => {
-        const refused = () => new DaLiveAuthError('Helix refused to list the published pages (HTTP 403)');
+        const refused = () => new DaLiveAuthError(plain('Helix refused to list the published pages (HTTP 403)'));
 
         function expectStoppedBeforeTheSource(
             result: Awaited<ReturnType<typeof tearDownStorefront>>,
@@ -458,7 +459,12 @@ describe('what is published comes from Helix, not from DA.live', () => {
             '/index',
             '/products/shirt',
         ]);
-        expect(result.publishSummary).toContain('HTTP 401');
+        expect(result.publishSummary).toContain(
+            'Helix could not list what is published, so the list came from DA.live alone.',
+        );
+        expect(result.publishSummary).not.toContain('401');
+        // For an agent: the pages' listing and the product pages' both failed on it.
+        expect(result.agentDetail).toContain('HTTP 401');
     });
 });
 

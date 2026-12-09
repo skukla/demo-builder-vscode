@@ -76,6 +76,7 @@ export class ComponentDependencies {
                 const detail =
                     installResult.stderr?.trim().split('\n').slice(-6).join(' ') ||
                     `npm install exited with code ${installResult.code}`;
+                this.logger.error(`[ComponentManager] npm install failed for ${componentDef.name}: ${detail}`);
                 return `npm install failed for ${componentDef.name}: ${detail}`;
             }
             this.logger.warn(

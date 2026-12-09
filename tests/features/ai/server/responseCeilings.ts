@@ -45,8 +45,8 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
     report_demo_builder_issue: {
         bytes: 400,
         why:
-            '`{opened, next}`: two fixed sentences. The draft goes to the browser in the issue link, ' +
-            'never into the response (2026-11-19).',
+            '`{opened, cut?, next}`: fixed sentences. The draft goes to the browser in the issue link, ' +
+            'or to the clipboard when too long for it, never into the response (2026-11-19).',
     },
 
     get_agent_trace: {
@@ -131,7 +131,7 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
     get_project: {
         bytes: 12_000,
         why:
-            'summary with aiPrompts/aiFileHashes/blockLibraries collapsed; 5,179 live (was 9,532 ' +
+            'summary with aiFileHashes/blockLibraries collapsed; 5,179 live (was 9,532 ' +
             'before the aiFileHashes collapse). Secret VALUES are stripped before shaping ' +
             '(stripSecretValues), so this number can only go down',
     },
@@ -147,10 +147,20 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
     },
     get_block_authoring_shape: {
         bytes: 10_000,
-        why: 'index bounded by MAX_AUTHORING_INDEX_ROWS (100); a 78-block catalog is 5,577 and one block is 92 — a 300-component registry was 21,992 before the cap',
+        why: 'index bounded by MAX_AUTHORING_INDEX_ROWS (100 block folders); one block bounded by MAX_EXAMPLES (4) tables of MAX_EXAMPLE_HTML_CHARS (1,500) plus a MAX_README_CHARS (1,200) README — a 300-entry index was 21,992 before the cap',
+    },
+    list_blocks_needing_examples: {
+        bytes: 16_000,
+        why: 'BOUNDED: at most MAX_NEEDS_EXAMPLE_LIMIT (25) rows, each an id, title, code shape and a '
+            + 'NEEDS_EXAMPLE_README_CHARS (400) README excerpt; a 200-block storefront with 20,000-'
+            + 'character READMEs measured about 13KB at the 25-row maximum (fixture, 2026-11-23)',
     },
     promote_block_to_library: { bytes: 2_000, why: 'per-step status of one promotion' },
     remove_block_from_library: { bytes: 2_000, why: 'per-step status of one removal' },
+    remove_custom_block_library: {
+        bytes: 4_000,
+        why: "one library: its name and repository, and one line per result, the longest naming the blocks left in place (the library's own block count)",
+    },
 
     // ── content authoring ───────────────────────────────────────────────────
     read_page: {
@@ -158,6 +168,10 @@ export const RESPONSE_CEILINGS: Record<string, Ceiling> = {
         why: 'the page source IS the answer; capped by readSource at MAX_SOURCE_READ_BYTES (30KB)',
     },
     read_published_page: { bytes: 32_000, why: 'same — published body, capped at 30KB' },
+    read_page_history: {
+        bytes: 9_000,
+        why: 'at most 50 saves (MAX_HISTORY_ROWS), each a time and the emails that saved it',
+    },
     write_page: { bytes: 1_000, why: 'write + optional publish outcome' },
     publish_page: { bytes: 1_000, why: 'publish outcome' },
     delete_page: { bytes: 1_000, why: 'delete outcome, or the confirm refusal' },

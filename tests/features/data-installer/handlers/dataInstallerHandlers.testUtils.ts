@@ -37,10 +37,11 @@ export const mockedEnsureAuth = ensureAdobeIOAuth as jest.MockedFunction<typeof 
 export const BASE = 'https://example-namespace.adobeioruntime.net/api/v1/web/data-installer-api';
 
 /** Stub the setting the guard reads. */
-export function setupSettings(values: { apiBaseUrl?: unknown } = {}): void {
+export function setupSettings(values: { apiBaseUrl?: unknown; enabled?: boolean } = {}): void {
     (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({
         get: jest.fn((key: string, fallback?: unknown) => {
             if (key === 'apiBaseUrl') return 'apiBaseUrl' in values ? values.apiBaseUrl : BASE;
+            if (key === 'enabled' && values.enabled !== undefined) return values.enabled;
             return fallback;
         }),
     });

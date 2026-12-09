@@ -133,11 +133,10 @@ describe('OpenInClaudeCommand', () => {
 
             await command.execute(makeOpenInClaudeProject() as Project);
 
-            expect(logger.error).toHaveBeenCalled();
-            const errorShown =
-                mocks.showErrorMessageMock.mock.calls.length > 0 ||
-                mocks.showWarningMessageMock.mock.calls.length > 0;
-            expect(errorShown).toBe(true);
+            // Our sentence on screen, naming the engine; the terminal's own words in the log (PL-124).
+            expect(mocks.showErrorMessageMock).toHaveBeenCalledWith('Failed to open Claude Code.');
+            const logged = (logger.error as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(logged.some((line) => line.includes('terminal denied'))).toBe(true);
         });
     });
 
@@ -325,6 +324,8 @@ describe('resetAiOnboardingState', () => {
             'demoBuilder.ai.sessionsBrowserAutoShown',
             'demoBuilder.ai.onboardingCompleted',
             'demoBuilder.ai.firstClaudeOpenTipShown',
+            // The retired one-time offer's flag (AI-84): nothing reads it, so it is only cleared.
+            'demoBuilder.ai.everyWindowAsked',
         ]);
         // Cleared, not set to a value: every one of these is "undefined means unset".
         expect(globalState.update.mock.calls.every((c) => c[1] === undefined)).toBe(true);

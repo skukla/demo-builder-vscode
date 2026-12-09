@@ -198,7 +198,7 @@
           "id": "erp-attributes",
           "label": "Product Attributes",
           "title": "Create the erp_owner and brand product attributes",
-          "why": "erp_owner names the ERP a product belongs to (Accuform ERP is accuform). A product without one stays with the main ERP. Buyers filter on brand.",
+          "why": "erp_owner names the ERP a product belongs to (Wingtip ERP is wingtip). A product without one stays with the main ERP. Buyers filter on brand.",
           "where": "Stores > Attributes > Product > Add New Attribute: erp_owner as a Text Field (a Dropdown sends a number, not the id) and brand. Then Stores > Attributes > Attribute Set, to add both to every set your products use (the check names any set erp_owner is missing from, and Demo Builder can add it). Give each additional ERP its products with Assign products on its card, and set brand on the products you sell.",
           "path": [
             "Stores",

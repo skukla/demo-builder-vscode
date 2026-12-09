@@ -29,6 +29,8 @@ import {
     readOrNull,
     segment,
 } from './kindContext';
+import { needsUnskipped } from './refusedRows';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 
 /** What the store holds for an attribute: how it is entered and its options. */
@@ -140,7 +142,7 @@ function setLookups(ctx: KindContext): Pick<ProductLookups, 'setId' | 'setName'>
                 throw new MissingNameError(
                     'attribute_sets',
                     name,
-                    `Commerce has no attribute set named ${name}.`,
+                    plainLine`Commerce has no attribute set named ${plainName(name)}.`,
                 );
             return id;
         }),
@@ -208,7 +210,7 @@ function categoryLookups(
                 throw new MissingNameError(
                     'categories',
                     urlKey,
-                    `Commerce has no category with the url key ${urlKey}.`,
+                    plainLine`Commerce has no category with the url key ${plainName(urlKey)}.`,
                 );
             if (candidates.length > 1) noteAmbiguousKey(ctx.session, urlKey, candidates);
             return String(pick.id);
@@ -219,6 +221,16 @@ function categoryLookups(
         },
         category: (id) => category(String(id)),
     };
+}
+
+/**
+ * Stop a row that names an option this install skipped, so the row is skipped too, saying so.
+ *
+ * @param key - `<attribute code>/<label>`, matched whatever its case, as labels are
+ */
+function needsOption(ctx: KindContext, key: string): void {
+    const skipped = ctx.session.skipped?.find((row) => row.kind === 'attribute_options' && equalLabel(row.key, key));
+    if (skipped) needsUnskipped(ctx.session, skipped.kind, skipped.key);
 }
 
 /** Attributes and their options: code to attribute and back, label to option id and back. */
@@ -234,7 +246,7 @@ function attributeLookups(
             throw new MissingNameError(
                 'product_attributes',
                 code,
-                `Commerce has no attribute ${code}.`,
+                plainLine`Commerce has no attribute ${plainName(code)}.`,
             );
         return found;
     });
@@ -255,14 +267,15 @@ function attributeLookups(
             // By label first; then by the option's own code, which is what a layout field
             // stores and a pack sends (`1column`, never "1 column").
             const options = (await attribute(code)).options ?? [];
-            const option =
-                options.find((o) => equalLabel(o.label, label)) ??
-                options.find((o) => o.value === label);
+            const named = options.find((o) => equalLabel(o.label, label));
+            // One this install skipped is never another option that happens to have its name as an id.
+            if (!named) needsOption(ctx, `${code}/${label}`);
+            const option = named ?? options.find((o) => o.value === label);
             if (!option?.value)
                 throw new MissingNameError(
                     'product_attributes',
                     code,
-                    `The attribute ${code} has no option "${label}".`,
+                    plainLine`The attribute ${plainName(code)} has no option "${plainName(label)}".`,
                 );
             return option.value;
         },
@@ -295,7 +308,7 @@ function groupLookups(ctx: KindContext): Pick<ProductLookups, 'groupId' | 'group
             throw new MissingNameError(
                 'customer_groups',
                 code,
-                `Commerce has no customer group ${code}.`,
+                plainLine`Commerce has no customer group ${plainName(code)}.`,
             );
         }),
         groupCode: cached(
@@ -317,7 +330,7 @@ function productIdLookups(ctx: KindContext): Pick<ProductLookups, 'productId' | 
                 `products/${encodeURIComponent(sku)}`,
             );
             if (found?.id === undefined)
-                throw new MissingNameError('products', sku, `Commerce has no product ${sku}.`);
+                throw new MissingNameError('products', sku, plainLine`Commerce has no product ${plainName(sku)}.`);
             return found.id;
         }),
         productSku: cached(

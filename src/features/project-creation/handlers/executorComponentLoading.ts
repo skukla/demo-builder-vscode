@@ -9,6 +9,7 @@
  * @module features/project-creation/handlers/executorComponentLoading
  */
 
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import { toComponentDefinitionEntry } from '@/features/project-creation/services/componentDefinitionEntry';
 import type { ComponentDefinitionEntry } from '@/features/project-creation/services/componentInstallationOrchestrator';
@@ -101,7 +102,8 @@ export async function loadComponentDefinitions(
         context.logger.error(
             `[Project Creation] Stack "${typedConfig.selectedStack}" not found in stacks.json`,
         );
-        throw new Error(
+        throw new PlainError(
+            plain('Demo Builder does not know this architecture. Choose another one and try again.'),
             `Stack "${typedConfig.selectedStack}" not found. Please check stacks.json configuration.`,
         );
     }
@@ -152,7 +154,12 @@ export async function loadComponentDefinitions(
                     : `Component "${componentDef.name}" (${comp.id}) has no installation source defined. ` +
                       `This is a configuration error in components.json - installable components must have a "source" property.`;
             context.logger.error(`[Project Creation] ${errorMsg}`);
-            throw new Error(errorMsg);
+            throw new PlainError(
+                comp.type === 'frontend'
+                    ? plain('Demo Builder has no storefront for this package and architecture. Choose another one and try again.')
+                    : plainLine`Demo Builder does not know where to get ${plainName(componentDef.name)}.`,
+                errorMsg,
+            );
         }
 
         componentDefinitions.set(comp.id, toComponentDefinitionEntry(componentDef, comp.type));

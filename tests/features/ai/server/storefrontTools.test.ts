@@ -266,13 +266,14 @@ describe('republish', () => {
         expect(runWithAdobeTarget).toHaveBeenCalled();
     });
 
-    it('passes through a failure result with its error', async () => {
-        republishContentMock.mockResolvedValueOnce({ success: false, error: 'publish failed' });
+    it('passes through a failure result with its error and the raw words behind it', async () => {
+        republishContentMock.mockResolvedValueOnce({ success: false, error: 'publish failed', agentDetail: 'HTTP 502' });
         const s = fakeServer();
         registerStorefrontTools(s, ctxFactory);
         expect(await s.call('republish', { confirm: true })).toMatchObject({
             success: false,
             error: 'publish failed',
+            agentDetail: 'HTTP 502',
         });
     });
 

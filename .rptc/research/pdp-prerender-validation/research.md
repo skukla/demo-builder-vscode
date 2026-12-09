@@ -241,5 +241,5 @@ different overlays. Worth remembering before any content-source-sharing work.
 
 `docs/architecture/eds-byom-pdp-routing.md` · ADR-005 (BYOM routing) · ADR-007 (SKU URL
 encoding) · ADR-012 (diagnostic surfaces — MCP wrapping still planned) ·
-`.rptc/plans/storefront-delivery-probe/` (shipped as `04bc98c3`; still in `plans/`, belongs
+`.rptc/plans/storefront-delivery-probe/` (shipped as `7151fed6`; still in `plans/`, belongs
 in `complete/`) · `.claude/skills/eds-publish-and-config`

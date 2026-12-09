@@ -40,6 +40,8 @@
 
 import { isGeneratedProductPage } from './productPageRemoval';
 import { aemLiveBaseUrl } from './storefrontProbe';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { helixCauseInBrackets } from '@/features/eds/services/errorFormatters';
 import type { UnpublishPagesResult } from '@/features/eds/services/helix/helixPageDeletion';
 import { DaLiveAuthError } from '@/features/eds/services/types';
 import type { Logger } from '@/types/logger';
@@ -68,7 +70,9 @@ export interface StorefrontUnpublishResult {
     unpublishedPages: number;
     publishState: PublishState;
     /** One or two plain sentences, for the SC and the agent. */
-    publishSummary: string;
+    publishSummary: PlainText;
+    /** The raw words behind a Helix call that failed. */
+    agentDetail?: string;
 }
 
 const BRANCH = 'main';
@@ -79,12 +83,12 @@ const PAGES_CHECKED = 3;
 const HTTP_NOT_FOUND = 404;
 
 const rawOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-const pagesWord = (n: number): string => `${n} ${n === 1 ? 'page' : 'pages'}`;
+const pagesWord = (n: number): PlainText => plainLine`${n} ${plain(n === 1 ? 'page' : 'pages')}`;
 
 interface Listing {
     paths: string[];
-    /** Set when Helix could not say what is published; the reason. */
-    helixUnreadable?: string;
+    /** Set when Helix could not say what is published; `why` is the cause in brackets, or empty. */
+    helixUnreadable?: { why: PlainText; raw: string };
     /** Set when that was because AEM refused the sign-in (401/403). */
     signInRefused?: boolean;
 }
@@ -98,14 +102,14 @@ async function listWhatIsPublished(
     logger: Logger,
 ): Promise<Listing> {
     let fromHelix: string[] = [];
-    let helixUnreadable: string | undefined;
+    let helixUnreadable: Listing['helixUnreadable'];
     let signInRefused = false;
     try {
         fromHelix = await helix.listPublishedPaths(owner, repo, BRANCH, WHOLE_SITE);
     } catch (error) {
-        helixUnreadable = rawOf(error);
+        helixUnreadable = { why: helixCauseInBrackets(error), raw: rawOf(error) };
         signInRefused = error instanceof DaLiveAuthError;
-        logger.warn(`[Teardown] Helix could not list what ${owner}/${repo} has published: ${helixUnreadable}`);
+        logger.warn(`[Teardown] Helix could not list what ${owner}/${repo} has published: ${rawOf(error)}`);
     }
     const authored = new Set(daLivePages.map((path) => path.toLowerCase()));
     const union = [...new Set([...daLivePages, ...fromHelix])];
@@ -113,65 +117,59 @@ async function listWhatIsPublished(
 }
 
 interface Verdict {
-    host: string;
+    host: PlainText;
     listed: number;
     liveFailed: number;
-    helixUnreadable?: string;
+    helixUnreadable?: Listing['helixUnreadable'];
     signInRefused?: boolean;
     checks: Array<{ path: string; status: number }>;
 }
 
 /** What a refused sign-in says. */
-const refusedSummary = (host: string, reason: string): string =>
-    `AEM refused the DA.live sign-in (${reason}), so what ${host} still publishes could not be read. ` +
-    'Its pages may still be live.';
+const refusedSummary = (host: PlainText): PlainText =>
+    plainLine`AEM refused the DA.live sign-in, so what ${host} still publishes could not be read. Its pages may still be live.`;
 
 const answers = (status: number): boolean => status >= 200 && status < 300;
 
 /** The state and its sentence, from what was listed, removed and checked. */
 function judge(v: Verdict): Pick<StorefrontUnpublishResult, 'publishState' | 'publishSummary'> {
     const helixNote = v.helixUnreadable
-        ? ` Helix could not list what is published (${v.helixUnreadable}), so the list came from DA.live alone.`
-        : '';
-    const answering = v.checks.filter((c) => answers(c.status)).map((c) => c.path);
+        ? plainLine` Helix could not list what is published${v.helixUnreadable.why}, so the list came from DA.live alone.`
+        : plain('');
+    const answering = v.checks.filter((c) => answers(c.status)).map((c) => plainName(c.path));
     if (answering.length > 0) {
         return {
             publishState: 'still-live',
-            publishSummary:
-                `${answering.length} of ${pagesWord(v.checks.length)} checked on ${v.host} still answer ` +
-                `(${answering.join(', ')}).${helixNote}`,
+            publishSummary: plainLine`${answering.length} of ${pagesWord(v.checks.length)} checked on ${v.host} still answer (${plainList(answering)}).${helixNote}`,
         };
     }
     if (v.signInRefused) {
-        return { publishState: 'sign-in-refused', publishSummary: refusedSummary(v.host, v.helixUnreadable ?? 'refused') };
+        return { publishState: 'sign-in-refused', publishSummary: refusedSummary(v.host) };
     }
     if (v.liveFailed > 0) {
         return {
             publishState: 'still-live',
-            publishSummary: `${v.liveFailed} of ${pagesWord(v.listed)} could not be taken off ${v.host} and may still be live.`,
+            publishSummary: plainLine`${v.liveFailed} of ${pagesWord(v.listed)} could not be taken off ${v.host} and may still be live.`,
         };
     }
     const gone = v.checks.some((c) => c.status === HTTP_NOT_FOUND);
     if (!gone) {
         return {
             publishState: 'unknown',
-            publishSummary: `Could not tell whether ${v.host} is down: the check after unpublishing got no clear answer.`,
+            publishSummary: plainLine`Could not tell whether ${v.host} is down: the check after unpublishing got no clear answer.`,
         };
     }
     if (v.helixUnreadable && v.listed === 0) {
         return {
             publishState: 'unknown',
-            publishSummary:
-                `Could not tell whether ${v.host} is down: Helix could not list what is published ` +
-                `(${v.helixUnreadable}) and DA.live has no pages left to list. The home page does not answer, ` +
-                'but other pages may.',
+            publishSummary: plainLine`Could not tell whether ${v.host} is down: Helix could not list what is published${v.helixUnreadable.why} and DA.live has no pages left to list. The home page does not answer, but other pages may.`,
         };
     }
     const done =
         v.listed > 0
-            ? `Unpublished ${pagesWord(v.listed)} from ${v.host}; none of the ${v.checks.length} checked still answer.`
-            : `Helix lists nothing published on ${v.host}, and the home page does not answer.`;
-    return { publishState: 'down', publishSummary: `${done}${helixNote}` };
+            ? plainLine`Unpublished ${pagesWord(v.listed)} from ${v.host}; none of the ${v.checks.length} checked still answer.`
+            : plainLine`Helix lists nothing published on ${v.host}, and the home page does not answer.`;
+    return { publishState: 'down', publishSummary: plainLine`${done}${helixNote}` };
 }
 
 /** The home page and the first few unpublished pages, each checked once. */
@@ -195,7 +193,7 @@ export async function unpublishStorefront(
 ): Promise<StorefrontUnpublishResult> {
     const { owner, repo } = site;
     const base = aemLiveBaseUrl(owner, repo);
-    const host = base.replace(/^https:\/\//, '');
+    const host = plainName(base.replace(/^https:\/\//, ''));
     try {
         const listing = await listWhatIsPublished(owner, repo, daLivePages, deps.helix, deps.logger);
         const unpublished =
@@ -212,17 +210,18 @@ export async function unpublishStorefront(
             checks,
         });
         deps.logger.info(`[Teardown] ${verdict.publishSummary}`);
-        return { unpublishedPages: unpublished.count, ...verdict };
+        const raw = listing.helixUnreadable?.raw;
+        return { unpublishedPages: unpublished.count, ...verdict, ...(raw ? { agentDetail: raw } : {}) };
     } catch (error) {
-        const reason = rawOf(error);
-        deps.logger.warn(`[Teardown] CDN unpublish failed for ${owner}/${repo}: ${reason}`);
+        deps.logger.warn(`[Teardown] CDN unpublish failed for ${owner}/${repo}: ${rawOf(error)}`);
+        const failed = { unpublishedPages: 0, agentDetail: rawOf(error) };
         if (error instanceof DaLiveAuthError) {
-            return { unpublishedPages: 0, publishState: 'sign-in-refused', publishSummary: refusedSummary(host, reason) };
+            return { ...failed, publishState: 'sign-in-refused', publishSummary: refusedSummary(host) };
         }
         return {
-            unpublishedPages: 0,
+            ...failed,
             publishState: 'unknown',
-            publishSummary: `Couldn't take the pages off ${host} (${reason}). They may still be live.`,
+            publishSummary: plainLine`Couldn't take the pages off ${host}${helixCauseInBrackets(error)}. They may still be live.`,
         };
     }
 }

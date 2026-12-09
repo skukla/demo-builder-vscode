@@ -319,11 +319,12 @@ describe('teardownConsoleProject failure handling', () => {
 
             expect(harness.deps.subscribeManagementApi).not.toHaveBeenCalled();
             expect(
-                result.items.some(
-                    (item) =>
-                        item.kind === 'workspace' && item.id === 'ws1' && item.outcome === 'failed'
-                )
-            ).toBe(true);
+                result.items.find((item) => item.kind === 'workspace' && item.id === 'ws1')
+            ).toMatchObject({
+                outcome: 'failed',
+                error: 'Could not list event registrations: listing exploded',
+                said: 'Could not list event registrations.',
+            });
             expect(harness.clientFor('client-ws1').deleteProvider).toHaveBeenCalledWith(
                 'org1',
                 'proj1',
@@ -369,6 +370,10 @@ describe('teardownConsoleProject failure handling', () => {
             const result = await teardownConsoleProject(harness.deps, TARGET);
 
             const error = result.items[result.items.length - 1].error ?? '';
+            // What the SC reads: the blockers, never the raw message.
+            const said = result.items[result.items.length - 1].said ?? '';
+            expect(said).toMatch(/submitted for approval/i);
+            expect(said).not.toContain('ERR_MSG_PROJECT_DELETE_FORBIDDEN');
             // The raw Console message survives — guidance is added, never swapped in.
             expect(error).toContain('ERR_MSG_PROJECT_DELETE_FORBIDDEN');
             expect(error).toMatch(/submitted for approval/i);

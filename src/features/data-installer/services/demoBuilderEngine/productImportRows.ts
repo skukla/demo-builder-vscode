@@ -17,7 +17,7 @@
  * @module features/data-installer/services/demoBuilderEngine/productImportRows
  */
 
-import { sameText } from './b2bReads';
+import { MissingNameError } from './kindContext';
 import type { ExportRow } from './productExportKind';
 import { isNumeric, type ProductLookups } from './productLookups';
 import type { ProductRow } from './productsKind';
@@ -96,11 +96,13 @@ export function importRowLookups(lk: ProductLookups): ImportRowLookups {
 
 /** One select or multi-select value as its option's label. */
 async function optionLabel(lk: ProductLookups, code: string, value: string): Promise<string> {
-    const options = (await lk.attribute(code)).options ?? [];
-    const option =
-        options.find((o) => sameText(o.label, value)) ?? options.find((o) => o.value === value);
-    if (!option?.label) throw new NotImportable(`${code} has no option "${value}"`);
-    return option.label.trim();
+    const id = await lk.optionId(code, value).catch((error: unknown) => {
+        if (error instanceof MissingNameError) return undefined;
+        throw error;
+    });
+    const label = id === undefined ? undefined : await lk.optionLabel(code, id);
+    if (!label) throw new NotImportable(`${code} has no option "${value}"`);
+    return label;
 }
 
 /** A value's labels: a list, or a comma-joined string as product records hold them. */

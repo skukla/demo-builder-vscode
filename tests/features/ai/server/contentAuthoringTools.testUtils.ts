@@ -11,6 +11,7 @@
  *   contentAuthoringTools.test.ts
  */
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import { registerContentAuthoringTools } from '@/features/ai/server/contentAuthoringTools';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
@@ -102,6 +103,8 @@ export function fakeServer(): {
      * module reads `args?.path` precisely so it cannot.
      */
     callRaw<T = Record<string, unknown>>(name: string, args: unknown): Promise<T>;
+    /** The same call, as the window reports it (`agentOutcome`). */
+    outcome(name: string, args: unknown): Promise<AgentOutcome>;
 } {
     const tools = new Map<
         string,
@@ -133,6 +136,9 @@ export function fakeServer(): {
         },
         callRaw<T = Record<string, unknown>>(name: string, args: unknown): Promise<T> {
             return invoke<T>(name, args);
+        },
+        async outcome(name, args) {
+            return outcomeOf(await tools.get(name)?.(args));
         },
     };
 }
@@ -176,6 +182,7 @@ export interface DaLiveOpsDouble {
     createSource: jest.Mock;
     deleteSource: jest.Mock;
     readSource: jest.Mock;
+    readVersionList: jest.Mock;
 }
 
 export interface HelixDouble {
@@ -230,6 +237,7 @@ export function setupContentAuthoring(): ContentAuthoringDoubles {
             bytes: 28,
             truncated: false,
         })),
+        readVersionList: jest.fn(async () => ({ status: 200, versions: [] })),
     };
     DaLiveContentOperationsMock.mockImplementation(() => ({ sourceOps: daOps }));
 

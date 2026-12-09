@@ -10,7 +10,7 @@
  * the correct call while the grid lived in a dashboard SUBSECTION, where a
  * viewport drawer covered the whole webview to show one card; it stopped being
  * the right call once the grid owned the surface. See decision 1 in
- * `.rptc/plans/integrations-surface/overview.md`.)
+ * `.rptc/complete/integrations-surface/overview.md`.)
  *
  * The CONTENT is host-independent — key/value rows that render only when their
  * datum exists, the emphasis→variant action bar, rename-in-place when
@@ -42,6 +42,7 @@ import { IntegrationStatusLabel } from '@/core/ui/components/integrations/Integr
 import { CopyableText } from '@/core/ui/components/ui/CopyableText';
 import { Drawer } from '@/core/ui/components/ui/Drawer';
 import { PanelRow } from '@/core/ui/components/ui/PanelRow';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface IntegrationDetailPanelProps {
     /** The selected card's model, or undefined while no card is selected. */
@@ -53,7 +54,7 @@ export interface IntegrationDetailPanelProps {
     /** Bar buttons and the URL link → the grid's single handleAction switch. */
     onAction: (model: IntegrationCardModel, action: CardAction) => void;
     /** Rename commit: resolve null on success, an error string for inline display. */
-    onRename: (id: string, name: string) => Promise<string | null>;
+    onRename: (id: string, name: string) => Promise<PlainText | null>;
 }
 
 interface RowsProps {

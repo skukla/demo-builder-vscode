@@ -20,6 +20,7 @@ import {
 import type { CreationProgressPayload } from '@/types/webviewPayloads';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
 import { createMockProject } from '../../../helpers/projectFake';
+import { plain } from '@/core/utils/plainText';
 
 const STARTED_AT = 1_760_000_000_000;
 
@@ -187,7 +188,7 @@ describe('creationReporter', () => {
         const progress = creationReporter(send, STARTED_AT);
         progress.numberFrom(creationSteps(edsConfig({ datapack: { name: 'Citisignal', version: '1.0.0' } })));
         progress.report(S.publishingSettings.label, 90, 'Uploading settings');
-        const pause = { reason: 'The datapack could not be installed.', actions: ['Check Again'], canSkip: false };
+        const pause = { reason: plain('The datapack could not be installed.'), actions: ['Check Again'], canSkip: false };
 
         progress.pause(pause, S.installingDatapack.label);
         progress.pause(undefined);
@@ -204,7 +205,7 @@ describe('creationReporter', () => {
         const progress = creationReporter(send, STARTED_AT);
         progress.report(S.copyingContent.label, 80, '40 of 103 files');
 
-        progress.pause({ reason: 'No.', actions: ['Retry'], canSkip: false }, S.copyingContent.label);
+        progress.pause({ reason: plain('No.'), actions: ['Retry'], canSkip: false }, S.copyingContent.label);
 
         expect(sent(send)[1]).toMatchObject({ currentOperation: S.copyingContent.label, message: '40 of 103 files' });
     });

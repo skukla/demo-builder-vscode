@@ -13,6 +13,7 @@
  * @module features/app-builder/services/commerceBulk
  */
 
+import { plain, PlainError } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type {
@@ -45,7 +46,7 @@ export async function startBulk(
         bulk: true,
     })) as CommerceBulkAccepted | null;
     if (!accepted?.bulk_uuid)
-        throw new Error('Commerce did not accept the bulk write (no bulk id came back).');
+        throw new PlainError(plain('Commerce did not accept the bulk write (no bulk id came back).'));
     return accepted.bulk_uuid;
 }
 

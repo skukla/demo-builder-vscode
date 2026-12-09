@@ -27,6 +27,7 @@ import React from 'react';
 import { StatusIcon } from '@/core/ui/components/feedback/StatusIcon';
 import { Spinner } from '@/core/ui/components/ui/Spinner';
 import { cn } from '@/core/ui/utils/classNames';
+import type { PlainText } from '@/core/utils/plainText';
 /** Props for the card frame. */
 export interface ServiceCardShellProps {
     /** Icon content for the `service-icon` well. */
@@ -74,9 +75,11 @@ export interface ServiceCardStatusProps {
     compact: boolean;
     /** The connected detail line (account login / verified org). */
     connectedLabel: string;
+    /** What the connected account can't do, under it; its mark is then a warning. */
+    connectedWarning?: PlainText;
     /** Renders the "Change" link when provided. */
     onChange?: () => void;
-    error?: string;
+    error?: PlainText;
     /** The error state's retry and the idle state's action. */
     onAction: () => void;
     actionLabel: string;
@@ -90,6 +93,7 @@ export function ServiceCardStatus({
     isConnected,
     compact,
     connectedLabel,
+    connectedWarning,
     onChange,
     error,
     onAction,
@@ -115,10 +119,10 @@ export function ServiceCardStatus({
                 </Flex>
             );
         }
-        return (
+        const account = (
             <Flex alignItems="center" justifyContent="space-between">
                 <Flex alignItems="center" gap="size-100">
-                    <StatusIcon status="success" />
+                    <StatusIcon status={connectedWarning ? 'warning' : 'success'} />
                     <Text UNSAFE_className="status-text">{connectedLabel}</Text>
                 </Flex>
                 {onChange && (
@@ -126,6 +130,13 @@ export function ServiceCardStatus({
                         Change
                     </button>
                 )}
+            </Flex>
+        );
+        if (!connectedWarning) return account;
+        return (
+            <Flex direction="column" gap="size-100">
+                {account}
+                <Text UNSAFE_className="status-text">{connectedWarning}</Text>
             </Flex>
         );
     }

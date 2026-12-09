@@ -25,10 +25,9 @@ jest.setTimeout(5000);
 
 jest.mock('@/features/components/services/blockLibraryLoader', () => ({
     // Pass-through: the always-included libraries are tested where they are added.
-    withAlwaysIncludedBlockLibraries: (selected?: string[]) => selected ?? [],
+    projectBlockLibraries: (selected?: string[]) => selected ?? [],
     getBlockLibrarySource: jest.fn(),
     getBlockLibraryName: jest.fn(),
-    getBlockLibraryContentSource: jest.fn(),
     isBlockLibraryAvailableForPackage: jest.fn().mockReturnValue(true),
 }));
 
@@ -53,6 +52,7 @@ global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 });
 // =============================================================================
 
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { executeEdsReset } from '@/features/eds/services/reset/edsResetService';
 import { createResetContext, meshDeps } from './edsResetService.testUtils';
 import { createMockProject } from '../../../../helpers/projectFake';
@@ -126,7 +126,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
     it('should call ensureDaLiveAuth when pipeline throws DaLiveAuthError', async () => {
         // Given: Pipeline throws DaLiveAuthError on first attempt, succeeds on retry
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('DA.live token expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('DA.live token expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 5, libraryPaths: [] })
             );
@@ -149,7 +149,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
     it('should retry pipeline after successful re-auth', async () => {
         // Given: First pipeline call fails, second succeeds
         mockExecuteEdsPipeline
-            .mockRejectedValueOnce(new DaLiveAuthError('Token expired'))
+            .mockRejectedValueOnce(new DaLiveAuthError(plain('Token expired')))
             .mockResolvedValueOnce(
                 createMockPipelineResult({ contentFilesCopied: 10, libraryPaths: [] })
             );
@@ -171,7 +171,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
 
     it('should return error when re-auth is cancelled', async () => {
         // Given: Pipeline fails with auth error, user cancels re-auth
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, cancelled: true });
 
         // When
@@ -189,8 +189,8 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
 
     it('should return error when re-auth fails', async () => {
         // Given: Pipeline fails with auth error, re-auth fails
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('Token expired'));
-        mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, error: 'Token invalid' });
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
+        mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: false, error: plain('Token invalid') });
 
         // When
         const result = await executeEdsReset(
@@ -202,12 +202,12 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
 
         // Then
         expect(result.success).toBe(false);
-        expect(result.error).toContain('re-authentication failed');
+        expect(result.error).toBe('The reset stopped at "Copying the content". Token invalid.');
     });
 
     it('should give up after MAX_REAUTH_ATTEMPTS (2)', async () => {
         // Given: Pipeline always fails with auth error
-        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError('Token expired'));
+        mockExecuteEdsPipeline.mockRejectedValue(new DaLiveAuthError(plain('Token expired')));
         mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: true });
 
         // When
@@ -238,6 +238,7 @@ describe('executeEdsReset - DA.live Mid-Pipeline Re-Auth', () => {
         // Then: Should not call ensureDaLiveAuth
         expect(mockEnsureDaLiveAuth).not.toHaveBeenCalled();
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Network failure');
+        expect(result.error).toBe('The reset stopped at "Deleting old content".');
+        expect(result.agentDetail).toBe('Network failure');
     });
 });

@@ -80,6 +80,18 @@ describe('ActionGrid', () => {
     });
 
     describe('Open row', () => {
+        // PL-123: a local demo's row keeps room for Restart, so starting it changes no card's shape.
+        it.each([
+            ['a stopped local demo', () => defaultProps, true],
+            ['a running local demo', () => ({ ...defaultProps, isRunning: true }), true],
+            ['a storefront project', () => edsProps, false],
+        ])('keeps room for six cards on %s: %s', (_label, props, expected) => {
+            const { container } = render(<ActionGrid {...props()} />);
+
+            const row = container.querySelector('.dashboard-card-row') as HTMLElement;
+            expect(row.classList.contains('dashboard-card-row--six')).toBe(expected);
+        });
+
         it('makes cards of the in-demo destinations, each saying where it goes', () => {
             const { container } = render(<ActionGrid {...edsProps} />);
 
@@ -298,6 +310,19 @@ describe('ActionGrid', () => {
                 'Refresh Blocks',
                 'Site Access',
             ]);
+        });
+
+        it('says Refresh Blocks rebuilds the list from the storefront\'s code and pages', () => {
+            // step-02 of the block-library plan: the list no longer comes from
+            // component-definition.json, so the hover text names what it does read.
+            render(<ActionGrid {...edsProps} handleRefreshBlockLibrary={jest.fn()} />);
+
+            // The mocked TooltipTrigger renders the tooltip right after its button.
+            const tip = screen.getByText('Refresh Blocks').closest('button')?.nextElementSibling;
+            expect(tip?.getAttribute('role')).toBe('tooltip');
+            expect(tip?.textContent).toBe(
+                'Rebuild the DA.live block list from the storefront\'s code and pages',
+            );
         });
 
         it('should not place the Author button in the storefront zone', () => {

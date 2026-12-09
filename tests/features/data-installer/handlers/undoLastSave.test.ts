@@ -158,9 +158,11 @@ describe('confirm', () => {
         expect(response).toMatchObject({
             success: false,
             code: ErrorCode.INVALID_OPERATION,
+            // The SC reads that it was not confirmed; the field to send is the agent's (PL-124 slice 5).
             error:
-                'Commerce goes back to My Luma as it was before your last save. Anything you changed since is lost. ' +
-                'Send confirm:true to proceed.',
+                "Undo Last Save wasn't confirmed, so nothing changed. It would put Commerce back to My Luma as it was before " +
+                'your last save, and anything changed since would be lost.',
+            agentDetail: 'Send confirm:true to proceed.',
         });
         expect(startImport).not.toHaveBeenCalled();
         expect(mockDelete).not.toHaveBeenCalled();
@@ -192,6 +194,7 @@ describe('the job', () => {
             // Where the held save is installed, from its install record.
             target: { websiteCode: 'luma_site', storeCode: 'luma_en' },
             replaces: { name: NAME, version: NEWEST },
+            sameDatapack: true,
         });
     });
 

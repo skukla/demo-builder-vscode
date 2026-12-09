@@ -42,7 +42,7 @@ npm run test:file -- <path>                                # one file
 npm run test:watch -- <path>                               # TDD loop
 ```
 
-Three rules, all enforced by hook rules because all three have cost real time:
+These rules are all enforced by hook rules, because each has cost real time:
 
 - **Never pipe jest through `tail`/`head`/`grep`.** Output buffering makes a finished
   run look hung for minutes.

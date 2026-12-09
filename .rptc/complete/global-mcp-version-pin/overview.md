@@ -102,7 +102,7 @@ design, which is version-independent already and is not implicated.
 
 ---
 
-## Shipped 2026-08-13 — `d90b4f3f`
+## Shipped 2026-08-13 — `876c62b1`
 
 Both halves, deliberately together: detection alone would have reported drift the
 heal cannot clear, since regenerate rewrites project files and never `~/.claude.json`.

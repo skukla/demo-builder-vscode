@@ -9,14 +9,6 @@
 
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
-jest.mock('vscode', () => {
-    const vscode = jest.requireActual('../../../__mocks__/vscode') as { window: Record<string, unknown> };
-    vscode.window.withProgress = async (
-        _options: unknown,
-        task: (p: { report: (value: { message?: string }) => void }) => unknown,
-    ) => task({ report: () => undefined });
-    return vscode;
-});
 
 const mockCheckComponentSource = jest.fn();
 const mockReadAppVersion = jest.fn();
@@ -135,6 +127,8 @@ beforeEach(() => {
 describe('handleCheckIntegrationUpdates', () => {
     it('records the updates it finds, saves, and refreshes the grid', async () => {
         const { mockContext, mockProject } = setup(pairProject());
+        const onDisk = { ...createDashboardProject(pairProject()), name: 'Renamed meanwhile' };
+        jest.mocked(mockContext.stateManager.loadProjectFromPath).mockResolvedValue(onDisk);
         mockCheckComponentSource.mockImplementation(async (path: string) =>
             path === '/p/demo-erp' ? { status: 'available', to: 'abc123' } : { status: 'current' },
         );
@@ -152,8 +146,28 @@ describe('handleCheckIntegrationUpdates', () => {
         });
         expect(mockCheckComponentSource).toHaveBeenCalledWith('/p/demo-erp', 'main', undefined);
         expect(mockProject.appBuilderComponents?.['demo-erp']?.updateAvailable?.commit).toBe('abc123');
-        expect(mockContext.stateManager.saveProject).toHaveBeenCalledWith(mockProject);
+        // Saved on the project as it is now, not on the copy the check read before its fetches.
+        expect(mockContext.stateManager.saveProject).toHaveBeenCalledWith(onDisk);
+        expect(onDisk.appBuilderComponents?.['demo-erp']?.updateAvailable?.commit).toBe('abc123');
         expect(mockSendSnapshot).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['newer code', { deployedCommit: 'abc123' }],
+        ['the same code again', { lastDeployed: '2026-12-03T12:00:00.000Z' }],
+    ])('leaves an integration that was deployed meanwhile with %s as that deploy left it', async (_what, deploy) => {
+        const { mockContext } = setup(pairProject());
+        const onDisk = createDashboardProject(pairProject());
+        const deployed = onDisk.appBuilderComponents?.['demo-erp'];
+        if (deployed) Object.assign(deployed, deploy);
+        jest.mocked(mockContext.stateManager.loadProjectFromPath).mockResolvedValue(onDisk);
+        mockCheckComponentSource.mockImplementation(async (path: string) =>
+            path === '/p/demo-erp' ? { status: 'available', to: 'abc123' } : { status: 'current' },
+        );
+
+        await handleCheckIntegrationUpdates(mockContext);
+
+        expect(deployed).not.toHaveProperty('updateAvailable');
     });
 
     it('saves nothing and pushes nothing when no answer changed', async () => {
@@ -185,12 +199,28 @@ describe('handleCheckIntegrationUpdates', () => {
 });
 
 describe('handleUpdateAppBuilderComponent', () => {
-    it('updates the integration through the runner and answers its detail', async () => {
+    it('tells an agent why the app did not install into Commerce, beside what the update did', async () => {
+        const { mockContext } = setup(pairProject());
+        mockUpdate.mockResolvedValue({
+            success: true,
+            detail: 'Updated the integration from a to b.',
+            agentDetail: 'subscribe answered 400',
+        });
+
+        const result = await handleUpdateAppBuilderComponent(mockContext, { id: 'erp-integration' });
+
+        expect(result).toEqual({
+            success: true,
+            agentDetail: 'Updated the integration from a to b. subscribe answered 400',
+        });
+    });
+
+    it('updates the integration through the runner and answers its agentDetail', async () => {
         const { mockContext, mockProject } = setup(pairProject());
 
         const result = await handleUpdateAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
-        expect(result).toEqual({ success: true, detail: 'Updated the integration from a to b.' });
+        expect(result).toEqual({ success: true, agentDetail: 'Updated the integration from a to b.' });
         expect(mockUpdate).toHaveBeenCalledTimes(1);
         expect(mockUpdate).toHaveBeenCalledWith(mockProject, 'erp-integration', expect.anything());
         expect(mockSendStatus).toHaveBeenCalledWith('erp-integration', 'deployed', undefined);
@@ -464,13 +494,16 @@ describe('checkProjectIntegrationUpdates and updateIntegrationPairFor — a proj
     it('the check records the answer in place without making the project current', async () => {
         const { mockContext } = setup(pairProject());
         const other = otherProject();
+        const onDisk = otherProject();
+        jest.mocked(mockContext.stateManager.loadProjectFromPath).mockResolvedValue(onDisk);
         mockCheckComponentSource.mockResolvedValue({ status: 'available', to: 'def456' });
 
         const checked = await checkProjectIntegrationUpdates(mockContext, other);
 
         expect(checked?.reports.map((r: { id: string; available: boolean }) => r.available)).toEqual([true, true]);
         expect(other.appBuilderComponents?.['erp-integration']?.updateAvailable?.commit).toBe('def456');
-        expect(mockContext.stateManager.saveProjectConfigOnly).toHaveBeenCalledWith(other);
+        expect(onDisk.appBuilderComponents?.['erp-integration']?.updateAvailable?.commit).toBe('def456');
+        expect(mockContext.stateManager.saveProjectConfigOnly).toHaveBeenCalledWith(onDisk);
         expect(mockContext.stateManager.saveProject).not.toHaveBeenCalled();
     });
 

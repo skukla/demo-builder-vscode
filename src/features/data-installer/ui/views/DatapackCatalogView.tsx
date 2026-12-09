@@ -60,6 +60,7 @@ import { installedPackProps } from '../installedPackProps';
 import { FullScreenLoading } from '@/core/ui/components/feedback/FullScreenLoading';
 import { FullScreenSurface } from '@/core/ui/components/layout/FullScreenSurface';
 import { SearchHeader } from '@/core/ui/components/navigation/SearchHeader';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** What `get-datapack-detail` hands back — metadata plus what is actually stored. */
@@ -211,7 +212,7 @@ export function DatapackCatalogView({ library = false, clearArrival }: { library
 
     // A rename shows on the card and in the flyout: both are read again once it lands.
     const renamePack = useCallback(
-        async (id: DatapackId, name: string): Promise<string | null> => {
+        async (id: DatapackId, name: string): Promise<PlainText | null> => {
             const refused = await requestDatapackRename(id, name);
             if (refused === null) {
                 refresh();

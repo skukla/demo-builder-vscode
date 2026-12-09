@@ -14,6 +14,8 @@ import {
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { startDependencies, useStorefrontSetup } from '@/features/eds/ui/hooks/useStorefrontSetup';
+import { plain } from '@/core/utils/plainText';
+import { ErrorCode } from '@/types/errorCodes';
 import type { EDSConfig, WizardState } from '@/types/webview';
 import type {
     StorefrontGitHubAppRequiredPayload,
@@ -309,6 +311,50 @@ describe('closing the wizard', () => {
         pushComplete({ message: 'Done', githubRepo: 'test-owner/test-repo' });
         unmount();
         expect(posted('storefront-setup-cancel')).toStrictEqual([]);
+    });
+});
+
+// AI-87: GitHub refused a company-managed account before anything was made.
+describe('switching the GitHub account after a refusal', () => {
+    const user = { login: 'personal', email: null, name: null, avatarUrl: null };
+
+    it('waits for the sign-in, then starts the run again as the new account', () => {
+        const { result, rerender, updateState } = renderRun();
+        push('storefront-setup-error', { message: 'Failed', error: plain('A company account.'), code: ErrorCode.GITHUB_ACCOUNT_MANAGED });
+        expect(result.current.setupState.errorCode).toBe(ErrorCode.GITHUB_ACCOUNT_MANAGED);
+
+        act(() => result.current.handleSwitchAccount());
+        expect(result.current.setupState.phase).toBe('auth-recovery');
+        expect(mockPostMessage.mock.calls.map(([type]) => type)).toContain('github-change-account');
+
+        push('github-auth-complete', { isAuthenticated: true, user });
+        const { edsConfig } = updateState.mock.calls[0][0];
+        expect(edsConfig).toMatchObject({
+            repoName: 'test-repo',
+            // An organization the SC chose, not the old account's own name.
+            daLiveOrg: 'test-org',
+            githubAuth: { isAuthenticated: true, user },
+        });
+        expect(posted('storefront-setup-start')).toHaveLength(1);
+
+        rerender({ state: wizardState({ edsConfig }) });
+        const starts = posted<StorefrontSetupStartPayload>('storefront-setup-start');
+        expect(starts).toHaveLength(2);
+        expect(starts[1].edsConfig.githubAuth?.user?.login).toBe('personal');
+    });
+
+    it('a cancelled sign-in is the failed screen again, still offering the switch', () => {
+        const { result } = renderRun();
+        push('storefront-setup-error', { message: 'Failed', error: plain('A company account.'), code: ErrorCode.GITHUB_ACCOUNT_MANAGED });
+        act(() => result.current.handleSwitchAccount());
+
+        push('github-auth-status', { isAuthenticated: false });
+
+        expect(result.current.setupState).toMatchObject({
+            phase: 'error',
+            error: 'The GitHub sign-in was cancelled.',
+            errorCode: ErrorCode.GITHUB_ACCOUNT_MANAGED,
+        });
     });
 });
 

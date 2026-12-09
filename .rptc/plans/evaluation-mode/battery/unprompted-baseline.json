@@ -88,7 +88,7 @@
         "select_project": "permanent deferral (owner decision 2026-08-28): honest readOnlyHint for agents, but writes session state that would change measurement conditions mid-sweep (see tier1-queue.json)",
         "select_workspace": "permanent deferral (owner decision 2026-08-28): honest readOnlyHint for agents, but writes session state that would change measurement conditions mid-sweep (see tier1-queue.json)",
         "set_console_apis": "tier 3: confirm-gated destructive op; headless runs have no consent channel (the modal fallback would hang an unattended run); the gate refusal itself is probe-verified",
-        "set_current_project": "exercised by the tier-2 HARNESS itself on every run (the pointer flip/restore choreography); an agent-driven call would change the measurement conditions the harness exists to hold",
+        "set_current_project": "a call moves the agent's own connection to another project, off the scratch project a tier-2 run depends on; handler tests cover it",
         "set_project_destination": "tier 3: the destination migration DEPLOYS integrations to the new target (cloud write), despite the local-sounding name",
         "set_setting": "tier 3: mutates the owner’s machine or editor beyond any project (global CLI/software installs, VS Code settings) (VS Code settings are the owner’s editor state)",
         "set_site_admin": "tier 3: cloud write (deploys/publishes/creates/deletes remote resources); represented by handler tests + descriptor/consent checks; exercised only in owner-present supervised journeys",

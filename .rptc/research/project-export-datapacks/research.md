@@ -1,11 +1,11 @@
 # Datapacks through project export, import and copy
 
 **Date:** 2026-10-29
-**Type:** Codebase trace (read-only), worktree `loop/release-candidate` at `1290ce451` (beta.152).
+**Type:** Codebase trace (read-only), worktree `loop/release-candidate` at `5c45afd9b` (beta.152).
 **Asked by:** the owner wants datapacks to travel with a project through export, import and copy in beta.153.
 **Prior research read:** `.rptc/research/project-import-export/research.md` (2026-09-11, before the v2
 file existed: its "datapack is not on SettingsFile" is no longer true), `.rptc/plans/portable-demos/`
-(D24, D26, D31), `.rptc/plans/datapack-engine/` (overview, steps 02, 03, 05, 07, 08, 09, 10, 13).
+(D24, D26, D31), `.rptc/complete/datapack-engine/` (overview, steps 02, 03, 05, 07, 08, 09, 10, 13).
 
 Labels: **Code** = what the code does. **Plan** = what a plan or decision says. **Inferred** = my
 reading, not run. **Open** = needs the owner or a live test.
@@ -52,7 +52,7 @@ of unknown fields on purpose (`generate-manifest-schema.js:10-14`). A v1 file mi
 
 | Writer | Meaning | Where |
 |---|---|---|
-| Wizard Datapacks step | the choice; creation then installs it (since `8ab56b934`, 2026-08-15) | `SampleDataStep.tsx:100, 144, 155, 161`; `executor.ts:158, 425-427`; `executorSampleDataPhase.ts:39-71` |
+| Wizard Datapacks step | the choice; creation then installs it (since `0f1aee9ec`, 2026-08-15) | `SampleDataStep.tsx:100, 144, 155, 161`; `executor.ts:158, 425-427`; `executorSampleDataPhase.ts:39-71` |
 | Screen import accepted / reset | set on accept, cleared on reset | `importJobWatch.ts:226-249` |
 | Save store changes | the new `-saved-` library version | `storeChangesHandlers.ts:121-126, 142` |
 | Edit | removes the old pack, installs the new | `executorEditDatapack.ts:59-93` |
@@ -229,5 +229,5 @@ them on export by asking the library, then the service. `describer` already read
 - **False comments.** "Recorded, not applied … never happens inside the wizard" (`base.ts:119-123`),
   "IMPORTED from the dashboard afterwards" (`webview.ts:133-137`), and "It does not import … the
   dashboard installs it afterwards" (`SampleDataStep.tsx:4-11`). Creation has installed the pack since
-  `8ab56b934` (2026-08-15). The comments are right that the step itself does not import. They are
+  `0f1aee9ec` (2026-08-15). The comments are right that the step itself does not import. They are
   wrong about creation.

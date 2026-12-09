@@ -50,7 +50,7 @@ import {
     handleUndoErpAssignment,
 } from '@/features/dashboard/handlers/erpAssignHandlers';
 
-const ERP = { id: 'demo-erp-2', kind: 'system' as const, status: 'deployed' as const, name: 'Accuform ERP', listId: 'accuform', source: { owner: 's', repo: 'demo-erp' } };
+const ERP = { id: 'demo-erp-2', kind: 'system' as const, status: 'deployed' as const, name: 'Wingtip ERP', listId: 'wingtip', source: { owner: 's', repo: 'demo-erp' } };
 const INTEGRATION = { kind: 'integration' as const, status: 'deployed' as const, name: 'ERP Integration', source: { owner: 's', repo: 'erp' } };
 
 function project(erp: Partial<AppBuilderComponentState> = {}): Project {
@@ -67,10 +67,10 @@ const row = (sku: string, owner: string): AssignProductRow => ({
     sku, owner, attributeSetId: 4, categoryIds: [], websiteIds: [1], attributes: {},
 });
 const PREVIEW: ErpAssignPreview = {
-    erp: { id: 'demo-erp-2', name: 'Accuform ERP', listId: 'accuform' },
+    erp: { id: 'demo-erp-2', name: 'Wingtip ERP', listId: 'wingtip' },
     matched: 3,
     toWrite: 2,
-    examples: ['ACC-1', 'ACC-2'],
+    examples: ['ALM-1', 'ALM-2'],
     alreadyTagged: 1,
     movedFrom: [{ name: 'Tailspin ERP', count: 2 }],
     outsideSets: { count: 0, sets: [] },
@@ -87,12 +87,12 @@ function setup(p = project()) {
 beforeEach(() => {
     jest.clearAllMocks();
     mockGuard.mockResolvedValue(undefined);
-    mockPlan.mockResolvedValue({ preview: PREVIEW, toWrite: [row('ACC-1', 'tailspin'), row('ACC-2', '')], value: 'accuform' });
+    mockPlan.mockResolvedValue({ preview: PREVIEW, toWrite: [row('ALM-1', 'tailspin'), row('ALM-2', '')], value: 'wingtip' });
     mockWrite.mockResolvedValue(BULK);
-    mockApply.mockResolvedValue({ status: 'applied', erps: [{ erp: 'demo-erp-2', name: 'Accuform ERP', ownsNow: 2 }], unowned: 0, notes: [], fills: [] });
+    mockApply.mockResolvedValue({ status: 'applied', erps: [{ erp: 'demo-erp-2', name: 'Wingtip ERP', ownsNow: 2 }], unowned: 0, notes: [], fills: [] });
 });
 
-const SELECTION = { by: 'brand' as const, brand: 'Accuform' };
+const SELECTION = { by: 'brand' as const, brand: 'Wingtip' };
 
 describe('assignErpProducts', () => {
     it('without confirm, previews and writes nothing', async () => {
@@ -109,20 +109,20 @@ describe('assignErpProducts', () => {
         const result = await handleAssignErpProducts(context, { id: 'erp-integration', erp: 'demo-erp-2', selection: SELECTION, confirm: true });
 
         expect(mockPlan).toHaveBeenCalledWith({ project: p, integrationId: 'erp-integration', erpId: 'demo-erp-2' }, { auth: AUTH, commerce: COMMERCE }, SELECTION);
-        expect(mockWrite).toHaveBeenCalledWith(COMMERCE, [{ sku: 'ACC-1', value: 'accuform' }, { sku: 'ACC-2', value: 'accuform' }], expect.objectContaining({ intervalMs: 3000 }));
+        expect(mockWrite).toHaveBeenCalledWith(COMMERCE, [{ sku: 'ALM-1', value: 'wingtip' }, { sku: 'ALM-2', value: 'wingtip' }], expect.objectContaining({ intervalMs: 3000 }));
         const saved = (context.stateManager.saveProject as jest.Mock).mock.calls[0][0] as Project;
         expect(saved.appBuilderComponents?.['demo-erp-2']?.erpAssignment).toEqual({
             at: expect.any(String),
-            value: 'accuform',
-            previous: [{ sku: 'ACC-1', value: 'tailspin' }, { sku: 'ACC-2', value: '' }],
+            value: 'wingtip',
+            previous: [{ sku: 'ALM-1', value: 'tailspin' }, { sku: 'ALM-2', value: '' }],
         });
         // Only the products written are sent, to whichever ERPs own them now (owner, 2026-10-19:
         // moving one product re-sent every ERP's every product).
-        expect(mockApply).toHaveBeenCalledWith(p, 'erp-integration', expect.objectContaining({ onlySkus: ['ACC-1', 'ACC-2'] }), 'assign');
+        expect(mockApply).toHaveBeenCalledWith(p, 'erp-integration', expect.objectContaining({ onlySkus: ['ALM-1', 'ALM-2'] }), 'assign');
         expect(result).toMatchObject({ success: true, data: { confirmed: true, written: 2, bulk: { complete: 2, failed: 0, timedOut: false } } });
         // Each step is in the Debug Logs, named for the run.
         const logged = (context.logger.debug as jest.Mock).mock.calls.map(([line]) => String(line));
-        expect(logged.some((line) => line.startsWith('[ERP] Assign products to Accuform ERP: '))).toBe(true);
+        expect(logged.some((line) => line.startsWith('[ERP] Assign products to Wingtip ERP: '))).toBe(true);
     });
 
     it("says what Commerce refused and what is still queued, and the assignment stands", async () => {
@@ -131,7 +131,7 @@ describe('assignErpProducts', () => {
         const result = await handleAssignErpProducts(context, { id: 'erp-integration', erp: 'demo-erp-2', selection: SELECTION, confirm: true });
         expect(result).toMatchObject({ success: true });
         const { warning } = (result as { data: { warning: string } }).data;
-        expect(warning).toContain('Commerce refused 1 of 2 product saves (first: The product was unable to be saved.)');
+        expect(warning).toContain('Commerce refused 1 of 2 product saves.');
         expect(warning).toContain('1 product saves were still queued');
     });
 
@@ -161,46 +161,59 @@ describe('assignErpProducts', () => {
 
 describe('getErpAssignOptions', () => {
     it("answers the modal's options for the named ERP", async () => {
-        mockReadOptions.mockResolvedValue({ erp: PREVIEW.erp, ownerValue: 'accuform' });
+        mockReadOptions.mockResolvedValue({ erp: PREVIEW.erp, ownerValue: 'wingtip' });
         const { context } = setup();
         const result = await handleGetErpAssignOptions(context, { id: 'erp-integration', erp: 'demo-erp-2' });
-        expect(result).toStrictEqual({ success: true, data: { erp: PREVIEW.erp, ownerValue: 'accuform' } });
+        expect(result).toStrictEqual({ success: true, data: { erp: PREVIEW.erp, ownerValue: 'wingtip' } });
+    });
+
+    it('a read that fails answers in plain words, and the reason reaches the log (PL-124)', async () => {
+        mockReadOptions.mockRejectedValue(new Error('Commerce answered 503 for products/search'));
+        const { context } = setup();
+        const result = await handleGetErpAssignOptions(context, { id: 'erp-integration', erp: 'demo-erp-2' });
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not read the products.',
+            agentDetail: 'Commerce answered 503 for products/search',
+        });
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 503 for products/search'))).toBe(true);
     });
 });
 
 describe('undoErpAssignment', () => {
-    const RECORD = { at: '2026-10-09T10:00:00Z', value: 'accuform', previous: [{ sku: 'ACC-1', value: 'tailspin' }, { sku: 'ACC-2', value: '' }] };
+    const RECORD = { at: '2026-10-09T10:00:00Z', value: 'wingtip', previous: [{ sku: 'ALM-1', value: 'tailspin' }, { sku: 'ALM-2', value: '' }] };
 
     it('refuses when there is nothing to undo', async () => {
         const { context } = setup();
         expect(await handleUndoErpAssignment(context, { id: 'erp-integration', erp: 'demo-erp-2', confirm: true })).toMatchObject({
             success: false,
-            error: 'Accuform ERP has no assignment to undo.',
+            error: 'Wingtip ERP has no assignment to undo.',
         });
     });
 
     it('without confirm, says what it would put back', async () => {
-        mockPlanUndo.mockResolvedValue({ restore: [{ sku: 'ACC-1', value: 'tailspin' }], changedSince: ['ACC-2'] });
+        mockPlanUndo.mockResolvedValue({ restore: [{ sku: 'ALM-1', value: 'tailspin' }], changedSince: ['ALM-2'] });
         const { context } = setup(project({ erpAssignment: RECORD }));
         const result = await handleUndoErpAssignment(context, { id: 'erp-integration', erp: 'demo-erp-2' });
         expect(result).toStrictEqual({
             success: true,
-            data: { confirmed: false, assignedAt: RECORD.at, value: 'accuform', restore: 1, changedSince: 1, examples: ['ACC-1'] },
+            data: { confirmed: false, assignedAt: RECORD.at, value: 'wingtip', restore: 1, changedSince: 1, examples: ['ALM-1'] },
         });
         expect(mockWrite).not.toHaveBeenCalled();
     });
 
     it('with confirm, puts the recorded values back, drops the record, and runs the pass', async () => {
-        mockPlanUndo.mockResolvedValue({ restore: [{ sku: 'ACC-1', value: 'tailspin' }], changedSince: ['ACC-2'] });
+        mockPlanUndo.mockResolvedValue({ restore: [{ sku: 'ALM-1', value: 'tailspin' }], changedSince: ['ALM-2'] });
         const { context, p } = setup(project({ erpAssignment: RECORD }));
         const result = await handleUndoErpAssignment(context, { id: 'erp-integration', erp: 'demo-erp-2', confirm: true });
 
         expect(mockPlanUndo).toHaveBeenCalledWith(COMMERCE, RECORD);
-        expect(mockWrite).toHaveBeenCalledWith(COMMERCE, [{ sku: 'ACC-1', value: 'tailspin' }], expect.any(Object));
+        expect(mockWrite).toHaveBeenCalledWith(COMMERCE, [{ sku: 'ALM-1', value: 'tailspin' }], expect.any(Object));
         const saved = (context.stateManager.saveProject as jest.Mock).mock.calls[0][0] as Project;
         expect(saved.appBuilderComponents?.['demo-erp-2']).not.toHaveProperty('erpAssignment');
         // Only the products put back, to whichever ERPs own them again.
-        expect(mockApply).toHaveBeenCalledWith(p, 'erp-integration', expect.objectContaining({ onlySkus: ['ACC-1'] }), 'assign');
+        expect(mockApply).toHaveBeenCalledWith(p, 'erp-integration', expect.objectContaining({ onlySkus: ['ALM-1'] }), 'assign');
         expect(result).toMatchObject({
             success: true,
             data: { undone: true, warning: '1 products were left as they are: their erp_owner has changed since the assignment.' },

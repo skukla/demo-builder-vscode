@@ -10,9 +10,10 @@
  * Target Coverage: 90%+
  */
 
-import { sanitizeErrorForLogging } from '@/core/validation/SensitiveDataRedactor';
+import { sanitizeErrorForLogging, sanitizeLinesForLogging } from '@/core/validation/SensitiveDataRedactor';
 import { validateURL } from '@/core/validation/URLValidator';
 import { validateAccessToken } from '@/core/validation/validators/AccessTokenValidator';
+import { githubFineGrainedTokenShape, githubTokenShape } from '../../helpers/credentialShapes';
 
 describe('securityValidation - Network Security', () => {
     // =================================================================
@@ -364,6 +365,23 @@ describe('securityValidation - Network Security', () => {
                 expect(sanitized).toContain('<redacted>');
             });
 
+            it('redacts a classic GitHub token whole when its body is longer than 32 characters', () => {
+                const token = githubTokenShape('0123456789abcdef0123456789abcdefWXYZ');
+                const sanitized = sanitizeErrorForLogging(new Error(`Bad credentials ${token} here`));
+                expect(sanitized).toBe('Bad credentials <redacted> here');
+            });
+
+            it('redacts a fine-grained GitHub token whole, prefix and short segment included', () => {
+                const token = githubFineGrainedTokenShape();
+                const sanitized = sanitizeErrorForLogging(
+                    new Error(`Push rejected for ${token} on main`)
+                );
+                // The generic long-string patterns catch the 59-character tail on their own;
+                // the marker and the 22-character segment are what a dedicated pattern adds.
+                expect(sanitized).not.toContain(token.slice(0, 33));
+                expect(sanitized).toBe('Push rejected for <redacted> on main');
+            });
+
             it('should sanitize API keys', () => {
                 const error = new Error('API key abc123def456ghi789jkl012 is invalid');
                 const sanitized = sanitizeErrorForLogging(error);
@@ -471,5 +489,14 @@ describe('securityValidation - Network Security', () => {
                 expect(sanitized).not.toContain('Injected line');
             });
         });
+    });
+
+    it('sanitizeLinesForLogging keeps every line and cleans each of them', () => {
+        const text = ['fatal: it stopped', 'see /Users/someone/secret/file.txt'].join('\n');
+
+        const lines = sanitizeLinesForLogging(text).split('\n');
+
+        expect(lines[0]).toBe('fatal: it stopped');
+        expect(lines[1]).not.toContain('someone');
     });
 });

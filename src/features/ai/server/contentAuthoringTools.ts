@@ -33,13 +33,24 @@
  *
  * Preview/publish additionally sends `x-auth-token: <github>`, so the publishing
  * paths pre-flight BOTH credentials, exactly as `republish` does.
+ *
+ * ## A demo package's source site
+ *
+ * `read_page`, `read_page_history`, `write_page` and `publish_page` take an optional `demoPackage`: a
+ * package id, resolved to that package's declared DA.live `contentSource` by
+ * `packageSourceSite`. Same calls, same gates, another site; the refusal and the
+ * consent dialog name the site. No other site can be reached this way (owner,
+ * 2026-12-08: a defect on a source reaches every project copied from it).
  */
 
 import { z } from 'zod';
 import { runWithAdobeTarget } from './adobeTargetStore';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
-import { daLiveOps, helixFor, storefrontTarget, type StorefrontTarget } from './storefrontPages';
+import { packageSourceSite, sourceSiteWords, type PackageSource } from './packageSourceSite';
+import { daLiveOps, helixFor, sourceSiteTarget, storefrontTarget, type StorefrontTarget } from './storefrontPages';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { buildSourceUrl, resolveDaPath } from '@/features/eds/services/daLive/daLiveContentHelpers';
@@ -62,6 +73,12 @@ const MAX_PUBLISHED_READ_BYTES = 30_000;
  * audit: a list whose size is the data's, not the tool's.
  */
 const CONTENT_PAGE_SIZE = 100;
+
+/** A page DA.live did not save, for the SC. */
+const NOT_SAVED = plain("DA.live didn't save the page.");
+
+/** A page taken off the site whose content DA.live did not delete, for the SC. */
+const LEFT_IN_DALIVE = plain("The page was unpublished, but its content couldn't be deleted from DA.live.");
 
 const NEEDS_DALIVE = {
     needsAuth: 'dalive',
@@ -123,7 +140,8 @@ function toWebPath(raw: string): string | null {
 const INVALID_PATH = {
     error:
         'path must be a simple page path such as "/about" or "/products/shoes" — no "." or ".." segments, ' +
-        'no scheme, no backslashes. These tools only reach the current project\'s storefront.',
+        'no scheme, no backslashes. These tools only reach the current project\'s storefront, ' +
+        'or a demo package\'s content source named by demoPackage.',
 };
 
 /**
@@ -163,20 +181,25 @@ function stripSitePrefix(entryPath: string, org: string, site: string): string {
     return entryPath.startsWith(`${prefix}/`) ? entryPath.slice(prefix.length) : entryPath;
 }
 
-/** Resolved project + target + auth, or the structured refusal to return instead. */
+/**
+ * Resolved target + auth, or the structured refusal to return instead. `sourceOf` is
+ * the package source when the target is a demo package's content source.
+ */
 type Resolved =
-    | { ok: true; target: StorefrontTarget; ctx: HandlerContext }
+    | { ok: true; target: StorefrontTarget; ctx: HandlerContext; sourceOf?: PackageSource }
     | { ok: false; body: Record<string, unknown> };
 
-/**
- * Shared pre-flight: current project → EDS check → target metadata → DA.live
- * auth. `needsGitHub` adds the GitHub check the publishing paths require.
- */
-async function resolveTarget(
-    ctxFactory: () => HandlerContext,
-    opts: { needsGitHub?: boolean; needsDaLive?: boolean } = {},
-): Promise<Resolved> {
-    const ctx = ctxFactory();
+type TargetOrRefusal =
+    | { ok: true; target: StorefrontTarget; sourceOf?: PackageSource }
+    | { ok: false; body: Record<string, unknown> };
+
+/** The page target: a demo package's content source when one is named, else the open project's storefront. */
+async function pageTarget(ctx: HandlerContext, demoPackage: unknown): Promise<TargetOrRefusal> {
+    if (demoPackage !== undefined) {
+        const found = packageSourceSite(String(demoPackage).trim());
+        if (!found.ok) return { ok: false, body: { error: found.error } };
+        return { ok: true, target: sourceSiteTarget(found.source), sourceOf: found.source };
+    }
     const project = await ctx.stateManager.getCurrentProject();
     if (!project) {
         return { ok: false, body: { error: 'No current project is open' } };
@@ -188,6 +211,22 @@ async function resolveTarget(
     if (!target) {
         return { ok: false, body: { error: 'Project is missing or has malformed GitHub repo metadata' } };
     }
+    return { ok: true, target };
+}
+
+/**
+ * Shared pre-flight: target ({@link pageTarget}) → DA.live auth. `needsGitHub` adds
+ * the GitHub check the publishing paths require. `demoPackage` is the call's argument,
+ * passed through as given.
+ */
+async function resolveTarget(
+    ctxFactory: () => HandlerContext,
+    opts: { needsGitHub?: boolean; needsDaLive?: boolean; demoPackage?: unknown } = {},
+): Promise<Resolved> {
+    const ctx = ctxFactory();
+    const found = await pageTarget(ctx, opts.demoPackage);
+    if (!found.ok) return found;
+    const { target, sourceOf } = found;
     // read_published_page reads public CDN content and needs no DA.live session.
     if (opts.needsDaLive !== false && !(await getDaLiveAuthService(ctx.context).isAuthenticated())) {
         return { ok: false, body: NEEDS_DALIVE };
@@ -203,7 +242,7 @@ async function resolveTarget(
             return { ok: false, body: NEEDS_GITHUB };
         }
     }
-    return { ok: true, target, ctx };
+    return { ok: true, target, ctx, sourceOf };
 }
 
 /**
@@ -218,9 +257,9 @@ async function resolveTarget(
 async function openPathCall(
     ctxFactory: () => HandlerContext,
     args: unknown,
-    opts: { needsGitHub?: boolean; needsDaLive?: boolean } = {},
+    opts: { needsGitHub?: boolean; needsDaLive?: boolean; demoPackage?: unknown } = {},
 ): Promise<
-    | { ok: true; webPath: string; target: StorefrontTarget; ctx: HandlerContext }
+    | { ok: true; webPath: string; target: StorefrontTarget; ctx: HandlerContext; sourceOf?: PackageSource }
     | { ok: false; body: unknown }
 > {
     const raw = String((args as { path?: unknown } | undefined)?.path ?? '').trim();
@@ -229,23 +268,65 @@ async function openPathCall(
     if (!webPath) return { ok: false, body: INVALID_PATH };
     const r = await resolveTarget(ctxFactory, opts);
     if (!r.ok) return { ok: false, body: r.body };
-    return { ok: true, webPath, target: r.target, ctx: r.ctx };
+    return { ok: true, webPath, target: r.target, ctx: r.ctx, sourceOf: r.sourceOf };
+}
+
+/**
+ * The DA.live source readers' opener (read_page, read_page_history): {@link openPathCall}
+ * with `demoPackage` from the call, plus the `site` field the answers carry and the
+ * page's `.html` source path.
+ */
+async function openSourceRead(ctxFactory: () => HandlerContext, args: { demoPackage?: unknown } | undefined) {
+    const r = await openPathCall(ctxFactory, args, { demoPackage: args?.demoPackage });
+    if (!r.ok) return r;
+    return { ...r, site: sourceField(r.target, r.sourceOf), sourcePath: toSourcePath(r.webPath) };
 }
 
 
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
+const HISTORY_UNREADABLE = plain("DA.live didn't answer with the page's versions.");
+
+/** The newest saves read_page_history returns; `total` says how many there are. */
+const MAX_HISTORY_ROWS = 50;
+
+/**
+ * DA.live's version list, newest first, in words an SC reads: when, and by whom.
+ * Shape read live 2026-12-08 (skukla/bodea-source and skukla/my-commerce-demo):
+ * `[{ users: [{ email }], timestamp: <ms>, path }]`.
+ */
+function savedVersions(raw: unknown): Array<{ savedAt: string; by: string[] }> {
+    if (!Array.isArray(raw)) return [];
+    return raw
+        .filter((v): v is { timestamp: number; users?: Array<{ email?: string }> } =>
+            typeof v?.timestamp === 'number')
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .map((v) => ({
+            savedAt: new Date(v.timestamp).toISOString(),
+            by: (v.users ?? []).map((u) => u.email ?? '').filter(Boolean),
+        }));
+}
+
 /** `org/site`, the name an SC knows the storefront's DA.live content by. */
 const siteName = (t: StorefrontTarget): string => `${t.daLiveOrg}/${t.daLiveSite}`;
+
+/** The site as a refusal names it: a storefront, or a package's shared source. */
+function siteWords(target: StorefrontTarget, sourceOf: PackageSource | undefined): string {
+    return sourceOf ? sourceSiteWords(sourceOf) : `the storefront ${siteName(target)}`;
+}
+
+/** The `site` field, added to an answer only when the target is a package's source. */
+const sourceField = (target: StorefrontTarget, sourceOf: PackageSource | undefined) =>
+    sourceOf ? { site: siteName(target) } : {};
 
 /**
  * write_page's answer without `confirm:true` (CLAUDE.md property 5). A plain write
  * is gated too: it replaces the DA.live source the live site is built from, so the
  * next publish of the page — by anyone — ships it.
  */
-function writeRefusal(target: StorefrontTarget, webPath: string, publish: boolean) {
+function writeRefusal(target: StorefrontTarget, webPath: string, publish: boolean, sourceOf?: PackageSource) {
     const site = siteName(target);
-    const replaces = `write_page replaces the page ${webPath} in the DA.live source of the storefront ${site}`;
+    const replaces = `write_page replaces the page ${webPath} in the DA.live source of ${siteWords(target, sourceOf)}`;
     const then = publish
         ? ' and publishes it to the live site, where visitors see it at once'
         : ', which the live site is built from; it goes live the next time the page is published';
@@ -258,11 +339,11 @@ function writeRefusal(target: StorefrontTarget, webPath: string, publish: boolea
 }
 
 /** publish_page's answer without `confirm:true`: it changes what visitors see. */
-function publishRefusal(target: StorefrontTarget, webPath: string) {
+function publishRefusal(target: StorefrontTarget, webPath: string, sourceOf?: PackageSource) {
     const site = siteName(target);
     return asText({
         error:
-            `publish_page puts the current DA.live content of ${webPath} live on the storefront ${site}, ` +
+            `publish_page puts the current DA.live content of ${webPath} live on ${siteWords(target, sourceOf)}, ` +
             'where visitors see it at once. Call again with confirm:true.',
         site,
         path: webPath,
@@ -273,13 +354,26 @@ const pathField = z
     .string()
     .describe('Page path as it appears on the site, e.g. "/about" or "/" for the home page');
 
+const demoPackageField = z
+    .string()
+    .optional()
+    .describe(
+        "A demo package id (list_demo_packages): act on that package's shared DA.live content source, " +
+            "the site new projects of the package copy their pages from, instead of the current project's storefront",
+    );
+
+/** What the DA.live source readers take: a page, and optionally a demo package's source site. */
+const sourceReadInput = { path: pathField, demoPackage: demoPackageField };
+
 /**
  * Register the content-authoring tools on `server`.
  *
- * All six operate on the CURRENT project's storefront and take no org/site
+ * Every tool here operates on the CURRENT project's storefront and takes no org/site
  * arguments. An override would hand an agent a way to write into, and unpublish
  * from, any DA.live site the user's token can reach — with no confirmation on
  * the non-destructive paths. `list_dalive_sites` already covers cross-site reads.
+ * The one other site: `read_page`, `read_page_history`, `write_page` and `publish_page` accept a
+ * `demoPackage` id, which reaches only that package's declared content source.
  *
  * That control lives or dies on {@link toWebPath}: a `..` segment in `path`
  * escapes the org/site entirely once the URL parser collapses it, which is why
@@ -308,16 +402,15 @@ export function registerContentAuthoringTools(
         {
             needsAuth: ['dalive'],
             annotations: { readOnlyHint: true, destructiveHint: false },
-            description: "Read a page's DA.live source HTML from the current project's storefront",
-            inputSchema: { path: pathField },
+            description:
+                "Read a page's DA.live source HTML from the current project's storefront, or with demoPackage from that demo package's shared content source",
+            inputSchema: sourceReadInput,
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         async (args: any) => {
-            const r = await openPathCall(ctxFactory, args);
+            const r = await openSourceRead(ctxFactory, args);
             if (!r.ok) return asText(r.body);
-            const { webPath } = r;
-
-            const sourcePath = toSourcePath(webPath);
+            const { webPath, site, sourcePath } = r;
             try {
                 // Through the service, not a hand-rolled fetch: it carries the
                 // retry/429 handling, the timeout, and the size cap this response
@@ -328,6 +421,7 @@ export function registerContentAuthoringTools(
                 if (res.status === 404) {
                     return asText({
                         error: `Page not found in DA.live source: ${webPath} (looked for ${sourcePath})`,
+                        ...site,
                         path: webPath,
                     });
                 }
@@ -338,6 +432,7 @@ export function registerContentAuthoringTools(
                     });
                 }
                 return asText({
+                    ...site,
                     path: webPath,
                     sourcePath,
                     bytes: res.bytes,
@@ -350,6 +445,54 @@ export function registerContentAuthoringTools(
         },
     );
 
+    // ─── read_page_history ───────────────────────────────────────────────────
+    server.registerTool(
+        'read_page_history',
+        {
+            needsAuth: ['dalive'],
+            annotations: { readOnlyHint: true, destructiveHint: false },
+            description:
+                "List a page's saved versions in DA.live (who saved each, and when), to find when and by whom a change entered the page: the current project's storefront, or with demoPackage that demo package's shared content source",
+            inputSchema: sourceReadInput,
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        async (args: any) => {
+            const r = await openSourceRead(ctxFactory, args);
+            if (!r.ok) return asText(r.body);
+            const { webPath, site, sourcePath } = r;
+            try {
+                const res = await runWithAdobeTarget(() =>
+                    daLiveOps(r.ctx).sourceOps.readVersionList(r.target.daLiveOrg, r.target.daLiveSite, sourcePath),
+                );
+                if (res.status === 404) {
+                    return asText({
+                        error: plainLine`No saved versions found for ${plainName(webPath)}. The page was never saved, or does not exist.`,
+                        ...site,
+                        path: webPath,
+                    });
+                }
+                if (res.status < 200 || res.status >= 300) {
+                    return asText({
+                        error: plain("DA.live refused to list the page's versions."),
+                        status: res.status,
+                        ...site,
+                        path: webPath,
+                    });
+                }
+                const all = savedVersions(res.versions);
+                return asText({
+                    ...site,
+                    path: webPath,
+                    sourcePath,
+                    total: all.length,
+                    versions: all.slice(0, MAX_HISTORY_ROWS),
+                });
+            } catch (err) {
+                return asText({ error: knownCause(err) ?? HISTORY_UNREADABLE, ...site, path: webPath });
+            }
+        },
+    );
+
     // ─── write_page ──────────────────────────────────────────────────────────
     server.registerTool(
         'write_page',
@@ -357,9 +500,10 @@ export function registerContentAuthoringTools(
             needsAuth: ['dalive'],
             annotations: { readOnlyHint: false, destructiveHint: true },
             description:
-                "Write a page's HTML to the current project's DA.live storefront, replacing what is there; set publish:true to preview+publish it in the same call. Changes the source the live site is built from, so it requires confirm:true",
+                "Write a page's HTML to the current project's DA.live storefront, or with demoPackage to that demo package's shared content source, replacing what is there; set publish:true to preview+publish it in the same call. Changes the source the live site is built from, so it requires confirm:true",
             inputSchema: {
                 path: pathField,
+                demoPackage: demoPackageField,
                 content: z.string().describe('Full page HTML (EDS block markup)'),
                 publish: z
                     .boolean()
@@ -382,9 +526,10 @@ export function registerContentAuthoringTools(
             const publish = args.publish === true;
             const webPath = toWebPath(raw);
             if (!webPath) return asText(INVALID_PATH);
-            const r = await resolveTarget(ctxFactory, { needsGitHub: publish });
+            const r = await resolveTarget(ctxFactory, { needsGitHub: publish, demoPackage: args.demoPackage });
             if (!r.ok) return asText(r.body);
-            if (args.confirm !== true) return writeRefusal(r.target, webPath, publish);
+            if (args.confirm !== true) return writeRefusal(r.target, webPath, publish, r.sourceOf);
+            const site = sourceField(r.target, r.sourceOf);
 
             const sourcePath = toSourcePath(webPath);
             const { daLiveOrg, daLiveSite } = r.target;
@@ -397,13 +542,13 @@ export function registerContentAuthoringTools(
                     }),
                 );
             } catch (err) {
-                return asText({ written: false, path: webPath, error: message(err) });
+                return asText({ written: false, ...site, path: webPath, error: message(err) }, knownCause(err));
             }
             if (!write.success) {
-                return asText({ written: false, path: webPath, error: write.error });
+                return asText({ written: false, ...site, path: webPath, error: write.error ?? NOT_SAVED }, knownCause(write.error) ?? NOT_SAVED);
             }
             if (!publish) {
-                return asText({ written: true, published: false, path: webPath, sourcePath });
+                return asText({ written: true, published: false, ...site, path: webPath, sourcePath });
             }
 
             // A publish failure must not read as a total failure: the content IS
@@ -412,11 +557,12 @@ export function registerContentAuthoringTools(
                 await runWithAdobeTarget(() =>
                     helixFactory(r.ctx).previewAndPublishPage(daLiveOrg, daLiveSite, webPath),
                 );
-                return asText({ written: true, published: true, path: webPath, sourcePath });
+                return asText({ written: true, published: true, ...site, path: webPath, sourcePath });
             } catch (err) {
                 return asText({
                     written: true,
                     published: false,
+                    ...site,
                     path: webPath,
                     sourcePath,
                     publishError: message(err),
@@ -432,18 +578,20 @@ export function registerContentAuthoringTools(
             needsAuth: ['dalive'],
             annotations: { readOnlyHint: false, destructiveHint: true },
             description:
-                'Preview and publish an existing DA.live page to the live CDN, replacing what visitors see. Requires confirm:true',
+                "Preview and publish an existing DA.live page to the live CDN, replacing what visitors see: the current project's storefront, or with demoPackage that demo package's shared content source. Requires confirm:true",
             inputSchema: {
                 path: pathField,
+                demoPackage: demoPackageField,
                 confirm: z.boolean().optional().describe('Must be true — the page goes live at once'),
             },
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         async (args: any) => {
-            const r = await openPathCall(ctxFactory, args, { needsGitHub: true });
+            const r = await openPathCall(ctxFactory, args, { needsGitHub: true, demoPackage: args?.demoPackage });
             if (!r.ok) return asText(r.body);
             const { webPath } = r;
-            if (args.confirm !== true) return publishRefusal(r.target, webPath);
+            if (args.confirm !== true) return publishRefusal(r.target, webPath, r.sourceOf);
+            const site = sourceField(r.target, r.sourceOf);
 
             try {
                 await runWithAdobeTarget(() =>
@@ -453,9 +601,9 @@ export function registerContentAuthoringTools(
                         webPath,
                     ),
                 );
-                return asText({ published: true, path: webPath });
+                return asText({ published: true, ...site, path: webPath });
             } catch (err) {
-                return asText({ published: false, path: webPath, error: message(err) });
+                return asText({ published: false, ...site, path: webPath, error: message(err) }, knownCause(err));
             }
         },
     );
@@ -571,22 +719,27 @@ export function registerContentAuthoringTools(
             // failure mode does.
             let unpublished = false;
             let unpublishError: string | undefined;
+            let unpublishCause: PlainText | undefined;
             try {
                 unpublished = await runWithAdobeTarget(() =>
                     helixFactory(r.ctx).unpublishPage(daLiveOrg, daLiveSite, webPath),
                 );
             } catch (err) {
                 unpublishError = message(err);
+                unpublishCause = knownCause(err);
             }
             if (!unpublished) {
-                return asText({
-                    deleted: false,
-                    unpublished: false,
-                    path: webPath,
-                    error:
-                        unpublishError ??
-                        'Unpublish failed. The DA.live source was left in place so the page can still be removed — retry, or check site access.',
-                });
+                return asText(
+                    {
+                        deleted: false,
+                        unpublished: false,
+                        path: webPath,
+                        error:
+                            unpublishError ??
+                            'Unpublish failed. The DA.live source was left in place so the page can still be removed — retry, or check site access.',
+                    },
+                    unpublishCause ?? plain("The page couldn't be unpublished, so it was left in DA.live."),
+                );
             }
 
             // The preview copy goes too: without it the page stayed on the site's
@@ -605,21 +758,21 @@ export function registerContentAuthoringTools(
                 const result = await runWithAdobeTarget(() =>
                     daLiveOps(r.ctx).sourceOps.deleteSource(daLiveOrg, daLiveSite, sourcePath),
                 );
-                return asText({
-                    deleted: result.success,
-                    unpublished,
-                    previewRemoved,
-                    path: webPath,
-                    ...(result.error ? { error: result.error } : {}),
-                });
+                return asText(
+                    {
+                        deleted: result.success,
+                        unpublished,
+                        previewRemoved,
+                        path: webPath,
+                        ...(result.success ? {} : { error: result.error ?? LEFT_IN_DALIVE }),
+                    },
+                    LEFT_IN_DALIVE,
+                );
             } catch (err) {
-                return asText({
-                    deleted: false,
-                    unpublished,
-                    previewRemoved,
-                    path: webPath,
-                    error: message(err),
-                });
+                return asText(
+                    { deleted: false, unpublished, previewRemoved, path: webPath, error: message(err) },
+                    LEFT_IN_DALIVE,
+                );
             }
         },
     );
@@ -645,7 +798,7 @@ export function registerContentAuthoringTools(
             const base = aemLiveBaseUrl(r.target.repoOwner, r.target.repoName);
             const url = buildSourceUrl(base, webPath, true);
             // The host is built from project metadata, so re-assert where the
-            // request is going before it leaves (see SAFE_COORDINATE in storefrontPages.ts).
+            // request is going before it leaves (see SAFE_COORDINATE in siteCoordinate.ts).
             if (!urlStaysWithin(url, `${base}/`)) {
                 return asText({ path: webPath, error: 'Refusing to fetch outside the storefront host' });
             }

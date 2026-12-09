@@ -28,6 +28,7 @@ import { StatusDisplay } from '@/core/ui/components/feedback/StatusDisplay';
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SearchableList } from '@/core/ui/components/navigation/SearchableList';
 import { DialogOutcomeBody, DialogWaitBody } from '@/core/ui/components/ui/DialogOutcome';
+import type { PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 
 /**
@@ -88,7 +89,7 @@ export interface SelectionStepContentProps<T extends SelectableItem> {
     /** Whether data has been loaded at least once */
     hasLoadedOnce: boolean;
     /** Error message if loading failed */
-    error: string | null;
+    error: PlainText | null;
     /** Typed failure code — ORG_MISMATCH swaps Retry for the org recovery. */
     errorCode?: ErrorCode | null;
     /**

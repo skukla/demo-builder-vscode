@@ -28,6 +28,7 @@ import {
     SMART_404_MARKER_END,
     SMART_404_MARKER_START,
 } from './pdp404Snippet';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 export const SMART_404_PAGE_MARKER_START = '<!-- === Smart 404 recovery (Demo Builder) === -->';
@@ -37,7 +38,7 @@ export const SMART_404_PAGE_MARKER_END = '<!-- === end Smart 404 recovery === --
 export type BlockOutcome =
     | { kind: 'changed'; html: string }
     | { kind: 'current' }
-    | { kind: 'skipped'; reason: string };
+    | { kind: 'skipped'; reason: PlainText };
 
 /** One of Demo Builder's marked blocks in a page. */
 export interface PageBlock {
@@ -62,12 +63,12 @@ export interface PageBlock {
  */
 export function withCurrentBlock(html: string, block: PageBlock): BlockOutcome {
     const nonce = extractCspNonce(html);
-    if (!nonce) return { kind: 'skipped', reason: `${block.file} has no nonced script tag` };
+    if (!nonce) return { kind: 'skipped', reason: plainLine`${plainName(block.file)} has no nonced script tag` };
     const fresh = block.build(nonce);
     if (html.includes(block.start)) {
         const replaced = replaceMarkedBlock(html, block.start, block.end, fresh);
         if (replaced === null) {
-            return { kind: 'skipped', reason: `${block.file} has Demo Builder's block with no end marker` };
+            return { kind: 'skipped', reason: plainLine`${plainName(block.file)} has Demo Builder's block with no end marker` };
         }
         return replaced === html ? { kind: 'current' } : { kind: 'changed', html: replaced };
     }

@@ -1,6 +1,6 @@
 # Research: a headless project keeps its code in a repository of the SC's own (EDS-13g)
 
-Researched 2026-09-15 on `feature/colleague-storefront` at `7e061d2ab`. Read-only. All paths are
+Researched 2026-09-15 on `feature/colleague-storefront` at `467d1eb77`. Read-only. All paths are
 relative to the worktree root. "Live read" means a public, unauthenticated GitHub GET made on
 2026-09-15; it can change. "Local experiment" means a git/bash run in a scratch directory, not
 against GitHub.
@@ -262,7 +262,7 @@ real project file was read). Added-demo projects also carry `project.demo` (`pro
   `COMPONENT_IDS.EDS_STOREFRONT` (`templateSyncService.ts:93`, `templateUpdateChecker.ts:115`,
   `updateTypes.ts:93`, `claudeSettingsWriter.ts:253-255`, `projectSecurity.ts:176`).
 - "D27": the label appears only in the backlog item. The decision it names is recorded unlabelled as
-  "Decided: Share is Edge Delivery only in v1" (`.rptc/plans/shareable-demo/overview.md:279-287`).
+  "Decided: Share is Edge Delivery only in v1" (`.rptc/complete/shareable-demo/overview.md:279-287`).
   Not verified that D27 is that decision.
 
 ---

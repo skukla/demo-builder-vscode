@@ -9,7 +9,7 @@
 > **Step 0 — RPTC re-initialization (ALWAYS FIRST on re-entry):** if context was cleared,
 > re-invoke `/rptc:fix "Plan is approved, continue to implementation"`. Work happens in the
 > worktree `…/demo-builder-vscode.worktrees/fix/wizard-integrations-parity` (branch
-> `fix/wizard-integrations-parity`, created off `develop` @ `5d3cccf6`).
+> `fix/wizard-integrations-parity`, created off `develop` @ `2dbdb8cc`).
 
 ## Provenance
 

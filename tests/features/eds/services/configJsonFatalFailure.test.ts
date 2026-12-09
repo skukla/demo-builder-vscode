@@ -41,7 +41,10 @@ jest.mock('@/features/eds/services/storefront/storefrontStalenessDetector', () =
 }));
 
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
+import { updateStorefrontState } from '@/features/eds/services/storefront/storefrontStalenessDetector';
 import { syncEdsConfigToRemote } from '@/features/project-creation/handlers/executorEdsPhase';
+import { stepFailureOfError } from '@/features/project-creation/services/stepFailure';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import type { HandlerContext } from '@/types/handlers';
@@ -60,7 +63,7 @@ function readyConfig(): ProjectCreationConfig {
 }
 
 function runPhase5(context: HandlerContext, config = readyConfig()) {
-    return syncEdsConfigToRemote(context, createMockProject(), config, true, EDS_PATH, jest.fn());
+    return syncEdsConfigToRemote(context, createMockProject(), config, true, EDS_PATH, jest.fn(), {});
 }
 
 beforeEach(() => {
@@ -107,6 +110,33 @@ describe('a failed config.json sync stops project creation', () => {
         await expect(runPhase5(createMockHandlerContext())).rejects.toThrow(/GitHub returned 403/);
     });
 
+    // The sync's `error` is a sentence for the SC, and Retry is decided on the raw words (PL-124).
+    it('a push that timed out is still a failure Retry can help, its raw words kept for an agent', async () => {
+        mockSyncConfigToRemote.mockResolvedValue({
+            success: false,
+            error: plain("The storefront's settings couldn't be saved to GitHub. Could not connect to GitHub."),
+            agentDetail: 'request timeout after 30000ms',
+            githubPushed: false,
+        });
+
+        const failure = stepFailureOfError(await runPhase5(createMockHandlerContext()).catch((e: unknown) => e), plain('The step failed'));
+
+        expect(failure.retryable).toBe(true);
+        expect(failure.agentDetail).toContain('request timeout after 30000ms');
+        expect(failure.reason).not.toContain('30000');
+    });
+
+    // EDS-76: the record is the settings config.json was made from, not the project's as they are now.
+    it('records the settings config.json was made from', async () => {
+        mockSyncConfigToRemote.mockResolvedValue({ success: true, githubPushed: true, cdnPublished: true });
+        const project = createMockProject({ componentConfigs: { backend: { SCOPE: 'changed since' } } });
+        const published = { backend: { SCOPE: 'published' } };
+
+        await syncEdsConfigToRemote(createMockHandlerContext(), project, readyConfig(), true, EDS_PATH, jest.fn(), published);
+
+        expect(updateStorefrontState).toHaveBeenCalledWith(project, published);
+    });
+
     it('does NOT throw when the sync succeeds', async () => {
         mockSyncConfigToRemote.mockResolvedValue({
             success: true,
@@ -128,7 +158,7 @@ describe("the step creation shows for it", () => {
         });
         const progress = jest.fn();
 
-        await syncEdsConfigToRemote(createMockHandlerContext(), createMockProject(), readyConfig(), true, EDS_PATH, progress);
+        await syncEdsConfigToRemote(createMockHandlerContext(), createMockProject(), readyConfig(), true, EDS_PATH, progress, {});
 
         const step = OPERATION_STAGES.publishingSettings.label;
         expect(progress).toHaveBeenCalledWith(step, 92, 'Uploading settings');
@@ -155,6 +185,68 @@ describe('config.json is validated BEFORE the sync is attempted', () => {
     });
 });
 
+// EDS-120 / EDS-114 (GitHub issue #4, parts 1 and 3). beta.153 wrote an agent-made Bodea
+// project's config.json from the raw request, so it named the template's store (base /
+// default / default) while the project's settings named Bodea's. The product page service
+// looks categories up with the served config.json's store headers; Demo Builder plans the
+// category pages with the project's. So every planned page was one the service would never
+// serve, and each failed its preview with a DA.live 404.
+describe('the store config.json names is the store the project names', () => {
+    function configJsonNaming(website: string, store: string, storeView: string): string {
+        return JSON.stringify({
+            public: {
+                default: {
+                    'commerce-endpoint': 'https://accs.example.test/graphql',
+                    headers: {
+                        all: { Store: storeView },
+                        cs: {
+                            'Magento-Customer-Group': '',
+                            'Magento-Store-Code': store,
+                            'Magento-Store-View-Code': storeView,
+                            'Magento-Website-Code': website,
+                        },
+                    },
+                },
+            },
+        });
+    }
+
+    function bodeaProject() {
+        return createMockProject({
+            componentSelections: { backend: 'adobe-commerce-accs' },
+            componentConfigs: {
+                'adobe-commerce-accs': {
+                    ACCS_GRAPHQL_ENDPOINT: 'https://accs.example.test/graphql',
+                    ACCS_WEBSITE_CODE: 'bodea',
+                    ACCS_STORE_CODE: 'bodea_store',
+                    ACCS_STORE_VIEW_CODE: 'bodea_us',
+                },
+            },
+        });
+    }
+
+    it("stops before pushing a config.json that names another store: beta.153's agent create", async () => {
+        mockReadFileSync.mockReturnValue(configJsonNaming('base', 'default', 'default'));
+
+        const run = syncEdsConfigToRemote(createMockHandlerContext(), bodeaProject(), readyConfig(), true, EDS_PATH, jest.fn(), {});
+        const failure = stepFailureOfError(await run.catch((e: unknown) => e), plain('The step failed'));
+
+        expect(failure.reason).toMatch(/different store/);
+        expect(failure.agentDetail).toContain('base / default / default');
+        expect(failure.agentDetail).toContain('bodea / bodea_store / bodea_us');
+        expect(mockSyncConfigToRemote).not.toHaveBeenCalled();
+    });
+
+    it('CONTROL: pushes a config.json that names the project\'s store', async () => {
+        mockReadFileSync.mockReturnValue(configJsonNaming('bodea', 'bodea_store', 'bodea_us'));
+        mockSyncConfigToRemote.mockResolvedValue({ success: true, githubPushed: true, cdnPublished: true });
+
+        await syncEdsConfigToRemote(createMockHandlerContext(), bodeaProject(), readyConfig(), true, EDS_PATH, jest.fn(), {});
+
+        expect(mockSyncConfigToRemote).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('the skip conditions — when Phase 5 has no work', () => {
     it('skips a non-EDS stack entirely', async () => {
         const context = createMockHandlerContext();
@@ -165,7 +257,8 @@ describe('the skip conditions — when Phase 5 has no work', () => {
             readyConfig(),
             false,
             EDS_PATH,
-            jest.fn()
+            jest.fn(),
+            {}
         );
 
         expect(mockSyncConfigToRemote).not.toHaveBeenCalled();

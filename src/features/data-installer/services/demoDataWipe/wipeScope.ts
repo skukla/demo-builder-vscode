@@ -15,6 +15,7 @@
  */
 
 import { WipeScopeError } from './wipeReads';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceStoreGroup, CommerceStoreStructure } from '@/types/commerceStore';
 
 /** One store of a chosen website, with its website and the views under it. */
@@ -76,9 +77,10 @@ function rootsOf(structure: CommerceStoreStructure, chosen: ReadonlySet<number>)
  * @throws WipeScopeError naming a website the store does not have, or when none is named
  */
 export function resolveWipeScope(structure: CommerceStoreStructure, websiteCodes: readonly string[]): WipeScope {
-    if (websiteCodes.length === 0) throw new WipeScopeError('Name at least one website to clear.');
+    if (websiteCodes.length === 0) throw new WipeScopeError(plain('Name at least one website to clear.'));
     const unknown = websiteCodes.find((code) => !structure.websites.some((w) => w.code === code));
-    if (unknown !== undefined) throw new WipeScopeError(`Commerce has no website ${unknown}.`);
+    // The code as the SC set it in the Commerce step: Commerce has no website by it, so no name either.
+    if (unknown !== undefined) throw new WipeScopeError(plainLine`Commerce has no website ${plainName(unknown)}.`);
     const sites = structure.websites.filter((w) => websiteCodes.includes(w.code));
     const chosen = new Set(sites.map((w) => Number(w.id)));
     const stores = structure.storeGroups.filter((g) => chosen.has(Number(g.website_id))).map((g) => storeOf(structure, g));

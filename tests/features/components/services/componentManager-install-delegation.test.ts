@@ -1,7 +1,7 @@
 /**
  * ComponentManager — what the MANAGER decides, with both collaborators handed in.
  *
- * The other six suites in this family drive the real `ComponentInstallation` and
+ * The other suites in this family drive the real `ComponentInstallation` and
  * `ComponentDependencies` through a fake executor, which is the right shape for
  * "does a git clone come out correct". It cannot reach two decisions that belong
  * to the manager alone:

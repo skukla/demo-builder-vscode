@@ -164,7 +164,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             const result = await handleCheckApiMesh(mockContext, {});
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/no workspace id/i);
+            expect(result.error).toMatch(/no adobe workspace/i);
             expect(mockCommandExecutor.execute).not.toHaveBeenCalled();
         });
 
@@ -174,7 +174,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/workspace.*id/i);
+            expect(result.error).toMatch(/no adobe workspace/i);
         });
 
         it('should reject workspaceId with command substitution $(rm -rf /)', async () => {
@@ -185,7 +185,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/invalid.*workspace.*id/i);
+            expect(result.error).toBe("The Adobe workspace ID isn't valid.");
         });
 
         it('should reject workspaceId with pipe operator', async () => {
@@ -196,7 +196,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/invalid.*workspace.*id/i);
+            expect(result.error).toBe("The Adobe workspace ID isn't valid.");
         });
 
         it('should reject workspaceId with semicolon command separator', async () => {
@@ -207,7 +207,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/invalid.*workspace.*id/i);
+            expect(result.error).toBe("The Adobe workspace ID isn't valid.");
         });
 
         it('should reject workspaceId with backtick command substitution', async () => {
@@ -218,7 +218,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/invalid.*workspace.*id/i);
+            expect(result.error).toBe("The Adobe workspace ID isn't valid.");
         });
 
         it('should reject workspaceId with shell redirection', async () => {
@@ -229,7 +229,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/invalid.*workspace.*id/i);
+            expect(result.error).toBe("The Adobe workspace ID isn't valid.");
         });
 
         it('should reject workspaceId with ampersand (background execution)', async () => {
@@ -240,7 +240,7 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/invalid.*workspace.*id/i);
+            expect(result.error).toBe("The Adobe workspace ID isn't valid.");
         });
     });
 
@@ -290,7 +290,8 @@ describe('checkHandler - Security Tests (Step 2)', () => {
             expect(result.success).toBe(false);
             expect((result as { needsAuth?: string }).needsAuth).toBe('adobe');
             expect(result.error).toMatch(/sign.?in/i);
-            expect(result.error).toContain('sign_in');
+            expect(result.error).not.toContain('sign_in');
+            expect(result.agentDetail).toContain('sign_in');
         });
 
         it('should not execute commands if workspaceId validation fails', async () => {

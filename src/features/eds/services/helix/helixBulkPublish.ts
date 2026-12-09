@@ -13,8 +13,9 @@
  * @module features/eds/services/helix/helixBulkPublish
  */
 
+import { helixStatusSaid } from '../errorFormatters';
 import type { HelixAdminAuth } from './helixAdminAuth';
-import { ADMIN_API_401_MESSAGE, throwCredentialRefused } from './helixAdminErrors';
+import { adminApi401, throwCredentialRefused } from './helixAdminErrors';
 import { buildPartitionUrl } from './helixApiClient';
 import {
     parseBulkJobResponse,
@@ -22,6 +23,7 @@ import {
     type BulkJobDeps,
     type BulkProgressCallback,
 } from './helixBulkJobs';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -35,8 +37,18 @@ function getPathsOrDefault(paths?: string[]): string[] {
 
 /** How one bulk POST names itself in logs and errors, per partition. */
 const BULK_OPS = {
-    preview: { doing: 'Previewing', verb: 'preview' },
-    live: { doing: 'Publishing', verb: 'publish' },
+    preview: {
+        doing: 'Previewing',
+        verb: 'preview',
+        refused: plain('preview this content'),
+        failed: plain('Failed to preview all content'),
+    },
+    live: {
+        doing: 'Publishing',
+        verb: 'publish',
+        refused: plain('publish this content'),
+        failed: plain('Failed to publish all content'),
+    },
 } as const;
 
 /** What one bulk POST is asked to do. */
@@ -167,11 +179,11 @@ export class HelixBulkPublish {
         });
 
         if (response.status === 401) {
-            throw new Error(ADMIN_API_401_MESSAGE);
+            throw adminApi401();
         }
 
         if (response.status === 403) {
-            await throwCredentialRefused(response, `${op.verb} this content`);
+            await throwCredentialRefused(response, op.refused);
         }
 
         // 400 = Bad request - log details for debugging
@@ -185,7 +197,8 @@ export class HelixBulkPublish {
             this.logger.error(
                 `[Helix] Bulk ${op.verb} returned 400 Bad Request. Response: ${errorBody || 'empty'}`,
             );
-            throw new Error(
+            throw new PlainError(
+                op.failed,
                 `Failed to ${op.verb} all content: 400 Bad Request - ${errorBody || 'Invalid request'}`,
             );
         }
@@ -218,7 +231,8 @@ export class HelixBulkPublish {
             return;
         }
 
-        throw new Error(
+        throw new PlainError(
+            helixStatusSaid(response.status, op.failed),
             `Failed to ${op.verb} all content: ${response.status} ${response.statusText}`,
         );
     }

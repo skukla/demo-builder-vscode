@@ -27,6 +27,8 @@
  * pipeline. CitiSignal handles `/products/{sku}` via client-side routing.
  */
 
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+
 /**
  * Configuration for fstab.yaml generation
  */
@@ -38,9 +40,9 @@ export interface FstabConfig {
 }
 
 /** Validate that an org or site name is safe to embed in a URL path (no newlines, spaces, or colons). */
-function validatePathSegment(value: string, field: string): void {
+function validatePathSegment(value: string, what: PlainText): void {
     if (/[\n\r\s:]/.test(value)) {
-        throw new Error(`Invalid fstab config: ${field} contains characters not allowed in a URL path segment`);
+        throw new PlainError(plainLine`${what} "${plainName(value)}" can't have spaces or colons in it.`);
     }
 }
 
@@ -86,8 +88,8 @@ export function parseFstabContentSource(text: string): { org: string; site: stri
 export function generateFstabContent(config: FstabConfig): string {
     const { daLiveOrg, daLiveSite } = config;
 
-    validatePathSegment(daLiveOrg, 'daLiveOrg');
-    validatePathSegment(daLiveSite, 'daLiveSite');
+    validatePathSegment(daLiveOrg, plain('The DA.live organization'));
+    validatePathSegment(daLiveSite, plain('The DA.live site'));
 
     // Simple string format — the standard fstab for DA.live content sources.
     // The Helix admin recognizes content.da.live URLs natively (sourceLocation: "da:...").

@@ -158,6 +158,23 @@ describe('useAddDemoFlow', () => {
         expect(mockRequest).toHaveBeenCalledTimes(2);
     });
 
+    it('a zip that gets no answer says it did not finish, never the raw words', async () => {
+        const { hook } = setup();
+        mockRequest.mockRejectedValueOnce(new Error('socket closed'));
+        await continueWithZip(hook);
+        expect(hook.result.current.zipError).toBe("Adding the zip file didn't finish.");
+    });
+
+    it('an add that gets no answer says it did not finish, never the raw words', async () => {
+        const { hook } = setup();
+        await walkToFound(hook, { success: true, result: READ });
+        mockRequest.mockRejectedValueOnce(new Error('socket closed'));
+        await act(async () => {
+            hook.result.current.onContinue();
+        });
+        expect(hook.result.current.addError).toBe("Adding the demo didn't finish.");
+    });
+
     it('commits through add-shared-demo with the row, then reports and closes', async () => {
         const { hook, onDemoAdded, onClose } = setup();
         await walkToFound(hook, { success: true, result: READ });

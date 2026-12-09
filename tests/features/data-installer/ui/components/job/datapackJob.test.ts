@@ -201,6 +201,18 @@ describe('an uninstall', () => {
         expect(datapackJob(from, event)).toEqual(to);
     });
 
+    it.each<[string, JobState, JobEvent, JobState]>([
+        ['Uninstall with things of the SC\'s in the way: Remove Everything', un('summary'), { type: 'added' }, un('added')],
+        ['answered with changes too: the save question', un('added'), { type: 'save-first' }, un('save-first')],
+        ['answered with none: the run', un('added'), { type: 'start' }, un('run', { lastAction: 'reset' })],
+    ])('%s', (_name, from, event, to) => {
+        expect(datapackJob(from, event)).toEqual(to);
+    });
+
+    it('CONTROL: an install never asks about what the SC added', () => {
+        expect(datapackJob(at('summary'), { type: 'added' })).toEqual(at('summary'));
+    });
+
     it('moves nothing on Dry Run: an uninstall has none', () => {
         const from = un('summary');
         expect(datapackJob(from, { type: 'dry-run' })).toBe(from);

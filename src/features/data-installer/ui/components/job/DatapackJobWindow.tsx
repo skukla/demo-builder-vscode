@@ -4,7 +4,7 @@
  * the requests and the events they send are `useDatapackJob`'s, the bodies are each window's.
  *
  *   check, summary, dry wait → `JobSummaryWindow`   records → `RecordsWindow`
- *   dry result → `DryRunWindow`   save question → `SaveFirstWindow` (core) over `SaveChangesBody`
+ *   dry result → `DryRunWindow`   Remove Everything's question → `addedWindow`   save question → `SaveFirstWindow` (core) over `SaveChangesBody`
  *   run, an end with a problem → `DatapackRunWindow`
  *   a clean end, a start that never ran, no instance → `JobResultWindow`
  *   Restore's check and question → `RestorePhase`; its save question → `RestoreSaveFirst`
@@ -39,8 +39,14 @@ import {
     UNINSTALL,
     withoutSavingLabel,
 } from '../../../datapackWords';
+import {
+    KEEP_THESE,
+    REMOVE_EVERYTHING,
+    REMOVE_EVERYTHING_QUESTION,
+    holderLine,
+    holdersLead,
+} from '../../../holderWords';
 import { packLine } from '../../../packVersions';
-import { plain } from '@/core/utils/plainText';
 import { useDatapackJob, type DatapackJob } from '../../hooks/useDatapackJob';
 import { useRunColumns } from '../../hooks/useRunColumns';
 import { useVersionTypes } from '../../hooks/useVersionTypes';
@@ -56,10 +62,14 @@ import { type RunShape, RunPhase } from './RunPhase';
 import { SaveChangesBody } from './SaveChangesBody';
 import { SummaryPhase, summaryFrame } from './SummaryPhase';
 import { type UpdatePicks, UpdateRecords, UpdateSummary, useUpdatePicks } from './UpdateSummary';
+import { OperationQuestion } from '@/core/ui/components/feedback/OperationQuestion';
 import { SaveFirstWindow } from '@/core/ui/components/feedback/SaveFirstWindow';
+import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
+import type { OperationPrompt } from '@/types/webviewPayloads';
 import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 
 export interface DatapackJobWindowProps {
@@ -86,11 +96,13 @@ export interface DatapackJobWindowProps {
 
 const NO_INSTANCE: ResultContent = {
     variant: 'warning',
-    title: 'No Commerce Instance',
+    title: plain('No Commerce Instance'),
     message: plain('Connect Commerce on the project dashboard first.'),
 };
 const NO_RECORDS: Record<string, string[]> = {};
 const NO_NAMES: string[] = [];
+/** The question has no fields. */
+const NOTHING_TYPED = (): void => undefined;
 
 /** What the window was opened for. */
 function openedAs(props: DatapackJobWindowProps): Opened {
@@ -102,6 +114,41 @@ function openedAs(props: DatapackJobWindowProps): Opened {
     if (switching?.verb) return { kind: 'switch', verb: INSTALL, name: packLine(displayName, id.version) };
     if (switching) return { kind: 'switch', verb: 'Switch', name: displayName };
     return { kind: 'install', verb: INSTALL, name: displayName };
+}
+
+/**
+ * "Remove Everything?" (DI-40): what of the SC's keeps part of the datapack in the store, each by name, in the
+ * body every question a run asks has. Keep These stands apart, as the save question's losing choice does.
+ */
+function addedWindow(job: DatapackJob, opened: Opened, close: () => void): React.ReactElement {
+    const { changes, answerAdded, heldTitle } = job.switching;
+    const name = opened.kind === 'uninstall' ? opened.name : (heldTitle ?? opened.name);
+    const prompt: OperationPrompt = {
+        message: holdersLead(name, changes.holders.length),
+        items: changes.holders.map(holderLine),
+        actions: [],
+    };
+    return (
+        <StepsWindow
+            title={REMOVE_EVERYTHING_QUESTION}
+            status="warning"
+            hideClose
+            startButtons={[
+                { label: KEEP_THESE, variant: 'secondary', onPress: () => answerAdded('keep') },
+            ]}
+            actionButtons={[
+                { label: 'Cancel', variant: 'secondary', onPress: close },
+                {
+                    label: REMOVE_EVERYTHING,
+                    variant: 'negative',
+                    onPress: () => answerAdded('remove'),
+                },
+            ]}
+            onClose={close}
+        >
+            <OperationQuestion prompt={prompt} onTyped={NOTHING_TYPED} />
+        </StepsWindow>
+    );
 }
 
 /** "Save Your Changes First?": the shared frame in the job's verb, over the changes by type. */
@@ -160,6 +207,7 @@ function asideWindow(job: DatapackJob, opened: Opened, close: () => void): React
             />
         );
     }
+    if (phase === 'added') return addedWindow(job, opened, close);
     if (phase === 'save-first') return saveFirstWindow(job, opened, close);
     return null;
 }

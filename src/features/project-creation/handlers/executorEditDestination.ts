@@ -12,8 +12,11 @@
  * @module features/project-creation/handlers/executorEditDestination
  */
 
+import { EDIT_CANCELLED } from './creationStop';
 import type { ProgressTracker } from './shared';
+import { PlainError, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { applyDestination } from '@/features/dashboard/handlers/destinationHandlers';
+import { destinationLabel } from '@/features/dashboard/services/destinationLabel';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 import type { DestinationRef, ProjectCreationConfig } from '@/types/webviewRequests';
@@ -24,7 +27,7 @@ type Ref = DestinationRef & { id: string };
 export type AskLeaveAdobeProject = (project: Project, next: Ref) => Promise<boolean>;
 
 /** Where the Edit moves the project, decided before anything runs. */
-export type DestinationPlan = { moves: false } | { moves: true; project: Ref; workspace: Ref; target: string };
+export type DestinationPlan = { moves: false } | { moves: true; project: Ref; workspace: Ref; target: PlainText };
 
 /**
  * Decide the move, and ask the screen's question about it now.
@@ -47,15 +50,15 @@ export async function planDestinationChange(
     if (!changes.includes('adobeProject') && !changes.includes('adobeWorkspace')) return { moves: false };
     const adobe = config.adobe;
     if (!adobe?.projectId || !adobe.workspace) {
-        throw new Error('A destination needs both an Adobe project and a workspace. Nothing was changed.');
+        throw new PlainError(plain('A destination needs both an Adobe project and a workspace. Nothing was changed.'));
     }
     const next: Ref = { id: adobe.projectId, name: adobe.projectName, title: adobe.projectTitle };
     const workspace: Ref = { id: adobe.workspace, name: adobe.workspaceName, title: adobe.workspaceTitle };
     if (!(await ask(withoutComponents(project, removed), next))) {
-        throw new Error('Saving changes was cancelled by user. Nothing was changed.');
+        throw new PlainError(EDIT_CANCELLED);
     }
-    const target = `${next.title ?? next.name ?? next.id}, workspace ${workspace.title ?? workspace.name ?? workspace.id}`;
-    return { moves: true, project: next, workspace, target };
+    // Named as the Integrations screen names it: never by an id.
+    return { moves: true, project: next, workspace, target: destinationLabel(next, workspace) };
 }
 
 /**
@@ -81,7 +84,9 @@ export async function applyDestinationChange(
         // Asked already, with every other question, before the Edit ran.
         async () => true,
     );
-    if (!moved.success) throw new Error(moved.error ?? `The project was not moved to ${plan.target}.`);
+    if (!moved.success) {
+        throw new PlainError(moved.error ?? plainLine`The project was not moved to ${plan.target}.`);
+    }
 }
 
 /** The project as the move will see it: without what the Edit removes first. */

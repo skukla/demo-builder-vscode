@@ -22,6 +22,7 @@ import {
     ACCS_CATALOG_SERVICE_ENDPOINT,
 } from '@/core/config/envVarKeys';
 import { COMPONENT_IDS } from '@/core/constants';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { generateConfigJson } from '@/features/eds/services/configGenerator';
 import { configGeneratorParamsFrom } from '@/features/eds/services/storefrontConfigParams';
 import type { ProjectSetupContext } from '@/features/project-creation/services/ProjectSetupContext';
@@ -228,6 +229,7 @@ async function generateEdsConfigJson(
         selectedAddons: context.getSelectedAddons(),
         selectedPackage: context.getSelectedPackage(),
         demo: context.project.demo,
+        storeStructure: context.project.commerceStoreStructure,
     });
 
     if (!params.githubOwner || !params.repoName) {
@@ -247,7 +249,10 @@ async function generateEdsConfigJson(
     if (!result.success || !result.content) {
         // Throw error instead of silent return - caller must know config generation failed
         // This ensures Phase 5 sync doesn't try to push stale/missing config
-        throw new Error(`Config.json generation failed: ${result.error || 'Unknown error'}`);
+        throw new PlainError(
+            plain('Config.json generation failed.'),
+            `Config.json generation failed: ${result.agentDetail ?? result.error ?? 'Unknown error'}`,
+        );
     }
 
     // Write config.json locally

@@ -69,6 +69,11 @@ async function rejection(h: UpdaterHarness, componentId = 'test-component'): Pro
     return message;
 }
 
+/** The messages of the errors handed to `logger.error`: where the raw words behind a sentence go. */
+function loggedErrors(h: UpdaterHarness): string[] {
+    return h.logger.error.mock.calls.map(([, e]: unknown[]) => (e instanceof Error ? e.message : ''));
+}
+
 describe('ComponentUpdater — plumbing', () => {
     let h: UpdaterHarness;
 
@@ -244,10 +249,11 @@ describe('ComponentUpdater — plumbing', () => {
         ])('a failed install reports its %s', async (_label, result, detail) => {
             shellAnswers(h, result);
 
+            // npm's words go to the log; the SC reads ours (PL-124 slice 2d).
             expect(await rejection(h)).toBe(
-                'Update failed and was rolled back: ' +
-                    `Post-update setup failed for test-component: npm install failed: ${detail}`
+                "Update failed and was rolled back: Couldn't install what the new version needs."
             );
+            expect(loggedErrors(h).some((m) => m.includes(`npm install failed: ${detail}`))).toBe(true);
         });
 
         it.each([
@@ -257,17 +263,18 @@ describe('ComponentUpdater — plumbing', () => {
             registryAnswers({ id: 'test-component', configuration: { buildScript: 'build' } });
             shellAnswers(h, OK, result);
 
-            expect(await rejection(h)).toBe(
-                'Update failed and was rolled back: ' +
-                    `Post-update setup failed for test-component: Build failed (exit 1): ${detail}`
-            );
+            expect(await rejection(h)).toBe("Update failed and was rolled back: Couldn't build the new version.");
+            expect(
+                loggedErrors(h).some((m) => m.includes(`Post-update setup failed for test-component: Build failed (exit 1): ${detail}`))
+            ).toBe(true);
         });
 
         it('dumps at most the first 500 characters of each build stream, and copes with a missing one', async () => {
             registryAnswers({ id: 'test-component', configuration: { buildScript: 'build' } });
             shellAnswers(h, OK, { code: 1, stderr: 'e'.repeat(600) });
 
-            expect(await rejection(h)).toContain('Build failed (exit 1): ' + 'e'.repeat(600));
+            await rejection(h);
+            expect(loggedErrors(h).some((m) => m.includes('Build failed (exit 1): ' + 'e'.repeat(600)))).toBe(true);
             const dump = h.logger.debug.mock.calls.find(
                 (call: unknown[]) => typeof call[1] === 'object' && call[1] !== null
             );

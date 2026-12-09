@@ -19,6 +19,8 @@ export const mockExecuteCommand = jest.fn();
 export const mockRm = jest.fn();
 export const mockGetSession = jest.fn();
 
+// Own vscode mock: executeCommand, showWarningMessage and authentication.getSession forward to
+//   this suite's own mocks; the shared mock has no authentication API.
 jest.mock('vscode', () => ({
     window: {
         showWarningMessage: (...a: unknown[]) => mockShowWarningMessage(...a),
@@ -123,6 +125,23 @@ jest.mock('@/features/eds/services/daLive/daLiveConfigService', () => ({
         }
         deleteSiteConfig(...a: unknown[]) {
             return mockDeleteSiteConfig(...a);
+        }
+    },
+}));
+
+/**
+ * The PRODUCTION Configuration Service default (EDS-73), so a delete handed no `services`
+ * never reaches admin.hlx.page. The record is gone on the re-read by default.
+ */
+export const mockDefaultDeleteSiteRegistration = jest.fn().mockResolvedValue({ success: true, statusCode: 204 });
+export const mockDefaultReadSiteRegistered = jest.fn().mockResolvedValue(false);
+jest.mock('@/features/eds/services/configService/configurationService', () => ({
+    ConfigurationService: class {
+        deleteSiteConfig(...a: unknown[]) {
+            return mockDefaultDeleteSiteRegistration(...a);
+        }
+        readSiteRegistered(...a: unknown[]) {
+            return mockDefaultReadSiteRegistered(...a);
         }
     },
 }));

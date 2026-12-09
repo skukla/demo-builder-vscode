@@ -27,6 +27,7 @@
 
 import { ensureDaLiveAuth } from '../../handlers/edsHelpers';
 import { DaLiveAuthError } from '../types';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 
 /** Two re-auth attempts. A third has never recovered one that two did not. */
@@ -37,8 +38,6 @@ export interface DaLiveAuthRetryOptions {
     maxAttempts?: number;
     /** Log prefix, e.g. `[Storefront Setup]` or `[EdsReset]`. */
     logPrefix?: string;
-    /** Names the operation in the cancellation message the user reads. */
-    operationLabel?: string;
     /**
      * Tell the user their session expired, in whatever surface the caller owns —
      * a webview progress message, a notification, nothing at all. Kept as a
@@ -65,7 +64,6 @@ export async function withDaLiveAuthRetry<T>(
     const {
         maxAttempts = MAX_REAUTH_ATTEMPTS,
         logPrefix = '[DA.live]',
-        operationLabel = 'Operation',
         onExpired,
         onBeforeRetry,
     } = options;
@@ -83,10 +81,10 @@ export async function withDaLiveAuthRetry<T>(
 
             const authResult = await ensureDaLiveAuth(context, logPrefix);
             if (!authResult.authenticated) {
-                throw new Error(
+                throw new PlainError(
                     authResult.cancelled
-                        ? `${operationLabel} cancelled — DA.live re-authentication required`
-                        : `DA.live re-authentication failed: ${authResult.error}`,
+                        ? plain('The DA.live sign-in was cancelled.')
+                        : (authResult.error ?? plain("The DA.live sign-in didn't finish.")),
                 );
             }
             logger.info(`${logPrefix} DA.live re-authenticated`);

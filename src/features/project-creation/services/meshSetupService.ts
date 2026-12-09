@@ -11,10 +11,12 @@ import { ProgressTracker } from '../handlers/shared';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { jobLine } from '@/core/utils/storefrontJobs';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { deployMeshComponent } from '@/features/mesh/services/meshDeployment';
+import { MESH_NOT_DEPLOYED } from '@/features/mesh/utils/errorFormatter';
 import { extractAndParseJSON } from '@/features/mesh/utils/meshHelpers';
 import { generateComponentEnvFile } from '@/features/project-creation/helpers/envFileGenerator';
 import { ProjectSetupContext } from '@/features/project-creation/services/ProjectSetupContext';
@@ -298,14 +300,17 @@ export async function deployNewMesh(
                 });
                 return; // Success, exit the retry loop
             } else {
-                throw new Error(meshDeployResult.error || 'Mesh deployment failed');
+                // The sentence with the CLI's words behind it: the pause offers Retry by those.
+                throw new PlainError(meshDeployResult.error ?? MESH_NOT_DEPLOYED, meshDeployResult.agentDetail);
             }
         } catch (meshError) {
             const errorElapsed = Math.floor((Date.now() - startTime) / 1000);
+            // Adobe's and the CLI's own words: the log keeps them, the SC reads the sentence (PL-124 2c).
             logger.error(`[Project Creation] Mesh deployment attempt ${attempt}/${MAX_MESH_ATTEMPTS} failed`, meshError as Error);
 
-            const { formatMeshDeploymentError } = await import('@/features/mesh/utils/errorFormatter');
-            const errorMessage = formatMeshDeploymentError(meshError as Error);
+            const { meshDeploymentFailure } = await import('@/features/mesh/utils/errorFormatter');
+            const failed = meshDeploymentFailure(meshError);
+            const errorMessage = failed.plain;
 
             // If we have retry capability and haven't exhausted attempts, ask user
             if (waitForMeshDecision && attempt < MAX_MESH_ATTEMPTS) {
@@ -323,7 +328,7 @@ export async function deployNewMesh(
 
                 if (decision === 'cancel') {
                     logger.debug('[Project Creation] User cancelled mesh deployment');
-                    throw new Error('Mesh deployment cancelled by user');
+                    throw new PlainError(plain('Mesh deployment cancelled by user'));
                 }
 
                 // User chose retry, continue to next iteration
@@ -343,7 +348,7 @@ export async function deployNewMesh(
                     : 'Mesh deployment failed',
             });
 
-            throw new Error(errorMessage);
+            throw failed;
         }
     }
 
@@ -392,8 +397,10 @@ export async function linkExistingMesh(
         );
 
         if (!meshDeployResult.success) {
-            // Deployment failed - throw error to trigger cleanup
-            throw new Error(`Mesh deployment failed: ${meshDeployResult.error || 'Unknown error'}`);
+            // Deployment failed - throw error to trigger cleanup. The CLI's words are the raw
+            // message, for the log; the SC reads the sentence, as a new mesh's deploy says it (PL-124).
+            const { meshDeploymentFailure } = await import('@/features/mesh/utils/errorFormatter');
+            throw meshDeploymentFailure(new PlainError(meshDeployResult.error ?? MESH_NOT_DEPLOYED, meshDeployResult.agentDetail));
         }
 
         // Update mesh config with deployment result

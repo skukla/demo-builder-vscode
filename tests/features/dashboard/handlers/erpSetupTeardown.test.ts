@@ -24,6 +24,7 @@ jest.mock('@/features/app-builder/services/erpAssignSelection', () => ({
 }));
 const mockRemoveSets = jest.fn();
 jest.mock('@/features/app-builder/services/erpOwnerAttributeSets', () => ({
+    ...jest.requireActual('@/features/app-builder/services/erpOwnerAttributeSets'),
     removeOwnerFromSets: (...a: unknown[]) => mockRemoveSets(...a),
 }));
 const mockUndoPreparation = jest.fn();
@@ -31,17 +32,17 @@ jest.mock('@/features/app-builder/services/storePreparation/storePreparationEngi
     undoPreparation: (...a: unknown[]) => mockUndoPreparation(...a),
 }));
 jest.mock('@/features/dashboard/services/setupCheckReader', () => ({
-    erpNamesOf: () => ['Tailspin ERP', 'Accuform ERP'],
+    erpNamesOf: () => ['Tailspin ERP', 'Wingtip ERP'],
     setupCheckReader: async () => ({ read: jest.fn(), scope: { websiteCode: 'tailspin' } }),
 }));
-jest.mock('@/features/components/services/appBuilderComponentLinks', () => ({
-    systemsUsedBy: (_project: unknown, id: string) => (id === 'erp-integration' ? ['demo-erp', 'demo-erp-2'] : []),
-}));
 jest.mock('@/features/app-builder/services/erpList', () => ({
-    erpListIdOf: (_project: unknown, id: string) => ({ 'demo-erp': 'tailspin', 'demo-erp-2': 'accuform' } as Record<string, string>)[id],
+    erpListIdOf: (_project: unknown, id: string) => ({ 'demo-erp': 'tailspin', 'demo-erp-2': 'wingtip', 'demo-pim': 'someone-else' } as Record<string, string>)[id],
 }));
 jest.mock('@/features/components/services/appBuilderComponentCatalogLoader', () => ({
-    getAppBuilderComponentCatalog: () => [],
+    getAppBuilderComponentCatalog: () => [
+        { id: 'demo-erp', kind: 'system', boundTo: 'erp-integration', systemType: 'ERP' },
+        { id: 'demo-pim', kind: 'system', boundTo: 'pim-integration', systemType: 'PIM' },
+    ],
     getAppBuilderComponentEntry: () => ({ setupSteps: [{ id: 'price-scope-website' }] }),
 }));
 
@@ -56,9 +57,11 @@ const PREPARED: StorePreparationRecord = { at: 'then', steps: { 'price-scope-web
 function project() {
     return createMockProject({
         appBuilderComponents: {
-            'erp-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'erp' }, erpOwnerSets: SETS, storePreparation: PREPARED },
+            'erp-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'erp' }, systems: ['demo-erp', 'demo-erp-2'], erpOwnerSets: SETS, storePreparation: PREPARED },
             'demo-erp': { kind: 'system', status: 'deployed', usedBy: 'erp-integration', source: { owner: 's', repo: 'demo-erp' } },
-            'demo-erp-2': { kind: 'system', status: 'deployed', usedBy: 'erp-integration', source: { owner: 's', repo: 'demo-erp' } },
+            'demo-erp-2': { kind: 'system', catalogId: 'demo-erp', status: 'deployed', usedBy: 'erp-integration', source: { owner: 's', repo: 'demo-erp' } },
+            'pim-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'pim' }, systems: ['demo-pim'] },
+            'demo-pim': { kind: 'system', status: 'deployed', usedBy: 'pim-integration', source: { owner: 's', repo: 'demo-pim' } },
             mesh: { kind: 'mesh', status: 'deployed', source: { owner: 's', repo: 'mesh' } },
         },
     });
@@ -66,7 +69,7 @@ function project() {
 
 const rows = [
     { sku: 'J1', owner: 'tailspin' },
-    { sku: 'A1', owner: 'accuform' },
+    { sku: 'A1', owner: 'wingtip' },
     { sku: 'O1', owner: 'someone-else' },
     { sku: 'N1', owner: '' },
 ];
@@ -95,6 +98,7 @@ describe('undoErpSetup', () => {
         expect(out).toStrictEqual({
             done: ['Cleared the erp_owner tag on 2 products.', 'Took erp_owner out of 1 attribute set.', 'Undid 1 demo setup step.'],
             failed: [],
+            reasons: [],
         });
     });
 
@@ -114,21 +118,41 @@ describe('undoErpSetup', () => {
         expect(mockUndoPreparation).not.toHaveBeenCalled();
     });
 
-    it('CONTROL: for anything else, does nothing and opens no Commerce', async () => {
-        expect(await undoErpSetup(createMockHandlerContext(), project(), 'mesh', report)).toBeUndefined();
+    // AB-85: a system that is not an ERP has no products tagged for it.
+    it.each(['mesh', 'pim-integration', 'demo-pim'])('CONTROL: for %s, does nothing and opens no Commerce', async (id) => {
+        expect(await undoErpSetup(createMockHandlerContext(), project(), id, report)).toBeUndefined();
         expect(mockOpenCommerce).not.toHaveBeenCalled();
     });
 
+    // PL-124: the screen gets our sentence; the agent's words and Commerce's go to `reasons`.
     it("says what it could not undo: Commerce's refusal, a tag left, a step refused", async () => {
-        mockOpenCommerce.mockResolvedValueOnce({ refusal: 'No Commerce access.' });
-        expect(await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report)).toStrictEqual({ done: [], failed: ['No Commerce access.'] });
+        const shown = "Demo Builder couldn't open this project's Commerce store. Sign in to Adobe again.";
+        mockOpenCommerce.mockResolvedValueOnce({ refusal: 'Error: Adobe sign-in required.', shown });
+        expect(await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report)).toStrictEqual({
+            done: [],
+            failed: [shown],
+            reasons: ['Error: Adobe sign-in required.'],
+        });
 
         mockWrite.mockResolvedValueOnce({ total: 2, complete: 1, failed: [{ index: 0, message: 'no' }], open: 0 });
-        mockUndoPreparation.mockResolvedValueOnce({ reports: [{ title: 'Price scope', state: 'rejected', rejected: ['Commerce said no.'] }], record: PREPARED, checks: {} });
+        mockUndoPreparation.mockResolvedValueOnce({ reports: [{ title: 'Price scope', state: 'rejected', rejected: ["Couldn't change Price Scope."], agentDetail: ['not allowed'] }], record: PREPARED, checks: {} });
         const out = await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report);
         expect(out?.failed).toStrictEqual([
             '1 product keeps its erp_owner tag.',
-            'Some of the demo setup was not undone (Price scope: Commerce said no.).',
+            "Some of the demo setup was not undone. Price scope: Couldn't change Price Scope.",
         ]);
+        expect(out?.reasons).toContain('not allowed');
+    });
+
+    it("names the attribute set erp_owner is still in, Commerce's words apart; an error that stops it, in ours", async () => {
+        mockRemoveSets.mockResolvedValueOnce({ changed: [], error: 'Phones: Commerce answered 500', stoppedAt: 'Phones' });
+        const stopped = await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report);
+        expect(stopped?.failed).toContain('erp_owner is still in the attribute set Phones.');
+        expect(stopped?.reasons).toContain('Phones: Commerce answered 500');
+
+        mockUndoPreparation.mockRejectedValueOnce(new Error('Unexpected token < in JSON'));
+        const thrown = await undoErpSetup(createMockHandlerContext(), project(), 'erp-integration', report);
+        expect(thrown?.failed).toContain('The rest of its store setup was not undone.');
+        expect(thrown?.reasons).toContain('Unexpected token < in JSON');
     });
 });

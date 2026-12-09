@@ -68,6 +68,7 @@ import {
     createEdsConfig,
     executeStorefrontSetupPhases,
 } from './storefrontSetupPhases.testUtils';
+import { plain } from '@/core/utils/plainText';
 import type { SetupServices } from '@/features/eds/handlers/storefrontSetup/storefrontSetupTypes';
 import { executeEdsPipeline } from '@/features/eds/services/edsPipeline';
 import type { StorefrontBrokenLink, StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
@@ -357,7 +358,7 @@ describe('the result of a finished run', () => {
     });
 
     it('carries the sentence for what the source has that the storefront does not serve (EDS-40)', async () => {
-        const summary = '2 pages the source has are missing from this storefront: /cart, /checkout';
+        const summary = plain('2 pages the source has are missing from this storefront: /cart, /checkout');
         mockExecuteEdsPipeline.mockResolvedValue(
             createMockPipelineResult({
                 contentFilesCopied: 0,
@@ -413,5 +414,15 @@ describe('the result of a finished run', () => {
 
         expect(result).not.toHaveProperty('pipelineWarnings');
         expect(result).not.toHaveProperty('codeNotServed');
+    });
+
+    // EDS-71 step 4c: for creation to record on the project (the Draft Examples tile).
+    it('carries the blocks the block list left on a placeholder, an empty list included', async () => {
+        const run = () => executeStorefrontSetupPhases(createSetupContext(), createEdsConfig(), new AbortController().signal, undefined, SERVICES);
+        mockExecuteEdsPipeline.mockResolvedValue(createMockPipelineResult({ blocksNeedingExamples: ['tabs'] }));
+        expect((await run()).blocksNeedingExamples).toEqual(['tabs']);
+
+        mockExecuteEdsPipeline.mockResolvedValue(createMockPipelineResult({ blocksNeedingExamples: [] }));
+        expect((await run()).blocksNeedingExamples).toStrictEqual([]);
     });
 });

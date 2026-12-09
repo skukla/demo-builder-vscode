@@ -185,7 +185,7 @@ describe('the enforcer catches a seeded sender resource (planted violations)', (
     const { state } = openAndBuild(imported);
 
     it('names the F280 seed if it comes back: the file’s Adobe project and workspace in the wizard', () => {
-        // What `initializeAdobeContextFromImport` did before eb8b989c9.
+        // What `initializeAdobeContextFromImport` did before 30b133a92.
         const reseeded: WizardState = {
             ...state,
             adobeOrg: {

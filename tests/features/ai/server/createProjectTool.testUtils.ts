@@ -11,6 +11,7 @@
  * (createProjectTool-validation.test.ts).
  */
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import { registerCopyProjectTool } from '@/features/ai/server/copyProjectTool';
 import { registerCreateProjectFromFileTool } from '@/features/ai/server/createProjectFromFileTool';
 import { registerCreateProjectTool, runProjectCreation } from '@/features/ai/server/createProjectTool';
@@ -144,6 +145,8 @@ export interface FakeServer {
     definitionOf(): McpToolSchema;
 
     call(args?: unknown): Promise<any>;
+    /** The same call, as the window reports it (`agentOutcome`). */
+    outcome(args?: unknown): Promise<AgentOutcome>;
 }
 
 export function fakeServer(tool = 'create_project'): FakeServer {
@@ -157,6 +160,9 @@ export function fakeServer(tool = 'create_project'): FakeServer {
         definitionOf: () => defs.get(tool)!,
         async call(args?: unknown) {
             return JSON.parse((await tools.get(tool)!(args)).content[0].text);
+        },
+        async outcome(args?: unknown) {
+            return outcomeOf(await tools.get(tool)!(args));
         },
     };
 }

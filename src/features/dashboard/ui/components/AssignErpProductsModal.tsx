@@ -32,6 +32,7 @@ import type { ModalStatus, ModalWait } from '@/core/ui/components/ui/Modal';
 import { ResultWindow } from '@/core/ui/components/ui/ResultDialog';
 import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { resultOutcome } from '@/core/ui/utils/resultWords';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import { previewAssignment } from '@/features/app-builder/services/erpAssignSelection';
 import { setsInWords } from '@/features/app-builder/services/erpOwnerAttributeSets';
@@ -47,8 +48,8 @@ function digits(count: number): string {
 /** Every string the modal shows, in one place. */
 export const ASSIGN_COPY = {
     title: (name: string) => `Assign Products to ${name}`,
-    readFailed: "Couldn't Read Commerce",
-    nothingToAssign: (name: string) => `Nothing to Assign to ${name}`,
+    readFailed: plain("Couldn't Read Commerce"),
+    nothingToAssign: (name: string) => plainLine`Nothing to Assign to ${plainName(name)}`,
     setsBody: (sets: string) =>
         `erp_owner is missing from the attribute sets ${sets}, so Commerce drops their tags.`,
     setsAction: 'Add erp_owner to Those Sets',
@@ -104,12 +105,12 @@ const READING: ModalWait = WAIT_STAGES.readingProducts;
 
 /** The dialog's outcome when there is no list to show: a read that failed, or why nothing can be assigned. */
 interface NoList {
-    title: string;
+    title: PlainText;
     status: ModalStatus;
     body?: string;
 }
 
-function noListOf(state: { options: ErpAssignOptions | null; error: string | null }, name: string): NoList | null {
+function noListOf(state: { options: ErpAssignOptions | null; error: PlainText | null }, name: string): NoList | null {
     if (state.error) return { title: ASSIGN_COPY.readFailed, status: 'error', body: state.error };
     if (state.options && state.options.ownerValue === undefined) {
         return { title: ASSIGN_COPY.nothingToAssign(name), status: 'warning', body: state.options.refusal };

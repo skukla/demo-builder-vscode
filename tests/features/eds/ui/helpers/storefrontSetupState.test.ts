@@ -8,6 +8,7 @@
  * transition and the cancel read, so they are pinned here.
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     applyComplete,
     applyError,
@@ -263,7 +264,7 @@ describe('applyComplete', () => {
         const next = applyComplete(runningState(), {
             message: 'Storefront live',
             githubRepo: 'test-owner/test-repo',
-            warnings: ['Product pages will not render'],
+            warnings: [plain('Product pages will not render')],
         });
         expect(next).toStrictEqual({
             ...runningState(),
@@ -288,7 +289,7 @@ describe('applyComplete', () => {
 
 describe('applyError', () => {
     it('moves to error with the push message and detail', () => {
-        const next = applyError(runningState(), { message: 'Publish failed', error: 'HTTP 502' });
+        const next = applyError(runningState(), { message: 'Publish failed', error: plain('HTTP 502') });
         expect(next).toStrictEqual({
             ...runningState(),
             phase: 'error',
@@ -298,7 +299,7 @@ describe('applyError', () => {
     });
 
     it('supplies its own message when the push has none', () => {
-        expect(applyError(runningState(), { message: '', error: 'HTTP 502' }).message).toBe(
+        expect(applyError(runningState(), { message: '', error: plain('HTTP 502') }).message).toBe(
             'An error occurred',
         );
     });

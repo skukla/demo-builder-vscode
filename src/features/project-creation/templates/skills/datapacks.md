@@ -63,7 +63,9 @@ unchanged version. A Demo Builder datapack updated in place since it was install
 expected to change things: show the user the preview and go on. Afterwards the note says what was
 taken out ("Took out 3 items the pack no longer has: …"), and `check.leftOut` counts products the
 check skipped because the user changed them, `check.leftOutDeleted` those it skipped because the user
-deleted them in the Admin; `verify_datapack_install` checks every product.
+deleted them in the Admin; `verify_datapack_install` checks those too. `check.alreadyThere` counts
+products the store had before the install: it left them as they were and never counts them as a
+difference, and uninstalling leaves them in the store (Clear Demo Data can remove them).
 
 ## Putting the store back: restore_datapack
 
@@ -98,6 +100,9 @@ installs. Tell the user that before you start.
   nothing and answers `CHANGES_NEED_ANSWER` with the changes in a sentence. Ask the user, then call
   again with `changes: "keep"` and `saveAs` (a new pack of theirs; ask them for the name) or
   `changes: "drop"` (lost).
+- When things the user added keep part of the old pack in Commerce, a switch to a **different** pack answers
+  `ADDED_NEED_ANSWER` first: see **What the user added** below. Another version of the same pack leaves
+  them, and what they are in, alone.
 - An uninstall that fails installs nothing: the status's `stoppedAt` is `replacing`, its `reason`
   says why, and the project still names the old pack.
 - Once the old pack is gone the project names the new one, and `uninstall_datapack` removes the new one.
@@ -176,7 +181,7 @@ All four, on every write call:
 
 `uninstall_datapack` is **install in reverse**: it takes back what the install made. It removes
 what the pack put there and nothing else — it is not an instance wipe, and data that arrived
-some other way is untouched.
+some other way is untouched, unless the user agrees to it by name (next section).
 
 It is confirm-gated and **cannot be undone**, but "cannot be undone" and "unbounded" are
 different claims, and only the first is true here. Say the scope when you ask the user,
@@ -199,6 +204,23 @@ be undone, except the datapacks.
 
 Like an install it returns a handle and is polled. Demo Builder removes in the reverse of the
 install's order, so you do not have to reason about what to remove first.
+
+## What the user added
+
+Things the user added can keep part of the datapack in Commerce: a company in its shared catalog, a product
+in its category, a customer on its customer group. Uninstall, a switch to a different datapack, and a
+project's reset or delete with Uninstall Datapack then remove nothing and answer `ADDED_NEED_ANSWER`, with each
+thing by kind and name in `added`.
+
+1. Show the user **every line**. Commerce does not record who made a thing, so on a shared store one may be a
+   colleague's. Never answer for them.
+2. Call again with their answer: `added: "remove"` deletes all of them and then the whole datapack;
+   `added: "keep"` leaves them, and the part of the datapack they hold, in Commerce.
+
+`remove` covers only the list you were handed. Anything added since is kept, and the note says what stayed;
+uninstalling again asks about that. Clear Demo Data and Clear Commerce Instance do not ask this: their own
+list names everything they delete. An uninstall also finishes what an earlier datapack left behind in
+this project.
 
 ## The save question
 

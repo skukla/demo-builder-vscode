@@ -58,7 +58,7 @@ describe('the recorded version a merge starts from', () => {
             { strategy: 'merge' },
         );
 
-        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error: NO_RECORDED });
+        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error: NO_RECORDED, said: NO_RECORDED });
         expect(mockMkdtemp).not.toHaveBeenCalled();
         expect(mockExecute).not.toHaveBeenCalled();
     });
@@ -99,7 +99,16 @@ describe('the recorded version a merge starts from', () => {
 
         const result = await service().syncWithTemplate(edsProject(), { strategy: 'merge' });
 
-        expect(result).toEqual({ success: false, strategy: 'merge', syncedCommit: '', error: NOT_IN_TEMPLATE });
+        expect(result).toEqual({
+            success: false,
+            strategy: 'merge',
+            syncedCommit: '',
+            error: NOT_IN_TEMPLATE,
+            // The same for the SC, without the commit.
+            said:
+                "The storefront's recorded template version is not in the template's history. "
+                + 'Reset it to its template once so updates have a new starting point.',
+        });
         expect(gitCalls()).not.toContainEqual(expect.stringMatching(/diff-tree|git apply/));
         expect(pushed()).toBe(false);
     });

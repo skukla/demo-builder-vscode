@@ -26,9 +26,10 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { UPDATES_OPERATION_ID } from '@/core/utils/operationIds';
-import { notYetPlain, plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { plain, plainLine, plainSlice, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type OperationOutcome, type ReportStage } from '@/core/vscode/withOperationProgress';
+import { blockListRefresherFor } from '@/features/dashboard/commands/configureBlockLibraryExecutor';
 import { integrationUpdateProbe, updateIntegrationPairFor } from '@/features/dashboard/handlers/integrationUpdateHandlers';
 import { findAllUpdates, type FoundUpdates } from '@/features/updates/services/allUpdates';
 import { ExtensionUpdater } from '@/features/updates/services/extensionUpdater';
@@ -74,17 +75,22 @@ let shown: Presented | undefined;
 /** Whether a run is going: a second Apply would otherwise check again and run it twice. */
 let applying = false;
 
-const OUT_OF_DATE = 'This list of updates is out of date. Check for updates again.';
-const ALREADY_APPLYING = 'Updates are already being applied.';
+const OUT_OF_DATE = plain('This list of updates is out of date. Check for updates again.');
+const ALREADY_APPLYING = plain('Updates are already being applied.');
 const CHECKING = 'Checking for updates';
 /** Rows whose update lands in the storefront repository. */
 const STOREFRONT_KINDS = new Set(['forkSync', 'template', 'boilerplate', 'finish', 'blockLibrary', 'blockLibraryInstall']);
-const DEMO_RUNNING = 'Not updated — its demo is running.';
-const EXTENSION_FAILED = "Not updated. Demo Builder couldn't tell what went wrong.";
+const DEMO_RUNNING = plain('Not updated — its demo is running.');
+const EXTENSION_FAILED = plain("Not updated. Demo Builder couldn't tell what went wrong.");
 
 /** Tells the screen where one row has got to, and counts the rows that did not apply. */
 interface RowTeller {
-    tell: (id: string, state: UpdateRowState, message?: string) => void;
+    /**
+     * `agentDetail`: the raw words behind a failed row's message. Only the Retry check and Fix with AI's
+     * prompt read them. A category's `agentDetail` can also hold a success fact (the files a library
+     * update brought), so only a failed row's is sent here.
+     */
+    tell: (id: string, state: UpdateRowState, message?: PlainText, agentDetail?: string) => void;
     notApplied: () => number;
 }
 
@@ -101,15 +107,14 @@ async function tellScreen(context: HandlerContext, status: UpdateRowStatus): Pro
 function rowTellerFor(context: HandlerContext, shownId: (id: string) => string = (id) => id): RowTeller {
     let notApplied = 0;
     return {
-        tell: (id, state, message) => {
+        tell: (id, state, message, agentDetail) => {
             if (state === 'failed' || state === 'skipped') notApplied++;
-            recordOutcome(shownId(id), state, message);
+            recordOutcome(shownId(id), state, agentDetail ? `${message ?? ''} (${agentDetail})`.trim() : message);
             // Read off the raw words, before they are made plain, by the one classifier the automatic
             // retries use: can a retry help? (owner, 2026-11-19)
-            const raw = message ?? '';
+            const raw = agentDetail ?? message ?? '';
             const retry = state === 'failed' ? { retryable: classifyTransience(raw).retryable } : {};
-            // An update's line is not yet typed at its source (PL-102 slice 3).
-            void tellScreen(context, { id: shownId(id), state, ...(message ? { message: notYetPlain(message) } : {}), ...retry });
+            void tellScreen(context, { id: shownId(id), state, ...(message ? { message } : {}), ...retry });
         },
         notApplied: () => notApplied,
     };
@@ -192,7 +197,7 @@ export const handleApplyUpdates: MessageHandler<ApplyUpdatesRequest> = narrateOu
  */
 export const handleFixUpdateWithAi: MessageHandler<FixUpdateWithAiRequest> = async (context, payload) => {
     const failed = failedRow(typeof payload?.id === 'string' ? payload.id : '');
-    if (!failed) return { success: false, error: 'This update has no failure to fix.' };
+    if (!failed) return { success: false, error: plain('This update has no failure to fix.') };
     // Named, so the chat acts on the project the failure is about, not whichever is open (walk F300).
     await vscode.commands.executeCommand('demoBuilder.openInClaude', {
         prompt: failedUpdatePrompt(failed.row, failed.message),
@@ -285,9 +290,10 @@ async function applyTicked(
     const onItem: ItemObserver = (_kind, entry, outcome) => {
         const id = rowOf.get(entry);
         if (!id) return;
-        rows.tell(id, outcome.state, withoutProjectName(lineOf(outcome), entry));
+        const agentDetail = outcome.state === 'failed' ? outcome.agentDetail : undefined;
+        rows.tell(id, outcome.state, withoutProjectName(lineOf(outcome), entry), agentDetail);
     };
-    const updateContext = updateContextFor(context);
+    const updateContext = updateContextFor(context, report);
     // Down the list the SC is watching: one project at a time, as its headings run.
     const projectOrder = [...new Set(shownRows.map((row) => row.group.key))];
     const result = await applyUpdatesHeadless(selections, updateContext, report, {
@@ -297,7 +303,7 @@ async function applyTicked(
         // A step of its own, but not an update: told without counting toward "did not apply".
         onLocalCopy: (project, outcome) => {
             const message = lineOf(outcome);
-            void tellScreen(context, { id: localCopyRowId(project.path), state: outcome.state, ...(message ? { message: notYetPlain(message) } : {}) });
+            void tellScreen(context, { id: localCopyRowId(project.path), state: outcome.state, ...(message ? { message } : {}) });
         },
         // Ahead of it, so the project's steps are counted with it from the first.
         onLocalCopyAhead: (project) => void tellScreen(context, { id: localCopyRowId(project.path), state: 'waiting' }),
@@ -331,8 +337,8 @@ async function applyTicked(
     if (notApplied === 0) return { success: true, ...left };
     // A success with a warning, not a failure: the run ended, and a failure's Retry
     // could not re-run a list that has been applied. Each row says why.
-    const noun = notApplied === 1 ? 'update' : 'updates';
-    return { success: true, warning: `${notApplied} ${noun} did not apply.`, ...left };
+    const noun = notApplied === 1 ? plain('update') : plain('updates');
+    return { success: true, warning: plainLine`${notApplied} ${noun} did not apply.`, ...left };
 }
 
 /**
@@ -352,7 +358,7 @@ async function stillWaiting(context: HandlerContext, listed: PendingUpdateRow[],
 }
 
 /** What a row says under it once it has ended: a note when done, why when not. */
-function lineOf(outcome: ItemOutcome): string | undefined {
+function lineOf(outcome: ItemOutcome): PlainText | undefined {
     if (outcome.state === 'done') return outcome.note;
     return outcome.state === 'running' ? undefined : outcome.message;
 }
@@ -362,12 +368,12 @@ function lineOf(outcome: ItemOutcome): string | undefined {
  * boilerplate): …"): the apply names the project for the agent's totals, and on screen the
  * project's card already says it (owner, 2026-11-19).
  */
-function withoutProjectName(line: string | undefined, entry: object): string | undefined {
+function withoutProjectName(line: PlainText | undefined, entry: object): PlainText | undefined {
     const project = 'project' in entry ? entry.project : undefined;
     const name = project && typeof project === 'object' && 'name' in project ? project.name : undefined;
     if (!line || typeof name !== 'string') return line;
     const lead = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\([^)]*\\))?: `);
-    return line.replace(lead, '');
+    return plainSlice(line, lead.exec(line)?.[0].length ?? 0);
 }
 
 /** A selection entry whose clash the apply kept for fixing. */
@@ -396,7 +402,7 @@ function keptRowsOf(kept: KeptEntry[], screenIdOf: (entry: object) => string): K
 }
 
 /** What the apply cores are built from, under this screen's context. */
-function updateContextFor(context: HandlerContext): UpdateContext {
+function updateContextFor(context: HandlerContext, report: ReportStage): UpdateContext {
     return {
         secrets: context.context.secrets,
         extensionPath: context.context.extensionPath,
@@ -404,6 +410,8 @@ function updateContextFor(context: HandlerContext): UpdateContext {
         logger: context.logger,
         commandManager: ServiceLocator.getCommandExecutor(),
         // The pair update the integration card's Update button runs.
-        updateIntegrationPair: (project, id, report) => updateIntegrationPairFor(context, project, id, report),
+        updateIntegrationPair: (project, id, say) => updateIntegrationPairFor(context, project, id, say),
+        // Configure's DA.live block list refresh, so an installed library reaches the picker (EDS-116).
+        refreshBlockList: blockListRefresherFor(context, report),
     };
 }

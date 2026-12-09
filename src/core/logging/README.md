@@ -10,7 +10,7 @@ Two output channels, and which one you write to is a decision about audience.
 Anything in User Logs is also in Debug Logs. The split exists so a user diagnosing
 their own demo is not reading SDK traces, while a bug report still has everything.
 
-## Three loggers
+## The loggers
 
 | | |
 |---|---|
@@ -26,7 +26,7 @@ runs it.
 
 Values pass through
 [`@/core/validation`](../validation/README.md)'s redactor before being written. That
-covers all five GitHub token prefixes, environment variables and file paths, in a
+covers GitHub tokens (fine-grained and classic), environment variables and file paths, in a
 deliberate order.
 
 This repository is public, and Debug Logs get pasted into issues.

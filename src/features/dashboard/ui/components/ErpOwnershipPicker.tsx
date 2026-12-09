@@ -19,6 +19,7 @@
 
 import { Checkbox, Flex, Radio, RadioGroup, Text } from '@adobe/react-spectrum';
 import React from 'react';
+import type { PlainText } from '@/core/utils/plainText';
 import { productCount } from '@/features/app-builder/services/erpAddPreview';
 import type { ErpOwnsMode, ErpOwnsRule } from '@/types/erpOwnership';
 
@@ -39,7 +40,7 @@ export interface OwnershipChoice {
 }
 
 /** Where the store read is: still reading, read, or refused (with why). */
-export type StoreReadState = { status: 'reading' } | { status: 'read' } | { status: 'failed'; error: string };
+export type StoreReadState = { status: 'reading' } | { status: 'read' } | { status: 'failed'; error: PlainText };
 
 export interface ErpOwnershipPickerProps {
     choice: OwnershipChoice;

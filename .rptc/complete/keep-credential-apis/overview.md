@@ -2,12 +2,12 @@
 
 ## Context
 
-Moving Bodea onto the "Kukla Bodea" Adobe project exposed a Demo Builder bug that affects
+Moving Bodea onto the "Acme Bodea" Adobe project exposed a Demo Builder bug that affects
 every SC: **a deploy wipes APIs from the workspace's server-to-server credential.** The
 subscriber (`src/features/app-builder/services/apiSubscriber.ts`, `subscribeOAuthServices`)
 PUTs only the codes this deploy needs, each with `licenseConfigs: null`, and Adobe REPLACES
 the credential's list with it. Measured live on 2026-09-19: the ERP redeploy removed
-ACCS-REST-API (and its one product profile) from Kukla Bodea / Stage. The integration then
+ACCS-REST-API (and its one product profile) from Acme Bodea / Stage. The integration then
 could not put it back — Commerce requires a product profile, and the extension never picks
 one ("Service ACCS-REST-API requires selection of a product"). Two smaller gaps showed up in
 the same run: that failure was not recorded on the tile (it kept a two-day-old error), and
@@ -16,7 +16,7 @@ the org service list, which the new credential forced, timed out at 60s.
 **How this relates to the 2026-09-18 fix (`coveredAlready` / `alreadySubscribed`).** That fix
 SKIPS the PUT when the credential already holds every required API, which is why Bodea's old
 credential (all APIs present) never lost its hand-added profiles. It does not make the PUT
-itself safe: Kukla Bodea's credential held only ACCS-REST-API and lacked four free services,
+itself safe: Acme Bodea's credential held only ACCS-REST-API and lacked four free services,
 so the skip didn't apply and the full PUT replaced the list. The skip stays — it still saves
 the slow org-catalog download — and this change makes the PUT that runs when something IS
 missing keep everything already there.

@@ -1,19 +1,21 @@
 /**
- * The module wall three of the four dashboardHandlers suites share.
+ * The module wall shared by the dashboardHandlers suites outside the action family:
+ * `dashboardHandlers`, `-adminPanel`, `-orgTargeting` and `-projectList`.
  *
  * WHY THIS EXISTS, AND WHY THE LINE COUNT SAID IT DID NOT. The convergence
  * ranking scored this family at ZERO removable lines, so it read as a family
- * split correctly for size with nothing to lift. Its four suites in fact mock
- * the same five modules — three of them mock exactly this set — and one 32-line
- * `vscode` factory was duplicated verbatim. The ranking counts duplicated LINES,
- * and two mock factories that differ by a line of formatting are not duplicated
- * lines while being entirely the same setup. Reading the mock SETS is what found
+ * split correctly for size with nothing to lift. Read on 2026-09-02, its four
+ * suites in fact mocked the same five modules — three of them mocked exactly the
+ * set this file then held — and one 32-line `vscode` factory was duplicated
+ * verbatim. The ranking counts duplicated LINES, and two mock factories that
+ * differ by a line of formatting are not duplicated lines while being entirely
+ * the same setup. Reading the mock SETS is what found
  * it (2026-09-02).
  *
- * THE FOURTH SUITE IS NOT COVERED. `dashboardHandlers-dalive-auth` mocks
- * thirteen EDS modules and shares none of these; its overlap with the other
- * three is nothing at all. Extracting a union would hand every suite a wall it
- * does not use, which is the failure this file is meant to avoid.
+ * THE OTHER SUITES ARE NOT COVERED. The action suites have their own wall
+ * (`dashboardHandlers-actions.testUtils.ts`), and `-selectProjectNavigation` needs
+ * neither. Extracting a union would hand every suite a wall it does not use, which
+ * is the failure this file is meant to avoid.
  *
  * Suites import the handlers FROM HERE. `jest.mock` hoists above the imports of
  * the module it appears in — this one — so a suite that imported the handlers

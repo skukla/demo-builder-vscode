@@ -22,12 +22,17 @@ import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 
 export const mockGetToken = jest.fn();
+/** GitHub's file read: a block library's files at its recorded commit (EDS-71). None by default. */
+export const mockGetFileContent = jest.fn();
 jest.mock('@/features/eds/handlers/edsServiceCache', () => ({
-    getGitHubServices: () => ({ tokenService: { getToken: () => mockGetToken() } }),
+    getGitHubServices: () => ({
+        tokenService: { getToken: () => mockGetToken() },
+        fileOperations: { getFileContent: (...args: unknown[]) => mockGetFileContent(...args) },
+    }),
 }));
 
 export const REAL_GIT_TIMEOUT_MS = 60_000;
-export const SC_REPO = 'skukla/kukla-tailspin';
+export const SC_REPO = 'skukla/acme-tailspin';
 export const TEMPLATE = { owner: 'adobe-commerce', repo: 'boilerplate-b2b-template' };
 
 export const HEADER_BASE = "// nav start\nconst dropDown = 'drop-down line';\n// nav end\n";
@@ -144,6 +149,7 @@ beforeEach(() => {
     fx.scBare = buildStorefront();
     git(root, 'clone', '-q', fx.scBare, 'local');
     mockGetToken.mockResolvedValue({ token: 'gh-token' });
+    mockGetFileContent.mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => {

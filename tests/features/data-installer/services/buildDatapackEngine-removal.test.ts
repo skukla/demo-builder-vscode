@@ -4,7 +4,7 @@
  */
 
 import { type TicksHarness, ROWS, request, ticksHarness } from './buildDatapackEngine-ticks.testUtils';
-import { kindsOnRecord } from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { kindsOnRecord } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
 import { forgetPackReads } from '@/features/data-installer/services/packReadCache';
 
 // Pack reads are kept between callers (`packReadCache`, walk F82): each test reads its own.
@@ -57,7 +57,8 @@ describe('checking a removal', () => {
 
         const verdict = await h.engine().validateRemoval(request(ALL, { websiteCode: 'other', storeCode: 'default' }));
 
-        expect(verdict).toEqual({ valid: false, reason: 'racks is installed on the website Main Website. Choose that one to uninstall it.' });
+        const words = 'racks is installed on the website Main Website. Choose that one to uninstall it.';
+        expect(verdict).toEqual({ valid: false, reason: words, shown: words });
         expect(h.store.sent).toStrictEqual([]);
     });
 
@@ -67,7 +68,8 @@ describe('checking a removal', () => {
 
         const verdict = await h.engine({ names: { racks: 'Tailspin Racks' } }).validateRemoval(request(ALL, { websiteCode: 'other', storeCode: 'default' }));
 
-        expect(verdict).toEqual({ valid: false, reason: 'Tailspin Racks is installed on the website Main Website. Choose that one to uninstall it.' });
+        const words = 'Tailspin Racks is installed on the website Main Website. Choose that one to uninstall it.';
+        expect(verdict).toEqual({ valid: false, reason: words, shown: words });
     });
 });
 

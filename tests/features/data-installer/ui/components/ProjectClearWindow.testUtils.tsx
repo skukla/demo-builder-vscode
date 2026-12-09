@@ -12,6 +12,7 @@ import { press, settle } from '../../../../helpers/reactSettle';
 // Below the mock import on purpose — see the module docstring.
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { ProjectClearWindow } from '@/features/data-installer/ui/components/ProjectClearWindow';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackRemovalChanges } from '@/features/data-installer/removalChanges';
 import type { ClearCheck } from '@/types/demoDataWipe';
 import type { HandlerResponse } from '@/types/handlers';
@@ -34,7 +35,7 @@ export function answeringWith(more: { changes?: DatapackRemovalChanges | 'fails'
     mockRequest.mockReset();
     mockRequest.mockImplementation(async (type: string): Promise<HandlerResponse> => {
         if (type === 'get-datapack-removal-changes') {
-            return more.changes === 'fails' ? { success: false, error: 'Commerce did not answer.' } : { success: true, data: more.changes ?? NO_CHANGES };
+            return more.changes === 'fails' ? { success: false, error: plain('Commerce did not answer.') } : { success: true, data: more.changes ?? NO_CHANGES };
         }
         if (type !== 'check-demo-data') return { success: true };
         const next = queue.length > 1 ? queue.shift() : queue[0];

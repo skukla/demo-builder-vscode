@@ -34,13 +34,14 @@ beforeEach(() => {
 // ─── registration ────────────────────────────────────────────────────────────
 
 describe('registerContentAuthoringTools', () => {
-    it('registers exactly the six content tools', () => {
+    it('registers exactly the content tools', () => {
         expect(register().names().sort()).toEqual(
             [
                 'delete_page',
                 'list_content',
                 'publish_page',
                 'read_page',
+                'read_page_history',
                 'read_published_page',
                 'write_page',
             ].sort()
@@ -52,6 +53,7 @@ describe('registerContentAuthoringTools', () => {
 
 describe.each([
     ['read_page', { path: '/about' }],
+    ['read_page_history', { path: '/about' }],
     ['write_page', { path: '/about', content: '<p>x</p>' }],
     ['publish_page', { path: '/about' }],
     ['list_content', {}],
@@ -503,6 +505,22 @@ describe('delete_page', () => {
         expect(daOps.deleteSource).not.toHaveBeenCalled();
         expect(res).toMatchObject({ deleted: false, unpublished: false });
         expect(res.error).toMatch(/left in place/i);
+    });
+
+    // AI-88: each half that fails reads as failed in the window, in a sentence of ours.
+    it('a page that was not deleted reads as failed in the window', async () => {
+        helix.unpublishPage.mockResolvedValueOnce(false);
+        expect(await register().outcome('delete_page', { path: '/about', confirm: true })).toMatchObject({
+            kind: 'failed',
+            said: "The page couldn't be unpublished, so it was left in DA.live.",
+        });
+
+        daOps.deleteSource.mockResolvedValueOnce({ success: false, error: 'HTTP 500' });
+        expect(await register().outcome('delete_page', { path: '/about', confirm: true })).toEqual({
+            kind: 'failed',
+            text: 'HTTP 500',
+            said: "The page was unpublished, but its content couldn't be deleted from DA.live.",
+        });
     });
 });
 

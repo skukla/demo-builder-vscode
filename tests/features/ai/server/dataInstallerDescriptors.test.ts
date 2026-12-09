@@ -16,6 +16,7 @@
 import {
     DATA_INSTALLER_DESCRIPTORS,
 } from '@/features/ai/server/dataInstallerDescriptors';
+import { plain } from '@/core/utils/plainText';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerResponse } from '@/types/handlers';
@@ -144,8 +145,7 @@ describe('mark_demo_builder_datapack refuses to unmark, for agents only', () => 
 
     it('answers demoBuilder:false with the refusal, so the handler never runs', () => {
         expect(preflight()({ datapackName: 'frescopa', demoBuilder: false, confirm: true })).toEqual({
-            success: false,
-            error: "Demo Builder datapacks can't be unmarked by an agent.",
+            refused: "Demo Builder datapacks can't be unmarked by an agent.",
             code: ErrorCode.INVALID_OPERATION,
         });
     });
@@ -199,7 +199,7 @@ describe('list_datapack_export_items paging', () => {
     });
 
     it('passes a failure through untouched', () => {
-        const out = JSON.parse(shape()({ success: false, error: 'nope' }, {}));
+        const out = JSON.parse(shape()({ success: false, error: plain('nope') }, {}));
         expect(out).toEqual({ success: false, error: 'nope' });
     });
 
@@ -293,10 +293,11 @@ describe('what each row accepts', () => {
         expect(keys('validate_datapack_import')).toEqual(expected);
         // The start may wait on the job it began, rather than an agent polling it (2026-11-05), and
         // answers for the changes in the pack it replaces, as a reset does (walk F97).
-        expect(keys('install_datapack')).toEqual([...expected, 'changes', 'saveAs', 'waitSeconds'].sort());
+        expect(keys('install_datapack')).toEqual([...expected, 'added', 'changes', 'saveAs', 'waitSeconds'].sort());
         // Its one addition: the answer to the changes it names (step 05).
         // And Save As's name, for changes kept when the project's pack is not the user's; and the wait.
-        expect(keys('uninstall_datapack')).toEqual([...expected, 'changes', 'saveAs', 'waitSeconds'].sort());
+        // And the answer about what the user added that keeps part of it in the store (DI-40).
+        expect(keys('uninstall_datapack')).toEqual([...expected, 'added', 'changes', 'saveAs', 'waitSeconds'].sort());
     });
 
     // Step 06 C3: clear_demo_data uninstalls the project's datapack first, so it takes the same answer

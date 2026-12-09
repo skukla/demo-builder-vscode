@@ -120,6 +120,11 @@ describe('the map itself', () => {
         expect([...named].filter((t) => !LIVE_IMPORT_TYPES.includes(t))).toStrictEqual([]);
     });
 
+    it("brings the pack's customers with its companies, whose admins some of them are (DI-37)", () => {
+        expect(withDependencies(['b2b_companies'], ['b2b_companies', 'customers', 'customer_groups']).sort()).toEqual(['b2b_companies', 'customer_groups', 'customers']);
+        expect(withDependencies(['b2b_companies'], ['b2b_companies'])).toEqual(['b2b_companies']);
+    });
+
     it('carries NO inventory edges — bodea disproved them for import', () => {
         // stock_source_links → [stocks, sources] and source_items → [sources]
         // are EXPORT ordering facts. Bodea imported both types successfully with

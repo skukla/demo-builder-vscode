@@ -9,6 +9,7 @@
  * the outcome, a warning or a log.
  */
 
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { ErpAuth } from '@/features/app-builder/services/erpList';
 import { syncErpList, unlistErp } from '@/features/project-creation/services/erpListSync';
 import type { AppBuilderComponentState } from '@/types/base';
@@ -83,7 +84,8 @@ describe('syncErpList — each added ERP with its own credential', () => {
     it('still sends the list when the credential cannot be read, without auth, and says why', async () => {
         const fetchImpl = fakeFetch();
         const readCredential = jest.fn(async () => {
-            throw new Error('the ContosoERP workspace has no OAuth server-to-server credential');
+            // As the real reader throws it (`erpCredentialReader`): our sentence in a PlainError.
+            throw new PlainError(plain('The ContosoERP workspace has no OAuth server-to-server credential.'));
         });
 
         const outcome = await syncErpList(project(), 'erp-integration', AUTH, { fetchImpl: fetchImpl as unknown as typeof fetch, readCredential });
@@ -94,7 +96,7 @@ describe('syncErpList — each added ERP with its own credential', () => {
             ids: ['acme', 'contoso'],
             warnings: [
                 "Contoso ERP's credential could not be read; the integration cannot reach it: " +
-                    'the ContosoERP workspace has no OAuth server-to-server credential.',
+                    'The ContosoERP workspace has no OAuth server-to-server credential.',
             ],
         });
     });
@@ -110,7 +112,7 @@ describe('syncErpList — each added ERP with its own credential', () => {
 
         expect(readCredential).not.toHaveBeenCalled();
         expect(outcome.status === 'registered' && outcome.warnings).toStrictEqual([
-            "Contoso ERP's credential could not be read; the integration cannot reach it: it records no workspace of its own.",
+            "Contoso ERP's credential could not be read; the integration cannot reach it: It records no workspace of its own.",
         ]);
     });
 

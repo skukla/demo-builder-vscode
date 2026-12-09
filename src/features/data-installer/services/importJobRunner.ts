@@ -32,6 +32,7 @@
 
 import { type DataTypeStatus, FINISHING_STOP, type InstallCheck, type JobFailureReason, type JobStanding, type JobStatusSnapshot, type KeptRootStep, type SkippedRowRecord } from '../types';
 import type { PollingService } from '@/core/shell/pollingService';
+import type { PlainText } from '@/core/utils/plainText';
 
 /**
  * Poll horizon, sized to the workload rather than left at the library defaults.
@@ -94,9 +95,12 @@ export interface ImportJobResult {
     processingTimeMs?: number;
     /** Where it stopped, whether a retry could help, and what the SC reads (`JobStanding`). */
     stoppedAt?: string;
+    /** Why it stopped in Demo Builder's own plain words, when they were ours (`JobStanding.shown`). */
+    shown?: JobStanding['shown'];
     retryable?: boolean;
     scLines?: JobStanding['scLines'];
-    searchDelay?: string;
+    detached?: JobStanding['detached'];
+    searchDelay?: PlainText;
     rowNotes?: JobStanding['rowNotes'];
     /** How removing the pack the import replaces ended (`JobStanding.replacing`). */
     replacing?: DataTypeStatus;
@@ -236,8 +240,10 @@ export async function watchImportJob(args: {
 function whatTheEngineSaid(latest: JobStatusSnapshot): Omit<ImportJobResult, 'outcome' | 'perType' | 'reason'> {
     return {
         ...(latest.stoppedAt ? { stoppedAt: latest.stoppedAt } : {}),
+        ...(latest.shown ? { shown: latest.shown } : {}),
         ...(latest.retryable ? { retryable: true } : {}),
         ...(latest.scLines ? { scLines: latest.scLines } : {}),
+        ...(latest.detached ? { detached: latest.detached } : {}),
         ...(latest.searchDelay ? { searchDelay: latest.searchDelay } : {}),
         ...(latest.rowNotes ? { rowNotes: latest.rowNotes } : {}),
         ...(latest.replacing ? { replacing: latest.replacing } : {}),

@@ -4,7 +4,7 @@ kind: chore
 area: app-builder
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Stop creating a Stage workspace
@@ -121,7 +121,7 @@ flag.
 
 What a bare create gives you, measured three times on throwaway projects: **one
 workspace (Production), no Runtime namespace, no subscribed services.** What the Console
-UI's template flow gives you is visible in Kukla Bodea, which was made that way — its
+UI's template flow gives you is visible in Acme Bodea, which was made that way — its
 machine name is Adobe-generated (`214BrownArmadillo`) — and which has Production AND
 Stage, with a Runtime namespace on Production.
 
@@ -197,14 +197,15 @@ works untouched, and no code matches a workspace by the substring "stage".
 
 ## Shipped so far
 
-- 2026-09-20  docs(backlog): do not rename the workspace after all (`9f70f328b`)
-- 2026-09-20  docs(backlog): the project's workspace is titled "Core" (`1e0c27602`)
-- 2026-09-20  docs(backlog): Adobe's workspace is the project's, every add gets its own (`6aec121f1`)
-- 2026-09-20  docs(backlog): Adobe permits retitling its own Production workspace (`ec1655e21`)
-- 2026-09-20  docs(backlog): a workspace retitle works, but the PATCH must carry the name (`a5d049278`)
-- 2026-09-20  docs(backlog): the project keeps Adobe's workspace, retitled (`032b4c908`)
-- 2026-09-20  fix(adobe): no workspace name is protected, Production included (`d90607e5f`)
-- 2026-09-20  docs(backlog): AB-24, stop creating a Stage workspace (`c8690debd`)
-- 2026-09-20  feat(adobe): a project keeps the one workspace Adobe gives it (`d036442a1`)
-- 2026-09-20  docs(backlog): why we do not use Adobe's project template (`f977c369a`)
-- 2026-09-21  Stage creation removed; the project keeps Adobe's workspace (d036442a1)
+- 2026-09-20  docs(backlog): do not rename the workspace after all (`2b5a769bd`)
+- 2026-09-20  docs(backlog): the project's workspace is titled "Core" (`be0c99695`)
+- 2026-09-20  docs(backlog): Adobe's workspace is the project's, every add gets its own (`43cf71cd1`)
+- 2026-09-20  docs(backlog): Adobe permits retitling its own Production workspace (`d9cba3647`)
+- 2026-09-20  docs(backlog): a workspace retitle works, but the PATCH must carry the name (`62931afe1`)
+- 2026-09-20  docs(backlog): the project keeps Adobe's workspace, retitled (`88863eb46`)
+- 2026-09-20  fix(adobe): no workspace name is protected, Production included (`082570c4f`)
+- 2026-09-20  docs(backlog): AB-24, stop creating a Stage workspace (`19eade542`)
+- 2026-09-20  feat(adobe): a project keeps the one workspace Adobe gives it (`64e74c4ba`)
+- 2026-09-20  docs(backlog): why we do not use Adobe's project template (`b15ebca6b`)
+- 2026-09-21  Stage creation removed; the project keeps Adobe's workspace (64e74c4ba)
+- 2026-11-20  Released in v1.0.0-beta.153

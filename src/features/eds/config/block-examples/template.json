@@ -1,0 +1,29 @@
+{
+  "$schema": "./block-examples.schema.json",
+  "carousel": {
+    "description": "A full-width rotating banner. Each row is one slide: an image in the first column, then a heading, a short line and a link; make the link bold to show it as a button. With two or more rows it turns every 6 seconds; one row stays still.",
+    "html": "<h2>Carousel, three slides</h2><div class=\"carousel\"><div><div><picture><img alt=\"New season\"></picture></div><div><h3>New season, new arrivals</h3><p>Discover the latest pieces in our collection.</p><p><strong><a href=\"/\">Shop now</a></strong></p></div></div><div><div><picture><img alt=\"Free shipping\"></picture></div><div><h3>Free shipping over $50</h3><p>On every order, every day.</p><p><strong><a href=\"/\">Learn more</a></strong></p></div></div><div><div><picture><img alt=\"Our stores\"></picture></div><div><h3>Find a store near you</h3><p>Visit us and see the collection in person.</p><p><strong><a href=\"/\">Find a store</a></strong></p></div></div></div><h2>Carousel, single slide</h2><div class=\"carousel\"><div><div><picture><img alt=\"Banner\"></picture></div><div><h3>Your heading here</h3><p>A short line about what this banner is for.</p><p><strong><a href=\"/\">Call to action</a></strong></p></div></div></div>"
+  },
+  "enrichment": {
+    "description": "Pulls in extra content written for a product or category page: set Type to product or category, and optionally Position to pick one slot; the block then shows every matching fragment from the storefront's enrichment index in its place.",
+    "howToUse": "Place it on a product or category page. Once that page is published, it shows the content your enrichment pages list for that product or category.",
+    "html": "<h2>Enrichment, on a product page</h2><div class=\"enrichment\"><div><div>Type</div><div>product</div></div><div><div>Position</div><div>below-details</div></div></div><h2>Enrichment, on a category page</h2><div class=\"enrichment\"><div><div>Type</div><div>category</div></div><div><div>Position</div><div>above-products</div></div></div>",
+    "structureOnly": "it removes itself and shows only the fragments the storefront's enrichment index lists for the product in the page address or the category of the page's product list, so it has nothing to show outside a real storefront."
+  },
+  "product-list-page": {
+    "description": "A product grid with filters, sorting and pages. On a category page set urlpath to the category's URL path; leave it out for the search results page. pagesize is the number of products per page (default 9). Write both keys as one word.",
+    "html": "<h2>Product List Page, for a category</h2><div class=\"product-list-page\"><div><div>urlpath</div><div>women/tops</div></div><div><div>pagesize</div><div>12</div></div></div><h2>Product List Page, for search results</h2><div class=\"product-list-page\"><div><div>pagesize</div><div>9</div></div></div>"
+  },
+  "product-recommendations": {
+    "description": "A row of recommended products. recid names the recommendation unit to show; currentsku pins the product it recommends for (left empty, it uses the product on the page) and currentprice gives that product's price when the store needs it. Write the keys as one word.",
+    "howToUse": "Shows products once the page is published and the store has the recommendation unit named in recid. Check it on the live storefront.",
+    "html": "<h2>Product Recommendations, for the page's product</h2><div class=\"product-recommendations\"><div><div>recid</div><div>your-recommendation-unit-id</div></div></div><h2>Product Recommendations, for a chosen product</h2><div class=\"product-recommendations\"><div><div>recid</div><div>your-recommendation-unit-id</div></div><div><div>currentsku</div><div>ABC-123</div></div><div><div>currentprice</div><div>49.00</div></div></div>",
+    "structureOnly": "it needs a live store, because the recommendations come from the store's recommendation service for a unit set up there."
+  },
+  "targeted-block": {
+    "description": "Content shown only to the shoppers it names. Each row is a setting and its value (Customer Groups, Customer Segments or Cart Rules, as Commerce ids separated by commas), and the last row holds the content; a Fragment row shows that fragment instead.",
+    "howToUse": "Shows nothing in this preview, and nothing to most visitors. Publish the page, then sign in as a shopper in one of the groups or segments you named to see the content.",
+    "html": "<h2>Targeted Block, for a customer group</h2><div class=\"targeted-block\"><div><div>Customer Groups</div><div>1</div></div><div><div><h3>Welcome back</h3><p>Members get free shipping on every order.</p><p><strong><a href=\"/\">Shop now</a></strong></p></div></div></div><h2>Targeted Block, for a customer segment</h2><div class=\"targeted-block\"><div><div>Customer Segments</div><div>1</div></div><div><div><h3>Picked for you</h3><p>New arrivals in the styles you shop most.</p><p><strong><a href=\"/\">See what is new</a></strong></p></div></div></div><h2>Targeted Block, for a cart rule</h2><div class=\"targeted-block\"><div><div>Cart Rules</div><div>1</div></div><div><div><h3>You unlocked a discount</h3><p>Your savings are applied at checkout.</p><p><strong><a href=\"/\">Keep shopping</a></strong></p></div></div></div><h2>Targeted Block, from a fragment</h2><div class=\"targeted-block\"><div><div>Customer Groups</div><div>1</div></div><div><div>Fragment</div><div>/fragments/member-offer</div></div></div>",
+    "structureOnly": "it loads the storefront header and footer through scripts.js, which needs the storefront's Commerce settings, and it shows its content only to the shoppers a live store names."
+  }
+}

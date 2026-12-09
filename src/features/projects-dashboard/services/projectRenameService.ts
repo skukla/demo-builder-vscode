@@ -14,8 +14,8 @@
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
-import { normalizeProjectName } from '@/core/validation/normalizers';
-import { validateProjectNameSecurity } from '@/core/validation/validators/ProjectNameValidator';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
+import { projectNaming } from '@/core/validation/projectNaming';
 import { moveProjectSecrets } from '@/features/projects-dashboard/services/projectSecretCleanup';
 import type { Project } from '@/types/base';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -30,6 +30,19 @@ const PROJECT_SCREENS = ['demoBuilder.configureProject', 'demoBuilder.integratio
  */
 function closeScreensOnTheOldFolder(): void {
     for (const id of PROJECT_SCREENS) BaseWebviewCommand.getActivePanel(id)?.dispose();
+}
+
+/**
+ * Whether another project's folder is in the way. One that differs only in letter case is this
+ * project's own (an agent could once make `Acme-Demo`) where the file system ignores case; where
+ * it doesn't, the move itself refuses a folder that is there.
+ */
+async function isAnothersFolder(newPath: string, oldPath: string): Promise<boolean> {
+    if (newPath.toLowerCase() === oldPath.toLowerCase()) return false;
+    return fsPromises.access(newPath).then(
+        () => true,
+        () => false,
+    );
 }
 
 /**
@@ -51,37 +64,15 @@ export async function renameProjectCore(
         // folder to `bodea-b2b-demo` and the two never drift. The user browses
         // this folder, so a title that stopped matching its directory would be
         // worse than not offering titles at all.
-        const newTitle = rawName.trim();
-        if (!newTitle) {
-            return { success: false, error: 'Project name cannot be empty' };
-        }
-
-        const newName = normalizeProjectName(newTitle);
-        if (!newName) {
-            return {
-                success: false,
-                error: `"${newTitle}" has no letters or numbers to build a folder name from`,
-            };
-        }
+        const naming = projectNaming(rawName);
+        if ('said' in naming) return { success: false, error: naming.said };
+        const { name: newName, title: newTitle } = naming;
 
         // Cannot rename while running (folder is in use)
         if (project.status === 'running') {
             return {
                 success: false,
-                error: 'Cannot rename project while demo is running. Stop the demo first.',
-            };
-        }
-
-        // Validate new name (same rules as project creation)
-        try {
-            validateProjectNameSecurity(newName);
-        } catch (validationError) {
-            return {
-                success: false,
-                error:
-                    validationError instanceof Error
-                        ? validationError.message
-                        : 'Invalid project name',
+                error: plain('Cannot rename project while demo is running. Stop the demo first.'),
             };
         }
 
@@ -95,15 +86,11 @@ export async function renameProjectCore(
 
         // Rename folder if path changes
         if (newPath !== oldPath) {
-            // Check if new folder already exists
-            try {
-                await fsPromises.access(newPath);
+            if (await isAnothersFolder(newPath, oldPath)) {
                 return {
                     success: false,
-                    error: `A project folder named "${newName}" already exists`,
+                    error: plainLine`A project folder named "${plainName(newName)}" already exists`,
                 };
-            } catch {
-                // Folder doesn't exist, which is what we want
             }
 
             // Rename the folder on disk
@@ -157,9 +144,7 @@ export async function renameProjectCore(
                 if (!undone) {
                     return {
                         success: false,
-                        error:
-                            `Rename failed and could not be undone. The project folder is now at ` +
-                            `"${newPath}" but still records the name "${oldName}".`,
+                        error: plainLine`Rename failed and could not be undone. The project folder is now at "${plainName(newPath)}" but still records the name "${plainName(oldName)}".`,
                     };
                 }
             }
@@ -225,7 +210,7 @@ export async function renameProjectCore(
         );
         return {
             success: false,
-            error: 'Failed to rename project',
+            error: plain('Failed to rename project'),
         };
     }
 }

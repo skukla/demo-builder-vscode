@@ -13,6 +13,7 @@ import {
 } from './webviewCommunicationManager.testUtils';
 import { Message } from '@/types/messages';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { COULDNT_TELL, plain } from '@/core/utils/plainText';
 
 describe('WebviewCommunicationManager - Messaging', () => {
     let mockPanel: vscode.WebviewPanel;
@@ -90,7 +91,7 @@ describe('WebviewCommunicationManager - Messaging', () => {
                 timestamp: Date.now(),
                 isResponse: true,
                 responseToId: requestMessage.id,
-                error: 'Something went wrong'
+                error: plain('Something went wrong')
             });
 
             await expect(requestPromise).rejects.toThrow('Something went wrong');
@@ -267,7 +268,8 @@ describe('WebviewCommunicationManager - Messaging', () => {
                     type: '__response__',
                     isResponse: true,
                     responseToId: 'msg-1',
-                    error: 'Handler error'
+                    // Ours, never the thrown words (PL-124).
+                    error: COULDNT_TELL
                 })
             );
         });
@@ -436,7 +438,7 @@ describe('WebviewCommunicationManager - Messaging', () => {
                 .find((m) => m?.isResponse && m?.responseToId === 'req-unhandled');
 
             expect(response).toBeDefined();
-            expect(response.error).toMatch(/no handler registered/i);
+            expect(response.error).toBe(COULDNT_TELL);
         });
     });
 });

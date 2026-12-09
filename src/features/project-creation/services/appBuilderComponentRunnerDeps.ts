@@ -6,15 +6,18 @@
  * republish). The cross-feature seam: it imports mesh and eds so the runner need not.
  */
 
+import * as fsPromises from 'fs/promises';
 import * as vscode from 'vscode';
 import { readComponentRelease } from '@/core/releases/componentRelease';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import type { CachedOrgRef } from '@/core/shell/orgContextEnv';
 import { resolveDesiredApis } from '@/core/state/componentApiPicks';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { deriveAllowedDomain } from '@/features/app-builder/services/allowedDomain';
 import {
     subscribeRequiredApis,
@@ -97,7 +100,7 @@ export interface RunnerDepsContext {
  */
 async function promptForToolchainRefresh(): Promise<boolean> {
     const choice = await askDuringOperation(
-        { title: 'Update the Adobe CLI', message: 'The Adobe CLI is out of date. Update it and try again?' },
+        { title: plain('Update the Adobe CLI'), message: plain('The Adobe CLI is out of date. Update it and try again?') },
         'Update & Retry',
         'Not Now',
     );
@@ -164,6 +167,8 @@ export function buildDefaultRunnerDeps(
         commandManager: ctx.commandManager,
         logger: ctx.logger,
         saveProject: ctx.saveProject,
+        componentFolderExists: (componentPath) =>
+            fsPromises.access(componentPath).then(() => true, () => false),
         refreshAiBundle: ctx.refreshAiBundle,
         getCachedOrganization: ctx.getCachedOrganization,
         catalog: ctx.catalog,
@@ -211,7 +216,7 @@ export function buildDefaultRunnerDeps(
             }),
         ...erpRunnerDeps(ctx, authFor, onProgress),
         readAppVersion: readAppManifestVersion,
-        // Update: fast-forward the clone, then the same dependency install the
+        // Update: move the clone to the newer code, then the same dependency install the
         // add path runs (ComponentManager, with the entry's Node version).
         // The commit every successful deploy records as shipped (AB-71).
         readCloneCommit: (componentPath) => readCloneCommit(componentPath, gitIn),
@@ -241,8 +246,8 @@ export function buildDefaultRunnerDeps(
             // app's actions must authenticate with.
             const workspaceId = deployWorkspaceId(project, componentId);
             if (!adobe?.organization || !adobe.projectId || !workspaceId) {
-                throw new Error(
-                    'The project has no Adobe org/project/workspace context to resolve credentials from.',
+                throw new PlainError(
+                    plain('The project has no Adobe org/project/workspace context to resolve credentials from.'),
                 );
             }
             const credentials = await (await entities()).credentials.getS2SDeployCredentials(
@@ -268,7 +273,7 @@ export function buildDefaultRunnerDeps(
         deleteUndeclaredActions: (componentPaths) => deleteUndeclaredActions(ctx, componentPaths),
         ...buildWorkspaceReleaseDeps(
             ctx,
-            (message) => void vscode.window.showWarningMessage(message),
+            (message) => void showPlainWarning(message),
         ),
         // The workspace deps: delete on removal, and the registry read and unpublish.
         ...buildWorkspaceRegistryDeps(ctx.authManager),

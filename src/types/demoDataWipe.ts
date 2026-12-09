@@ -13,6 +13,7 @@
  */
 
 import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
+import type { PlainText } from '@/core/utils/plainText';
 import type { TypeRow } from '@/features/data-installer/ui/components/job/installRows';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { BatchDatapack, BatchSaveNames } from '@/types/projectsBatch';
@@ -96,8 +97,6 @@ export interface ClearProject {
      * on another Commerce instance with a website of the same code. Absent: it loses its demo data.
      */
     kept?: string;
-    /** It loses its datapack's data, but keeps what an older pack's install record lists on these websites: one sentence naming them. */
-    note?: string;
 }
 
 /** What Clear Commerce Instance's check adds: the projects, and what the save question needs. */
@@ -122,9 +121,9 @@ export interface ClearCheck {
     token: string;
     datapack?: ClearDatapack;
     /** One sentence naming the types Commerce was too slow to answer: Retry, and the clearing waits. */
-    problem?: string;
+    problem?: PlainText;
     /** Another local project uses one of these websites: one sentence naming it. Informational; the SC may go on. */
-    warning?: string;
+    warning?: PlainText;
     /** The ERP step, when an ERP integration serves some of these websites: their orders are counted under orders. */
     erp?: WipeErpPart;
     /** Clear Commerce Instance's list (C4): the projects on these websites, which all lose their demo data. */

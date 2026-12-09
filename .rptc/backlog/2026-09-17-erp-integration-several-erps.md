@@ -5,7 +5,8 @@ area: app-builder
 parent: AB-9
 needs: [AB-23]
 value: med
-status: built
+status: shipped
+plan: erp-linked-tiles
 ---
 
 # One integration, several ERPs
@@ -112,7 +113,7 @@ Deciding between them is the first thing this item needs; everything else follow
 4. **Reset, detach and removal per ERP:** the ledger records which ERP made each write;
    removing the integration removes all of its ERPs.
 5. **Cards:** the integration's Uses row lists every ERP (the stored link is already a list,
-   `.rptc/plans/erp-linked-tiles/overview.md`).
+   `.rptc/complete/erp-linked-tiles/overview.md`).
 
 ## Waiting on AB-23
 
@@ -175,19 +176,19 @@ one partner to several, and that is AB-16's own work either way.
 ## Shipped so far
 
 - 2026-09-20  Rewritten around AB-17's answer: the renaming work is deleted (a workspace each gives every ERP its own namespace and database), and one-integration-per-ERP becomes a choice rather than an impossibility. Now waits on AB-23.
-- 2026-09-23  docs(backlog): AB-16, why several ERPs, and the layering decision it has to make (`201eb587e`)
-- 2026-09-23  docs(research): what the mock ERP lacks, and where multi-ERP routing belongs (`8d1c8d75e`)
-- 2026-09-23  docs(research): MSI is in the ACCS backend, so the ownership marker is a source (`425b233b6`)
+- 2026-09-23  docs(backlog): AB-16, why several ERPs, and the layering decision it has to make (`e02c1a2e2`)
+- 2026-09-23  docs(research): what the mock ERP lacks, and where multi-ERP routing belongs (`98ac13004`)
+- 2026-09-23  docs(research): MSI is in the ACCS backend, so the ownership marker is a source (`5d5aa3f02`)
 - 2026-09-24  2026-09-24, reopened by the owner: should multi-ERP be its own catalog item shaped as the customer would build it — ONE integration serving one or more ERP targets, the routing consumer inside it (pass-through with one target), the mock ERPs separate systems? Recommendation given: yes, decide this item as 'one integration, several ERPs'; it matches the customer, keeps one App Management app (two copies register the same totals-collector batch names, unverified whether Commerce runs both), one codebase (a target list, not a fork), and per-target reversibility via the ledger. Costs named: fixed target slots in the static business-config schema; rules M1–M5 rephrased from pair to target; 'add another ERP' on the card; the OMS-swap story becomes a module boundary. Awaiting the owner's word before the plan, research and walk-through are rewritten
-- 2026-09-24  docs(backlog): multi-ERP as one integration with targets — reopened, recommendation logged, awaiting the owner (`e1ee90feb`)
+- 2026-09-24  docs(backlog): multi-ERP as one integration with targets — reopened, recommendation logged, awaiting the owner (`2cd59c91e`)
 - 2026-09-24  DECIDED 2026-09-24 (owner): one integration, several ERPs, shaped as the customer would build it. The ERP integration serves one or more configured targets (address, display name, prefix, ownership rule); the routing consumer is inside it and passes every order through with one target; the mock ERPs stay separate systems in their own workspaces with their own screens and looks. AB-26t folds in as the routing slice. Order of work: nail down the single-ERP skeleton first (merge the loop branches, prove it live with a credential, keep the record true), then grow the target list out of it. Rules M1–M5 keep their discipline with the boundary moved from pair to target
-- 2026-09-24  docs(rptc): decided — one ERP integration serving several targets; the routing item folds into AB-16 (`9aeca53a7`)
-- 2026-09-24  docs(rptc): AB-16 reads the stored shapes a target list moves; the report lists the validation still owed (`d3bf6b69e`)
+- 2026-09-24  docs(rptc): decided — one ERP integration serving several targets; the routing item folds into AB-16 (`b6c4c906f`)
+- 2026-09-24  docs(rptc): AB-16 reads the stored shapes a target list moves; the report lists the validation still owed (`e15070a97`)
 - 2026-09-26  Plan written (owner, 2026-09-26): .rptc/plans/several-erps/overview.md consolidates all remaining ERP work. Phase A finishes the one-ERP baseline (live proofs, API fixtures, filling by Demo Builder, shared-catalog contracts, sync validation, website scope); ERP feature growth freezes after contracts; Phase B is this item in eight slices (target model and migration, add another ERP from the card, per-target settings, routing, inbound per target, filling and pricing per target, surfaces, harness and live proof). Every ERP runs the same baseline code.
 - 2026-09-26  Owner, 2026-09-26: one integration PER ERP, superseding 2026-09-24's one integration with a list of ERPs. Each ERP has its own integration, settings and Commerce app; the second pair comes from the tile (built). No router: each integration sends only the lines its ERP owns; each ERP's number goes in its own custom order attribute. Plan Phase B rewritten (B1 to B7). Settings and mapping separate on a simplified Admin page (plan §5b).
-- 2026-09-26  docs(research): how Commerce can hold two ERPs' credit for one company (`74809f59c`)
-- 2026-09-26  docs(rptc): one integration per ERP, and a simplified Admin page with settings apart from the mapping (`2c93afb1e`)
-- 2026-09-26  docs(rptc): one plan for the remaining ERP work, and the freeze after contracts (`b5c4f4b6e`)
+- 2026-09-26  docs(research): how Commerce can hold two ERPs' credit for one company (`197ca894c`)
+- 2026-09-26  docs(rptc): one integration per ERP, and a simplified Admin page with settings apart from the mapping (`2bea2f442`)
+- 2026-09-26  docs(rptc): one plan for the remaining ERP work, and the freeze after contracts (`e237ca973`)
 - 2026-09-28  Phase B0 built (integration 21306ab, loop branch): the code layout of design v1 — router, adapter contract, demo-erp and example adapters, the ERP list keyed by id; every existing test unchanged and passing (455).
 - 2026-09-28  Phase B1 built (integration 639c888): the router splits each order by owning ERP (product attribute erp_owner holds the ERP id), sends each ERP only its lines, stores parts per order in App Builder State, holds unowned lines, records doubly-claimed SKUs as setup errors; one ERP unchanged. 460 tests. Open: the erp_owner attribute is a Demo Builder setup step for several ERPs.
 - 2026-09-28  Phase B2 built (integration a4c5373): part outcomes from the ERP's inbound messages through the adapter's readOutcome; the combined status rule (router holds/unholds only; Commerce moves Processing/Complete); an ERP cancel or invoice in a split order affects its part only. 506 tests, no existing test changed. B3 split into B3a (data) and B3b (Admin settings).
@@ -196,39 +197,40 @@ one partner to several, and that is AB-16's own work either way.
 - 2026-09-28  Phase B4 built (integration f18927f): each ERP invoices (partial, items[]) and ships only its part's lines; a shipment before its invoice invoices first; invoice calls on one order serialised with a best-effort State lock (503 redelivery, never lost); Commerce-side shipments/invoices go to each ERP for its lines. 569 tests. To test live: simultaneous partial invoices (MDVA-40399, reported).
 - 2026-09-28  Phase B5 built (integration f739c94): with several ERPs an ERP's block holds only its parts of the company's open and new orders (company flag untouched); each ERP's limit/exposure/available in erp_<id>_* company custom attributes, Commerce limit = sum; detach undoes both. 585 tests. Open: one-ERP block still sets the company flag (owner); live test of setCustomAttributes replace vs merge; detach does not release block-held parts with several ERPs.
 - 2026-09-28  docs(erp): several ERPs on one integration, how to add and remove one (`709942027`)
-- 2026-09-28  feat(erp): "Add another ERP" on the ERP integration's card (`42cd5a73f`)
-- 2026-09-28  feat(erp): add another ERP to the ERP integration, and remove one on its own (`70e6bc91f`)
-- 2026-09-28  feat(erp): three setup steps for several ERPs, one checked by Demo Builder (`76d9489c5`)
-- 2026-09-28  docs(plan): the waiting-lines status is "Partially Held" (`59a8c5ae3`)
-- 2026-09-28  feat(erp): the fill sends Commerce's company status as the website account (`e97be8bb1`)
-- 2026-09-28  docs(plan): design v1, On Hold only when every part is held (`8331c2a22`)
-- 2026-09-28  docs(plan): design v1 lists the rules pending a client answer (`a0fa2d688`)
-- 2026-09-28  docs(plan): vignette 11, where an order line goes and who books it (`73f7d86c5`)
-- 2026-09-28  docs(erp): an ERP block holds the company's orders, never the company (`b954b53d5`)
-- 2026-09-28  docs(plan): brand, business unit, ERP and sales organisation defined (provisional) (`f322e3354`)
-- 2026-09-28  docs(plan): design v1 credit row records the per-ERP attributes as built (`d8a80a814`)
-- 2026-09-28  docs(plan): design v1, nothing is seeded; the SC creates brands and products (`fdaa6b51f`)
-- 2026-09-28  docs(plan): how a brand is made, in the design and a new vignette (`bc4611663`)
-- 2026-09-28  docs(plan): Phase B5 done, blocks and credit per brand (`273326dcd`)
-- 2026-09-27  docs(plan): Phase B4 done, shipments and invoices per part (`08eae73c6`)
-- 2026-09-27  docs(plan): Phase B3b done, per-ERP pricing, lookup and settings (`13ad5b469`)
-- 2026-09-27  docs(plan): Phase B3a done, several ERPs' data (`2329cac47`)
-- 2026-09-27  docs(plan): Phase B2 done, part outcomes and the combined status (`e1dc75cd9`)
-- 2026-09-27  docs(plan): design v1, "Add another ERP" on the integration card (`fcfa4db00`)
-- 2026-09-27  docs(plan): Phase B1 done, the router splits orders (`0df9ced98`)
-- 2026-09-27  docs(plan): design v1 demo scope, Commerce and the ERPs only (`62a5c18d3`)
-- 2026-09-27  docs(plan): Phase B0 done, the code layout (`e296e30a6`)
-- 2026-09-27  docs(plan): design v1, the credit limit depends on a client question (`11e53aa0a`)
-- 2026-09-27  docs(plan): Phase B rewritten from the locked design, one integration with a routing action (`159014ff2`)
-- 2026-09-27  docs(plan): ten deck vignettes drawn from the several-ERPs design v1 (`dd455e708`)
-- 2026-09-27  docs(plan): design v1 change, company block per brand and the code layout (`59b334191`)
-- 2026-09-27  docs(plan): the several-ERPs design is locked as v1 (`39e0131ae`)
-- 2026-09-27  docs(plan): products do not cross ERPs; a refused cancel is held for staff (`a16370df6`)
-- 2026-09-27  docs(plan): several ERPs, the reference design v1 draft (`70ffe26c5`)
-- 2026-09-27  docs(research): one multi-ERP integration with a routing action, or an app per ERP (`bbfd4675c`)
-- 2026-09-27  docs(plan): the routing action in one multi-ERP integration is the decision; per-ERP integrations withdrawn (`66f24f522`)
-- 2026-09-28  docs(handoff): the afternoon loop, in plain words (`9db50a41e`)
-- 2026-09-28  docs(handoff): AB-16h and AB-16i proven live; what remains under AB-16 (`a4f0b41f9`)
-- 2026-09-28  docs(handoff): the midday loop, AB-26z and AB-16a proven live (`35ea1b8e4`)
+- 2026-09-28  feat(erp): "Add another ERP" on the ERP integration's card (`149ace1dc`)
+- 2026-09-28  feat(erp): add another ERP to the ERP integration, and remove one on its own (`b452e9589`)
+- 2026-09-28  feat(erp): three setup steps for several ERPs, one checked by Demo Builder (`341410a79`)
+- 2026-09-28  docs(plan): the waiting-lines status is "Partially Held" (`c09f63cd9`)
+- 2026-09-28  feat(erp): the fill sends Commerce's company status as the website account (`bc96aaeed`)
+- 2026-09-28  docs(plan): design v1, On Hold only when every part is held (`d60464813`)
+- 2026-09-28  docs(plan): design v1 lists the rules pending a client answer (`b50c60119`)
+- 2026-09-28  docs(plan): vignette 11, where an order line goes and who books it (`b5400abab`)
+- 2026-09-28  docs(erp): an ERP block holds the company's orders, never the company (`520d04c5a`)
+- 2026-09-28  docs(plan): brand, business unit, ERP and sales organisation defined (provisional) (`42fd0f06d`)
+- 2026-09-28  docs(plan): design v1 credit row records the per-ERP attributes as built (`6d8814c29`)
+- 2026-09-28  docs(plan): design v1, nothing is seeded; the SC creates brands and products (`8e800409b`)
+- 2026-09-28  docs(plan): how a brand is made, in the design and a new vignette (`1f266be33`)
+- 2026-09-28  docs(plan): Phase B5 done, blocks and credit per brand (`0bfd7ea38`)
+- 2026-09-27  docs(plan): Phase B4 done, shipments and invoices per part (`f6e590907`)
+- 2026-09-27  docs(plan): Phase B3b done, per-ERP pricing, lookup and settings (`f0ddcf2b8`)
+- 2026-09-27  docs(plan): Phase B3a done, several ERPs' data (`975497a12`)
+- 2026-09-27  docs(plan): Phase B2 done, part outcomes and the combined status (`2e689c82f`)
+- 2026-09-27  docs(plan): design v1, "Add another ERP" on the integration card (`e0c735efc`)
+- 2026-09-27  docs(plan): Phase B1 done, the router splits orders (`1884f2116`)
+- 2026-09-27  docs(plan): design v1 demo scope, Commerce and the ERPs only (`93b83af0d`)
+- 2026-09-27  docs(plan): Phase B0 done, the code layout (`96544c8a0`)
+- 2026-09-27  docs(plan): design v1, the credit limit depends on a client question (`29651aeba`)
+- 2026-09-27  docs(plan): Phase B rewritten from the locked design, one integration with a routing action (`c2cf28984`)
+- 2026-09-27  docs(plan): ten deck vignettes drawn from the several-ERPs design v1 (`3e1330488`)
+- 2026-09-27  docs(plan): design v1 change, company block per brand and the code layout (`4f59bcfbf`)
+- 2026-09-27  docs(plan): the several-ERPs design is locked as v1 (`9945121d7`)
+- 2026-09-27  docs(plan): products do not cross ERPs; a refused cancel is held for staff (`379ff0b84`)
+- 2026-09-27  docs(plan): several ERPs, the reference design v1 draft (`875d1bc7e`)
+- 2026-09-27  docs(research): one multi-ERP integration with a routing action, or an app per ERP (`2e4418d9b`)
+- 2026-09-27  docs(plan): the routing action in one multi-ERP integration is the decision; per-ERP integrations withdrawn (`48b69d5d3`)
+- 2026-09-28  docs(handoff): the afternoon loop, in plain words (`6f13a671b`)
+- 2026-09-28  docs(handoff): AB-16h and AB-16i proven live; what remains under AB-16 (`c1353a122`)
+- 2026-09-28  docs(handoff): the midday loop, AB-26z and AB-16a proven live (`abeb5f8e0`)
 - 2026-09-30  2026-09-29 Proven live on Bodea: a project holds two ERP pairs (Northwind + Contoso); a split order fans to the owning ERP, each reports only its part, write isolation holds, reset returns both to zero. Item's own 'superseded' note now demonstrated end-to-end.
 - 2026-10-03  Reconciled 2026-10-03 (second pass): the body's 'Waiting on AB-23', 'Owner decisions before planning' and the one-integration-per-ERP comparison were replaced by the 2026-09-27 decision: one integration with a routing action.
+- 2026-11-20  Released in v1.0.0-beta.153

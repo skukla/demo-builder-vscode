@@ -130,6 +130,13 @@ reports/mutation/pl22.json
 # tree, not a shared artifact.
 reports/visual-baseline/
 
+# The block-example render check's screenshots and contact sheet
+# (npm run block-examples:render): regenerated each run, looked at by a person.
+reports/block-examples/
+
+# quick_check: logs, the jest report and the record of a planted bug
+reports/quick-check/
+
 # Raw stream-json from an overnight goal queue (scripts/overnight/run.sh).
 # The handoff REPORTS beside these are tracked and are the record; these are
 # run artifacts — 8.5 MB across two runs on 2026-09-03, and a full session
@@ -144,3 +151,10 @@ stryker.redundancy.config.json
 # vscode-extension-tester downloads (PL-46 UI tier)
 test-resources/
 .test-extensions/
+
+# Battery runs record what agents saw (emails, internal URLs), so new runs stay local.
+# The runs committed before 2026-11-21 stay tracked, redacted.
+.rptc/plans/evaluation-mode/battery/results/
+
+# Rewritten whole by every run of the craft census beside it.
+.rptc/plans/pattern-conformance-audit/harness/craft-census.json

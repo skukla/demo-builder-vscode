@@ -17,11 +17,12 @@
  * @module features/project-creation/services/erpMappingAfterFill
  */
 
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import {
-    clause,
     fillErpMapping,
     mappingNotes,
+    retryAfterFill,
     type ErpMappingReport,
     type ErpSalesOrganization,
 } from '@/features/app-builder/services/erpFillMapping';
@@ -31,6 +32,7 @@ import {
     type ErpIntegrationClient,
 } from '@/features/app-builder/services/erpIntegrationClient';
 import type { CommerceGet } from '@/types/commerceWire';
+import { toError } from '@/types/typeGuards';
 
 interface MappingAfterFillArgs {
     /** The ERP just filled: its component id, its id in the integration's list, its URLs. */
@@ -61,7 +63,7 @@ async function salesOrganizationsOf(args: MappingAfterFillArgs): Promise<ErpSale
         undefined,
         fetchImpl,
     );
-    if ('refusal' in answer) throw new Error(answer.refusal);
+    if ('refusal' in answer) throw new PlainError(answer.refusal);
     if (!answer.ok) throw new Error(`the ERP's setup answered ${answer.status}: ${answer.detail}`);
     const listed = (answer.body as { salesOrganizations?: unknown } | null)?.salesOrganizations;
     if (!Array.isArray(listed)) return [];
@@ -95,7 +97,7 @@ async function entrySettingsOf(client: ErpIntegrationClient, listId: string): Pr
  */
 export async function mapAfterFill(
     args: MappingAfterFillArgs,
-): Promise<{ mapping?: ErpMappingReport; note?: string }> {
+): Promise<{ mapping?: ErpMappingReport; note?: PlainText; reason?: string }> {
     const { erp, client, onProgress } = args;
     if (!client.keepsErpList()) {
         onProgress?.(SKIPPED_OLD_INTEGRATION);
@@ -121,11 +123,13 @@ export async function mapAfterFill(
         if (said) onProgress?.(said);
         // The note is also a step, so the progress (and the Debug Logs) say it.
         if (warning) onProgress?.(warning);
-        return { mapping, ...(warning ? { note: warning } : {}) };
+        const failed = mapping.failed?.[0];
+        // The integration's own words for the first website not saved, for an agent and the log.
+        return { mapping, ...(warning ? { note: warning } : {}), ...(failed ? { reason: failed.reason } : {}) };
     } catch (error) {
-        const reason = clause(error instanceof Error ? error.message : String(error));
-        const note = `Demo data loaded; the integration's mapping was not filled: ${reason}. Fill ERPs from Commerce again to retry.`;
+        const note = retryAfterFill(plain("the integration's mapping was not filled"), error);
         onProgress?.(note);
-        return { note };
+        // The raw words for an agent and the log (`reason`); the note says ours.
+        return { note, reason: toError(error).message };
     }
 }

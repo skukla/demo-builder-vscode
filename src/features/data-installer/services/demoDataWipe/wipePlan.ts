@@ -44,16 +44,19 @@ import { ATTRIBUTE_SET_KIND } from '../demoBuilderEngine/attributeSetsKind';
 import { ATTRIBUTE_KIND } from '../demoBuilderEngine/attributesKind';
 import { CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND } from '../demoBuilderEngine/b2bKeys';
 import { CART_RULE_KIND } from '../demoBuilderEngine/cartRulesKind';
+import { CATEGORY_KIND } from '../demoBuilderEngine/categoriesKind';
+import type { InstallRecord } from '../demoBuilderEngine/installRecord';
 import { PRODUCT_KIND } from '../demoBuilderEngine/productKinds';
+import type { AlsoLeaving } from '../importRequest';
 import { ORDERS, RETURNS, WEBSITE_SETTINGS, categoryTree, checkOf } from './clearCheck';
 import { type AttributeDecision, decideAttributes } from './wipeAttributes';
 import { type CartRuleDecision, categoriesNamedBy, decideCartRules } from './wipeCartRules';
 import { type CatalogDecision, decideCatalogs } from './wipeCatalogs';
 import { type CategoryDecision, categoryOrder, decideCategories } from './wipeCategories';
 import type { WipeRespects } from './wipeClaims';
-import { type CompanyDecision, decideCompanies } from './wipeCompanies';
+import { type CompanyDecision, companyIdOf, decideCompanies } from './wipeCompanies';
 import { type CustomerDecision, decideCustomers } from './wipeCustomers';
-import { type WipeErp, type WipeErpPlan, type WipeErpRoute, erpPartOf, erpPlanOf, erpStoresAsked, websiteCodesOf } from './wipeErp';
+import { type WipeErp, type WipeErpPlan, type WipeErpRoute, erpPartOf, erpPlanOf, websiteCodesOf } from './wipeErp';
 import { type Failures, attempt, noteDecisionFailures, noteFailed } from './wipeFailures';
 import { type OrderReturn, type OrderStep, openReturns, orderStepOf } from './wipeOrders';
 import { type ProductDecision, decideProducts } from './wipeProducts';
@@ -135,7 +138,7 @@ const ruleName = (rule: CartRuleDecision['remove'][number]): string => rule.name
 const catalogsOf = (groups: CatalogDecision['remove']): Array<{ id: number; name: string }> => groups.flatMap((g) => (g.catalog ? [g.catalog] : []));
 
 /** Every product on the chosen websites, each once. */
-async function readScopeProducts(get: CommerceGet, scope: WipeScope): Promise<CommerceProduct[]> {
+export async function readScopeProducts(get: CommerceGet, scope: WipeScope): Promise<CommerceProduct[]> {
     const bySku = new Map<string, CommerceProduct>();
     for (const websiteId of scope.websiteIds) {
         for (const product of await readWebsiteProducts(get, websiteId)) bySku.set(product.sku, product);
@@ -186,7 +189,7 @@ async function decideAllOrders(get: CommerceGet, scope: WipeScope, route: WipeEr
 }
 
 /** Every return the plan's orders close, by id and number. */
-const returnsOf = (orders: readonly OrderStep[]): OrderReturn[] => orders.flatMap((o) => o.returns);
+export const returnsOf = (orders: readonly OrderStep[]): OrderReturn[] => orders.flatMap((o) => o.returns);
 
 /** What deciding is handed: the records, read as ids by kind, and the rest of what a plan respects. */
 interface Respecting {
@@ -199,7 +202,7 @@ interface Respecting {
 }
 
 /** Customers on the chosen websites no record lists: the only ones a company may hold and still go. */
-function wholeCustomerIds(customers: CustomerDecision): Set<number> {
+export function wholeCustomerIds(customers: CustomerDecision): Set<number> {
     return new Set([...customers.remove, ...customers.inCompany].map((c) => Number(c.id)));
 }
 
@@ -213,7 +216,7 @@ function withMembers(customers: CustomerDecision, companies: CompanyDecision): C
 /** The B2B kinds, each reading the one before: who goes decides the companies, those two the groups. */
 async function decideB2b(get: CommerceGet, scope: WipeScope, read: CustomerDecision, stayingRules: CartRuleDecision['staying'], respecting: Respecting): Promise<Pick<Decided, 'customers' | 'companies' | 'catalogs'>> {
     const { onInstance, unfinished } = respecting;
-    const companies = await decideCompanies(get, { scope, inCompany: read.inCompany, wholeCustomerIds: wholeCustomerIds(read), recorded: onInstance });
+    const companies = await decideCompanies(get, { scope, companyIds: read.inCompany.map(companyIdOf), wholeCustomerIds: wholeCustomerIds(read), recorded: onInstance });
     const customers = withMembers(read, companies);
     const catalogs = await decideCatalogs(get, { goingCustomers: customers.remove, goingCompanies: companies.remove, stayingRules, recorded: onInstance, unfinishedGroups: unfinished?.groups ?? [] });
     return { customers, companies, catalogs };
@@ -345,6 +348,34 @@ export async function planWipe(get: CommerceGet, scope: WipeScope, inputs: WipeI
 }
 
 /**
+ * What the plan deletes, as the datapack's removal is told it before the wipe runs (DI-24): every
+ * product, customer, company, shared catalog, customer group, category and cart rule it deletes.
+ * Products only taken off the chosen websites, and rules kept elsewhere, stay, so they are not here.
+ * The one place this is built, for Clear Demo Data and Clear Commerce Instance alike.
+ */
+export function alsoLeavingOf(
+    plan: Pick<WipePlan, 'deleteSkus' | 'customerIds' | 'companyIds' | 'groups' | 'categoryIds' | 'ruleIds'>,
+    others: readonly InstallRecord[] = [],
+): AlsoLeaving {
+    // Another listed pack's removal may keep what its record lists, so this removal must not count it as going
+    // (DI-24 review 3 F1). Products are never kept, so they stay in.
+    const recorded = (kind: string): Set<string> => new Set(others.flatMap((r) => r.created.filter((o) => o.kind === kind).map((o) => o.id)));
+    const minus = (ids: readonly string[], kind: string): string[] => {
+        const theirs = recorded(kind);
+        return ids.filter((id) => !theirs.has(id));
+    };
+    return {
+        skus: plan.deleteSkus,
+        customers: minus(plan.customerIds, CUSTOMER_KIND),
+        companies: minus(plan.companyIds, COMPANY_KIND),
+        sharedCatalogs: minus(catalogsOf(plan.groups).map((c) => String(c.id)), CATALOG_KIND),
+        customerGroups: minus(plan.groups.map((g) => String(g.groupId)), CUSTOMER_GROUP_KIND),
+        categories: minus(plan.categoryIds, CATEGORY_KIND),
+        cartRules: minus(plan.ruleIds, CART_RULE_KIND),
+    };
+}
+
+/**
  * The same, reading the store structure first (and asking the ERP integration, when one serves the
  * instance, which chosen websites it routes): what the clearing re-plans with.
  *
@@ -353,41 +384,4 @@ export async function planWipe(get: CommerceGet, scope: WipeScope, inputs: WipeI
 export async function planWipeFor(get: CommerceGet, websiteCodes: readonly string[], inputs: WipeInputs): Promise<WipePlan> {
     const structure: CommerceStoreStructure = await readWipeStructure(get);
     return planWipe(get, resolveWipeScope(structure, websiteCodes), inputs);
-}
-
-const orderIds = (plan: WipePlan, step: (o: OrderStep) => boolean) => plan.orders.filter(step).map((o) => o.id);
-
-/** Every id a plan would write to, a list per kind: what `withinPlan` compares. */
-const WRITES: Array<(plan: WipePlan) => readonly string[]> = [
-    (p) => p.deleteSkus,
-    (p) => p.takeOff.map((t) => `${t.sku}@${t.websiteId}`),
-    (p) => p.categoryIds,
-    (p) => p.customerIds,
-    (p) => p.companyIds,
-    (p) => p.groups.map((g) => String(g.groupId)),
-    (p) => p.groups.flatMap((g) => (g.catalog ? [String(g.catalog.id)] : [])),
-    (p) => p.attributeSets.map((s) => String(s.id)),
-    (p) => p.attributes.map((a) => a.code),
-    (p) => [...p.settings.map((s) => `${s.websiteCode}/${s.path}`), ...(p.setBack ?? [])],
-    (p) => p.ruleIds,
-    (p) => p.ruleTakeOff.map((t) => `${t.id}@${t.websiteIds.join(',')}`),
-    (p) => orderIds(p, (o) => o.action === 'cancel'),
-    (p) => orderIds(p, (o) => o.action === 'refund'),
-    (p) => orderIds(p, (o) => o.invoice),
-    (p) => orderIds(p, (o) => o.unhold),
-    (p) => returnsOf(p.orders).map((r) => r.id),
-    (p) => erpStoresAsked(p.erp),
-];
-
-/**
- * Whether a plan made now takes nothing the plan the SC saw did not: the same websites, and every id
- * it would delete, take off, clear, set back, cancel, invoice, refund, release or close was in the
- * one shown, and the ERP integration is asked about no store the list said it would not be (it was
- * held then). Things gone or closed since are fine. So is a website setting the datapack's removal
- * put back (`setBack`): the removal changes settings only that way (`putBackSettings`, by the record's
- * `previous`), so a value the list saw as the default's may differ from it again; everything else
- * the removal deletes, or keeps on its record, which the re-plan respects.
- */
-export function withinPlan(shown: WipePlan, now: WipePlan): boolean {
-    return now.scopeKey === shown.scopeKey && WRITES.every((ids) => ids(now).every((id) => ids(shown).includes(id)));
 }

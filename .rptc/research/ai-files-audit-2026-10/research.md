@@ -1,7 +1,7 @@
 # Audit: Demo Builder's generated AI files against the code and the evidence (AI-8)
 
 Researched 2026-10-03 in the `feature/erp-integration` worktree (branch at read time
-`loop/2026-10-04-night3-a`, head `4be2f2567`, `AI_CONTEXT_VERSION = 34` at
+`loop/2026-10-04-night3-a`, head `a9f4ddfee`, `AI_CONTEXT_VERSION = 34` at
 `src/core/constants.ts:250`). Read-only. Another agent was editing
 `contentAuthoringTools.ts` (the `write_page` confirm gate) the same night; line numbers are as
 read on 2026-10-03.
@@ -133,7 +133,7 @@ shows it), **unverifiable** (needs a live run or an outside system).
 | diagnose-demo | `GET /V1/categories/list` to see all categories (`:86-90`) | unverifiable as an instruction | the only REST tool, `run_commerce_rest`, signs with the ERP integration's credential (`commerceRestTool.ts:45-48`), so most projects have no way to send it | say how, or point to the Admin |
 | diagnose-demo | "Nothing in this extension force-pushes or rewrites a storefront branch" (`:122`) | correct in effect | the reset's ref update writes a commit whose parent is the current head (2026-09-15 research §3, `githubFileOperations.ts`), so history is kept; not re-read today | keep |
 | diagnose-demo | push and publish: the hook pushes on Write/Edit inside the storefront; `sync_storefront` or `sync_content` publishes (`:142-148`) | partly | the hook is right (`claudeSettingsWriter.ts:109, 225, 345`). `sync_storefront` publishes only `/` (`storefrontSyncService.ts:154-161`); `sync_content` publishes EVERYTHING and is confirm-gated (`storefrontTools.ts:159-169`). Neither is said. Contradicts AGENTS.md (row above) | say: code is live on push; a page needs `publish_page`; `sync_content` is the whole site and asks first |
-| diagnose-demo | mesh `.env` trap: `deploy_mesh` does NOT regenerate `.env`; Configure first (`:150-160`) | stale since 2026-08-04 | `deploy_mesh` regenerates the mesh `.env` from the manifest before deploying (`deployMeshHeadless.ts:157-191`; commit `87f73a695`, 2026-08-04) | delete the section; it now teaches a false ordering rule |
+| diagnose-demo | mesh `.env` trap: `deploy_mesh` does NOT regenerate `.env`; Configure first (`:150-160`) | stale since 2026-08-04 | `deploy_mesh` regenerates the mesh `.env` from the manifest before deploying (`deployMeshHeadless.ts:157-191`; commit `7209724c5`, 2026-08-04) | delete the section; it now teaches a false ordering rule |
 | diagnose-demo | Debug Logs channel, "Demo Builder: Diagnostics" command (`:164-170`) | correct | `package.json:57` | keep |
 | extend-app-builder-app | `list_console_apis` → `add_console_apis` with `componentId` (`:30-40`) | correct | as above | keep |
 | extend-app-builder-app | ask `commerce-extensibility`'s `search-commerce-docs` first (`:43-48`) | correct name | listed in `ai-defaults.json:12`; behaviour external | keep |

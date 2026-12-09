@@ -49,6 +49,7 @@ const VSCODEIGNORE = join(ROOT, '.vscodeignore');
  */
 const MUST_NOT_SHIP: ReadonlyArray<readonly [string, string]> = [
     ['.stryker-tmp', 'mutation SANDBOX — a whole copy of the repo; shipped 112 MB in beta.146'],
+    ['.stryker-tmp-focus', 'the focused mutation runs’ SANDBOX — the same copy, one per module run'],
     ['reports', 'mutation and health REPORTS — shipped 144 MB in beta.145'],
     ['.jest-cache', 'jest transform cache — has shipped before'],
     ['.eslint-probe', 'the type-aware lint suite’s probe file; exists only mid-test'],
@@ -79,9 +80,21 @@ function activePatterns(): string[] {
         .filter((l) => l.length > 0 && !l.startsWith('#'));
 }
 
-/** Does any non-negated pattern name this directory? */
+/**
+ * Does any non-negated pattern name this directory? A first segment ending in `*` is a
+ * prefix (the `.stryker-tmp*` entry names `.stryker-tmp-focus` too, as it does for vsce);
+ * any other first segment must equal the name.
+ */
+function namesDir(pattern: string, dir: string): boolean {
+    const head = pattern.split('/')[0];
+    if (head.endsWith('*') && !head.slice(0, -1).includes('*')) {
+        return dir.startsWith(head.slice(0, -1));
+    }
+    return head.split('*')[0] === dir;
+}
+
 function isExcluded(dir: string, patterns: string[]): boolean {
-    return patterns.some((p) => !p.startsWith('!') && p.split(/[/*]/)[0] === dir);
+    return patterns.some((p) => !p.startsWith('!') && namesDir(p, dir));
 }
 
 function topLevelDirs(): string[] {
@@ -110,6 +123,8 @@ describe('the VSIX ships only what it should', () => {
     it('CONTROL: the matcher recognises an entry, and does not invent one', () => {
         expect(isExcluded('reports', ['reports/**'])).toBe(true);
         expect(isExcluded('.stryker-tmp', ['.stryker-tmp*/**'])).toBe(true);
+        expect(isExcluded('.stryker-tmp-focus', ['.stryker-tmp*/**'])).toBe(true);
+        expect(isExcluded('.stryker-tmp-focus', ['.stryker-tmp/**'])).toBe(false);
         // A near-miss must NOT count: `report/**` singular is the exact typo that
         // let beta.145 ship 144 MB.
         expect(isExcluded('reports', ['report/**'])).toBe(false);

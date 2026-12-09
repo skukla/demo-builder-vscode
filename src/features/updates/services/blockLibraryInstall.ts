@@ -25,17 +25,19 @@ import { getLatestBranchCommit } from './githubApiClient';
 import { installBlockLibraryFiles, type UpdateContext } from './updateCore';
 import { COMPONENT_IDS } from '@/core/constants';
 import { refOfSource } from '@/core/releases/componentRelease';
+import { PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
     isBlockLibraryAvailableForPackage,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import type { BlockLibraryEntry } from '@/features/eds/services/blockCollectionHelpers';
 import { toInstalledBlockLibrary } from '@/features/eds/services/installedBlockLibraryRecord';
+import { sameRepo } from '@/features/updates/services/blockLibraryPlan';
 import type { Project } from '@/types/base';
 import type { LibraryVersionInfo } from '@/types/blockLibraries';
-import type { AddonSource } from '@/types/demoPackages';
 
 /** One library to install into one project's storefront. */
 export interface BlockLibraryInstallTarget {
@@ -50,20 +52,13 @@ interface BlockLibraryInstallOutcome {
     blockIds: string[];
 }
 
-export function sameRepo(a: AddonSource, b: { owner?: string; repo?: string }): boolean {
-    return (
-        a.owner.toLowerCase() === b.owner?.toLowerCase() &&
-        a.repo.toLowerCase() === b.repo?.toLowerCase()
-    );
-}
-
 /** Catalog ids → entries, with the same package filter creation and reset apply. */
 function selectedLibraryEntries(project: Project): BlockLibraryEntry[] {
     const packageId = project.selectedPackage ?? '';
     const entries: BlockLibraryEntry[] = [];
-    // An always-included library counts as selected, so an existing storefront
+    // A native or always-included library counts as selected, so an existing storefront
     // without it is offered it here (option A, owner 2026-10-15).
-    for (const libraryId of withAlwaysIncludedBlockLibraries(project.selectedBlockLibraries, packageId)) {
+    for (const libraryId of projectBlockLibraries(project.selectedBlockLibraries, packageId)) {
         if (!isBlockLibraryAvailableForPackage(libraryId, packageId)) continue;
         const source = getBlockLibrarySource(libraryId);
         if (source) entries.push({ source, name: getBlockLibraryName(libraryId) });
@@ -119,16 +114,18 @@ export function describePendingInstall(library: BlockLibraryEntry): string {
  *   (Configure's progress modal), for the short form
  * @returns the sentence
  */
-export function describeInstallOutcome(outcome: BlockLibraryInstallOutcome, projectName?: string): string {
+export function describeInstallOutcome(outcome: BlockLibraryInstallOutcome, projectName?: string): PlainText {
     const count = outcome.blockIds.length;
-    const blocks = `${count} block${count === 1 ? '' : 's'}`;
+    const name = plainName(outcome.name);
+    const blocks = count === 1 ? plainLine`${count} block` : plainLine`${count} blocks`;
     if (!projectName) {
-        return count === 0 ? `${outcome.name} was already there.` : `Added ${outcome.name} (${blocks}).`;
+        return count === 0 ? plainLine`${name} was already there.` : plainLine`Added ${name} (${blocks}).`;
     }
+    const project = plainName(projectName);
     if (count === 0) {
-        return `${outcome.name} is already in ${projectName}.`;
+        return plainLine`${name} is already in ${project}.`;
     }
-    return `Added ${blocks} from ${outcome.name} to ${projectName}.`;
+    return plainLine`Added ${blocks} from ${name} to ${project}.`;
 }
 
 /**
@@ -180,7 +177,27 @@ async function versionWithNoBlocks(
     const { ref, version } = await refOfSource(library.source, ctx.logger);
     const commitSha = await getLatestBranchCommit(ctx.secrets, owner, repo, ref);
     if (!commitSha) {
-        throw new Error(`Could not read the latest commit of ${owner}/${repo}`);
+        throw new PlainError(plainLine`Could not read the latest commit of ${plainName(`${owner}/${repo}`)}`);
     }
     return { name: library.name, source: library.source, commitSha, blockIds: [], ...(version ? { version } : {}) };
+}
+
+/**
+ * Put the blocks the installs added in each project's DA.live block list, once per project, through
+ * the boundary's refresher (EDS-116). Without a refresher the list waits for Refresh Blocks.
+ *
+ * @param added - the block ids each project's installs added
+ * @param ctx - carries the refresher
+ * @param into - the category result; a project whose list was not refreshed gets a `leftOut`
+ * line led by its name
+ */
+export async function refreshBlockListsAfterInstalls(
+    added: Map<Project, string[]>,
+    ctx: UpdateContext,
+    into: { leftOut?: PlainText[] },
+): Promise<void> {
+    for (const [project, blockIds] of added) {
+        const notListed = blockIds.length > 0 ? await ctx.refreshBlockList?.(project, blockIds) : undefined;
+        if (notListed) (into.leftOut ??= []).push(plainLine`${plainName(getProjectDisplayName(project))}: ${notListed}`);
+    }
 }

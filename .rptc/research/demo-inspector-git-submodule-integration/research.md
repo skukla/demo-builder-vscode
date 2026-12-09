@@ -72,7 +72,7 @@ if (componentDef.source.gitOptions?.recursive) {
 private readonly COMPONENT_REPOS: Record<string, string> = {
   'citisignal-nextjs': 'skukla/citisignal-nextjs',
   'commerce-mesh': 'skukla/commerce-mesh',
-  'integration-service': 'skukla/kukla-integration-service',
+  'integration-service': 'skukla/acme-integration-service',
   // demo-inspector NOT currently here
 };
 ```

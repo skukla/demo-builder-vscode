@@ -1,11 +1,11 @@
 # Research: should a headless project keep its code in a repository of the SC's own? (EDS-13g)
 
 Researched 2026-10-03 in the `feature/erp-integration` worktree (branch at read time:
-`loop/2026-10-04-night3-a`, head `4be2f2567`). Read-only. Another agent was editing code in
+`loop/2026-10-04-night3-a`, head `a9f4ddfee`). Read-only. Another agent was editing code in
 the same worktree that night, so line numbers are as read on 2026-10-03 and can move.
 
 **This builds on, and does not repeat, the 2026-09-15 research** at
-`.rptc/research/headless-storefront-repository/research.md` (written at `7e061d2ab`). That file
+`.rptc/research/headless-storefront-repository/research.md` (written at `467d1eb77`). That file
 is the deep map of creation, update, reset, sync, deletion and save-as-package code paths.
 This file re-checks it against today's code, adds the export/zip option the item now has to
 weigh, and gives a recommendation.

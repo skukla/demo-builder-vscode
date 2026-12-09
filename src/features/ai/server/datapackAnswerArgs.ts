@@ -8,10 +8,14 @@
  * @module features/ai/server/datapackAnswerArgs
  */
 
+import { z } from 'zod';
+import { type PlainText, plain, plainLine } from '@/core/utils/plainText';
+import { answerAdded } from '@/features/data-installer/holderWords';
 import {
     beginSampleDataRemovalCheck,
     type SaveAsAnswer,
 } from '@/features/eds/services/reset/edsResetDatapack';
+import type { AddedAnswering } from '@/features/eds/services/reset/resetDatapackAdded';
 import {
     datapackStepLine,
     savedIntoLine,
@@ -26,7 +30,19 @@ export interface DatapackAnswerArgs {
     removeData?: unknown;
     changes?: unknown;
     saveAs?: { displayName?: unknown };
+    added?: unknown;
 }
+
+/** What `added` means, for the tools whose uninstall asks about it (DI-40). */
+export const ADDED_ARG = {
+    added: z.enum(['remove', 'keep']).optional().describe(
+        'Only after a call answered code ADDED_NEED_ANSWER and the user saw its list: remove deletes everything on that list with the datapack (a thing added to the store since is kept); keep leaves them, and the part of the datapack they hold, in Commerce. Never answer for the user',
+    ),
+};
+
+/** The call's answer about what the user added; with none, the uninstall hands the list back and removes nothing. */
+export const addedAnswer = (args: DatapackAnswerArgs | undefined): AddedAnswering =>
+    args?.added === 'remove' || args?.added === 'keep' ? args.added : 'refuse';
 
 /**
  * What `changes` means, said once for every tool that uninstalls a datapack: what the window's
@@ -95,7 +111,7 @@ export function instanceClearRequest(args: InstanceAnswerArgs | undefined): Clea
 /** The call's Uninstall Datapack, as a reset reads it: only `removeData: true` removes anything. */
 export function answeredOf(args: DatapackAnswerArgs | undefined): AnsweredDatapack | undefined {
     return args?.removeData === true
-        ? { removeDatapack: true, changes: changesAnswer(args) }
+        ? { removeDatapack: true, changes: changesAnswer(args), added: addedAnswer(args) }
         : undefined;
 }
 
@@ -114,6 +130,23 @@ export function changesNeedAnswer(
     return {
         code: 'CHANGES_NEED_ANSWER',
         error: `${why} Nothing was ${undone}. Tell the user, then call again with ${removeData}changes:"keep" with saveAs (the name the user gives the new datapack), or changes:"drop" to lose them.`,
+    };
+}
+
+/**
+ * The refusal of a removal that waits on the user, whichever of its two questions it was: what they changed,
+ * or what they added that keeps part of the datapack in the store (DI-40), with that list.
+ */
+export function removalNeedsAnswer(
+    { kept, added }: Pick<DatapackRemoval, 'kept' | 'added'>,
+    undone: 'deleted' | 'reset',
+): { code: string; error: PlainText | string; agentDetail?: string; added?: string[] } {
+    if (!added) return changesNeedAnswer(kept ?? '', undone);
+    return {
+        code: 'ADDED_NEED_ANSWER',
+        error: plainLine`${kept ?? plain('')} Nothing was ${undone === 'reset' ? plain('reset') : plain('deleted')}.`,
+        agentDetail: answerAdded('added', 'removeData:true and added'),
+        added,
     };
 }
 

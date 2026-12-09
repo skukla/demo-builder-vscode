@@ -119,7 +119,7 @@ describe('the fix and its undo', () => {
         const get = commerce({ 'products/attribute-sets/groups/list': GROUPS });
         const send = jest.fn().mockResolvedValueOnce(7).mockRejectedValueOnce(new Error('Commerce answered 400'));
         const result = await addOwnerToSets(get, send, [{ id: 4, name: 'Default' }, { id: 15, name: 'Bodea Plans' }]);
-        expect(result).toEqual({ changed: [{ id: 4, name: 'Default' }], error: 'Bodea Plans: Commerce answered 400' });
+        expect(result).toEqual({ changed: [{ id: 4, name: 'Default' }], error: 'Bodea Plans: Commerce answered 400', stoppedAt: 'Bodea Plans', cause: expect.any(Error) });
     });
 
     it('takes erp_owner out of each set by its own route', async () => {

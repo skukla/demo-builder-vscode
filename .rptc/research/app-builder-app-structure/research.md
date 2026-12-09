@@ -107,7 +107,7 @@ array the earlier backlog feared is unnecessary for the common case.
   `getMeshComponentInstance()` = `…BySubType('mesh')[0]` (`typeGuards.ts:449-453`), ~12 call sites
   assume one mesh. For one-app-per-demo this singleton shape *fits* — add a sibling `appState` rather
   than reusing the mesh getter. Do NOT reuse the mesh `[0]` getter for apps.
-- **Leftover `appBuilder` plumbing (Effort 1 / `c98e5125` kept it; always empty):**
+- **Leftover `appBuilder` plumbing (Effort 1 / `720aa8cd` kept it; always empty):**
   `componentSelections.appBuilder: string[]` round-trips types → wizard → executor persist → review →
   configure → prereqs, but `wizardHelpers.ts:690` hardcodes `[]` and nothing populates it. The
   install path derives `app-builder`-typed items from `selectedAddons` (also empty), and the registry

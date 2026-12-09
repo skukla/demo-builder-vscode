@@ -19,8 +19,8 @@ import { STORE_GROUP_IDS } from '../../config/storeFieldHelpers';
 import type { ServiceGroup, UniqueField } from '../hooks/useComponentConfig';
 import { useStoreViewProductCheck } from '../hooks/useStoreViewProductCheck';
 import { ACCS_STORE_CODE, ACCS_STORE_VIEW_CODE, ACCS_WEBSITE_CODE } from '@/core/config/envVarKeys';
+import { NO_GUEST_PRODUCTS_WARNING } from '@/core/constants';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
-import { NO_GUEST_PRODUCTS_WARNING } from '@/types/commerceStore';
 
 export interface StoreViewProductsNoticeProps {
     /** The store group the pickers render; only the ACCS one is checked. */

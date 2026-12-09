@@ -28,11 +28,16 @@ import { DA_LIVE_BASE_URL, MAX_RETRY_ATTEMPTS, getRetryDelay } from './daLiveCon
 import { transformHtmlForDaLive, buildSourceUrl, resolveDaPath } from './daLiveContentHelpers';
 import { extractReferencedPaths } from './daLiveContentReferences';
 import { appendMetadataBlock, readAuthoredPageMetadata } from './daLivePageMetadata';
+import { postSourceBlob } from './daLiveSourcePost';
 import { copySpreadsheetFile, isSpreadsheetPath, sheetWebPath } from './daLiveSpreadsheetCopy';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { ContentPatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
+
+/** A file the copy could not write, as every DA.live copy reports it (one sentence, four callers). */
+export const COPY_FAILED = plain('Copy failed');
 
 /** What a single-file copy needs from the DA.live stack. */
 interface FileCopyDeps {
@@ -190,28 +195,14 @@ async function attemptCopy(
     const destUrl = `${DA_LIVE_BASE_URL}/source/${destination.org}/${destination.site}/${daPath}`;
 
     // DA.live write via the shared client: 5xx/network retries live
-    // THERE now (this loop used to re-run the whole source+dest
-    // pair); the factory rebuilds the one-shot FormData per attempt
-    // from the reusable blob.
-    const response = await apiClient.fetchWithRetry(
-        destUrl,
-        () => {
-            const formData = new FormData();
-            formData.append('data', contentBlob);
-            return {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
-                body: formData,
-            };
-        },
-        { rateLimit: 'return' },
-    );
+    // THERE now (this loop used to re-run the whole source+dest pair).
+    const response = await postSourceBlob(apiClient, token, destUrl, contentBlob);
 
     if (response.ok) return true;
 
     // Token expired — throw so caller can pause-and-prompt for re-auth
     if (response.status === 401) {
-        throw new DaLiveAuthError('DA.live token expired during content copy');
+        throw new DaLiveAuthError(plain('DA.live token expired during content copy'));
     }
 
     let errorDetail = '';
@@ -250,8 +241,8 @@ async function attemptCopy(
  * the only host where everything a source HAS is reachable.
  *
  * Aimed at the published host, this copy silently skipped whichever blocks
- * happened to be preview-only, and those fell through to
- * `generateStubDocPages`: an author opening the DA.live palette got a box
+ * happened to be preview-only, and those fell through to a stub page (the
+ * library build of the time): an author opening the DA.live palette got a box
  * with the block's name where the authored example should be, for some
  * blocks and not others. That is worse than a clean failure, because a
  * library half full of stubs looks like it worked.

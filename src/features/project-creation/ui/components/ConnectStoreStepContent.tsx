@@ -24,6 +24,7 @@ import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { LoadingDisplay } from '@/core/ui/components/feedback/LoadingDisplay';
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
+import { plain } from '@/core/utils/plainText';
 import { lookupComponentConfigValue } from '@/features/components/services/envVarHelpers';
 import { ServiceGroupList } from '@/features/components/ui/components/ServiceGroupList';
 import { StoreConfigFieldRow } from '@/features/components/ui/components/StoreConfigFieldRow';
@@ -266,7 +267,7 @@ export function ConnectStoreStepContent({
         <SingleColumnLayout padding="0px">
             {missing.length > 0 ? (
                 <InlineNotice
-                    title="Your backend doesn't have the business structure this storefront needs"
+                    title={plain("Your backend doesn't have the business structure this storefront needs")}
                     hint="Create them in Commerce, then press Re-detect."
                     testId="business-structure-missing"
                 >

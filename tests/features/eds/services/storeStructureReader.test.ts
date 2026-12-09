@@ -18,6 +18,8 @@
 var mockDiscoveryServices: unknown;
 /* eslint-enable no-var */
 
+// Own vscode mock: getConfiguration().get returns the suite's mockDiscoveryServices array; the
+//   shared one returns 3000 ('services.find is not a function').
 jest.mock(
     'vscode',
     () => {
@@ -40,7 +42,7 @@ jest.mock('@/features/eds/services/commerceStoreDiscovery', () => ({
     discoverStoreStructure: (...args: unknown[]) => mockDiscover(...args),
 }));
 
-import { readStoreStructure } from '@/features/eds/services/storeStructureReader';
+import { readAccsStoreList, readStoreStructure } from '@/features/eds/services/storeStructureReader';
 import type { Project } from '@/types/base';
 import { passwordShape } from '../../../helpers/credentialShapes';
 import { createMockProject } from '../../../helpers/projectFake';
@@ -367,7 +369,48 @@ describe('readStoreStructure — unsupported backend', () => {
 
         expect(result.success).toBe(false);
         if (result.success) return;
-        expect(result.error).toMatch(/aco/i);
+        expect(result.error).toBe("This project's Commerce backend has no websites or store views to read.");
+        expect(result.agentDetail).toMatch(/aco/i);
         expect(mockDiscover).not.toHaveBeenCalled();
+    });
+});
+
+// EDS-123: an agent's creation has no saved project yet, so it reads the list from the endpoint
+// it is about to record, through the same ACCS request.
+describe('readAccsStoreList — before a project exists', () => {
+    const ENDPOINT = 'https://na1.api.commerce.adobe.com/tenant/graphql';
+
+    it('asks the org-matched discovery service for the endpoint, with the token', async () => {
+        mockDiscoveryServices = [{ orgName: 'Mine', orgId: 'org-1', serviceUrl: 'https://mine.example.com' }];
+
+        const result = await readAccsStoreList(ENDPOINT, 'org-1', 'tok');
+
+        expect(result).toEqual({ success: true, data: STRUCTURE });
+        expect(mockDiscover).toHaveBeenCalledWith({
+            backendType: 'accs',
+            baseUrl: 'https://na1.api.commerce.adobe.com',
+            accsGraphqlEndpoint: ENDPOINT,
+            imsToken: 'tok',
+            discoveryServiceUrl: 'https://mine.example.com',
+        });
+    });
+
+    it('makes no request without a token', async () => {
+        mockDiscoveryServices = [{ orgName: 'Mine', orgId: 'org-1', serviceUrl: 'https://mine.example.com' }];
+
+        const result = await readAccsStoreList(ENDPOINT, 'org-1', undefined);
+
+        expect(result.success).toBe(false);
+        expect(mockDiscover).not.toHaveBeenCalled();
+    });
+
+    it('passes on a failed discovery', async () => {
+        mockDiscoveryServices = [{ orgName: 'Mine', orgId: 'org-1', serviceUrl: 'https://mine.example.com' }];
+        mockDiscover.mockResolvedValue({ success: false, error: 'Connection timed out.' });
+
+        expect(await readAccsStoreList(ENDPOINT, 'org-1', 'tok')).toEqual({
+            success: false,
+            error: 'Connection timed out.',
+        });
     });
 });

@@ -8,7 +8,7 @@ All 33 sites read; see the triage below. Kept in `complete/` as the record.
 - **Own files (~12)**: stateManager ×2, recentProjectsManager, stepLogger,
   createProject config reads ×4, the mcp.json readers ×4 — every one
   null-checks and falls back with a log. The riskiest (project manifest) is
-  schema-validated as of `3cef91f6`.
+  schema-validated as of `0dadc1fe`.
 - **npm package.json reads (2)**: buildComponent, componentUpdater — one
   optional-chained field each.
 - **`aio` CLI output (~19)**: the predicted-dangerous bucket is the MOST

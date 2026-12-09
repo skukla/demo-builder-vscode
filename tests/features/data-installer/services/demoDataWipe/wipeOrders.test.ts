@@ -1,5 +1,5 @@
 /**
- * The one reset rule for orders (owner, 2026-10-30; changed 2026-11-11, `.rptc/plans/erp-order-close/`),
+ * The one reset rule for orders (owner, 2026-10-30; changed 2026-11-11, `.rptc/complete/erp-order-close/`),
  * shared with the ERP integration's reset: the example orders named as the owner named them, then the
  * edges. Every case asserts the calls sent to Commerce, in order, with their bodies. The reset's note
  * is always the first write to an order: the integration skips the events of an order whose history
@@ -142,7 +142,7 @@ describe('the reset rule at its edges', () => {
 
         const second = await planAndRun(store);
 
-        expect(first.failed).toEqual([{ what: 'close 1 of the orders', count: 1, first: '000000704: Commerce answered 400: The product is in use.', step: 'orders' }]);
+        expect(first.failed).toEqual([{ what: 'close 1 of the orders', count: 1, first: '000000704: Commerce answered 400: The product is in use.', step: 'orders', shown: "Couldn't close 1 of the orders." }]);
         expect(store.sent).toEqual([
             note(704, REFUNDED),
             closeReturn(withReturn.returns[0]),
@@ -236,7 +236,7 @@ describe('the reset rule at its edges', () => {
         const outcome = await planAndRun(store);
 
         expect(store.sent).toEqual([note(704, REFUNDED), closeReturn(withReturn.returns[0])]);
-        expect(outcome.failed).toContainEqual({ what: 'close 1 of the orders', count: 1, first: '000000704: Commerce kept return R40 authorized', step: 'orders' });
+        expect(outcome.failed).toContainEqual({ what: 'close 1 of the orders', count: 1, first: '000000704: Commerce kept return R40 authorized', step: 'orders', shown: "Couldn't close 1 of the orders." });
         expect(outcome.orders).toMatchObject({ failed: 1, returnsClosed: 0, refunded: 0 });
     });
 

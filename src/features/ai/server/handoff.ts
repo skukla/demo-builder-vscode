@@ -12,7 +12,7 @@
  * what to tell them, and which tool confirms they finished. The agent stays the
  * driver; the user supplies only the step that needs them.
  *
- * This generalises two conventions already here: the `needsAuth` handoff that
+ * This generalises conventions already here: the `needsAuth` handoff that
  * `create_project` and the content tools return, and `open_view`, which exists
  * for no other reason than handing control back to the UI.
  *
@@ -29,6 +29,8 @@
  * vars and opens nothing, so the agent's call needs no handoff: adding an
  * integration that needs values is not supported yet (AB-22).
  */
+
+import type { PlainText } from '@/core/utils/plainText';
 
 /** Why a person is required. Drives how an agent phrases the ask. */
 export type HandoffReason =
@@ -62,8 +64,8 @@ export type HandoffTarget =
 
 export interface NeedsUser {
     reason: HandoffReason;
-    /** The action in the user's words — "Sign in to Adobe", not "invoke IMS flow". */
-    what: string;
+    /** The action in the user's words — "Sign in to Adobe", not "invoke IMS flow". The window's warning says it. */
+    what: PlainText;
     where: HandoffTarget;
     /** Verbatim for the agent to relay. Written for the user, not the model. */
     tellUser: string;

@@ -68,14 +68,17 @@ The window is always homed at the projects root (`~/.demo-builder/projects`), an
 folder's `.mcp.json` names the `demo-builder` server. Every agent reads it:
 
 - **VS Code's chat** discovers it as a workspace MCP server. The first time, VS Code may ask
-  to trust or start it.
+  to trust or start it. In a window homed anywhere else, it finds the server through
+  `~/.copilot/mcp-config.json` (VS Code 1.147 checked), where Demo Builder keeps a
+  `demo-builder` entry at every start-up with no question (AI-84, owner 2026-12-08).
+  Uninstalling Demo Builder takes the entry out again (`vscode:uninstall`, `src/uninstall.ts`).
 - **Copilot CLI**, when an SC runs `copilot` themselves, reads it only in a folder it
-  trusts; "Register Global MCP" also writes `~/.copilot/mcp-config.json`.
-- **Claude Code** reads it directly; "Register Global MCP" also writes `~/.claude.json`.
+  trusts; anywhere else it reads the same `~/.copilot/mcp-config.json` entry.
+- **Claude Code** reads it directly; anywhere else it reads the entry kept in `~/.claude.json`.
 
-There are 158 tools. Copilot does not hand them all to the model at once: models with tool
-search load the ones a request needs by `tool_search`, older ones get them grouped. None is
-dropped (measured 2026-10-06,
+The tools are listed in [`mcp-tools.md`](mcp-tools.md). Copilot does not hand them all to
+the model at once: models with tool search load the ones a request needs by `tool_search`,
+older ones get them grouped. None is dropped (measured 2026-10-06,
 `.rptc/plans/copilot-first-agent-support/step-06-tool-budget.md`). What decides whether the
 right tool is found is its description.
 
@@ -103,5 +106,6 @@ in its tools list, ask whether MCP is allowed for your Copilot seat.
   `activeEngine.ts` (which one this window serves), `chatLaunch.ts` (the terminal command
   lines), `agentCli.ts` (is the CLI installed).
 - `src/commands/openInClaude.ts` — the Chat launch, for every engine.
-- `src/features/project-creation/services/aiBundle/globalMcpRegistration.ts` — Register
-  Global MCP, for both agent CLIs that keep a config file (`GLOBAL_MCP_CONFIGS`).
+- `src/features/project-creation/services/aiBundle/globalMcpRegistration.ts` — the tools in every
+  window, on and off, for both agent CLIs that keep a config file (`GLOBAL_MCP_CONFIGS`).
+- `src/commands/toolsInEveryWindow.ts` — the two commands, and the one-time offer (AI-84).

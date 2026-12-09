@@ -1,7 +1,7 @@
 /**
- * Shared setup for the three `actionDescriptors` suites.
+ * Shared setup for the `actionDescriptors` suites.
  *
- * All three start the same way: take one row of `ACTION_DESCRIPTORS` by tool
+ * They all start the same way: take one row of `ACTION_DESCRIPTORS` by tool
  * name and assert something about it. Each had its own copy of that lookup, and
  * they disagreed about a missing row — one threw `Cannot read properties of
  * undefined`, one returned `undefined` and let the assertion report it.

@@ -16,6 +16,7 @@
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { resolveApiRowStates, type ApiOwner } from '@/core/state/apiRowState';
+import { plain } from '@/core/utils/plainText';
 import { fetchApiAccessRows } from '@/features/app-builder/services/apiAccessRows';
 import { computeRequiredApis } from '@/features/app-builder/services/apiSubscriber';
 import { getAppBuilderComponentEntry } from '@/features/components/services/appBuilderComponentCatalogLoader';
@@ -45,14 +46,14 @@ export const handleListOrgConsoleApis: MessageHandler<{
      * unowned here and owned there — the drift this step exists to prevent.
      */
     picks?: Record<string, string[]>;
-}> = async (_context, payload) => {
+}> = async (context, payload) => {
     const authService = ServiceLocator.getAuthenticationService();
     if (!(await authService.isAuthenticated())) {
         // TYPED, not just prose: the picker renders a "Sign In with Adobe" action for
         // this code instead of a Retry, which cannot fix being signed out.
         return {
             success: false,
-            error: 'Adobe sign-in required to list Adobe APIs.',
+            error: plain('Adobe sign-in required to list Adobe APIs.'),
             code: ErrorCode.AUTH_REQUIRED,
         };
     }
@@ -67,7 +68,7 @@ export const handleListOrgConsoleApis: MessageHandler<{
     if (!org?.id) {
         return {
             success: false,
-            error: 'No Adobe organization selected. Complete Adobe sign-in first.',
+            error: plain('No Adobe organization selected. Complete Adobe sign-in first.'),
         };
     }
 
@@ -113,6 +114,8 @@ export const handleListOrgConsoleApis: MessageHandler<{
             },
         };
     } catch (err) {
-        return { success: false, error: `Could not list Adobe APIs: ${toError(err).message}` };
+        // Adobe's own words go to the log; the screen says what did not happen (PL-124).
+        context.logger.warn(`[Console APIs] Could not list Adobe APIs: ${toError(err).message}`);
+        return { success: false, error: plain('Could not list Adobe APIs.') };
     }
 };

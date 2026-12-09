@@ -15,6 +15,7 @@ import type { GitHubFileOperations } from '../../services/github/githubFileOpera
 import type { GitHubRepoLifecycle } from '../../services/github/githubRepoLifecycle';
 import type { GitHubRepoOperations } from '../../services/github/githubRepoOperations';
 import type { HelixService } from '../../services/helix/helixService';
+import type { PlainText } from '@/core/utils/plainText';
 import type { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { BundleImportResult } from '@/types/projectFile';
@@ -25,22 +26,26 @@ import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
  */
 export interface StorefrontSetupResult {
     success: boolean;
-    error?: string;
+    /** What failed, for the SC; the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     repoUrl?: string;
     repoOwner?: string;
     repoName?: string;
     /** See {@link RepoInfo.pdpCaveats} — spread in from the threaded repoInfo. */
-    pdpCaveats?: string[];
+    pdpCaveats?: PlainText[];
     /** Links the content copy found to pages the source lacks; the project records them. */
     brokenLinks?: StorefrontBrokenLink[];
     /** See {@link RepoInfo.pipelineWarnings} — spread in from the threaded repoInfo. */
-    pipelineWarnings?: string[];
+    pipelineWarnings?: PlainText[];
     /** See {@link RepoInfo.installedBlockLibraries} — spread in from the threaded repoInfo. */
     installedBlockLibraries?: InstalledBlockLibrary[];
     /** See {@link RepoInfo.storefrontBuildComplete} — spread in from the threaded repoInfo. */
     storefrontBuildComplete?: boolean;
     /** See {@link RepoInfo.codeNotServed} — spread in from the threaded repoInfo. */
     codeNotServed?: string[];
+    /** See {@link RepoInfo.blocksNeedingExamples} — spread in from the threaded repoInfo. */
+    blocksNeedingExamples?: string[];
     /** See {@link RepoInfo.bundleImport} — spread in from the threaded repoInfo. */
     bundleImport?: BundleImportResult;
     /** See {@link RepoInfo.siteWritten} — spread in from the threaded repoInfo. */
@@ -100,13 +105,13 @@ export interface RepoInfo {
      * Empty or absent means no caveat. Anything in here changes what the
      * completion message says.
      */
-    pdpCaveats?: string[];
+    pdpCaveats?: PlainText[];
     /**
      * The content pipeline's sentences for the SC (EDS-55): pages the source has that
      * the storefront does not serve, old pages that may still be live, an empty block
      * palette. Shown last among the caveats. Absent when it had nothing to say.
      */
-    pipelineWarnings?: string[];
+    pipelineWarnings?: PlainText[];
     /**
      * The block libraries phase 2 installed, one record each, spread into
      * {@link StorefrontSetupResult} and on to project creation, which saves them onto
@@ -127,6 +132,12 @@ export interface RepoInfo {
      * step (PL-101). Absent when the site serves them all.
      */
     codeNotServed?: string[];
+    /**
+     * The blocks whose DA.live example the block list left on a placeholder
+     * (`EdsPipelineResult.blocksNeedingExamples`), for creation to record on the project
+     * (`examplesNeededRecord.ts`, the Draft Examples tile). Absent when the list was not written.
+     */
+    blocksNeedingExamples?: string[];
     /**
      * Set when phase 1 made the repository from an imported bundle (EDS-72): the commit
      * pushed and the content site the bundle names, for creation to record on the project.

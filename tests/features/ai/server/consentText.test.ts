@@ -5,6 +5,8 @@
 
 import { buildConsentPrompt, renderTargetForConsent } from '@/features/ai/server/consentText';
 import { rememberShownClear } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import { forgetShownHolders, handOut } from '@/features/data-installer/services/shownHolders';
+import { plain } from '@/core/utils/plainText';
 
 describe('renderTargetForConsent', () => {
     it('shows a list of flat objects as their values, joined', () => {
@@ -25,13 +27,35 @@ describe('renderTargetForConsent', () => {
  * datapack's data from Commerce (step-05 S7). The dialog names the project AND shows the choice.
  */
 describe('buildConsentPrompt for a reset that can uninstall the datapack', () => {
-    const OPEN = 'Project: acme';
+    const OPEN = plain('Project: acme');
 
     it('names the open project and says the datapack is uninstalled, with the answer about the changes', () => {
         const prompt = buildConsentPrompt('reset_project', { confirm: true, removeData: true, changes: 'drop' }, OPEN);
 
         expect(prompt?.detail).toContain('Commerce');
         expect(prompt?.detail.endsWith(`${OPEN}\nUninstall Datapack: true\nYour changes: drop`)).toBe(true);
+    });
+
+    // DI-40: "remove" alone would not say what goes.
+    it('names what the user added that goes too, from the list the agent was handed, and nothing when they are kept', () => {
+        handOut('agent', '/projects/acme', { pack: { name: 'bodea', version: 'main' }, holders: [{ kind: 'b2b_companies', name: 'Acme Industrial', others: 3 }], agreed: [] });
+
+        const prompt = buildConsentPrompt('reset_project', { confirm: true, removeData: true, added: 'remove' }, OPEN);
+        expect(prompt?.detail).toContain('Also deletes what you added:\nCompany: Acme Industrial (3 customers)');
+        expect(prompt?.detail).toContain('What you added: remove');
+        const uninstall = buildConsentPrompt('uninstall_datapack', { confirm: true, datapackName: 'bodea', version: 'main', added: 'remove' }, OPEN);
+        expect(uninstall?.detail).toContain('Company: Acme Industrial (3 customers)');
+        expect(buildConsentPrompt('reset_project', { confirm: true, removeData: true, added: 'keep' }, OPEN)?.detail).not.toContain('Acme Industrial');
+        forgetShownHolders();
+    });
+
+    it('names nothing for a reset or a delete that does not uninstall the datapack', () => {
+        handOut('agent', '/projects/acme', { pack: { name: 'bodea', version: 'main' }, holders: [{ kind: 'b2b_companies', name: 'Acme Industrial', others: 3 }], agreed: [] });
+
+        expect(buildConsentPrompt('reset_project', { confirm: true, added: 'remove' }, OPEN)?.detail).not.toContain('Acme Industrial');
+        expect(buildConsentPrompt('delete_project', { name: 'acme', added: 'remove' })?.detail).not.toContain('Acme Industrial');
+        expect(buildConsentPrompt('delete_project', { name: 'acme', removeData: true, added: 'remove' })?.detail).toContain('Acme Industrial');
+        forgetShownHolders();
     });
 
     it('CONTROL: a plain reset names only the open project', () => {
@@ -47,10 +71,10 @@ describe('buildConsentPrompt for a reset that can uninstall the datapack', () =>
  * websites, and the warning when another project uses one (S3, owner review 2026-11-13).
  */
 describe('buildConsentPrompt for clear_demo_data', () => {
-    const OPEN = 'Project: zz-tester';
+    const OPEN = plain('Project: zz-tester');
 
     it("names the open project, the list's websites and the warning, from the plan the token names", () => {
-        const warning = 'The project Neighbour also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.';
+        const warning = plain('The project Neighbour also uses the website tailspin_test_website. Clearing it also removes what was added there by hand for that project.');
         rememberShownClear('tok-consent-1', { websites: ['tailspin_test_website', 'bodea'], warning });
 
         const prompt = buildConsentPrompt('clear_demo_data', { token: 'tok-consent-1', confirm: true }, OPEN);
@@ -84,7 +108,7 @@ describe('buildConsentPrompt for clear_demo_data', () => {
  * each project that keeps its datapack and data, and the answers by project name (step 06 C6).
  */
 describe('buildConsentPrompt for clear_commerce_instance', () => {
-    const OPEN = 'Project: zz-tester';
+    const OPEN = plain('Project: zz-tester');
     const PROJECTS = [
         { path: '/p/zz', name: 'Zz Tester', datapack: 'zz-test' },
         { path: '/p/nb', name: 'Neighbour Demo', datapack: 'nb-pack' },

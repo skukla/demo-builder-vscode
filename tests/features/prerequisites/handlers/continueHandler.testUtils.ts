@@ -133,7 +133,7 @@ export interface ContinueHandlerHarness {
 }
 
 /**
- * The collaborators two continueHandler suites set up identically.
+ * The collaborators that more than one continueHandler suite sets up identically.
  *
  * The two `mockImplementation`s are the real behaviour, not stubs: `hasNodeVersions`
  * answers whether the mapping has any keys, and `getNodeVersionKeys` returns them

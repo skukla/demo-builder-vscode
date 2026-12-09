@@ -19,6 +19,7 @@
 
 import * as vscode from 'vscode';
 import { detectProjectOrgMismatch, type OrgAwareAuthManager } from './detectProjectOrgMismatch';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { askDuringOperation } from '@/core/vscode/operationPrompt';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -45,13 +46,12 @@ export interface OrgContextAuthManager extends OrgAwareAuthManager {
 }
 
 /** Build the mismatch prompt, naming the current org + project where known. */
-function buildPrompt(projectName: string, currentOrg: string | undefined): string {
+function buildPrompt(projectName: string, currentOrg: string | undefined): PlainText {
+    const project = plainName(projectName);
     if (currentOrg) {
-        return `You're signed into ${currentOrg} — but "${projectName}" was created in a `
-            + 'different Adobe organization. Switch organizations to continue.';
+        return plainLine`You're signed into ${plainName(currentOrg)} — but "${project}" was created in a different Adobe organization. Switch organizations to continue.`;
     }
-    return `"${projectName}" was created in a different Adobe organization than the one `
-        + 'you\'re signed into. Switch organizations to continue.';
+    return plainLine`"${project}" was created in a different Adobe organization than the one you're signed into. Switch organizations to continue.`;
 }
 
 /**
@@ -81,7 +81,7 @@ export async function ensureProjectOrgContext(options: {
     logger.warn(`${logPrefix} Project org not reachable by the current token`);
 
     const selection = await askDuringOperation(
-        { title: 'Switch Adobe Organization', message: buildPrompt(project.name, initial.currentOrg) },
+        { title: plain('Switch Adobe Organization'), message: buildPrompt(project.name, initial.currentOrg) },
         'Switch IMS Org',
         'Cancel',
     );

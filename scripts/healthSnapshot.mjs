@@ -162,12 +162,12 @@ function measure() {
     } else missing.push('debt.archExemptions');
 
     // ---- enforcement ----
-    const hb = readFileSync(join(REPO, 'docs/development/handbook.md'), 'utf8');
-    const conv = /This handbook states (\d+) conventions\. (\d+) of them are enforced/.exec(hb);
+    const index = readFileSync(join(REPO, 'docs/development/conventions.md'), 'utf8');
+    const conv = /\*\*(\d+)\*\* conventions, \*\*(\d+)\*\* enforced/.exec(index);
     if (conv) {
         m['conventions.total'] = +conv[1];
         m['conventions.enforced'] = +conv[2];
-    } else missing.push('conventions.* (the handbook sentence did not match)');
+    } else missing.push('conventions.* (the totals line in conventions.md did not match)');
 
     m['suite.testFiles'] = sh("git ls-files 'tests/**/*.test.ts' 'tests/**/*.test.tsx'")
         .split('\n')
@@ -229,7 +229,7 @@ history._definitions = {
     'dup.tests.pairsWebview|pairsService': 'the same run, split by whether either side of the pair is a .tsx suite',
     'mutation.*': 'READ from reports/mutation/baseline.json, never re-measured here. scoreWeighted is killed/total mutants across pinned modules — NOT a mean of per-module percentages, which would weigh a 40-mutant module equally with a 400-mutant one',
     'debt.*': 'the length of each shrink-only ledger, read from the file that owns it',
-    'conventions.*': 'the sentence in docs/development/handbook.md that tests/sop pins',
+    'conventions.*': 'the totals line in docs/development/conventions.md, generated from the handbook',
     'suite.testFiles': 'git ls-files over tests/**/*.test.ts(x)',
 };
 const prev = history.snapshots.at(-1)?.metrics;

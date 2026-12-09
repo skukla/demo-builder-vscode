@@ -52,92 +52,13 @@ function isCheckScript(name: string): boolean {
 
 const registered = new Map<string, Instrument>(INSTRUMENTS.map((i) => [i.id, i]));
 
-/**
- * The cadence table in the root CLAUDE.md states a COUNT of enforcer suites. A count
- * in prose is a claim, and this repo's rule is that a claim needs something keeping it
- * true. It did not have one: the table said 18 while 19 existed on disk, found on
- * 2026-08-30 while adding the 19th.
- *
- * The registry itself carries no `sop-test` entries — enforcer suites run under jest,
- * so unlike a periodic scan they cannot silently stop running, and listing all 19 would
- * be bookkeeping for its own sake. What CAN rot is the number written down beside them,
- * so that is what is checked.
+/*
+ * The prose counts of enforcer suites, hook rules and periodic and overnight instruments that
+ * CLAUDE.md and the handbook used to state were pinned here. They were removed with the numbers
+ * themselves on 2026-12-01 (PL-125 step 1), so the cadence table names where each layer lives
+ * instead of how big it is. A typed count is to be banned rather than matched: PL-125 step 3
+ * adds that check (`.rptc/complete/no-hand-maintained-counts/overview.md`).
  */
-describe('the enforcer-suite count in CLAUDE.md matches the disk', () => {
-    const CLAUDE_MD = join(__dirname, '..', '..', 'CLAUDE.md');
-
-    it('CONTROL: the cadence row is present and states a number', () => {
-        const row = readFileSync(CLAUDE_MD, 'utf8').match(
-            /\|\s*per-jest-run\s*\|\s*(\d+) enforcer suites/
-        );
-        expect(row).not.toBeNull();
-    });
-
-    it('the handbook states the same two counts as CLAUDE.md does', () => {
-        // The handbook lists the enforcement layers with counts of its own. Written
-        // in prose, unchecked, and wrong within the hour of being edited — the fifth
-        // instance of this failure found on 2026-08-30, and the reason it is pinned.
-        const hb = readFileSync(join(REPO_ROOT, 'docs/development/handbook.md'), 'utf8');
-        const suites = hb.match(/(\d+) in `tests\/sop\/`/);
-        const hooks = hb.match(/(\d+) rules in `\.claude\/hooks\/rules\/`/);
-        expect({ suites: suites?.[1], hooks: hooks?.[1] }).toEqual({
-            suites: String(readdirSync(__dirname).filter((f) => f.endsWith('.test.ts')).length),
-            hooks: String(readdirSync(HOOK_RULES_DIR).filter((f) => f.endsWith('.rule')).length),
-        });
-    });
-
-    it('the stated hook-rule count equals the rules on disk', () => {
-        // Added 2026-08-30 with the tenth rule, when CLAUDE.md still said nine.
-        // The suite count below was pinned; this one was not, so the same class of
-        // unchecked prose count had gone stale in the row directly above it.
-        const claimed = Number(
-            readFileSync(CLAUDE_MD, 'utf8').match(/\|\s*per-tool-call\s*\|\s*(\d+) hook rules/)![1]
-        );
-        const onDisk = readdirSync(HOOK_RULES_DIR).filter((f) => f.endsWith('.rule')).length;
-        expect({ claimed, onDisk }).toEqual({ claimed: onDisk, onDisk });
-    });
-
-    it('the stated PERIODIC counts equal what the registry actually holds', () => {
-        // The fourth row of that same cadence table, and the last one nobody
-        // checked. It said "10 scripted checks + 9 guided reviews" while the sweep
-        // ran 16 and named 10 — stale by six, in the file loaded into every
-        // session. Its three sibling rows were pinned; this one was not, which is
-        // the whole reason it drifted. Found 2026-09-10 by asking the registry
-        // instead of reading the sentence.
-        const row = readFileSync(CLAUDE_MD, 'utf8').match(
-            /\|\s*periodic\s*\|\s*(\d+) scripted checks \+ (\d+) guided reviews/
-        );
-        expect(row).not.toBeNull();
-
-        const periodic = INSTRUMENTS.filter((i) => i.cadence === 'periodic');
-        expect({
-            scripted: Number(row![1]),
-            guided: Number(row![2]),
-        }).toEqual({
-            scripted: sweepable().length,
-            guided: periodic.filter((i) => i.runs === null).length,
-        });
-    });
-
-    it('the stated OVERNIGHT count equals what the registry actually holds', () => {
-        // The mutation runs left the sweep on 2026-10-09 for a cadence of their
-        // own. A row naming where they went is only worth having if its number
-        // cannot drift the way the periodic row's did.
-        const row = readFileSync(CLAUDE_MD, 'utf8').match(/\|\s*overnight\s*\|\s*(\d+) /);
-        expect(row).not.toBeNull();
-        expect(Number(row![1])).toBe(INSTRUMENTS.filter((i) => i.cadence === 'overnight').length);
-    });
-
-    it('the stated count equals the suites in tests/sop/', () => {
-        const claimed = Number(
-            readFileSync(CLAUDE_MD, 'utf8').match(
-                /\|\s*per-jest-run\s*\|\s*(\d+) enforcer suites/
-            )![1]
-        );
-        const onDisk = readdirSync(__dirname).filter((f) => f.endsWith('.test.ts')).length;
-        expect({ claimed, onDisk }).toEqual({ claimed: onDisk, onDisk });
-    });
-});
 
 describe('the tooling registry matches what is on disk', () => {
     it('CONTROL: the registry and both directory walks are non-empty', () => {

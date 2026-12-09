@@ -63,7 +63,7 @@ describe('executeEdsPipeline - clearing content', () => {
                     copyContentFromSource: jest.fn(),
                 },
                 blockLibOps: {
-                    createBlockLibraryFromTemplate: jest.fn(),
+                    writeStorefrontBlockLibrary: jest.fn(),
                 },
             },
             githubFileOps: { getFileContent: jest.fn() },
@@ -165,7 +165,8 @@ describe('executeEdsPipeline - clearing content', () => {
             const result = await executeEdsPipeline(params, services, onProgress);
 
             expect(result.success).toBe(false);
-            expect(result.error).toBe('Content clear failed: DA.live refused the delete');
+            expect(result.error).toBe("The old content couldn't be deleted from DA.live.");
+            expect(result.agentDetail).toContain('DA.live refused the delete');
             expect(mockUnpublishPages).not.toHaveBeenCalled();
         });
 

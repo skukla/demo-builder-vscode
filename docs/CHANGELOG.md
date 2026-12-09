@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-beta.154] - 2026-12-08
+
+Block libraries in DA.live without the Universal Editor, datapack removals that take out what they should and say what they left, failures said in plain words everywhere, and Demo Builder's tools in every AI chat.
+
+**Not yet checked.** Many of this release's changes shipped before their live test, by the owner's decision: block library updates, the delete that removes the API Mesh and integrations, Clear Demo Data, several datapack uninstall cases, and the pop-up links fix among them. They are walked after the release.
+
+### Added
+
+- **Every block in DA.live has a real example.** A new storefront's block palette lists Adobe's blocks and your block libraries' blocks, each with a tested example, and leaves out the Commerce page parts an author never places (cart, checkout, account, header, footer). With DA.live Classic authoring, pages open in DA.live's own editor, not the Universal Editor.
+- **Draft Examples.** A dashboard button, amber while some block still has a placeholder example, has your AI write an example for each such block and save it after you look at it.
+- **A block library's update replaces the blocks nobody changed.** Blocks you edited stay, and the update says which. A brand library's theme and other files come with it. An agent's confirmed update does the same.
+- **Demo Builder's tools are in every window's AI chat.** Nothing to turn on and no question asked; uninstalling Demo Builder takes its entry out again and leaves every other tool where it was.
+- **One prompt list for every project.** The Prompts button opens the Prompt Library, the same list in every project, and it opens with no project at all.
+- **Uninstall offers Remove Everything.** When your own products or categories keep part of a datapack in the store, uninstall asks once and can remove all of it, or keep those things and say so.
+- **Pop-up links work on B2B storefronts.** A link to a `/modals/` page opens in a pop-up; a page that can't be shown that way opens as a normal page. New and updated storefronts get it.
+- **Agents can do more.** Read a page's saved versions in DA.live (`read_page_history`), edit and publish pages on a demo package's own source site, see and switch the GitHub account a storefront uses (the wizard offers the switch too), name projects with spaces as the wizard does, and search Debug Logs for several words at once.
+
+### Changed
+
+- **Deleting a project removes its API Mesh and integrations from Adobe.** A new box in the Delete window, ticked to start. Anything that won't come out keeps the project and is listed; a workspace another local project uses is kept and named. A storefront you keep is republished without them.
+- **Deleting a storefront's repository removes its AEM site configuration,** and a cancelled creation removes the one it made.
+- **A new storefront has its own sitemap,** listing only its own pages at its own address, not the template's.
+- **Uninstall takes your things out of a datapack's shared catalog** instead of keeping the catalog. Your products and categories stay in the store; a catalog that stays for another reason is left exactly as it was.
+- **Failures read in our own words on every screen.** Storefront, mesh, App Builder, sign-in, updates, project creation, datapacks and ERP screens no longer show raw error text. Agents still get the raw detail.
+- **The Updates window asks its questions under the row they are about,** with the list in view, and a library update's note is one count.
+- **Screens fit beside the AI chat.** Wizard tabs and the step strip wrap, the dashboard keeps one row of tiles, the Prompt Library shows two cards across, and a failed install's reason has room to read.
+
+### Fixed
+
+- **Datapacks.** Installing a B2B datapack again leaves its company admins alone; tier prices for all groups install; the install preview knows what the store already has; a yes/no attribute takes no options from a datapack; Clear removes everything it lists or says what stayed; a second uninstall doesn't ask about what the first took; a copy or file load where nothing landed takes its empty datapack away and names why.
+- **An agent's call that did nothing never says "done".** Refused, failed and cancelled agent actions no longer show as finished in the window.
+- **Deleting a project whose integration folder is gone** stops and says the integration was not undeployed, instead of undeploying the wrong thing. A mesh is deleted without needing its folder.
+- **A block library that can't be reached** holds up only its own blocks, and an agent can remove it.
+- **A check for updates no longer undoes what was saved while it ran,** and the Updates window keeps moving through a long integration step.
+- **The projects list no longer opens the projects it reads,** so the Prompt Library names the right open project.
+- **The catalog menu step no longer blames DA.live** when the product page service turns category pages down. It names the pages, says to republish to try again, and offers Skip This Step if creation paused on it.
+- **A removed Commerce credential never leaves the machine** in an exported settings file.
+- **Prerequisites:** a failed install turns Install and Recheck back on, and Install on a tool already there gives its row an answer.
+- **Storefronts:** every head.html script carries the page's security nonce, config.json names the project's store, an agent-made storefront gets its package's blocks, and an AEM that is down no longer blames your GitHub account.
+- **The dashboard shows the project's stack name again.** It had been missing since before beta.153.
+- **Integrations:** a system that is not an ERP gets no ERP actions, words or clean-up, and an integration's folder follows a repository that was made again.
+- **Site admins lost during a storefront reset or repair are named** at the end, and after a retry.
+- **Diagnostics reads AEM's code status the way Code Sync does.**
+- **Security:** fine-grained GitHub tokens are redacted from logs, and several dependencies are updated for security fixes.
+
+### Removed
+
+- **The Universal Editor files** leave a storefront when its template update brings Adobe's deletion of them.
+
+The optional release-cut passes (sweep, codebase sweep, reflect, battery and scans) were skipped this cut for speed; each last ran between 2026-11-16 and 2026-12-05.
+
 ## [1.0.0-beta.153] - 2026-11-20
 
 Datapacks you never manage versions of, a project creation that stops on a failed step instead of failing, reset and delete for several projects at once, and windows that ask, run and end the same way everywhere.
@@ -86,7 +137,7 @@ Datapacks you never manage versions of, a project creation that stops on a faile
 - **You name the ERP; the integration keeps the name "ERP Integration".** Adding the ERP integration used to name both after what you typed ("Tailspin" gave "Tailspin Integration" and "Tailspin ERP"), but one integration serves every ERP you add to it, so it no longer takes the first one's name. The Add dialog's field is now "ERP name" (placeholder "Acme ERP"), and the line under it says only "Can't be renamed once deployed." Projects made before keep their names. Agents' `add_integration` follows the same rule.
 - **Change the ERP integration's names before the project is created.** In the wizard's Integrations step its card shows the names it was given ("ERP Integration", "Comes with Tailspin ERP"). The pencil renames the integration, as on the dashboard, and the card's **Settings** renames the ERP. A typo used to mean removing the integration and adding it again.
 - **The Node note on a catalog tile no longer cuts off its description.** "Installs Node 24 on first use." is now a note of its own under the tile's description.
-- **Type a repository name the way you would say it.** The new-repository field keeps what you type ("Kukla Tailspin") and shows the GitHub name beneath it ("Will be created as skukla/kukla-tailspin"), as the project-name field does. It used to rewrite the text under the cursor on every keystroke. A trailing space or dot is no longer carried into the name.
+- **Type a repository name the way you would say it.** The new-repository field keeps what you type ("Acme Blue Door") and shows the GitHub name beneath it ("Will be created as skukla/acme-blue-door"), as the project-name field does. It used to rewrite the text under the cursor on every keystroke. A trailing space or dot is no longer carried into the name.
 - **Export from this instance shows only with the Data Installer service's engine.** Exporting a store into a datapack is the service's job, and its export has not saved what it reads since August, into a catalog other teams share. With Demo Builder's engine, the default, the Data Installer screen no longer offers the link, and `start_datapack_export` refuses and names the setting that switches to the service. Save a pack as a zip file instead.
 - **Export says where the file went.** The notice after exporting a project now names the file ("tailspin exported to ~/Downloads/tailspin.project.demo-builder.json") and offers **Open File** and **Reveal in Finder** (Reveal in File Explorer on Windows). It used to say only "tailspin exported."
 - **The IMS Org badge says why your organization isn't confirmed.** It used to show a gray "Not checked" with "Sign in to check" whenever the org could not be confirmed, including when you were already signed in and Adobe simply had not answered yet. It now shows **Signed out** with **Sign in** when your Adobe session has ended, or **Not verified** with **Verify** when you are signed in but the org has not been confirmed. Verify re-runs the check with no sign-in. Both are yellow rather than gray, so they read as needing attention. A wrong org is still red, with the Switch IMS Org banner.
@@ -515,7 +566,7 @@ Of 1,620 commits, 774 are tests, 367 documentation and 172 refactors. The CSS wo
   redirect order that leaves the results file EMPTY (`2>&1 > file`), so a
   `grep -c FAIL` on it returns a clean-looking zero — 4 of 6 measured sessions
   copied it. Corrected, and `rules/11-jest-redirect.rule` now blocks the form.
-  `docs/architecture/error-handling.md` named a component deleted in `44f74d2d7`.
+  `docs/architecture/error-handling.md` named a component deleted in `46b14ed58`.
 
 ## [1.0.0-beta.142] - 2026-08-24
 
@@ -1653,7 +1704,7 @@ skip a published version.
 
 ### Removed
 
-- **Reverted: commerce-connect Slice 1 (PR #44).** The "Join shared storefront" / repoless satellite work merged on develop on 2026-06-09 was reverted on 2026-06-10 ahead of this release so a release build wouldn't carry an unfinished feature. The branch is preserved on origin as `claude/commerce-connect-slice-1-plan-bgVlb` (tip `bddc3aec`); restoring requires either `git checkout` the branch or `git revert` the revert commit (`6985e09b`). Net effect: 116 files reverted, including all `JoinStorefrontScreen`, `resolveJoinLink`, `storefront-share.json` marker, satellite phase machinery, and `JoinDescriptor` plumbing. No user impact (feature never reached a release).
+- **Reverted: commerce-connect Slice 1 (PR #44).** The "Join shared storefront" / repoless satellite work merged on develop on 2026-06-09 was reverted on 2026-06-10 ahead of this release so a release build wouldn't carry an unfinished feature. The branch is preserved on origin as `claude/commerce-connect-slice-1-plan-bgVlb` (tip `a6bacc6b`); restoring requires either `git checkout` the branch or `git revert` the revert commit (`21ddaf44`). Net effect: 116 files reverted, including all `JoinStorefrontScreen`, `resolveJoinLink`, `storefront-share.json` marker, satellite phase machinery, and `JoinDescriptor` plumbing. No user impact (feature never reached a release).
 
 ## [1.0.0-beta.112] - 2026-06-07
 

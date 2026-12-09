@@ -1,6 +1,6 @@
 # Human copy for the agent consent dialog — SHIPPED 2026-08-25
 
-**Done in `201ebe086`, and smaller than filed.** The item scoped 60 write tools
+**Done in `63f98bb07`, and smaller than filed.** The item scoped 60 write tools
 because every one of them could raise a dialog. Re-aiming the gate at operations
 that actually warrant interrupting took that to **15**, and all 15 are written.
 

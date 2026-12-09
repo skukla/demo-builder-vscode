@@ -1,7 +1,7 @@
 /**
  * ResetAllCommand — the cleanup steps themselves.
  *
- * The two sibling suites cover Adobe CLI logout and the security guards. This
+ * The sibling suites cover Adobe CLI logout and the security guards. This
  * one covers the rest of the sequence: the confirmation, stopping the demo,
  * closing panels, removing Demo Builder workspace folders, and clearing the
  * three pieces of state that outlive the .demo-builder directory.

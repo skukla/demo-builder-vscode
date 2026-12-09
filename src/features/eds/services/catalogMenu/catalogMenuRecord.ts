@@ -19,6 +19,7 @@
 
 import type { CatalogMenuRecord } from './catalogMenuService';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 
 const KEY = 'catalogMenu';
@@ -100,7 +101,7 @@ function toStored(record: CatalogMenuRecord): StoredRecord {
 export function writeCatalogMenuRecord(project: Project, record: CatalogMenuRecord): void {
     const instance = project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT];
     if (!instance) {
-        throw new Error('This project has no storefront to keep the catalog menu record on');
+        throw new PlainError(plain('This project has no storefront to keep the catalog menu record on'));
     }
     const metadata = { ...(instance.metadata ?? {}) };
     if (isEmptyRecord(record)) {

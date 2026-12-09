@@ -147,16 +147,18 @@ describe('prepareStoreOnAdd', () => {
 
         expect(outcome).toStrictEqual({
             status: 'prepared',
-            warning: 'Commerce refused part of the demo setup: Price scope: catalog/price/scope: 0 → 1: not allowed.',
+            warning: "Commerce refused part of the demo setup. Price scope: Couldn't change catalog/price/scope.",
+            reason: "Couldn't change catalog/price/scope: not allowed",
         });
     });
 
     it('is failed, with the reason, when Commerce cannot be opened', async () => {
-        mockOpenCommerce.mockResolvedValue({ refusal: 'Sign in to Adobe first.' });
+        mockOpenCommerce.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe first.' });
 
         await expect(prepareStoreOnAdd(project(), ENTRY, { ...ctx, saveProject: jest.fn() }, jest.fn())).resolves.toStrictEqual({
             status: 'failed',
             detail: 'Sign in to Adobe first.',
+            reason: 'Error: Adobe sign-in required.',
         });
     });
 });

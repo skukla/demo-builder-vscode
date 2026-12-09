@@ -57,7 +57,7 @@ async function chooseFromKebab(index: number, label: string): Promise<void> {
 
 /** Render with the seed list already showing, then answer everything with `answer`. */
 async function seedThenAnswer(answer: unknown) {
-    const rendered = await renderScreen({ projectOverrides: { aiPrompts: SEEDED } });
+    const rendered = await renderScreen({ prompts: SEEDED });
     (rendered.webviewClient.request as jest.Mock).mockResolvedValue(answer);
     return rendered;
 }
@@ -68,13 +68,11 @@ describe('AiOverviewScreen — unusable responses', () => {
     });
 
     describe.each(UNUSABLE)('given %s', (_label, answer) => {
-        it('keeps the seeded list when the mount fetch answers that way', async () => {
-            await renderScreen({
-                projectOverrides: { aiPrompts: SEEDED },
-                requestOverrides: { 'list-ai-prompts': answer },
-            });
+        it('shows no prompts when the mount fetch answers that way', async () => {
+            await renderScreen({ requestOverrides: { 'list-ai-prompts': answer } });
 
-            expectListUntouched();
+            expect(visibleTitles()).toStrictEqual([]);
+            expect(screen.getByTestId('ai-new-prompt-tile')).toBeInTheDocument();
         });
 
         it('keeps the list when a save answers that way', async () => {

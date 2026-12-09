@@ -11,7 +11,7 @@
  * to be triaged by hand each time teaches people to dismiss alerts.
  *
  * WHAT TO DO INSTEAD. Build the URL by parts: `new URL(base)`, set `.username` and
- * `.password`, read it back. The two helper tests that assert the injected-URL
+ * `.password`, read it back. The helper tests that assert the injected-URL
  * contract and the validators that must ACCEPT a credentialed URL all do this now —
  * the same proof, spelled by no literal. Prose in a comment is caught too: write
  * "user-colon-password-at-host", not the shape.

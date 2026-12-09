@@ -18,6 +18,7 @@
 
 import React, { useCallback } from 'react';
 import type { ServiceGroup, UniqueField } from '../configureTypes';
+import type { PlainText } from '@/core/utils/plainText';
 import { StoreConfigFieldRow } from '@/features/components/ui/components/StoreConfigFieldRow';
 import { useAutoStoreDetect } from '@/features/components/ui/hooks/useAutoStoreDetect';
 import { useStoreDiscovery } from '@/features/components/ui/hooks/useStoreDiscovery';
@@ -36,7 +37,7 @@ export interface UseConfigureFieldRowProps {
     /** Write a field's value to every component that declares it. */
     updateField: (field: UniqueField, value: string | boolean) => void;
     /** Validation errors across every section, keyed by field. */
-    validationErrors: Record<string, string>;
+    validationErrors: Record<string, PlainText>;
     /** Field keys the user has edited. */
     touchedFields: Set<string>;
     /** Trim a URL field's trailing slash on blur. */

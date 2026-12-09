@@ -14,7 +14,7 @@
  *   - critical: true patch failure → throws CodePatchCriticalError after the
  *     result is recorded (escape hatch for the rare load-bearing case)
  *
- * Recovered from v1 `templatePatchRegistry` (`git show 'f6a7d029^:…'`).
+ * Recovered from v1 `templatePatchRegistry` (`git show '304144cd^:…'`).
  * Three deltas from v1:
  *   - `filePath` → `target` (matches content-patch naming family)
  *   - Definitions externalized (v1's one structural flaw was bundled payloads)
@@ -23,7 +23,7 @@
  *
  * Cross-references:
  *   - ADR-006 (the decision record)
- *   - `.rptc/plans/thin-layer-storefront-adr-006/v1-prior-art.md` (file inventory
+ *   - `.rptc/complete/thin-layer-storefront-adr-006/v1-prior-art.md` (file inventory
  *     + verified v1 shapes)
  *   - `contentPatchRegistry.ts` (uses the same `fetchExternalPatches` helper)
  *
@@ -32,6 +32,7 @@
 
 import { fetchExternalPatches, _clearExternalPatchCacheForTests } from './externalPatchFetcher';
 import { checkPatchTarget } from './patchTargetPolicy';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { CodePatchSource } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
 
@@ -92,9 +93,12 @@ export interface CodePatchResult {
  * demo. The failed result is attached so the caller can surface it via
  * the same report path as non-critical failures.
  */
-export class CodePatchCriticalError extends Error {
+export class CodePatchCriticalError extends PlainError {
     constructor(public readonly result: CodePatchResult) {
-        super(`Critical patch '${result.patchId}' failed: ${result.reason ?? 'unknown'}`);
+        super(
+            plainLine`A fix this storefront needs (${plainName(result.patchId)}) couldn't be applied.`,
+            `Critical patch '${result.patchId}' failed: ${result.reason ?? 'unknown'}`,
+        );
         this.name = 'CodePatchCriticalError';
     }
 }
@@ -167,7 +171,7 @@ export async function applyCodePatches(
                 patchId: id,
                 target: '(unknown)',
                 applied: false,
-                reason: 'Patch ledger unavailable (external fetch failed or no requested IDs in ledger)',
+                reason: plain('Patch ledger unavailable (external fetch failed or no requested IDs in ledger)'),
             });
         }
         return results;
@@ -183,7 +187,7 @@ export async function applyCodePatches(
                 patchId: id,
                 target: '(unknown)',
                 applied: false,
-                reason: 'Patch ID not in external ledger',
+                reason: plain('Patch ID not in external ledger'),
             });
         }
     }
@@ -230,7 +234,7 @@ function tryApplyOne(
             patchId: patch.id,
             target: patch.target,
             applied: false,
-            reason: `Target file '${patch.target}' not in working set`,
+            reason: plainLine`Target file '${plainName(patch.target)}' not in working set`,
         };
     }
 
@@ -241,7 +245,7 @@ function tryApplyOne(
             patchId: patch.id,
             target: patch.target,
             applied: false,
-            reason: 'Precondition not found (target has changed — possible template/library drift)',
+            reason: plain('Precondition not found (target has changed — possible template/library drift)'),
         };
     }
 

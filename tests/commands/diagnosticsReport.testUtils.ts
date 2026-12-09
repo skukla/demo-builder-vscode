@@ -39,7 +39,7 @@ export function makeReport(overrides: Partial<DiagnosticsReport> = {}): Diagnost
             adobeLoginCommand: { available: true },
             fileSystem: { canWrite: true },
         },
-        mcp: { running: true, tools: ['sign_in'], hasSignIn: true },
+        mcp: { running: true, everyWindow: ['claude', 'copilot'], tools: ['sign_in'], hasSignIn: true },
         githubCredential: {
             github: {
                 reachable: true,
@@ -106,7 +106,7 @@ export function makeTypedReport(overrides: Partial<DiagnosticsReport> = {}): Dia
             adobeLoginCommand: { available: true, supportsForceFlag: true },
             fileSystem: { canWrite: true, canRead: true, tempDir: '/tmp' },
         },
-        mcp: { running: true, socketPath: '/projects/.mcp.sock', tools: ['sign_in'], hasSignIn: true },
+        mcp: { running: true, everyWindow: ['claude', 'copilot'], socketPath: '/projects/.mcp.sock', tools: ['sign_in'], hasSignIn: true },
         githubCredential: { github: { reachable: true, login: 'sc' }, verdict: 'Credential is fine.' },
         ...overrides,
     };

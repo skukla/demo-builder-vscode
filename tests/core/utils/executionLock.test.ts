@@ -170,6 +170,32 @@ describe('ExecutionLock', () => {
         });
     });
 
+    describe('whenFree', () => {
+        it('ends with the run in progress, and starts none', async () => {
+            const lock = new ExecutionLock('test');
+            const release = await lock.acquire();
+            let free = false;
+            const waiting = lock.whenFree(60_000).then(() => (free = true));
+            await Promise.resolve();
+            expect(free).toBe(false);
+
+            release();
+            await waiting;
+
+            expect(lock.isLocked()).toBe(false);
+        });
+
+        it('waits no longer than it is told to', async () => {
+            const lock = new ExecutionLock('test');
+            const release = await lock.acquire();
+
+            await lock.whenFree(5);
+
+            expect(lock.isLocked()).toBe(true);
+            release();
+        });
+    });
+
     describe('timeout option', () => {
         it('should create lock with timeout', () => {
             const lock = new ExecutionLock('test', { timeoutMs: 1000 });

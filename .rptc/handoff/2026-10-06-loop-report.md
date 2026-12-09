@@ -45,4 +45,4 @@ waiting on you; two are ongoing cleanups. Everything is on
 - Backlog check passes (258 items). Every commit is logged.
 - Two design-only items were moved from "active" to "planned" — they have a plan and no code.
 - Hygiene scan: three dead citations point into the ERP and integration repos (not errors). Twelve items now cite code that moved, mostly because of tonight's file splits — advisory; read before working them.
-- Commits: `dd6784bb0` (A), `79f8ed297` (B), backlog log commits, and the merge.
+- Commits: `739532bc3` (A), `8d53379a1` (B), backlog log commits, and the merge.

@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # A storefront teardown leaves its pages live when the DA.live content is already gone
@@ -60,9 +60,10 @@ than adding a second one. `storefront/leftoverPages.ts`; the step is `leftover-p
 and says so, and the live check still stops it claiming the site is down.
 
 ## Shipped so far
-- 2026-10-09  fix(eds): storefront teardown unpublishes what Helix says is live (`1fcd35818`)
-- 2026-10-09  docs(backlog): EDS-33 built, logs its commit (`9ded02d82`)
-- 2026-10-09  fix(eds): a reset keeps the site up and unpublishes leftovers after republishing (`e6470fa0f`)
-- 2026-10-09  docs(backlog): EDS-33 logs the reset commit (`b641e4658`)
-- 2026-10-16  fix(reset): a trailing slash is the same page, so the cleanup no longer removes live pages (`a97f5dbcd`)
-- 2026-10-16  fix(reset): warnings land in the open modal, and cleanup never removes a page DA.live still has (`15310d4d5`)
+- 2026-10-09  fix(eds): storefront teardown unpublishes what Helix says is live (`5dd96a526`)
+- 2026-10-09  docs(backlog): EDS-33 built, logs its commit (`7db6e44b1`)
+- 2026-10-09  fix(eds): a reset keeps the site up and unpublishes leftovers after republishing (`c8b33d791`)
+- 2026-10-09  docs(backlog): EDS-33 logs the reset commit (`3223f35a4`)
+- 2026-10-16  fix(reset): a trailing slash is the same page, so the cleanup no longer removes live pages (`162e5195b`)
+- 2026-10-16  fix(reset): warnings land in the open modal, and cleanup never removes a page DA.live still has (`108e68893`)
+- 2026-11-20  Released in v1.0.0-beta.153

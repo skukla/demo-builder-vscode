@@ -19,6 +19,7 @@
  */
 
 import type { CheckResult, OnOpenCheck, OnOpenCheckContext } from './types';
+import { plain } from '@/core/utils/plainText';
 import type { McpDriftResult } from '@/features/ai/mcpDriftDetector';
 import { CHECK_IDS } from '@/types/messages';
 
@@ -40,8 +41,8 @@ export interface McpHealthCheckData {
     missing?: string[];
 }
 
-const HEALING_MESSAGE = 'Updating AI configuration';
-const RETRY_HINT = 'AI configuration update failed — retry from View AI Capabilities';
+const HEALING_MESSAGE = plain('Updating AI configuration');
+const RETRY_HINT = plain('AI configuration update failed — retry from View AI Capabilities');
 
 /**
  * Build the mcp-health check. Pass `detectMcpDrift` and a heal closure
@@ -74,7 +75,7 @@ export function createMcpHealthCheck(deps: McpHealthCheckDeps): OnOpenCheck {
             } catch (error) {
                 const message = error instanceof Error ? error.message : String(error);
                 logger.warn(`[McpHealth] Heal threw: ${message}`);
-                return { status: 'error', message };
+                return { status: 'error', message: RETRY_HINT };
             }
         },
     };

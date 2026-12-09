@@ -204,12 +204,15 @@ describe('getProjectNameError', () => {
     it('should reject a name another project already has', () => {
         expect(getProjectNameError('my-project', ['my-project'])).toBe(DUPLICATE);
         expect(getProjectNameError('my-project', ['other-project'])).toBeUndefined();
+        // One folder on macOS and Windows (AI-86).
+        expect(getProjectNameError('my-project', ['My-Project'])).toBe(DUPLICATE);
     });
 
     it('should let a rename keep its own current name', () => {
         // allowedName is the project being renamed: its own name is in existingNames
         // and must not count against it, while every other taken name still does.
         expect(getProjectNameError('my-project', ['my-project'], 'my-project')).toBeUndefined();
+        expect(getProjectNameError('my-project', ['My-Project'], 'My-Project')).toBeUndefined();
         expect(
             getProjectNameError('other-project', ['my-project', 'other-project'], 'my-project')
         ).toBe(DUPLICATE);

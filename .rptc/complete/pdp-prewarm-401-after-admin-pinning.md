@@ -103,7 +103,7 @@ storefront created since admin pinning landed.
 working log, so the early sections record dead ends (S2S refused, "Fix B does
 not work") that LATER sections overturn. Current state:
 
-- **Fix A — SHIPPED** (`3d73419b`). Prewarm publishes through the extension's
+- **Fix A — SHIPPED** (`0d8ca651`). Prewarm publishes through the extension's
   authenticated Helix path. Covers every SKU in the catalog at setup.
 - **Fix B — designed, not built.** An Admin API Key DOES clear the lock; the
   design is "the extension registers its org's key with the action". See

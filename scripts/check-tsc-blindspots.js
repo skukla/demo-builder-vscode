@@ -9,7 +9,7 @@
  * warning, it just never typechecks. That is exactly how the dashboard webview
  * entry (`src/features/dashboard/ui/index.tsx`, beside an `index.ts` barrel)
  * went unchecked for months and hid a dead `data?.brandName` wire read
- * (fixed in 20f45f8f; entry renamed to main.tsx).
+ * (fixed in c320169c; entry renamed to main.tsx).
  *
  * Checks BOTH configs — tsconfig.json (src/, excludes *.test.*) and
  * tsconfig.test.json (src/ + tests/, no test exclusion) — because the

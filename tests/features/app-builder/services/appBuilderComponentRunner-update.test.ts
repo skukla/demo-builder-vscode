@@ -4,6 +4,7 @@
  * handed in; these tests assert what each is asked and what the SC is told.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { updateAppBuilderComponent } from '@/features/app-builder/services/appBuilderRedeployRun';
 import type { SourceUpdateResult } from '@/features/app-builder/services/integrationSourceUpdate';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
@@ -35,7 +36,7 @@ const URLS = {
 };
 const UPDATED: SourceUpdateResult = {
     status: 'updated',
-    detail: 'Updated the integration from d32eb96 to 7804f3e.',
+    detail: plain('Updated the integration from d32eb96 to 7804f3e.'),
     from: 'd32eb96',
     to: '7804f3e',
 };
@@ -162,7 +163,7 @@ describe('updateAppBuilderComponent', () => {
     it('stops at a refused fetch with its reason, deploying nothing', async () => {
         const refused: SourceUpdateResult = {
             status: 'refused',
-            detail: 'The folder has changes of its own (a.js). Commit or undo them, then update again.',
+            detail: plain('The folder has changes of its own (a.js). Save a copy of what you want to keep, undo the changes, then update again.'),
         };
         const deps = updateDeps(refused);
         const project = installedProject();
@@ -176,11 +177,20 @@ describe('updateAppBuilderComponent', () => {
     });
 
     it('stops at a failed fetch with its reason', async () => {
-        const deps = updateDeps({ status: 'failed', detail: 'Could not fetch main from GitHub: offline.' });
+        const deps = updateDeps({
+            status: 'failed',
+            detail: plain('Could not fetch main from GitHub.'),
+            agentDetail: 'fatal: offline',
+        });
 
         const result = await updateAppBuilderComponent(installedProject(), ENTRY.id, deps);
 
-        expect(result).toEqual({ success: false, error: 'Could not fetch main from GitHub: offline.' });
+        expect(result).toEqual({
+            success: false,
+            error: 'Could not fetch main from GitHub.',
+            agentDetail: 'fatal: offline',
+        });
+        expect(deps.logger.error).toHaveBeenCalledTimes(1);
         expect(deps.deployApp).not.toHaveBeenCalled();
     });
 
@@ -193,14 +203,15 @@ describe('updateAppBuilderComponent', () => {
 
         expect(result).toEqual({
             success: false,
-            error: 'Updated the integration from d32eb96 to 7804f3e. Its dependencies did not install: npm ERR! ERESOLVE',
+            error: 'Updated the integration from d32eb96 to 7804f3e. Its dependencies did not install.',
+            agentDetail: 'npm ERR! ERESOLVE',
         });
         expect(deps.deployApp).not.toHaveBeenCalled();
     });
 
     it('leaves a current clone alone when Commerce already has its version', async () => {
         const deps = updateDeps(
-            { status: 'current', detail: 'The integration is already up to date.' },
+            { status: 'current', detail: plain('The integration is already up to date.') },
             { readAppVersion: jest.fn().mockResolvedValue('0.2.0') },
         );
 
@@ -214,7 +225,7 @@ describe('updateAppBuilderComponent', () => {
     });
 
     it('redeploys a current clone whose version Commerce does not have yet', async () => {
-        const deps = updateDeps({ status: 'current', detail: 'The integration is already up to date.' });
+        const deps = updateDeps({ status: 'current', detail: plain('The integration is already up to date.') });
 
         const result = await updateAppBuilderComponent(installedProject('0.1.0'), ENTRY.id, deps);
 
@@ -228,7 +239,7 @@ describe('updateAppBuilderComponent', () => {
     // and deployed nothing, while the card was told "Deployed".
     it('redeploys a current clone whose last deploy failed, installing its dependencies first', async () => {
         const deps = updateDeps(
-            { status: 'current', detail: 'The integration is already up to date.' },
+            { status: 'current', detail: plain('The integration is already up to date.') },
             { readAppVersion: jest.fn().mockResolvedValue('0.2.0') },
         );
         const project = installedProject('0.2.0');
@@ -251,7 +262,7 @@ describe('updateAppBuilderComponent', () => {
     describe('the commit the running app was deployed from (AB-71)', () => {
         const CURRENT: SourceUpdateResult = {
             status: 'current',
-            detail: 'The integration is already up to date.',
+            detail: plain('The integration is already up to date.'),
             from: '7804f3e',
             to: '7804f3e',
         };
@@ -272,7 +283,7 @@ describe('updateAppBuilderComponent', () => {
 
             expect(result).toEqual({
                 success: true,
-                detail: 'Deployed 7804f3e, which an earlier update fetched but did not deploy.',
+                detail: 'Deployed the newer code, which an earlier update fetched but did not deploy.',
             });
             expect(deps.installComponentDependencies).toHaveBeenCalledTimes(1);
             expect(deps.deployApp).toHaveBeenCalledTimes(1);
@@ -375,7 +386,7 @@ describe('updateAppBuilderComponent', () => {
         const deps = updateDeps(UPDATED);
         await expect(updateAppBuilderComponent(installedProject(), 'nope', deps)).resolves.toEqual({
             success: false,
-            error: 'AppBuilderComponent "nope" not found.',
+            error: '"nope" is not in this project.',
         });
 
         const bare = createDeps({ catalog: [ENTRY] });

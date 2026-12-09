@@ -38,6 +38,7 @@ import Edit from '@spectrum-icons/workflow/Edit';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Spinner } from '@/core/ui/components/ui/Spinner';
 import { cn } from '@/core/ui/utils/classNames';
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /** Identity default: without a normalizer the field stores raw keystrokes. */
 const IDENTITY = (raw: string): string => raw;
@@ -46,7 +47,7 @@ export interface InlineRenameFieldProps {
     /** The committed name (display mode). */
     name: string;
     /** Commit: resolve null on success, or an error message to show inline. */
-    onRename: (newName: string) => Promise<string | null>;
+    onRename: (newName: string) => Promise<PlainText | null>;
     /** Hide the affordance entirely (e.g. demo running — backend rejects anyway). */
     disabled?: boolean;
     /** Class applied to the display-mode text (caller owns typography). */
@@ -100,7 +101,7 @@ export function InlineRenameField({
     const [saved, setSaved] = useState<string | undefined>(undefined);
     useEffect(() => setSaved(undefined), [name]);
     const shown = saved ?? name;
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<PlainText | undefined>(undefined);
     const inputRef = useRef<HTMLInputElement>(null);
     // Mirrors `busy` for event handlers (a disable-triggered blur must not
     // re-commit while the first commit is still in flight).
@@ -148,11 +149,11 @@ export function InlineRenameField({
         setError(undefined);
         // A rejecting onRename must not wedge the field (shared contract:
         // consumers SHOULD resolve an error string, but a throw degrades to one).
-        let result: string | null;
+        let result: PlainText | null;
         try {
             result = await onRename(trimmed);
         } catch {
-            result = 'Rename failed';
+            result = plain('Rename failed');
         } finally {
             busyRef.current = false;
             setBusy(false);

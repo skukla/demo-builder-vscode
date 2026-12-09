@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # The AI tools install and run on whatever Node is first on the PATH
@@ -43,9 +43,10 @@ ERP install the same minute ran "npm install with Node 24" through fnm (`ensureF
 ## Shipped so far
 
 - 2026-10-07  2026-10-07 Proven live on tailspin-copy: Regenerate AI Files installed on Node 24 via fnm with 0 npm warnings (7 EBADENGINE lines before); .mcp.json launches all three servers as fnm exec --using=24 node; each started from a bare environment and listed its tools (commerce-extensibility 11, Playwright 25, dropins-ai-tools 20). @dropins/mcp replaced by @dropins/ai-tools.
-- 2026-10-07  fix(ai): the AI tools install and run on the Node they need, through fnm (`3737f9b41`)
-- 2026-10-07  docs(backlog): AI-13 reuses the per-integration Node mechanism from AB-3 (`1ec2e103b`)
-- 2026-10-07  docs(backlog): AI-13, the AI tools install and run on the PATH's Node (`47fdf9f71`)
-- 2026-10-07  fix(ai): the AI tools update runs on the same Node as their install (`8c4f266bf`)
-- 2026-10-07  docs(ai): the dropins server lists 20 tools; AI-13 built and proven live (`5ec5d633b`)
-- 2026-10-07  docs(backlog): AI-13 logs the update-path fix (`15a3cac37`)
+- 2026-10-07  fix(ai): the AI tools install and run on the Node they need, through fnm (`fc3e78a5c`)
+- 2026-10-07  docs(backlog): AI-13 reuses the per-integration Node mechanism from AB-3 (`ed15024d1`)
+- 2026-10-07  docs(backlog): AI-13, the AI tools install and run on the PATH's Node (`bdc86f132`)
+- 2026-10-07  fix(ai): the AI tools update runs on the same Node as their install (`8f0176987`)
+- 2026-10-07  docs(ai): the dropins server lists 20 tools; AI-13 built and proven live (`cc3b3b00f`)
+- 2026-10-07  docs(backlog): AI-13 logs the update-path fix (`273021f30`)
+- 2026-11-20  Released in v1.0.0-beta.153

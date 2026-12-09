@@ -8,7 +8,7 @@
  * visit, staggered per site, with nothing connecting it to a key that quietly
  * aged out.
  *
- * Runs fire-and-forget at activation, alongside `refreshGlobalMcpIfPresent` and
+ * Runs fire-and-forget at activation, alongside `keepToolsInEveryWindow` and
  * `ensureHomeAiContext`. Thirty days leaves enormous margin under a one-year
  * expiry while keeping the work to two requests per project per month.
  *

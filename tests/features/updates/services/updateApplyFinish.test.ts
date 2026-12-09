@@ -23,6 +23,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 const finishMock = finishClash as jest.Mock;
 const leaveMock = leaveClash as jest.Mock;
@@ -72,7 +73,7 @@ describe('applyFinish', () => {
             kind: 'finished',
             commit: 'c'.repeat(40),
             files: CLASH.files,
-            notes: ['A Demo Builder fix could not be put back: x (y).'],
+            notes: [{ line: plain('A Demo Builder fix could not be put back.'), raw: 'x (y)' }],
             localCopyClean: true,
         });
 
@@ -85,8 +86,9 @@ describe('applyFinish', () => {
             errors: [],
             applied: [
                 'Tailspin: the Adobe boilerplate update fixed with AI is finished and live.',
-                'Tailspin: A Demo Builder fix could not be put back: x (y).',
+                'Tailspin: A Demo Builder fix could not be put back.',
             ],
+            agentDetail: ['x (y)'],
         });
     });
 
@@ -147,8 +149,21 @@ describe('applyFinish', () => {
 
         const result = await finish();
 
-        expect(result.errors).toEqual(['Tailspin: not finished yet, because x.']);
+        expect(result.errors).toEqual(['Tailspin: the fix is not finished yet.']);
+        expect(result.agentDetail).toEqual(['Not finished yet, because x.']);
         expect(leaveMock).not.toHaveBeenCalled();
+    });
+
+    it('lists a thrown sentence of ours, and logs the raw words behind it (PL-124 slice 2d)', async () => {
+        const said = plain('Could not push the update to GitHub.');
+        finishMock.mockRejectedValue(new PlainError(said, 'remote: GH006 Protected branch update failed'));
+        const c = ctx();
+
+        const result = await finish(undefined, c);
+
+        expect(result.errors).toEqual([`Tailspin: ${said}`]);
+        const logged = (c.logger.error as jest.Mock).mock.calls.map(([, e]: unknown[]) => (e instanceof Error ? e.message : ''));
+        expect(logged).toContain('remote: GH006 Protected branch update failed');
     });
 
     it('does nothing for an empty list', async () => {

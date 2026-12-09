@@ -2,7 +2,7 @@
 
 Written 2026-09-26 at the owner's request: "write the several ERPs plan and consolidate all the
 remaining work". This is now the order of work for the ERP programme ([[AB-26]], [[AB-16]]). The
-programme overview (`../erp-programme/overview.md`) stays the record of rules R1 to R10, the
+programme overview (`../../complete/erp-programme/overview.md`) stays the record of rules R1 to R10, the
 evidence and what is built; this document says what is left and in what order.
 
 **Status: ACTIVE.** Update the table in §7 with every commit set.
@@ -93,26 +93,25 @@ pair-in-a-box harness, and is proven live on Bodea before the next starts. The i
 Returns come after B8 (owner, 2026-09-27). Contract prices in shared catalogs ([[AB-26z]]) stay
 Phase A's last feature; B3 makes them per ERP when they land.
 
-## 5b. The integration's Admin page, simplified (owner, 2026-09-26)
+## 5b. The integration's Admin page, as built
 
-Settings and mapping are separate. The owner judged one screen with tabs would not scale
-(2026-09-26), so the page is a header (the ERP, whether it is reachable) and a side list of
-sections, each with its own address: **Overview** (the mapping below), **Credit** (this ERP's
-limit, exposure and available credit per company, with an edit that writes to the ERP),
-**Activity** (what crossed and what failed, with Retry) and **Settings**. A clickable preview
-with stand-in data is in commerce-erp-integration at `preview/next.html` (`npm run preview`).
+The 2026-09-26 design was a side list of sections, prototyped in `preview/next.html`. What
+shipped is one page with tabs (commerce-erp-integration `ec40ca5` and `f08f72c`, 2026-09-27 and
+-28; the prototype was deleted in `a3111fc`). The page, per
+`src/commerce-backend-ui-2/web-src/src/components/integration-page.jsx` on main:
 
-- **Settings** is a short form in Commerce Admin's own style: the scope picker (Default Config
-  and each website), then three groups (Orders, Prices, Products and organisation), each field a
-  label, the value, one line of help, and Commerce's own "Use Default" checkbox for inheritance.
-  One Save.
-- **Overview (the mapping)** is read-only and fits on one screen: a header with the two systems, then one row
-  per connection (Companies, Products, Prices, Stock, Orders, Shipments and invoices, Credit,
-  Warehouses) showing Commerce's record, a direction arrow, the ERP's record, what joins them,
-  and a status badge with a count. A row opens to its fields and a look-up. Unbuilt connections
-  are not shown.
+- **A band** across the top with each ERP, whether it is reachable, and when it was last checked.
+- **Four tabs**: **Overview** (the mapping: one row per connection, Commerce's record, the
+  direction, the ERP's record, and a status with a count), **Activity** (what crossed and what
+  failed, in the Admin's log layout with its filters, and Retry), **Settings** (in the Admin's
+  own form layout, each ERP's settings under its name, `cccb5b7`) and **Data Map**
+  (`d2011e1`).
+- **A side panel** that slides in for a row's fields, a look-up or an order's trace.
+- **No polling.** The page reads again on Refresh, after a Retry, and when it comes back on
+  screen (owner, 2026-10-13), and the band's "Checked" time says how old it is.
 
-Built after Phase B's model is settled, as a preview first; replaces the card layout.
+Credit did not become its own section: each ERP's credit lives in that ERP's company
+attributes, as §8 records.
 
 ## 5a. Phase C: circle back on readability (owner, 2026-09-26)
 
@@ -137,16 +136,18 @@ that creates something ships its removal (the cleanup rule).
 
 ## 7. State (update with every commit set)
 
-| Phase | Step | State |
+| Step | Status | State |
 |---|---|---|
-| A | A1 live proofs | done 2026-09-27 on Bodea except a non-default source (waits on a second source, now a setup step); found and fixed the 64-bit document numbers (demo-erp 071ae6b, 6d2c504) and the skipped first sync (281f5275b) |
-| A | A2 API inventory, live half | done 2026-09-27: 15 live answers captured and run through the real readers; full ERP contract shapes dropped for the journeys' checkout check; event payloads not capturable from Runtime |
-| A | A3 filling by Demo Builder | steps 1a and 1e built; plan written; 3 owner questions |
-| A | A4 shared catalogs and contracts | filed with measurements; Kukla Studios' catalog set up by hand as the model |
-| A | A5 sync validation baseline | D7 and D8 built; journeys not yet written |
-| A | A6 website scope | built and deployed ([[AB-36]], integration a2a13a8); the live tree holds every website; owner questions from the research still open |
-| B | B0 to B8 (one integration, a routing action) | B0 done 2026-09-27 (integration `21306ab`: router, contract, demo-erp and example adapters, ERP list; no behaviour change, 455 tests); B1 done (integration `639c888`: the router splits by owning ERP, each ERP sent only its lines, parts stored per order, a redelivery sends only unfinished parts; 460 tests); B2 done (integration `a4c5373`: each part's outcome from the ERP's messages, the combined status (the router only holds and unholds; Commerce moves Processing and Complete), never an automatic cancel; 506 tests); B3a done (integration `950227d`, demo-erp `e1425f3`: stored ERP list with `erp/erps`, key map per ERP, companies sent to every ERP, events carry `erpId`, contract v4; 533 + 262 tests); B3b done (integration `99581c0`..`0ce05ff`: cart checks ask each owning ERP for its own lines, the Admin lookup per ERP, per-ERP settings on each ERP's entry with a switcher on the Admin page, seen in the preview; 558 tests); B4 done (integration `f18927f`: partial invoice and shipment per part, invoice before shipment, one invoice at a time per order via a State lock, Commerce-side shipments and invoices told to each ERP for its lines; 569 tests); B5 done (integration `f739c94`: several ERPs — a block holds only that ERP's parts, never the company flag; each ERP's credit in its own company attributes, Commerce limit the total; detach undoes both; 585 tests. One ERP keeps today's block behaviour, pending the owner) |
-| C | C1 to C4, readability | after Phase B |
+| A1 live proofs | done | done 2026-09-27 on Bodea except a non-default source (waits on a second source, now a setup step); found and fixed the 64-bit document numbers (demo-erp 071ae6b, 6d2c504) and the skipped first sync (0ac920e01) |
+| A2 API inventory, live half | done | done 2026-09-27: 15 live answers captured and run through the real readers; full ERP contract shapes dropped for the journeys' checkout check; event payloads not capturable from Runtime |
+| A3 filling by Demo Builder | done | all six steps built by 2026-10-03 and shipped in beta.153 ([[AB-26y]]); the integration's mirror removed (integration `4eaf6ac`) |
+| A4 shared catalogs and contracts | done | built ([[AB-26z]]: demo-erp `lib/contracts.js`, both cart webhooks gone, `4fc26a4ff`); live on Bodea 2026-09-28 |
+| A5 sync validation baseline | done | journeys written (integration `test/box/journeys.test.js`, `several-erps*.test.js`); `docs/sync-validation.md` run live 2026-09-29, every row PASS or GAP |
+| A6 website scope | done | built and deployed ([[AB-36]], integration a2a13a8); the live tree holds every website; owner questions from the research still open |
+| B0 to B7 (one integration, a routing action) | done | B6 done (`149ace1dc`, `b452e9589`: Add another ERP); B7 done (integration `resend-part`, `order-grid`, the owner check on product delete). B0 done 2026-09-27 (integration `21306ab`: router, contract, demo-erp and example adapters, ERP list; no behaviour change, 455 tests); B1 done (integration `639c888`: the router splits by owning ERP, each ERP sent only its lines, parts stored per order, a redelivery sends only unfinished parts; 460 tests); B2 done (integration `a4c5373`: each part's outcome from the ERP's messages, the combined status (the router only holds and unholds; Commerce moves Processing and Complete), never an automatic cancel; 506 tests); B3a done (integration `950227d`, demo-erp `e1425f3`: stored ERP list with `erp/erps`, key map per ERP, companies sent to every ERP, events carry `erpId`, contract v4; 533 + 262 tests); B3b done (integration `99581c0`..`0ce05ff`: cart checks ask each owning ERP for its own lines, the Admin lookup per ERP, per-ERP settings on each ERP's entry with a switcher on the Admin page, seen in the preview; 558 tests); B4 done (integration `f18927f`: partial invoice and shipment per part, invoice before shipment, one invoice at a time per order via a State lock, Commerce-side shipments and invoices told to each ERP for its lines; 569 tests); B5 done (integration `f739c94`: several ERPs — a block holds only that ERP's parts, never the company flag; each ERP's credit in its own company attributes, Commerce limit the total; detach undoes both; 585 tests. One ERP keeps today's block behaviour, pending the owner) |
+| B8 two-ERP acceptance | active | the live two-ERP run passed on Bodea 2026-09-29 and the walk-through has its two-ERP sections; left: `vignettes.md`'s "Today" lines still say "built, not yet live" and "not built" for returns (shipped since, AB-16e) |
+| C1 reassess readability | active | `c1-screen-listing.md` (2026-09-28) lists where screens assume one ERP, but predates B6, B7 and the 2026-10-14 Admin page rebuild; the two-ERP walk the step names is not done |
+| C2 to C4, readability | parked | [[AB-26aa]] gated on the owner's go since 2026-09-28; C3 names a Mapping tab that no longer exists |
 
 ## 8. Decisions for the owner (recommendation first)
 
@@ -159,11 +160,13 @@ Also answered 2026-09-26: Commerce's company credit limit is the total across th
 each ERP's own figures live in prefixed company custom attributes, edited from each
 integration's Credit section (B4).
 
-Still open:
+Settled by what shipped (recorded 2026-11-23):
 
-0. **Per-ERP settings inside the one integration** (2026-09-27). Recommendation: each ERP stays its own system (workspace, screen, look, data); the one integration holds the routing action and a settings section per ERP on its one Admin page, with a picker between ERPs.
-
-1. **The integration page design in §5b**, now that a preview exists.
+0. **Per-ERP settings inside the one integration** (2026-09-27): built as recommended. Each ERP
+   stays its own system, and the one integration's Settings tab holds each ERP's settings under
+   its name (B3b in §7; commerce-erp-integration `cccb5b7`).
+1. **The integration page design in §5b**: built as one page with four tabs rather than the
+   side list the preview showed (§5b; `ec40ca5`, `f08f72c`).
 
 ## 9. How this plan stays true
 

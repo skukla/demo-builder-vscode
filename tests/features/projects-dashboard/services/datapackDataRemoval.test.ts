@@ -8,7 +8,8 @@
 jest.mock('@/features/data-installer/services/buildDatapackEngine', () => ({ installedByDemoBuilder: jest.fn() }));
 jest.mock('@/features/eds/services/reset/edsResetDatapack', () => ({ removeProjectSampleDataOutcome: jest.fn() }));
 
-import { LEFT_NOTE, REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
+import { plain } from '@/core/utils/plainText';
+import { LEFT_LINE, REMOVAL_LEFT_IN_STORE, REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import { installedByDemoBuilder } from '@/features/data-installer/services/buildDatapackEngine';
@@ -48,13 +49,13 @@ describe('removing it before the delete', () => {
         const report = jest.fn();
         const askName = jest.fn();
 
-        await expect(removeDataBeforeDelete(context, project, report, askName)).resolves.toStrictEqual({});
+        await expect(removeDataBeforeDelete(context, project, report, { askName, added: 'ask' })).resolves.toStrictEqual({});
 
-        expect(mockedRemove).toHaveBeenCalledWith(project, context, report, askName);
+        expect(mockedRemove).toHaveBeenCalledWith(project, context, report, askName, { added: 'ask' });
     });
 
     it('says the project was kept, and why, when the data did not all come out', async () => {
-        mockedRemove.mockResolvedValue({ kept: 'Commerce refused 2 products.' });
+        mockedRemove.mockResolvedValue({ kept: plain('Commerce refused 2 products.') });
 
         await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({
             stopped: "Its datapack was not uninstalled, so the project was kept: Commerce refused 2 products.",
@@ -64,7 +65,7 @@ describe('removing it before the delete', () => {
     // step-05 S7: a removal that stopped partway read "was not uninstalled" over its own reason
     // "The datapack was not all uninstalled.", which contradicted it.
     it('says part of it was uninstalled when the removal stopped partway', async () => {
-        mockedRemove.mockResolvedValue({ kept: 'Categories could not be removed.', partly: true });
+        mockedRemove.mockResolvedValue({ kept: plain('Categories could not be removed.'), partly: true });
 
         await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({
             stopped: 'Part of its datapack was uninstalled, so the project was kept: Categories could not be removed.',
@@ -77,7 +78,7 @@ describe('removing it before the delete', () => {
         mockedRemove.mockResolvedValue(REMOVAL_LEFT_IN_STORE);
 
         await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({
-            stopped: `Part of its datapack was left in Commerce, so the project was kept: ${LEFT_NOTE}`,
+            stopped: `Part of its datapack was left in Commerce, so the project was kept: ${LEFT_LINE}`,
         });
     });
 
@@ -98,8 +99,8 @@ describe('removing it before the delete', () => {
 
     // Owner 2026-11-14 (item 5): the delete's row says where the changes went.
     it("names the SC's own pack the changes were saved into, and lets the delete go on", async () => {
-        mockedRemove.mockResolvedValue({ savedInto: 'My Luma' });
+        mockedRemove.mockResolvedValue({ savedInto: plain('My Luma') });
 
-        await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({ saved: 'Saved to My Luma.' });
+        await expect(removeDataBeforeDelete(createMockHandlerContext(), withPack(), jest.fn())).resolves.toStrictEqual({ note: 'Saved to My Luma.' });
     });
 });

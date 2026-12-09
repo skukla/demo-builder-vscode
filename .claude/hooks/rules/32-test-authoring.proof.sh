@@ -4,7 +4,7 @@
 PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"; trap 'rm -rf "$PROOF_TMP"' EXIT
 # Proves 32-test-authoring.rule delivers the splitting playbook before a NEW non-webview test file, and never interrupts the inner loop.
 #
-# ATTRIBUTES BY MESSAGE, not exit code: fifteen rules share one router and any of
+# ATTRIBUTES BY MESSAGE, not exit code: every rule shares one router and any of
 # them can exit 2, so "something blocked" says nothing about which one answered.
 # Every case uses a FRESH session_id — these rules are `rule_once=1`, and a reused
 # id spends the marker so later cases read as a dead matcher.

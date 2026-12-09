@@ -9,11 +9,12 @@ jest.mock('@/features/authentication/services/projectOrgGuard', () => ({ orgGuar
 
 // The shared wall first: it owns the subject's import (webview-test-authoring §3).
 import { happyEngine, importHandlers, makeImportHarness, PAYLOAD, resetImportHandlerMocks } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import { ErrorCode } from '@/types/errorCodes';
 
 const mockedGuard = orgGuard as jest.MockedFunction<typeof orgGuard>;
-const MISMATCH = 'Project uses a different Adobe organization. Use "Switch IMS Org" to continue.';
+const MISMATCH = plain('Project uses a different Adobe organization. Use "Switch IMS Org" to continue.');
 
 beforeEach(() => {
     resetImportHandlerMocks();

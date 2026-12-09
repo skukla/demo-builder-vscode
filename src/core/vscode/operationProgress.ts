@@ -29,7 +29,7 @@ import {
     forwardToBackgroundNotice,
     openBackgroundNotice,
 } from './operationBackgroundNotice';
-import { COULDNT_TELL, notYetPlain } from '@/core/utils/plainText';
+import { COULDNT_TELL, plain } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 import { toError } from '@/types/typeGuards';
@@ -163,13 +163,12 @@ export function narrateOutcomeToModal<P extends { progress?: 'modal' }>(
                 await pushOperationProgress(
                     result.success
                         ? { id, state: 'succeeded' }
-                        // A handler's error is not yet typed at its source (PL-102 slice 4).
-                        : { id, state: 'failed', error: result.error ? notYetPlain(result.error) : COULDNT_TELL },
+                        : { id, state: 'failed', error: result.error || COULDNT_TELL },
                 );
             }
             return result;
         } catch (error) {
-            // The thrown text is for the logs, not the SC (the user-facing-errors rule).
+            // The thrown text is for the logs, not the SC (PL-124).
             context.logger.error(`[Operation] ${id} stopped`, toError(error));
             await pushOperationProgress({
                 id,
@@ -210,9 +209,8 @@ export const handleGetOperationProgress: MessageHandler<{ id?: string }> = async
 const MAX_TITLE = 200;
 
 /** A title the window gave: present, and the length of a title, never prose. */
-function titleOf(value: unknown): string | undefined {
-    const title = typeof value === 'string' ? value.trim() : '';
-    return title && title.length <= MAX_TITLE ? title : undefined;
+function titleOf<T extends string>(value: T | undefined): T | undefined {
+    return typeof value === 'string' && value.trim() && value.length <= MAX_TITLE ? value : undefined;
 }
 
 /**
@@ -231,7 +229,7 @@ export const handleBackgroundOperation: MessageHandler<Partial<BackgroundOperati
     if (!id || !title || !doneTitle || !failedTitle) {
         return {
             success: false,
-            error: "An operation id, its title and its result's titles are required.",
+            error: plain("An operation id, its title and its result's titles are required."),
             code: ErrorCode.INVALID_OPERATION,
         };
     }

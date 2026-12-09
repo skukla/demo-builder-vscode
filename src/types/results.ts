@@ -5,6 +5,7 @@
  */
 
 import type { ErrorCode } from './errorCodes';
+import type { PlainText } from '@/core/utils/plainText';
 
 /**
  * SimpleResult - Basic success/failure result
@@ -15,7 +16,12 @@ import type { ErrorCode } from './errorCodes';
 export interface SimpleResult<T = unknown> {
     success: boolean;
     data?: T;
-    error?: string;
+    error?: PlainText;
+    /**
+     * For agents only (PL-124): raw text and words meant only for an agent. No webview reads it
+     * (`tests/sop/agent-detail-off-screen.test.ts`).
+     */
+    agentDetail?: string;
     /** Programmatic error code for frontend handling */
     code?: ErrorCode;
 }

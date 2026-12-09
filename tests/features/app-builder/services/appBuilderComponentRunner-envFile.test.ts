@@ -94,7 +94,8 @@ describe('mesh add — writes the .env before deploying', () => {
         const result = await addAppBuilderComponent(project, MESH_ENTRY, deps);
 
         expect(result.success).toBe(false);
-        expect(result.error).toMatch(/registry unavailable/);
+        expect(result.error).toBe("Couldn't write the API Mesh's settings file.");
+        expect(result.agentDetail).toBe('registry unavailable');
         // Deploying anyway is exactly the ENOENT failure this step exists to stop.
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });

@@ -14,6 +14,7 @@
  * @module features/data-installer/pickableKinds
  */
 
+
 /** The kinds, in the order the screen offers them, and the field each pick is named by. */
 export const PICK_FIELDS = {
     products: 'sku',

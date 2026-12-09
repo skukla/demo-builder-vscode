@@ -12,21 +12,27 @@
  * compromise takes the workflow with it. A check at the point of consumption
  * is the only one that holds.
  *
- * The allowlist is derived from every target across every live ledger, which
- * is six files under two prefixes. Anything broader than actual usage is
- * surface we do not need.
+ * The allowlist is derived from the targets the live ledgers use: scripts and
+ * blocks. Anything broader than actual usage is surface we do not need.
  */
 
 import { checkPatchTarget } from '@/features/eds/services/patches/patchTargetPolicy';
 
-/** Every target in use across the five live ledgers (verified 2026-07-29). */
+/**
+ * The targets the code-patch ledgers in skukla/eds-demo-patches name at its
+ * release v1.1.10 (b2b and citisignal-b2b, read 2026-12-08), plus the two
+ * stylesheets the Demo Team colour patches add (EDS-82, EDS-83). A sample of
+ * real use, not a list kept complete: a new ledger target needs no edit here.
+ */
 const REAL_TARGETS = [
-    'blocks/commerce-account-sidebar/commerce-account-sidebar.js',
     'blocks/header/header.js',
+    'blocks/product-list-page/product-list-page.js',
     'blocks/product-teaser/product-teaser.js',
+    'blocks/table/table.css',
+    'blocks/tabs/tabs.css',
     'scripts/__dropins__/tools/lib/aem/assets.js',
     'scripts/commerce.js',
-    'scripts/scripts.js',
+    'scripts/initializers/pdp.js',
 ];
 
 describe('checkPatchTarget', () => {
@@ -84,12 +90,21 @@ describe('checkPatchTarget', () => {
             expect(checkPatchTarget(target).allowed).toBe(false);
         });
 
-        it('refuses non-JavaScript files even under an approved prefix', () => {
-            // Every real patch targets JavaScript. Matching actual usage keeps
-            // the rule tight; a future non-JS patch fails loudly and we widen
-            // the rule deliberately rather than leaving the surface open.
+        it('refuses other files even under an approved prefix', () => {
+            // Matching actual usage keeps the rule tight; a future patch of
+            // another kind fails loudly and we widen the rule deliberately.
             expect(checkPatchTarget('scripts/styles.css').allowed).toBe(false);
             expect(checkPatchTarget('blocks/header/header.json').allowed).toBe(false);
+            expect(checkPatchTarget('blocks/tabs/tabs.html').allowed).toBe(false);
+        });
+
+        it("allows a block's own stylesheet", () => {
+            // Widened deliberately (EDS-82, EDS-83): the demo team's tabs and
+            // table use colours the B2B template never defines. A block's
+            // JavaScript, already allowed, can set any style, so its stylesheet
+            // lets a patch do nothing it could not do before.
+            expect(checkPatchTarget('blocks/tabs/tabs.css').allowed).toBe(true);
+            expect(checkPatchTarget('blocks/table/table.css').allowed).toBe(true);
         });
     });
 
@@ -123,7 +138,8 @@ describe('checkPatchTarget', () => {
             ['blocks\\header\\header.js', /path escape/i],
             ['package.json', /permitted directories/i],
             ['blocksy/header/header.js', /permitted directories/i],
-            ['scripts/styles.css', /not a \.js file/i],
+            ['scripts/styles.css', /stylesheet outside blocks\//i],
+            ['blocks/header/header.json', /not a \.js file/i],
         ])('refuses %j and says why', (target, reason) => {
             const result = checkPatchTarget(target);
 

@@ -13,6 +13,7 @@
 
 import { COMPONENT_IDS } from '@/core/constants';
 import { gitHubSourceProblem } from '@/core/utils/githubUrlParser';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { projectRowOf } from '@/features/components/services/storefrontResolver';
 import {
     isAddedDemo,
@@ -24,9 +25,9 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { AddedDemo, StorefrontKind } from '@/types/projectFile';
 import type { ChangeDemoSourceRequest, ChangeDemoSourceResult } from '@/types/webviewRequests';
 
-const KIND_LABEL: Record<StorefrontKind, string> = { eds: 'an Edge Delivery', headless: 'a headless' };
+const KIND_LABEL: Record<StorefrontKind, PlainText> = { eds: plain('an Edge Delivery'), headless: plain('a headless') };
 
-export const NOT_AN_ADDED_DEMO = "This project wasn't built on an added demo, so there is no source to change.";
+export const NOT_AN_ADDED_DEMO = plain("This project wasn't built on an added demo, so there is no source to change.");
 
 /**
  * Where reset and the update check read the source from. An Edge Delivery
@@ -62,7 +63,7 @@ export async function handleChangeDemoSource(
 ): Promise<HandlerResponse & { result?: ChangeDemoSourceResult }> {
     const { demo, updateDemoPackage } = (data ?? {}) as Partial<ChangeDemoSourceRequest>;
     if (!isAddedDemo(demo)) {
-        return { success: false, error: 'A demo row with a source is required' };
+        return { success: false, error: plain('A demo row with a source is required') };
     }
     const nameProblem = gitHubSourceProblem(demo.source.owner, demo.source.repo);
     if (nameProblem) return { success: false, error: nameProblem };
@@ -74,7 +75,7 @@ export async function handleChangeDemoSource(
     if (project.demo.storefrontKind !== demo.storefrontKind) {
         return {
             success: false,
-            error: `This project uses ${KIND_LABEL[project.demo.storefrontKind]} demo. Select a demo of the same type.`,
+            error: plainLine`This project uses ${KIND_LABEL[project.demo.storefrontKind]} demo. Select a demo of the same type.`,
         };
     }
 

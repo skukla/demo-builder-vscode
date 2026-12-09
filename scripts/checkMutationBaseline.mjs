@@ -50,9 +50,9 @@ const partial = reportFlag !== -1;
 // REFUSE the one invocation that silently destroys the record.
 //
 // `--write` without `--report` leaves `partial` false, and writeBaseline treats
-// that as "replace", not "merge". With the default report being the twelve-module
-// pl22 sample, `npm run test:mutation:baseline` therefore swaps 629 pinned rows
-// for 12 — switching the ratchet off for everything it did not look at, and
+// that as "replace", not "merge". With the default report being the pl22 sample,
+// `npm run test:mutation:baseline` therefore swaps every pinned row for the sample's
+// handful — switching the ratchet off for everything it did not look at, and
 // printing a confident success while it does. Found 2026-09-08 by a goal session
 // that nearly ran it.
 //

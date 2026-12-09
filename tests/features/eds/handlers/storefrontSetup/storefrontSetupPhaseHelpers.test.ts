@@ -128,7 +128,7 @@ describe('checkGitHubAppForExistingRepo', () => {
          * `/status` reports on the SITE, not the App. A repo Helix has never
          * registered answers HTTP 404 however AEM Code Sync is configured.
          *
-         * Measured on skukla/kukla-bodea 2026-08-20: GitHub listed the repo
+         * Measured on skukla/acme-bodea 2026-08-20: GitHub listed the repo
          * under the AEM Code Sync installation, and this endpoint 404'd anyway
          * -- 28 minutes after a code-sync trigger Helix had accepted, so not lag
          * either. It was still collapsed into "not installed", so the halt told
@@ -148,8 +148,8 @@ describe('checkGitHubAppForExistingRepo', () => {
             //
             // Measured unauthenticated, where 401 means the site exists (auth is
             // checked before existence) and 404 means it does not:
-            //   skukla/kukla-bodea       404  <- App installed, freshly reset
-            //   skukla/kukla-citisignal  401
+            //   skukla/acme-bodea       404  <- App installed, freshly reset
+            //   skukla/acme-citisignal  401
             //   skukla/demo-builder-test 401  <- registered, nothing published
             //   adobe/helix-website      401
             const context = makeContext();
@@ -312,7 +312,7 @@ describe('checkGitHubAppForExistingRepo', () => {
             expect(sentMessageTypes(context)).not.toContain('storefront-setup-github-app-required');
         });
 
-        it('fails with a message naming the real problem and the HTTP status', async () => {
+        it('fails with a message naming the real problem, without its status code', async () => {
             const context = makeContext();
             const services = makeServices({ isInstalled: false, transient: true, httpStatus: 401 });
 
@@ -320,7 +320,7 @@ describe('checkGitHubAppForExistingRepo', () => {
 
             expect(result?.success).toBe(false);
             expect(result?.error).toContain('verify');
-            expect(result?.error).toContain('401');
+            expect(result?.error).not.toContain('401');
         });
 
         // ─── Message quality (user-facing) ──────────────────────────────────
@@ -463,6 +463,32 @@ describe('checkGitHubAppForExistingRepo', () => {
             expect(result?.error).not.toBe('GitHub App installation required');
             expect(sentMessageTypes(context)).not.toContain('storefront-setup-github-app-required');
         });
+
+        // EDS-87: AEM being down or busy sent the SC to change a GitHub account that was fine.
+        it.each([
+            ['down', { httpStatus: 503 }],
+            ['busy', { httpStatus: 429 }],
+            ['declining inside its answer', { codeStatus: 503 }],
+            ['answering with no status for the code', { httpStatus: 200 }],
+        ])('says to wait, not to sign in again, when AEM is %s', async (_how, status) => {
+            const services = makeServices({ isInstalled: false, transient: true, ...status });
+
+            const result = await checkGitHubAppForExistingRepo(makeContext(), services, REPO_INFO);
+
+            expect(result?.error).toContain("AEM couldn't answer. Wait a minute, then re-run setup.");
+            expect(result?.error).not.toMatch(/sign-in|"Change"|connection/i);
+        });
+
+        it.each([
+            ['outright', { httpStatus: 403 }],
+            ['inside its answer', { codeStatus: 403 }],
+        ])('CONTROL: a 403 %s still says the GitHub sign-in was rejected', async (_how, status) => {
+            const services = makeServices({ isInstalled: false, transient: true, ...status });
+
+            const result = await checkGitHubAppForExistingRepo(makeContext(), services, REPO_INFO);
+
+            expect(result?.error).toContain('AEM rejected your GitHub sign-in.');
+        });
     });
 });
 
@@ -475,7 +501,7 @@ describe('checkGitHubAppForExistingRepo', () => {
  * installing the App cannot supply a credential.
  */
 /**
- * EDS-23. `/status` answered an inner 400 for skukla/kukla-tailspin both before the
+ * EDS-23. `/status` answered an inner 400 for skukla/acme-tailspin both before the
  * App covered the repository and after. It cannot decide this gate, and failing
  * setup on it would block every repository stuck at 400 — working ones included.
  * Phase 3 decides by the code endpoint's x-error, which does say.
@@ -506,7 +532,7 @@ describe('checkGitHubAppForExistingRepo — an inner 400 that says nothing', () 
 
     /**
      * The hand-on is for an UNDETERMINED inner 400 only. An installed App whose
-     * code status reads 400 is a verdict (kukla-tailspin read exactly that once
+     * code status reads 400 is a verdict (acme-tailspin read exactly that once
      * the App covered it), so the gate passes with nothing more to say; and a
      * definitive "not installed" beside a 400 still earns the dialog.
      */

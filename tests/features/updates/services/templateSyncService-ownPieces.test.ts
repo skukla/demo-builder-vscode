@@ -38,7 +38,7 @@ jest.mock('@/features/eds/services/patches/shippedPatchLedger', () => ({
 }));
 
 const REAL_GIT_TIMEOUT_MS = 60_000;
-const SC_REPO = 'skukla/kukla-tailspin';
+const SC_REPO = 'skukla/acme-tailspin';
 const ADOBE = { owner: 'adobe-commerce', repo: 'boilerplate-b2b-template' };
 const COLLEAGUE = { owner: 'org-e', repo: 'tailspin' };
 

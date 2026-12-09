@@ -9,8 +9,7 @@
 
 import * as vscode from 'vscode';
 import { ProjectDashboardWebviewCommand } from '@/features/dashboard/commands/showDashboard';
-import { ConfigurationLoader } from '@/core/config/ConfigurationLoader';
-import { loadDemoPackages } from '@/features/components/services/demoPackageLoader';
+import { getStackById, loadDemoPackages } from '@/features/components/services/demoPackageLoader';
 import type { Project } from '@/types/base';
 import type { DashboardInitialData } from '@/types/webviewPayloads';
 import { internals } from '../../../helpers/commandInternals';
@@ -22,13 +21,11 @@ import { getEwCanvasBranch, resolveProjectAuthoringExperience } from '@/features
 import { readAddedDemos } from '@/features/project-creation/services/addedDemoSettings';
 import { makeAddedDemo } from '../../../helpers/demoPackageFixtures';
 
+// The stack lookup stays real: it reads the bundled stacks.json, so a stack name here is
+// the catalog's own, and a lookup pointed at the wrong file fails these tests.
 jest.mock('@/features/components/services/demoPackageLoader', () => ({
+    ...jest.requireActual('@/features/components/services/demoPackageLoader'),
     loadDemoPackages: jest.fn(async () => []),
-}));
-jest.mock('@/core/config/ConfigurationLoader', () => ({
-    ConfigurationLoader: jest.fn().mockImplementation(() => ({
-        load: jest.fn().mockResolvedValue({ stacks: [] }),
-    })),
 }));
 jest.mock('@/features/project-creation/services/addedDemoSettings', () => ({
     ...jest.requireActual('@/features/project-creation/services/addedDemoSettings'),
@@ -169,9 +166,6 @@ describe('ProjectDashboardWebviewCommand - getInitialData', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         (loadDemoPackages as jest.Mock).mockResolvedValue([]);
-        (ConfigurationLoader as jest.Mock).mockImplementation(() => ({
-            load: jest.fn().mockResolvedValue({ stacks: [] }),
-        }));
         vscode.window.activeColorTheme = { kind: vscode.ColorThemeKind.Dark };
     });
 
@@ -306,6 +300,15 @@ describe('ProjectDashboardWebviewCommand - getInitialData', () => {
     });
 
     describe('package and stack names', () => {
+        /** A stack's name as the shipped catalog has it, so renaming a stack breaks nothing here. */
+        function catalogStackName(stackId: string): string {
+            const stack = getStackById(stackId);
+            if (!stack) {
+                throw new Error(`No stack "${stackId}" in the shipped catalog`);
+            }
+            return stack.name;
+        }
+
         it('sends neither name for a project that selected neither', async () => {
             const data = await initialData(
                 createMockProject({ selectedPackage: undefined, selectedStack: undefined })
@@ -315,7 +318,6 @@ describe('ProjectDashboardWebviewCommand - getInitialData', () => {
             expect(data.stackName).toBeUndefined();
             // Nothing is loaded when there is nothing to resolve.
             expect(loadDemoPackages).not.toHaveBeenCalled();
-            expect(ConfigurationLoader).not.toHaveBeenCalled();
         });
 
         it('resolves the package id to its display name', async () => {
@@ -339,19 +341,16 @@ describe('ProjectDashboardWebviewCommand - getInitialData', () => {
             expect(loadDemoPackages).not.toHaveBeenCalled();
         });
 
-        it('never loads the stacks config for a package-only project', async () => {
-            await initialData(
+        it('sends no stack name for a package-only project', async () => {
+            const data = await initialData(
                 createMockProject({ selectedPackage: 'citisignal', selectedStack: undefined })
             );
 
-            expect(ConfigurationLoader).not.toHaveBeenCalled();
+            expect(data.stackName).toBeUndefined();
         });
 
         it('still resolves the STACK when the package id is unknown', async () => {
             (loadDemoPackages as jest.Mock).mockResolvedValue([]);
-            (ConfigurationLoader as jest.Mock).mockImplementation(() => ({
-                load: jest.fn().mockResolvedValue({ stacks: [{ id: 'eds-accs', name: 'EDS' }] }),
-            }));
 
             const data = await initialData(
                 createMockProject({ selectedPackage: 'retired', selectedStack: 'eds-accs' })
@@ -360,16 +359,13 @@ describe('ProjectDashboardWebviewCommand - getInitialData', () => {
             // An unresolvable package must not take the stack name down with it —
             // the whole resolver shares one catch.
             expect(data.packageName).toBeUndefined();
-            expect(data.stackName).toBe('EDS');
+            expect(data.stackName).toBe(catalogStackName('eds-accs'));
         });
 
         it('still resolves the PACKAGE when the stack id is unknown', async () => {
             (loadDemoPackages as jest.Mock).mockResolvedValue([
                 { id: 'citisignal', name: 'CitiSignal', storefronts: {} },
             ]);
-            (ConfigurationLoader as jest.Mock).mockImplementation(() => ({
-                load: jest.fn().mockResolvedValue({ stacks: [] }),
-            }));
 
             const data = await initialData(
                 createMockProject({ selectedPackage: 'citisignal', selectedStack: 'retired' })
@@ -389,31 +385,17 @@ describe('ProjectDashboardWebviewCommand - getInitialData', () => {
             expect(data.packageName).toBeUndefined();
         });
 
-        it('resolves the stack id from the stacks config, loaded from the extension path', async () => {
-            (ConfigurationLoader as jest.Mock).mockImplementation(() => ({
-                load: jest.fn().mockResolvedValue({
-                    stacks: [
-                        { id: 'eds-accs', name: 'EDS + ACCS' },
-                        { id: 'nextjs-accs', name: 'Next.js + ACCS' },
-                    ],
-                }),
-            }));
-
+        it('resolves the stack id to its name in the bundled stacks catalog', async () => {
+            // Before, the dashboard read stacks.json from a folder it had moved out of, so
+            // this name never reached the screen and the old test pinned the wrong path.
             const data = await initialData(
-                createMockProject({ selectedPackage: undefined, selectedStack: 'nextjs-accs' })
+                createMockProject({ selectedPackage: undefined, selectedStack: 'headless-accs' })
             );
 
-            expect(data.stackName).toBe('Next.js + ACCS');
-            expect(ConfigurationLoader).toHaveBeenCalledWith(
-                '/mock/extension/path/src/features/project-creation/config/stacks.json'
-            );
+            expect(data.stackName).toBe(catalogStackName('headless-accs'));
         });
 
-        it('hides the stack field when the id matches nothing in the config', async () => {
-            (ConfigurationLoader as jest.Mock).mockImplementation(() => ({
-                load: jest.fn().mockResolvedValue({ stacks: [{ id: 'eds-accs', name: 'E' }] }),
-            }));
-
+        it('hides the stack field when the id matches nothing in the catalog', async () => {
             const data = await initialData(createMockProject({ selectedStack: 'retired-stack' }));
 
             expect(data.stackName).toBeUndefined();

@@ -15,6 +15,7 @@ import {
     vscode,
     fakeGitHubAppService,
 } from './edsResetUI.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { EdsResetResult } from '@/features/eds/services/reset/edsResetParams';
 import type { Project, ProjectStatus } from '@/types/base';
@@ -212,7 +213,7 @@ describe('resetEdsProjectWithUI — within an Edit', () => {
 
     it('raises no result toast: the Edit reports the outcome', async () => {
         await run(
-            { success: false, error: 'pipeline died' },
+            { success: false, error: plain('pipeline died') },
             { withinEdit: { report: jest.fn() } }
         );
 
@@ -264,6 +265,23 @@ describe('resetEdsProjectWithUI — answered by a batch', () => {
         expect(result).toStrictEqual({ success: true, filesReset: 3, datapackRemoval: { kept: 'Its changes could not be saved.' } });
     });
 
+    // DI-40: their Cancel on "Remove Everything?" is of the whole reset, which has touched nothing yet.
+    it('resets nothing once the question about what keeps the datapack was canceled', async () => {
+        (removeProjectSampleDataOutcome as jest.Mock).mockResolvedValue({ kept: plain('You canceled the uninstall.'), canceled: true });
+
+        const result = await resetEdsProjectWithUI({
+            githubAppService: fakeGitHubAppService,
+            meshDeps,
+            project: withPack(),
+            context: createContext(),
+            withinEdit: { report: jest.fn() },
+            answered: { removeDatapack: true, changes: 'drop', added: 'ask' },
+        });
+
+        expect(result).toStrictEqual({ success: false, error: 'You canceled the uninstall. Nothing was reset.' });
+        expect(mockedReset).not.toHaveBeenCalled();
+    });
+
     // step-07 (owner, 2026-11-14): no install target was ever recorded, so there was nothing to remove.
     it('carries no datapack step into the result when no install target was ever recorded', async () => {
         mockedReset.mockResolvedValue({ success: true, filesReset: 3 });
@@ -303,7 +321,7 @@ describe('resetEdsProjectWithUI — answered by a batch', () => {
     it('carries the content-kept line on a failure, and on the failure thrown after the datapack step', async () => {
         const demo = (): Project => ({ ...withPack(), demo: makeAddedDemo() });
         const options = { githubAppService: fakeGitHubAppService, meshDeps, context: createContext(), withinEdit: { report: jest.fn() }, repoOperations: { getRepository: jest.fn() } };
-        mockedReset.mockResolvedValueOnce({ success: false, error: 'pipeline died' });
+        mockedReset.mockResolvedValueOnce({ success: false, error: plain('pipeline died') });
 
         const failed = await resetEdsProjectWithUI({ ...options, project: demo() });
         mockedReset.mockRejectedValueOnce(new Error('pipeline died'));

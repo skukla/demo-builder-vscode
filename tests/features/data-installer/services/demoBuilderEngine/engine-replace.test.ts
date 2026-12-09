@@ -96,6 +96,18 @@ describe('an import that replaces the version the demo uses', () => {
         expect(await readInstallRecord(files, PROJECT, PACK)).toBeDefined();
     });
 
+    // DI-20 review F7: the old version leaving what the store had first is not an uninstall here,
+    // so the install says nothing of Clear Demo Data.
+    it("says nothing of what the old version left as it found it", async () => {
+        const { engine, files } = await engineWith(answering(() => true));
+        await (await openInstallRecord(files, PROJECT, OLD, () => 'then')).record({ kind: 'categories', id: '31', key: 'Racks', adopted: true });
+
+        const status = await settle(engine, (await engine.startImport(request({ replaces: OLD }))).activationId);
+
+        expect(status.replacing).toBe('success');
+        expect(status.note ?? '').not.toContain('Clear Demo Data');
+    });
+
     it('CONTROL: an import replacing nothing removes nothing, and says nothing of replacing', async () => {
         const { engine, ctx, files } = await engineWith(answering(() => true));
 

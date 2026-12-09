@@ -221,7 +221,7 @@ describe('DataInstallerScreen', () => {
 
         it('opens the window held for it once the header is drawn', async () => {
             holding('instance');
-            render(<DataInstallerScreen mode="project" projectName={asDisplayName('Kukla Luma')} />);
+            render(<DataInstallerScreen mode="project" projectName={asDisplayName('Acme Luma')} />);
             await settle();
 
             await waitFor(() => expect(checks()).toEqual([{ websites: [] }]));
@@ -229,7 +229,7 @@ describe('DataInstallerScreen', () => {
 
         it('switches to the catalog when a window is pushed while Activity is on screen', async () => {
             holding(null);
-            render(<DataInstallerScreen mode="project" projectName={asDisplayName('Kukla Luma')} />);
+            render(<DataInstallerScreen mode="project" projectName={asDisplayName('Acme Luma')} />);
             await settle();
             fireEvent.click(screen.getByRole('button', { name: 'Activity' }));
             await settle();

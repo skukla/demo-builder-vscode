@@ -7,6 +7,7 @@
  */
 import { AuthCacheManager } from '@/features/authentication/services/authCacheManager';
 import { getCacheTTLWithJitter } from '@/core/cache/cacheUtils';
+import { plain } from '@/core/utils/plainText';
 import { CACHE_TTL } from '@/core/utils/timeoutConfig';
 import { createMockOrg, createMockConsoleWhere, mockTime } from './authCacheManager.testUtils';
 
@@ -158,7 +159,7 @@ describe('AuthCacheManager - token inspection and the targeted clears', () => {
     });
 
     it('clearDeveloperPermissionsCache forgets the probe and leaves the inspection alone', () => {
-        cache.setCachedDeveloperPermissions({ hasPermissions: false, error: 'nope' });
+        cache.setCachedDeveloperPermissions({ hasPermissions: false, error: plain('nope') });
         cache.setCachedTokenInspection({ valid: true, expiresIn: 42 });
         cache.clearDeveloperPermissionsCache();
         expect(cache.getCachedDeveloperPermissions()).toBeUndefined();

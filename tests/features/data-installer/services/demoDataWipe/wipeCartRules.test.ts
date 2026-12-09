@@ -10,7 +10,8 @@
  */
 
 import type { InstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import { planWipeFor, withinPlan } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { planWipeFor } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { withinPlan } from '@/features/data-installer/services/demoDataWipe/wipePlanCompare';
 import { clearShown, runWipe } from '@/features/data-installer/services/demoDataWipe/wipeRun';
 import type { CommerceCoupon, CommerceSalesRule } from '@/types/commerceSalesRule';
 import { BODEA_ID, TAILSPIN_ID, TEST_SITE_ID } from '../../../../helpers/commerceWipeFixtures';

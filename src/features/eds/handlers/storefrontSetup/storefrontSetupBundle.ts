@@ -21,6 +21,8 @@ import {
 } from '../../services/storefront/zipStorefrontImport';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import type { RepoInfo, SetupServices, StorefrontSetupResult } from './storefrontSetupTypes';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, jobLine } from '@/core/utils/storefrontJobs';
 import type { DaLiveContentSource } from '@/types/demoPackages';
 import type { HandlerContext } from '@/types/handlers';
@@ -79,17 +81,19 @@ export function codeSource(
 export async function readSetupBundle(
     edsConfig: EdsConfig,
     logger: Logger,
-): Promise<{ edsConfig: EdsConfig; bundle?: SetupBundle } | { error: string }> {
+): Promise<{ edsConfig: EdsConfig; bundle?: SetupBundle } | { error: PlainText; agentDetail?: string }> {
     const bundlePath = edsConfig.bundleSource?.bundlePath;
     if (!bundlePath) return { edsConfig };
     let unpacked;
     try {
         unpacked = readStorefrontZip(bundlePath);
     } catch (error) {
-        return { error: `The imported demo's file could not be read: ${(error as Error).message}` };
+        const raw = (error as Error).message;
+        logger.error(`[Storefront Setup] Could not read ${bundlePath}: ${raw}`);
+        return { error: failureSentence(plain("The imported demo's file could not be read"), error), ...agentDetailOf(error) };
     }
     if ((await classifyZipStorefront(unpacked.files, logger)).kind !== 'storefront') {
-        return { error: "The imported demo's file holds no storefront." };
+        return { error: plain("The imported demo's file holds no storefront.") };
     }
     const contentSource = contentSourceOfZip(unpacked.files);
     const kept: EdsConfig = { ...edsConfig };
@@ -138,8 +142,8 @@ export async function executePhaseBundleRepo(
     bundle: SetupBundle,
 ): Promise<StorefrontSetupResult | null> {
     if (edsConfig.repoMode === 'existing' || edsConfig.createdRepo) {
-        throw new Error(
-            'An imported project makes its own new repository. Choose a new repository name.',
+        throw new PlainError(
+            plain('An imported project makes its own new repository. Choose a new repository name.'),
         );
     }
     // One push for every line of the step; the last carries the repository it made.

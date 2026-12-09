@@ -65,6 +65,24 @@ describe('takeComparison', () => {
         });
     });
 
+    // The form saw the company go and its admin after it; a run of the customers alone leaves the company (DI-37).
+    it("keeps a company's admin when the run leaves the company out, whatever the form would have taken", () => {
+        const company: CreatedObject = { kind: 'b2b_companies', id: '30', key: 'Shop', previous: { superUserId: 52 } };
+        const admin: CreatedObject = { kind: 'customers', id: '52', key: 'owner@shop.example.com' };
+        const rows = { customers: [], b2b_companies: [] };
+        const plans: KindPlan[] = [
+            { kind: 'customers', packKind: 'customers', objects: [{ object: admin, outcome: 'remove' }], added: [] },
+            { kind: 'b2b_companies', packKind: 'b2b_companies', objects: [{ object: company, outcome: 'remove' }], added: [] },
+        ];
+        const outcomes = (items: PackItems) => {
+            rememberComparison(PLACE, [company, admin], rows, plans);
+            return takeComparison(PLACE, [company, admin], items)?.plans.map((p) => [p.kind, p.objects[0].outcome]);
+        };
+
+        expect(outcomes({ customers: [] })).toEqual([['customers', 'unchanged']]);
+        expect(outcomes(rows)).toEqual([['customers', 'remove'], ['b2b_companies', 'remove']]);
+    });
+
     it('gives a run of fewer data types only their plans, in the order a read would', () => {
         rememberComparison(PLACE, CREATED, ROWS, PLANS);
 

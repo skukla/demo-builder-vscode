@@ -11,9 +11,9 @@ Promoted from `.rptc/research/` because the per-repo scenario reasoning (why fou
 not one) outlives the bug that prompted it: it is the reference for adding or retiring a mesh.
 
 **Shipped as:**
-- `bc70668a` — derive mesh catalog entries from the registry; drop `commerce-paas-mesh`
-- `68d4d7fa` — write the mesh `.env` before deploying from the dashboard
-- `87f73a69` — refresh the mesh `.env` on every redeploy (best-effort)
+- `0b7e8713` — derive mesh catalog entries from the registry; drop `commerce-paas-mesh`
+- `99d4aed9` — write the mesh `.env` before deploying from the dashboard
+- `7209724c` — refresh the mesh `.env` on every redeploy (best-effort)
 
 **Load-bearing for:** anyone adding a mesh (add it to `stacks.json` + `components.json`; the
 catalog derives), and anyone touching `adobeEntityFetcher`'s CLI fallbacks.

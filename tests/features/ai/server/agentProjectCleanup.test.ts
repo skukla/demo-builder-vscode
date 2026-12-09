@@ -14,6 +14,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { agentCloudOutcome, resolveCloudCleanup } from '@/features/ai/server/agentProjectCleanup';
 import type { CleanupResultItem } from '@/features/eds/services/resourceCleanupHelpers';
 import type { StorefrontTeardownResult } from '@/features/eds/services/storefront/storefrontTeardown';
@@ -37,6 +38,7 @@ describe('the default, "ask"', () => {
         expect(resolveCloudCleanup({})).toEqual({
             deleteGithubRepo: false,
             deleteDaLiveSite: false,
+            removeAdobe: true,
         });
     });
 
@@ -46,6 +48,7 @@ describe('the default, "ask"', () => {
         expect(resolveCloudCleanup({ deleteDaLiveSite: true })).toEqual({
             deleteGithubRepo: false,
             deleteDaLiveSite: true,
+            removeAdobe: true,
         });
     });
 });
@@ -57,6 +60,7 @@ describe('"deleteAll"', () => {
         expect(resolveCloudCleanup({})).toEqual({
             deleteGithubRepo: true,
             deleteDaLiveSite: true,
+            removeAdobe: true,
         });
     });
 
@@ -66,6 +70,7 @@ describe('"deleteAll"', () => {
         expect(resolveCloudCleanup({ deleteGithubRepo: false })).toEqual({
             deleteGithubRepo: false,
             deleteDaLiveSite: true,
+            removeAdobe: true,
         });
     });
 });
@@ -85,6 +90,25 @@ describe('"localOnly"', () => {
         behavior('localOnly');
 
         expect(resolveCloudCleanup({}).refusedBySetting).toBeUndefined();
+    });
+});
+
+// The API Mesh and integrations (AB-87): on unless the call says false, as the button's box starts
+// ticked; never under localOnly.
+describe('the API Mesh and integrations', () => {
+    it.each(['ask', 'deleteAll'])('under %s, are removed unless the call says false', (setting) => {
+        behavior(setting);
+
+        expect(resolveCloudCleanup({}).removeAdobe).toBe(true);
+        expect(resolveCloudCleanup({ removeAdobe: false }).removeAdobe).toBe(false);
+    });
+
+    it('are refused under localOnly, saying why only when asked', () => {
+        behavior('localOnly');
+
+        expect(resolveCloudCleanup({}).removeAdobe).toBe(false);
+        expect(resolveCloudCleanup({}).refusedBySetting).toBeUndefined();
+        expect(resolveCloudCleanup({ removeAdobe: true }).refusedBySetting).toContain('localOnly');
     });
 });
 
@@ -127,8 +151,8 @@ const TORN: StorefrontTeardownResult = {
     unpublishedPages: 3,
     stillPublished: false,
     publishState: 'down',
-    publishSummary: 'The pages are off the live site.',
-    productPages: { status: 'removed', found: 2, liveRemoved: 2, previewRemoved: 2, summary: 'Removed 2 product pages.' },
+    publishSummary: plain('The pages are off the live site.'),
+    productPages: { status: 'removed', found: 2, liveRemoved: 2, previewRemoved: 2, summary: plain('Removed 2 product pages.') },
 };
 
 describe("agentCloudOutcome: the agent's answer from the button delete", () => {
@@ -154,16 +178,47 @@ describe("agentCloudOutcome: the agent's answer from the button delete", () => {
         });
     });
 
+    // EDS-73: the agent is told what happened to the site's AEM configuration too.
+    it("carries the site's AEM configuration beside the code, under the repository", () => {
+        const summary = plain("The site's AEM configuration couldn't be deleted.");
+        const rows: CleanupResultItem[] = [{ type: 'github', name: 'acme/site', success: true }];
+
+        const outcome = agentCloudOutcome(
+            storefrontProject(),
+            { siteCode: { removed: 12, failed: [], stillServing: false }, siteConfig: { removed: false, summary } },
+            rows,
+        );
+
+        expect(outcome.githubRepo).toStrictEqual({
+            name: 'acme/site',
+            deleted: true,
+            siteCode: { removed: 12, notRemoved: 0, stillServing: false },
+            siteConfiguration: { removed: false, summary },
+        });
+    });
+
     it('says the pages may still be live, with why, when a sign-in kept the teardown from running', () => {
-        const refused = 'Not signed in to DA.live, so the storefront was not taken down.';
+        const refused = plain('Not signed in to DA.live, so the storefront was not taken down.');
 
         const outcome = agentCloudOutcome(storefrontProject(), {}, [{ type: 'daLive', name: 'acme/site', success: false, skipped: true, error: refused }]);
 
         expect(outcome.daLiveSite).toMatchObject({ name: 'acme/site', contentDeleted: false, stillPublished: true, error: refused });
     });
 
+    it('carries the raw words behind each failure, which only an agent reads', () => {
+        const torn = { ...TORN, contentDeleted: false, error: plain('The content was not deleted.'), agentDetail: 'HTTP 500' };
+        const rows: CleanupResultItem[] = [
+            { type: 'github', name: 'acme/site', success: false, error: plain('The repository was not deleted.'), agentDetail: 'HTTP 403' },
+        ];
+
+        const outcome = agentCloudOutcome(storefrontProject(), { storefront: torn }, rows);
+
+        expect(outcome.daLiveSite).toMatchObject({ error: 'The content was not deleted.', agentDetail: 'HTTP 500' });
+        expect(outcome.githubRepo).toMatchObject({ error: 'The repository was not deleted.', agentDetail: 'HTTP 403' });
+    });
+
     it('carries the stop, and a kept repository, when the site code could not be removed', () => {
-        const kept = 'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+        const kept = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
 
         const outcome = agentCloudOutcome(storefrontProject(), { stopped: kept }, [{ type: 'github', name: 'acme/site', success: false, error: kept }]);
 
@@ -171,7 +226,7 @@ describe("agentCloudOutcome: the agent's answer from the button delete", () => {
     });
 
     it('carries no stop that came from the datapack, which is not an online outcome', () => {
-        expect(agentCloudOutcome(storefrontProject(), { stopped: 'Its datapack was not uninstalled.' }, [])).toStrictEqual({});
+        expect(agentCloudOutcome(storefrontProject(), { stopped: plain('Its datapack was not uninstalled.') }, [])).toStrictEqual({});
     });
 
     it('says nothing about resources the delete was not asked to touch', () => {

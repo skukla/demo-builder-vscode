@@ -56,7 +56,7 @@ describe('IntegrationsScreen', () => {
                     hasAdobeContext
                     appBuilderComponents={{}}
                     projectName={asDisplayName('demo-builder-test')}
-                    destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                    destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                 />
             );
             settleStatus(handlers);
@@ -99,7 +99,7 @@ describe('IntegrationsScreen', () => {
                     hasAdobeContext
                     projectName={asDisplayName('demo-builder-test')}
                     appBuilderComponents={{ a: DEPLOYED }}
-                    destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                    destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                 />
             );
             settleStatus(handlers);
@@ -124,7 +124,7 @@ describe('IntegrationsScreen', () => {
                         hasAdobeContext
                         projectName={asDisplayName('demo-builder-test')}
                         appBuilderComponents={{ a: DEPLOYED }}
-                        destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                        destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                     />
                 );
                 settleStatus(handlers);
@@ -132,7 +132,7 @@ describe('IntegrationsScreen', () => {
                 // The crumb is the LOCAL project only; the remote destination
                 // moved to the band's context row.
                 expect(screen.getByTestId('page-subtitle')).toHaveTextContent('demo-builder-test');
-                expect(screen.getByTestId('page-destination')).toHaveTextContent('Kukla Mesh');
+                expect(screen.getByTestId('page-destination')).toHaveTextContent('Acme Mesh');
             });
 
             // The case the original band tests were really reaching for: a project
@@ -156,7 +156,7 @@ describe('IntegrationsScreen', () => {
              * The destination moved OUT of the header and INTO the band.
              *
              * It used to ride in the subtitle as a third crumb —
-             * "demo-builder-test, Kukla Mesh, Stage" — on the reasoning that
+             * "demo-builder-test, Acme Mesh, Stage" — on the reasoning that
              * the band was "otherwise about acting on the list". The band's left
              * side is not actions: it holds the count, with most of its width
              * empty. It is context-left / actions-right, exactly like the project
@@ -174,18 +174,18 @@ describe('IntegrationsScreen', () => {
                         hasAdobeContext
                         appBuilderComponents={{ a: DEPLOYED }}
                         projectName={asDisplayName('demo-builder-test')}
-                        destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                        destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                     />
                 );
                 settleStatus(handlers);
 
                 const band = screen.getByTestId('page-destination');
-                expect(band).toHaveTextContent('Kukla Mesh');
+                expect(band).toHaveTextContent('Acme Mesh');
                 // The project only: the project-wide workspace is no integration's.
                 expect(band).not.toHaveTextContent('Stage');
                 // The header keeps the LOCAL project name and nothing else.
                 expect(screen.getByTestId('page-subtitle')).toHaveTextContent('demo-builder-test');
-                expect(screen.getByTestId('page-subtitle')).not.toHaveTextContent('Kukla Mesh');
+                expect(screen.getByTestId('page-subtitle')).not.toHaveTextContent('Acme Mesh');
             });
 
             /**
@@ -207,7 +207,7 @@ describe('IntegrationsScreen', () => {
                     <IntegrationsScreen
                         hasAdobeContext
                         appBuilderComponents={{ a: DEPLOYED }}
-                        destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                        destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                     />
                 );
                 settleStatus(handlers);
@@ -225,7 +225,7 @@ describe('IntegrationsScreen', () => {
                     <IntegrationsScreen
                         hasAdobeContext
                         appBuilderComponents={{ a: DEPLOYED }}
-                        destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                        destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                     />
                 );
                 settleStatus(handlers);
@@ -480,7 +480,7 @@ describe('IntegrationsScreen', () => {
                 <IntegrationsScreen
                     hasAdobeContext
                     appBuilderComponents={{ a: DEPLOYED }}
-                    destination={{ projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' }}
+                    destination={{ projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' }}
                 />
             );
             settleStatus(handlers);

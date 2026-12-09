@@ -67,9 +67,12 @@
 import { checkLiveStatus } from './liveStatusCheck';
 import { removeProductPages, type ProductPageRemovalResult } from './productPageRemoval';
 import { unpublishStorefront, type LiveStatusCheck, type PublishState } from './storefrontUnpublish';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { itemCount } from '@/core/utils/storefrontJobs';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
+import { helixCauseInBrackets } from '@/features/eds/services/errorFormatters';
 import { HelixService } from '@/features/eds/services/helix/helixService';
 import type { Logger } from '@/types/logger';
 
@@ -111,7 +114,7 @@ export interface TeardownContentOps {
         org: string,
         site: string,
         onProgress?: (info: { deleted: number; current: string }) => void
-    ): Promise<{ success: boolean; deletedCount: number; deletedPaths: string[]; error?: string }>;
+    ): Promise<{ success: boolean; deletedCount: number; deletedPaths: string[]; error?: string; said?: PlainText }>;
 }
 
 /** The storefront being taken down. */
@@ -171,7 +174,7 @@ export interface StorefrontTeardownResult {
      */
     publishState: PublishState;
     /** What happened to the published pages, in one or two sentences for the SC and the agent. */
-    publishSummary: string;
+    publishSummary: PlainText;
     /**
      * What happened to the product pages the overlay published (EDS-26); undefined when
      * there was no repo to act against. Its `summary` is for the SC — a caller that
@@ -183,30 +186,37 @@ export interface StorefrontTeardownResult {
      * sign-in: why, and what to do, for the SC. Nothing after the unpublish ran, and the caller must keep the
      * repository and the project too, so a second try can still take the pages down.
      */
-    stopped?: string;
+    stopped?: PlainText;
     /** Whether the DA.live source documents went. */
     contentDeleted: boolean;
     /** How many source documents were deleted. */
     deletedCount?: number;
-    error?: string;
+    /** Why the content did not go, for the SC. */
+    error?: PlainText;
+    /** The raw words behind every call that failed, `; ` between; in the log too. */
+    agentDetail?: string;
 }
 
+/** What a teardown says when DA.live would not delete the content. */
+const CONTENT_NOT_DELETED = plain("The site's content couldn't be deleted from DA.live");
+
 /** What a stopped teardown says (EDS-65). */
-export const STOPPED_STILL_LIVE =
-    'The pages could not be taken off the live site, so nothing else was deleted. ' +
-    'Sign in to DA.live again, then try again.';
+export const STOPPED_STILL_LIVE = plain(
+    'The pages could not be taken off the live site, so nothing else was deleted. Sign in to DA.live again, then try again.',
+);
 
 /** What a teardown with no DA.live sign-in says: nothing ran. */
-export const STOPPED_NOT_SIGNED_IN =
-    'Not signed in to DA.live, so nothing was deleted. Sign in to DA.live, then delete again.';
+export const STOPPED_NOT_SIGNED_IN = plain(
+    'Not signed in to DA.live, so nothing was deleted. Sign in to DA.live, then delete again.',
+);
 
 /** What a teardown stopped by a refused sign-in says. */
-export const STOPPED_SIGN_IN_REFUSED =
-    'AEM refused the DA.live sign-in, so nothing else was deleted. ' +
-    'Sign in to DA.live again, then delete again.';
+export const STOPPED_SIGN_IN_REFUSED = plain(
+    'AEM refused the DA.live sign-in, so nothing else was deleted. Sign in to DA.live again, then delete again.',
+);
 
 /** Why the teardown must stop after the CDN steps, or undefined to carry on. */
-function stopReason(state: PublishState, productPages: ProductPageRemovalResult): string | undefined {
+function stopReason(state: PublishState, productPages: ProductPageRemovalResult): PlainText | undefined {
     if (state === 'still-live') return STOPPED_STILL_LIVE;
     if (state === 'sign-in-refused' || productPages.signInRefused) return STOPPED_SIGN_IN_REFUSED;
     return undefined;
@@ -247,16 +257,20 @@ export async function tearDownStorefront(
     const result: StorefrontTeardownResult = {
         stillPublished: true,
         publishState: 'unknown',
-        publishSummary:
+        publishSummary: plain(
             'No GitHub repository was given, so nothing was taken off the CDN. Anything published is still live.',
+        ),
         contentDeleted: false,
+    };
+    const keepRaw = (words: string | undefined): void => {
+        if (words) result.agentDetail = [result.agentDetail, words].filter(Boolean).join('; ');
     };
 
     if (!(await tokenProvider.getAccessToken())) {
         logger.warn(`[Teardown] ${daLiveOrg}/${daLiveSite}: ${STOPPED_NOT_SIGNED_IN}`);
         return {
             ...result,
-            publishSummary: 'Nothing was taken off the CDN. Anything published is still live.',
+            publishSummary: plain('Nothing was taken off the CDN. Anything published is still live.'),
             stopped: STOPPED_NOT_SIGNED_IN,
             error: STOPPED_NOT_SIGNED_IN,
         };
@@ -282,6 +296,7 @@ export async function tearDownStorefront(
             result.publishState = unpublished.publishState;
             result.publishSummary = unpublished.publishSummary;
             result.stillPublished = unpublished.publishState !== 'down';
+            keepRaw(unpublished.agentDetail);
 
             // The DA.live pages just listed ARE the authored pages: anything else Helix
             // holds under /products/{urlKey}/{sku} was made through the overlay.
@@ -297,6 +312,8 @@ export async function tearDownStorefront(
                 },
             );
 
+            keepRaw(result.productPages.agentDetail);
+
             const stopped = stopReason(unpublished.publishState, result.productPages);
             if (stopped) {
                 logger.warn(`[Teardown] ${daLiveOrg}/${daLiveSite}: ${stopped}`);
@@ -310,8 +327,9 @@ export async function tearDownStorefront(
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             logger.warn(`[Teardown] CDN unpublish failed: ${reason}`);
+            keepRaw(reason);
             if (result.publishState !== 'down') {
-                result.publishSummary = `Couldn't take the pages off the CDN (${reason}). They may still be live.`;
+                result.publishSummary = plainLine`Couldn't take the pages off the CDN${helixCauseInBrackets(error)}. They may still be live.`;
             }
         }
     } else {
@@ -337,7 +355,10 @@ export async function tearDownStorefront(
     );
     result.contentDeleted = deleted.success;
     result.deletedCount = deleted.deletedCount;
-    result.error = deleted.error;
+    if (!deleted.success) {
+        result.error = failureSentence(CONTENT_NOT_DELETED, deleted.error, () => deleted.said);
+        keepRaw(deleted.error);
+    }
 
     onStep?.(OPERATION_STAGES.clearingSiteSettings.label);
     const { DaLiveConfigService } = await import('@/features/eds/services/daLive/daLiveConfigService');

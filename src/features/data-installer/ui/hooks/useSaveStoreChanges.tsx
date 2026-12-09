@@ -32,6 +32,7 @@ import { OperationProgressModal } from '@/core/ui/components/feedback/OperationP
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { type StartableOperation, useOperationRunner } from '@/core/ui/hooks/useOperationRunner';
 import { DATAPACK_SAVE_OPERATION_ID } from '@/core/utils/operationIds';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import type { SaveStoreChangesRequest } from '@/types/webviewRequests';
 
 /** The save's starts, and the windows to mount. */
@@ -58,10 +59,10 @@ type Ending = 'into' | 'as-new' | 'create';
 /** The run, its request and its words; the result names the datapack (owner, 2026-11-10; J3-1). */
 function runOf(name: string, payload: SaveBody, ending: Ending): StartableOperation {
     const run = { id: DATAPACK_SAVE_OPERATION_ID, name, thing: name, message: 'save-store-changes-to-pack', payload: { ...payload } };
-    if (ending === 'create') return { ...run, title: `Creating ${name}`, failureTitle: `Couldn't Create ${name}`, successTitle: `${name} Created` };
-    if (ending === 'as-new') return { ...run, title: `Saving ${name}`, failureTitle: `Couldn't Save ${name}`, successTitle: `Saved as ${name}` };
+    if (ending === 'create') return { ...run, title: `Creating ${name}`, failureTitle: plainLine`Couldn't Create ${plainName(name)}`, successTitle: plainLine`${plainName(name)} Created` };
+    if (ending === 'as-new') return { ...run, title: `Saving ${name}`, failureTitle: plainLine`Couldn't Save ${plainName(name)}`, successTitle: plainLine`Saved as ${plainName(name)}` };
     // Into the demo's own datapack it is Update (owner walk, 2026-11-16), as the header's menu says.
-    return { ...run, title: `Updating ${name}`, failureTitle: `Couldn't Update ${name}`, successTitle: `${name} Updated` };
+    return { ...run, title: `Updating ${name}`, failureTitle: plainLine`Couldn't Update ${plainName(name)}`, successTitle: plainLine`${plainName(name)} Updated` };
 }
 
 /** What a save from a datapack sends: the datapack, in its store, confirmed. */

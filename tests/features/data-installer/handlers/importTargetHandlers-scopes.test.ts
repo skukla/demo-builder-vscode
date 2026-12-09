@@ -19,6 +19,7 @@
  * since the 2026-10-08 split.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { importTargetHandlers } from '@/features/data-installer/handlers/importTargetHandlers';
 import { discoverStoreStructure } from '@/features/eds/services/commerceStoreDiscovery';
 import type { Project } from '@/types/base';
@@ -141,14 +142,16 @@ describe('list-datapack-import-scopes', () => {
     it('reports a discovery failure as a reason, not an exception', async () => {
         mockedDiscover.mockResolvedValue({
             success: false,
-            error: 'Connection timed out.',
+            error: plain('Connection timed out.'),
         });
         const context = makeImportHarness();
 
         const result = await importTargetHandlers['list-datapack-import-scopes'](context);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Connection timed out.');
+        // The discovery's words go to agents; the SC reads what could not be read (PL-124 slice 5).
+        expect(result.error).toBe("This project's websites and store views could not be read.");
+        expect(result.agentDetail).toContain('Connection timed out.');
     });
 
     /**

@@ -325,15 +325,15 @@ describe('createRepositoryFromZip and setupForCard', () => {
 describe('contentSourceOfZip', () => {
     it("reads the description file's content site, index path included", () => {
         const files = new Map([
-            ['demo.demo-builder.json', Buffer.from('{"kind":"demo","version":2,"name":"Bodea","contentSource":{"org":"sender","site":"kukla-bodea","indexPath":"/query-index.json"}}')],
+            ['demo.demo-builder.json', Buffer.from('{"kind":"demo","version":2,"name":"Bodea","contentSource":{"org":"sender","site":"acme-bodea","indexPath":"/query-index.json"}}')],
             ['fstab.yaml', Buffer.from('mountpoints:\n  /: https://content.da.live/other/site/\n')],
         ]);
-        expect(contentSourceOfZip(files)).toStrictEqual({ org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' });
+        expect(contentSourceOfZip(files)).toStrictEqual({ org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' });
     });
 
     it("falls back to the site fstab.yaml mounts, at the usual index, and to nothing without either", () => {
-        const fstab = new Map([['fstab.yaml', Buffer.from('mountpoints:\n  /: https://content.da.live/sender/kukla-bodea/\n')]]);
-        expect(contentSourceOfZip(fstab)).toStrictEqual({ org: 'sender', site: 'kukla-bodea', indexPath: '/full-index.json' });
+        const fstab = new Map([['fstab.yaml', Buffer.from('mountpoints:\n  /: https://content.da.live/sender/acme-bodea/\n')]]);
+        expect(contentSourceOfZip(fstab)).toStrictEqual({ org: 'sender', site: 'acme-bodea', indexPath: '/full-index.json' });
         expect(contentSourceOfZip(new Map())).toBeUndefined();
     });
 });

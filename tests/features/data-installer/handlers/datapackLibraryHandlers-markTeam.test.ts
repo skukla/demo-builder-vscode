@@ -106,12 +106,16 @@ it('refuses a pack the SC does not own, writing nothing', async () => {
     expect(puts()).toHaveLength(0);
 });
 
-it("surfaces the store's refusal of someone not on its list of team pack owners", async () => {
+// PL-124 slice 5: the store's own words are not a sentence of ours, so the SC reads what failed and
+// the store's words go to the log.
+it("answers its own sentence for the store's refusal of someone not on its list of team pack owners, logging the store's words", async () => {
     fetchMock.mockImplementation(async () => ({ ok: false, status: 403, text: async () => '{"success":false,"error":"Only team pack owners can do this."}' }));
+    const context = createMockHandlerContext();
 
-    const result = await mark(createMockHandlerContext(), { datapackName: 'frescopa', demoBuilder: true });
+    const result = await mark(context, { datapackName: 'frescopa', demoBuilder: true });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('Only team pack owners can do this.');
+    expect(result.error).toBe('The Demo Builder datapack mark could not be changed.');
+    expect((context.logger.warn as jest.Mock).mock.calls.flat().join(' ')).toContain('Only team pack owners can do this.');
     expect(result).not.toHaveProperty('data');
 });

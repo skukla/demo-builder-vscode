@@ -224,6 +224,46 @@ describe('configGenerator', () => {
             expect(config.public.default['commerce-endpoint']).toBe('');
             expect(config.public.default['commerce-core-endpoint']).toBe('');
         });
+
+        // EDS-123: the template's analytics named "Main Website", ids 1, whatever the store.
+        it('writes the project store into analytics, keeping the template for the other fields', () => {
+            const result = generateConfigJson(
+                {
+                    ...baseParams,
+                    analytics: {
+                        websiteId: 3,
+                        websiteName: 'Bodea Website',
+                        storeId: 3,
+                        storeName: 'Bodea Store',
+                        storeViewId: 4,
+                        storeViewName: 'Bodea Store View',
+                    },
+                },
+                mockLogger,
+            );
+
+            expect(JSON.parse(result.content!).public.default.analytics).toStrictEqual({
+                'base-currency-code': 'USD',
+                environment: 'Production',
+                'store-id': 3,
+                'store-name': 'Bodea Store',
+                'store-url': 'https://main--test-repo--test-owner.aem.live/',
+                'store-view-id': 4,
+                'store-view-name': 'Bodea Store View',
+                'website-id': 3,
+                'website-name': 'Bodea Website',
+            });
+        });
+
+        it('keeps the template analytics when no store is named', () => {
+            const config = JSON.parse(generateConfigJson(baseParams, mockLogger).content!);
+
+            expect(config.public.default.analytics).toMatchObject({
+                'store-id': 1,
+                'store-view-name': 'Default Store View',
+                'website-name': 'Main Website',
+            });
+        });
     });
 
     describe('extracted params rendered into config.json', () => {
@@ -272,7 +312,7 @@ describe('configGenerator', () => {
             // files half is the quickEditPublisher vendoring step
             // (text in quickEditSnippet); this
             // plugin lets the EW Layout view invoke Quick Edit. Inert under
-            // Universal Editor, active under Experience Workspace.
+            // DA.live Classic, active under Experience Workspace.
             const result = generateConfigJson(baseParams, mockLogger);
 
             expect(result.success).toBe(true);

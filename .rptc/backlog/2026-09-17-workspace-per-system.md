@@ -123,14 +123,14 @@ The real repository was not touched.
 
 ### Steps 3 to 5, live (2026-09-17, owner-approved)
 
-In Bodea's Adobe project (org 285361, `KuklaBodeaMesh5NgV`), with the aio CLI signed in.
+In Bodea's Adobe project (org 285361, `AcmeBodeaMesh5NgV`), with the aio CLI signed in.
 
 - **Step 3, create and subscribe.** `aio console workspace create` made `zzerpspike`
   (a title may hold only letters, digits and spaces; hyphens and parentheses are
   refused). `aio console workspace api add` for `AdobeIOManagementAPISDK` and
   `AppBuilderDataServicesSDK` created the workspace's OAuth server-to-server credential
   and attached both, with no manual step. The Runtime namespace
-  (`285361-kuklabodeamesh5ngv-zzerpspike`) came with the workspace.
+  (`285361-acmebodeamesh5ngv-zzerpspike`) came with the workspace.
 - **Step 4, deploy the ERP.** From a scratch copy of `demo-erp` at `bc1f60d`,
   `aio app deploy --no-log-forwarding-update` built and deployed 18 actions and
   auto-provisioned the database ("Database is deployed and ready for use in the 'amer'
@@ -158,7 +158,7 @@ In Bodea's Adobe project (org 285361, `KuklaBodeaMesh5NgV`), with the aio CLI si
   Demo Builder's subscriber does). `ACCS-REST-API` refused without a product profile
   ("requires selection of a product"); the org offers 59 ("Default - …"), and none is named
   for Bodea's tenant. Bodea's own credential reaches the tenant through product profile
-  group `1164475479` ("Steve Kukla ACCS - ACCS - SANDBOX - UoGYsHrcxMyeoVd2zUktZi", read
+  group `1164475479` ("Steve Acme ACCS - ACCS - SANDBOX - UoGYsHrcxMyeoVd2zUktZi", read
   from its token's `projectedProductContext`). Adding that profile to the spike credential
   grants a new technical account access to Bodea's Commerce, so it waits for the owner.
   **For the product:** a workspace per integration means Demo Builder must choose the
@@ -230,7 +230,7 @@ What this means for the design:
   is read only due to missing developer permissions" and lists **38 product profiles** the
   owner is not a developer on, all named `Default - <Commerce tenant id>`, including Bodea's
   own tenant (`Default - UoGYsHrcxMyeoVd2zUktZi`). The Stage workspace shows the same.
-- **Not our subscription:** an earlier guess that `17759e61f` (the ERP integration's
+- **Not our subscription:** an earlier guess that `1b4517faf` (the ERP integration's
   `ACCS-REST-API` subscription) attached the 38 profiles was wrong; the owner confirmed it
   had nothing to do with it. See AB-18 and PL-61.
 - **What the sources say makes a project read-only** (Adobe's Developer Console FAQ; the
@@ -297,7 +297,7 @@ checked rather than taken on the word:
 
 **Why the 2026-09-17 failure is still worth keeping above.** Bodea now points at a
 DIFFERENT Adobe project (`4566206088345759588`, `214BrownArmadillo`, created 2026-09-18)
-from the read-only one the spike ran in (`4566206088345738527`, `KuklaBodeaMesh5NgV`).
+from the read-only one the spike ran in (`4566206088345738527`, `AcmeBodeaMesh5NgV`).
 Both spike workspaces — `zzerpspike` and `ErpSpikeq3e9` — are still sitting in that old
 project, undeleted. So the read-only condition has not been shown to be fixed; it has been
 moved away from. If an SC's project acquires the same condition, AB-18 is live again, and
@@ -310,9 +310,9 @@ are rewritten around the answer (or left as they are, with the reason).
 
 ## Shipped so far
 
-- 2026-09-17  docs(backlog): AB-17 asks whether each system and integration gets its own workspace (`f4a0db91f`)
-- 2026-09-17  docs(backlog): AB-17 steps 1 and 2 — the integration app id can vary per deploy (`0a560b980`)
-- 2026-09-17  docs(backlog): AB-17 live spike — events cross workspaces, direct calls and workspace delete do not (`3e000b584`)
-- 2026-09-18  docs(research): a workspace per integration, and how its apps reach each other (`a458a47c6`)
+- 2026-09-17  docs(backlog): AB-17 asks whether each system and integration gets its own workspace (`2320200cd`)
+- 2026-09-17  docs(backlog): AB-17 steps 1 and 2 — the integration app id can vary per deploy (`76a0854e9`)
+- 2026-09-17  docs(backlog): AB-17 live spike — events cross workspaces, direct calls and workspace delete do not (`a99006142`)
+- 2026-09-18  docs(research): a workspace per integration, and how its apps reach each other (`fa406717d`)
 - 2026-09-20  Answered: every integration and system gets its own workspace; the mesh stays in the main one. Scope decided by the owner 2026-09-20; AB-23 builds it.
-- 2026-09-20  docs(backlog): the answer, AB-23 filed, AB-15 and AB-16 rewritten (`366e5428c`)
+- 2026-09-20  docs(backlog): the answer, AB-23 filed, AB-15 and AB-16 rewritten (`cfd6cd478`)

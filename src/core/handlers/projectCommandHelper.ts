@@ -6,8 +6,12 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { surfaceShowsItself } from '@/core/vscode/surfaceShowsItself';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
+
+/** The project a path names is not on this computer: one sentence for every door that opens one. */
+export const PROJECT_NOT_FOUND = plain('Project not found');
 
 /**
  * Execute a VS Code command for a specific project by path
@@ -26,13 +30,13 @@ export async function executeCommandForProject(
     commandId: string,
 ): Promise<HandlerResponse> {
     if (!projectPath) {
-        return { success: false, error: 'Project path is required' };
+        return { success: false, error: plain('Project path is required') };
     }
 
     // Opened, so the command knows which project to operate on.
     const project = await context.stateManager.openProject(projectPath);
     if (!project) {
-        return { success: false, error: 'Project not found' };
+        return { success: false, error: PROJECT_NOT_FOUND };
     }
 
     // Execute the command. The CARD that started it already shows the

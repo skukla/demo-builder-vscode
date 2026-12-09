@@ -21,6 +21,7 @@ import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { plain } from '@/core/utils/plainText';
 
 function catalog(id: string) {
     const entry = blockLibraries.libraries.find((l) => l.id === id);
@@ -249,6 +250,23 @@ describe('applyBlockLibraryUninstall', () => {
         });
     });
 
+    it('takes the blocks it deleted off DA.live when the install recorded no authoring entries', async () => {
+        // Installs since EDS-71 step 6 add nothing to component-definition.json,
+        // so the record has no entries. The block list follows the code: the
+        // folder that went is the block whose row goes.
+        repos({ 'me/demo-storefront': { 'blocks/hero/hero.js': HERO_JS } });
+        const record = installed();
+        const project = edsProject({ installedBlockLibraries: [record] });
+
+        await applyBlockLibraryUninstall({ project, library: record }, makeDeps());
+
+        expect(daLive.removeBlockFromLibrary).toHaveBeenCalledTimes(1);
+        expect(daLive.removeBlockFromLibrary).toHaveBeenCalledWith('me-org', 'demo-storefront', {
+            blockId: 'hero',
+        });
+        expect(fileOps.getFileContent).not.toHaveBeenCalled();
+    });
+
     it('drops the record after a partial removal: an edited block is the SC\'s own from then on', async () => {
         repos({
             'me/demo-storefront': {
@@ -414,7 +432,7 @@ describe('applyBlockLibraryUninstall', () => {
 
         const outcome = await applyBlockLibraryUninstall({ project, library: record }, makeDeps());
 
-        expect(outcome.daLiveError).toBe('token expired');
+        expect(outcome.daLiveError).toBe('DA.live gave an error');
         expect(project.installedBlockLibraries).toStrictEqual([]);
     });
 
@@ -503,7 +521,7 @@ describe('describeUninstallOutcome', () => {
                 ...base,
                 removedBlockIds: ['a'],
                 leftEntries: [{ file: 'component-models.json', id: 'hero' }],
-                daLiveError: 'not signed in to DA.live',
+                daLiveError: plain('not signed in to DA.live'),
             },
             'demo',
         );
@@ -512,6 +530,22 @@ describe('describeUninstallOutcome', () => {
             'Removed 1 block that Acme Blocks added to demo. ' +
                 'Left 1 authoring entry changed by hand: hero (component-models.json). ' +
                 'The removed blocks were not taken off DA.live (not signed in to DA.live).',
+        );
+    });
+
+    it('says DA.live did not answer when the connection dropped', async () => {
+        repos({ 'me/demo-storefront': { 'blocks/hero/hero.js': HERO_JS } });
+        daLive.removeBlockFromLibrary.mockRejectedValue(new Error('fetch failed'));
+        const record = installed({});
+
+        const outcome = await applyBlockLibraryUninstall(
+            { project: edsProject({ installedBlockLibraries: [record] }), library: record },
+            makeDeps(),
+        );
+
+        expect(outcome.daLiveError).toBe('No answer came in time');
+        expect(describeUninstallOutcome(outcome, 'demo')).toContain(
+            'The removed blocks were not taken off DA.live (No answer came in time).',
         );
     });
 });

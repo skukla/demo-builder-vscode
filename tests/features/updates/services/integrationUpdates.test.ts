@@ -16,6 +16,7 @@ import {
     type IntegrationUpdateProbe,
 } from '@/features/updates/services/integrationUpdates';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { emptyResult, mergeInto, outcomeOf } from '@/features/updates/services/updateApplyResult';
 import type { IntegrationPairUpdater } from '@/features/updates/services/updateCore';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
@@ -23,6 +24,7 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockSecretStorage } from '../../../helpers/secretStorageFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 const SOURCE = { owner: 'skukla', repo: 'commerce-erp-integration', branch: 'main' };
 const NEWER = { commit: 'abc', checkedAt: '2026-10-09T00:00:00.000Z' };
@@ -62,7 +64,7 @@ function probe() {
 
 function makeCtx() {
     const updateIntegrationPair = jest.fn<ReturnType<IntegrationPairUpdater>, Parameters<IntegrationPairUpdater>>(
-        async () => ({ success: true, detail: 'Updated from a to b.' }),
+        async () => ({ success: true, detail: plain('Updated from a to b.') }),
     );
     return {
         secrets: createMockSecretStorage().secrets,
@@ -182,7 +184,7 @@ describe('applyIntegrationUpdates', () => {
         ctx.updateIntegrationPair.mockImplementation(async (_project, _id, report) => {
             report('Fetching the update');
             report('Deploying', 'Running aio app deploy');
-            return { success: true, detail: 'Updated from a to b.' };
+            return { success: true, detail: plain('Updated from a to b.') };
         });
 
         const result = await applyIntegrationUpdates([item], ctx, onProgress);
@@ -216,7 +218,7 @@ describe('applyIntegrationUpdates', () => {
     it('a failed update is a failure in plain words, and the next pair still runs', async () => {
         const ctx = makeCtx();
         ctx.updateIntegrationPair
-            .mockResolvedValueOnce({ success: false, error: 'The folder has changes of its own (a.js).' })
+            .mockResolvedValueOnce({ success: false, error: plain('The folder has changes of its own (a.js).') })
             .mockResolvedValueOnce({ success: true });
 
         const result = await applyIntegrationUpdates(
@@ -230,6 +232,34 @@ describe('applyIntegrationUpdates', () => {
             errors: ['ERP Integration and Tailspin ERP in Tailspin did not update: The folder has changes of its own (a.js).'],
         });
         expect(ctx.updateIntegrationPair).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the raw words of an update that landed, for an agent', async () => {
+        const ctx = makeCtx();
+        ctx.updateIntegrationPair.mockResolvedValue({ success: true, detail: plain('Updated.'), agentDetail: 'subscribe answered 400' });
+
+        const result = await applyIntegrationUpdates([pair()], ctx);
+
+        expect(result).toMatchObject({ successCount: 1, errors: [], agentDetail: ['ERP Integration and Tailspin ERP in Tailspin: subscribe answered 400'] });
+        expect(outcomeOf(result)).toEqual({ state: 'done', note: 'Updated.' });
+    });
+
+    it('keeps the raw words of a failure beside its line, for an agent and the Retry check', async () => {
+        const ctx = makeCtx();
+        ctx.updateIntegrationPair.mockResolvedValue({
+            success: false,
+            error: plain("The app didn't deploy."),
+            agentDetail: 'connect ETIMEDOUT',
+        });
+
+        const result = await applyIntegrationUpdates([pair()], ctx);
+
+        expect(result.errors).toEqual(["ERP Integration and Tailspin ERP in Tailspin did not update: The app didn't deploy."]);
+        expect(result.agentDetail).toEqual(['connect ETIMEDOUT']);
+        expect(outcomeOf(result)).toMatchObject({ state: 'failed', agentDetail: 'connect ETIMEDOUT' });
+        const total = emptyResult();
+        mergeInto(total, result);
+        expect(total.agentDetail).toEqual(['connect ETIMEDOUT']);
     });
 
     it("a pair in another Adobe org is not deployed from this one: it is deferred, saying to open the project", async () => {
@@ -260,6 +290,18 @@ describe('applyIntegrationUpdates', () => {
 
     it('nothing selected: nothing reported', async () => {
         expect(await applyIntegrationUpdates([], makeCtx())).toEqual({ successCount: 0, failCount: 0, errors: [] });
+    });
+
+    it('a thrown sentence of ours is listed, and the raw words behind it reach the log (PL-124 slice 2d)', async () => {
+        const ctx = makeCtx();
+        const said = plain("Couldn't deploy the integration.");
+        ctx.updateIntegrationPair.mockRejectedValueOnce(new PlainError(said, 'aio: 403 Forbidden'));
+
+        const result = await applyIntegrationUpdates([pair()], ctx);
+
+        expect(result.errors).toEqual([`ERP Integration and Tailspin ERP in Tailspin did not update: ${said}`]);
+        const logged = ctx.logger.error.mock.calls.map(([, e]) => (e instanceof Error ? e.message : ''));
+        expect(logged).toContain('aio: 403 Forbidden');
     });
 });
 

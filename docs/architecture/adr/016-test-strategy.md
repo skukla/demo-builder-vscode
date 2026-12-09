@@ -3,7 +3,7 @@
 **Status:** Accepted (owner-ratified 2026-08-28)
 **Companion to:** ADR-015 (dependency architecture) — the two were designed
 together and enforce each other; neither stands alone.
-**Evidence base:** `.rptc/plans/test-strategy-audit/` — the escape analysis
+**Evidence base:** `.rptc/complete/test-strategy-audit/` — the escape analysis
 (15 shipped defects with receipts), the witness census (54/54 convergence
 files), the craft census (1,179/1,179 suites), the coverage run (84% lines /
 73% branches), and the run-noise measurement (355 act() warnings per green
@@ -92,10 +92,10 @@ placement gap above.
 literals, 552 distinct shapes, 305 of those shapes used exactly once. 559 of the
 literals are a logger, split across two shapes differing by one method name.
 
-The cause is not unwillingness to share. The suite contains **98 builder
-functions**; the problem is that 14 of those NAMES are defined in more than one
-file — 43 redundant definitions — so there is no canonical one to find, and
-writing another is cheaper than searching. `createMockContext` exists ten times
+The cause is not unwillingness to share. On 2026-08-28 the suite contained **98 builder
+functions**; the problem was that 14 of those NAMES were defined in more than one
+file — 43 redundant definitions — so there was no canonical one to find, and
+writing another was cheaper than searching. `createMockContext` existed ten times
 across six different return types: ten incompatible things wearing one name.
 
 Four rules, in the order they matter:
@@ -104,8 +104,8 @@ Four rules, in the order they matter:
 `tests/helpers/`. A `*.testUtils.ts` beside a suite is for setup specific to
 that subject. The test is mechanical — does another feature need it?
 
-**2. A builder returns the REAL type. No `as never`, no `as any`.** 163
-hand-rolled fakes are currently cast to `never` or `any`, which disables the
+**2. A builder returns the REAL type. No `as never`, no `as any`.** On 2026-08-28,
+163 hand-rolled fakes were cast to `never` or `any`, which disables the
 compiler for precisely the thing most likely to drift. A builder typed
 `(): Logger` stops compiling the day `Logger` gains a method — one failure, one
 fix, at the one place that needs changing. A fake cast to `never` fails nothing
@@ -136,10 +136,11 @@ Typing a fixture and canonicalising it are two separate obligations, and the
 first can be satisfied while the second silently is not.
 
 **4. One builder name, one definition.** Enforced by
-`tests/sop/builder-uniqueness.test.ts`, whose ledger of 14 duplicated names may
-only shrink. It does not force consolidation; it stops the count growing while
+`tests/sop/builder-uniqueness.test.ts`, whose ledger of duplicated names may
+only shrink (14 when it landed on 2026-08-28; empty since). It does not force
+consolidation; it stops the count growing while
 consolidation happens, which is the only property that makes the work
-finishable — 43 became 43 one forgivable duplicate at a time.
+finishable — the 43 redundant definitions had arrived one forgivable duplicate at a time.
 
 **Consolidation is on-touch, never a sweep.** A suite adopts the canonical
 builder when it is open for another reason. Progress is two falling numbers:
@@ -229,7 +230,7 @@ under PL-16.
 
 ## The mock-wall list, moved here from the ADR-015 ledger (2026-08-29)
 
-Thirteen files construct a STATELESS class that many suites module-mock. Under
+On 2026-08-29, thirteen files constructed a STATELESS class that many suites module-mocked. Under
 ADR-015 they were construction-boundary rows; that was the wrong home. Nothing
 about them is a dependency-architecture problem — rebuilding these costs nothing
 at runtime. What they cost is TEST DESIGN: a suite that cannot hand the collaborator
@@ -238,7 +239,7 @@ in has to mock the module instead.
 That is this ADR's concern, so the list lives here. It is a measure, not a ledger:
 no build fails on it, and it shrinks as suites convert to handed-in fakes.
 
-| Suites mocking it | File | Class(es) |
+| Suites mocking it (2026-08-29) | File | Class(es) |
 |---|---|---|
 | 26 | `edsExternalCleanup.ts` (was `projectDeletionService.ts`, split 2026-10-09) | HelixService |
 | 26 | `checkGitHubAppHandler.ts` | GitHubAppService, HelixService |
@@ -254,7 +255,7 @@ no build fails on it, and it shrinks as suites convert to handed-in fakes.
 | 12 | `storefrontSetupHandlers.ts` | ConfigurationService |
 | 10 | `edsResetUI.ts` | GitHubAppService |
 
-`HelixService` dominates: 26 suites mock it, across 8 of the 13. Converting those
+On 2026-08-29 `HelixService` dominated: 26 suites mocked it, across 9 of the 13. Converting those
 suites to hand it in is the single largest test-design win available, and it is
 independent of any ADR-015 work — the construction can stay exactly where it is.
 

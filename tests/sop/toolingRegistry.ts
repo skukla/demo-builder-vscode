@@ -157,6 +157,14 @@ const PERIODIC: readonly Instrument[] = [
         runs: 'npm run components:ci',
     },
     {
+        id: 'block-examples:render',
+        kind: 'npm-script',
+        cadence: 'periodic',
+        resultKind: 'gate',
+        what: "every shipped block example opened headless with its block's real code: loads, no errors, visibly there; screenshots go to a contact sheet",
+        runs: 'npm run block-examples:render',
+    },
+    {
         id: 'health',
         kind: 'npm-script',
         cadence: 'periodic',
@@ -234,7 +242,7 @@ const PERIODIC: readonly Instrument[] = [
         kind: 'npm-script',
         cadence: 'periodic',
         resultKind: 'report',
-        what: "mutation baseline rows whose module or mirroring suite changed after the row was recorded — a floor that may sit ABOVE the truth. Lists only; `mutationSweep.mjs --stale` is the overnight re-measure",
+        what: 'mutation baseline rows whose module or mirroring suite changed after the row was recorded — a floor that may sit ABOVE the truth. Lists only; `mutationSweep.mjs --stale` is the overnight re-measure',
         runs: 'npm run test:mutation:stale -- --limit 30',
     },
 ];
@@ -283,10 +291,10 @@ const JUDGEMENT: readonly Instrument[] = [
         id: 'test-strategy-scan',
         kind: 'skill',
         cadence: 'periodic',
-        what: "the release-cut read of the test suite's STRATEGY: runs the three censuses (craft, queue, ledger) together and says which of their columns actually track defects",
+        what: "the release-cut read of the test suite's STRATEGY: runs the craft census and says what its columns mean",
         runs: null,
         unwiredReason:
-            'guided review; it INTERPRETS three registered instruments rather than adding a check of its own, and three of their columns are known not to track defects',
+            'guided review; it INTERPRETS a registered instrument (craft-census) rather than adding a check of its own',
     },
     {
         id: 'agent-gap-scan',
@@ -346,13 +354,14 @@ const MUTATION: readonly Instrument[] = [
         what: 'Stryker mutation testing over a 4-module pilot scope — the only instrument that measures whether the tests would CATCH a defect rather than whether they executed a line',
         runs: 'npm run test:mutation',
         resultKind: 'report',
+        writes: true,
     },
     {
         id: 'ledger',
         kind: 'npm-script',
         cadence: 'on-demand',
-        what: 'lists, checks, adds, removes or re-keys rows in the mutation, errors and progress ledgers, keeping each file byte-for-byte in its own format (reflect proposal 5, 2026-11-16)',
-        runs: 'npm run ledger -- check <mutation|errors|progress>',
+        what: 'lists, checks, adds, removes or re-keys rows in the mutation and progress ledgers, keeping each file byte-for-byte in its own format (reflect proposal 5, 2026-11-16)',
+        runs: 'npm run ledger -- check <mutation|progress>',
         resultKind: 'gate',
         writes: true,
         unwiredReason:
@@ -365,6 +374,7 @@ const MUTATION: readonly Instrument[] = [
         what: "Stryker over ONE module — 3 minutes instead of the sample's 16, so a survivor can be killed and re-measured inside a working session rather than a release cut",
         runs: 'npm run test:mutation:focus',
         resultKind: 'report',
+        writes: true,
         unwiredReason:
             'a working-session step on one chosen module; it starts Stryker, so it is never swept',
     },
@@ -375,6 +385,7 @@ const MUTATION: readonly Instrument[] = [
         what: 'the BOUNDED focused measurement, and the way a working session measures: refuses a group over 400 mutants, kills the whole Stryker tree at a 12-minute limit, cleans up on every exit path and records what it is doing in reports/mutation/run-status.json',
         runs: 'npm run test:mutation:measure -- <src/module.ts>',
         resultKind: 'gate',
+        writes: true,
         unwiredReason:
             'a working-session step on a chosen module; it starts Stryker, so it is never swept',
     },
@@ -498,8 +509,9 @@ const NPM_CHECKS: readonly Instrument[] = [
         resultKind: 'gate',
         what: 'did the external contracts EDS builds on move since the last release',
         runs: 'npm run eds:drift',
+        writes: true,
         unwiredReason:
-            'needs interactive credentials; wired into CI it would fail on missing env and get disabled',
+            'needs a signed-in person (the DA.live token); wired into CI it would fail without one and get disabled',
     },
     {
         id: 'data-installer:drift',
@@ -508,7 +520,19 @@ const NPM_CHECKS: readonly Instrument[] = [
         resultKind: 'gate',
         what: 'datapack contract drift',
         runs: 'npm run data-installer:drift',
-        unwiredReason: 'needs interactive credentials — same reason as eds:drift',
+        writes: true,
+        unwiredReason: 'needs a signed-in person (`aio login`); the same reason as eds:drift',
+    },
+    {
+        id: 'plain:words',
+        kind: 'npm-script',
+        cadence: 'on-demand',
+        what: "Demo Builder's failure words (PL-124). Subcommands: help, scan, ledger-sync, gaps [FILE], split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain sentence and where it lands, every own sentence not yet plain by kind and area, and rule breaks; ledger-sync writes the own-sentences ledger in step with the code; gaps lists unmarked sentences by file; split groups the same list for helpers, balanced by work (reflect proposal R-276)",
+        runs: 'npm run plain:words',
+        resultKind: 'report',
+        writes: true,
+        unwiredReason:
+            'a working-session step: each plain-words slice runs it to prove its area done (owner decision 7, 2026-11-30); the enforced half is tests/sop/own-sentences.test.ts, which runs in every jest run',
     },
 ];
 
@@ -520,7 +544,10 @@ const AUTHORING: readonly Instrument[] = (
     [
         ['gate', 'the inner-loop quality gate: scoped jest + tsc + eslint'],
         ['cut-release', 'the VSIX beta release process'],
-        ['component-release', 'publish a version of a component the builder owns, after every check'],
+        [
+            'component-release',
+            'publish a version of a component the builder owns, after every check',
+        ],
         ['worktree-setup', 'create/relocate a worktree and start the preview loop'],
         ['adobe-org-context', 'the canonical IMS org/auth model for any org guard'],
         ['eds-publish-and-config', 'Helix/DA.live/Config Service auth and scoping traps'],
@@ -542,7 +569,6 @@ const AUTHORING: readonly Instrument[] = (
         ['debug-log-triage', 'parse a pasted Debug Logs dump'],
         ['adobe-docs-lookup', 'route an Adobe docs question to the source that has it'],
         ['decompose-god-file', 'split an oversized file without breaking its public API'],
-        ['unattended-loop', 'the owner-away working mode'],
         ['reuse-first', 'find the house component before building a new one'],
         [
             'ask-the-tool',
@@ -565,7 +591,7 @@ const AUTHORING: readonly Instrument[] = (
  * are landing. Every one lived under `.rptc/` reachable from nothing until
  * 2026-08-29, and the cost was concrete: `program-metrics.mjs`, the program's
  * impact meter, had been CRASHING since the ADR-015/017 split moved `hookRefs`
- * to the webview ledger (cf49e8fbd), and nobody knew, because nothing ran it.
+ * to the webview ledger (c6b847553), and nobody knew, because nothing ran it.
  *
  * Note how many of these WRITE. That is why they are on-demand rather than in
  * the sweep, and why `writes` is a required part of the record.
@@ -581,7 +607,7 @@ const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
         runs: 'node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs',
         writes: true,
         unwiredReason:
-            'writes a dated snapshot + re-runs the censuses; run at program checkpoints, not on a schedule',
+            'writes a dated snapshot + re-runs the craft census; run at program checkpoints, not on a schedule',
     },
     {
         id: 'craft-census',
@@ -593,17 +619,6 @@ const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
         runs: 'node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs',
         writes: true,
         unwiredReason: 'writes craft-census.json',
-    },
-    {
-        id: 'test-census',
-        kind: 'rptc-instrument',
-        cadence: 'on-demand',
-        resultKind: 'report',
-        path: '.rptc/plans/pattern-conformance-audit/harness/test-census.mjs',
-        what: 'for each ADR-015 queue file, can its tests OBJECT to a bad refactor, or would they pass regardless',
-        runs: 'node .rptc/plans/pattern-conformance-audit/harness/test-census.mjs',
-        writes: true,
-        unwiredReason: 'writes test-census.json',
     },
     {
         id: 'classify',
@@ -640,19 +655,19 @@ const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
  * Same shape as every other ledger here: it may shrink, and each row says why.
  */
 export const NON_INSTRUMENT_SCRIPTS: Readonly<Record<string, string>> = {
-    '.rptc/plans/datapack-simplification/mockups/flow/scenario.js':
+    '.rptc/complete/datapack-simplification/mockups/flow/scenario.js':
         "the click-through prototype's scripted fake host for the Data Installer bundle; a mockup the owner clicks, not a check",
-    '.rptc/plans/datapack-simplification/mockups/flow/scenario-integrations.js':
+    '.rptc/complete/datapack-simplification/mockups/flow/scenario-integrations.js':
         "the click-through prototype's scripted fake host for the integrations bundle; a mockup the owner clicks, not a check",
-    '.rptc/plans/datapack-simplification/mockups/flow/build-j1.js':
-        "bundles the click-through prototype for the owner to open; a build step for a mockup, not a check",
-    '.rptc/plans/datapack-simplification/mockups/flow/gen-decisions.mjs':
+    '.rptc/complete/datapack-simplification/mockups/flow/build-j1.js':
+        'bundles the click-through prototype for the owner to open; a build step for a mockup, not a check',
+    '.rptc/complete/datapack-simplification/mockups/flow/gen-decisions.mjs':
         "regenerates the prototype's decisions panel from prototype-feedback.md; a mockup's data step, not a check",
-    '.rptc/plans/datapack-simplification/mockups/flow/gen-journeys.mjs':
+    '.rptc/complete/datapack-simplification/mockups/flow/gen-journeys.mjs':
         "regenerates journeys.md from the prototype's review steps (its --check only compares two plan files); not a check of the product",
-    '.rptc/plans/datapack-simplification/mockups/flow/log-verdict.mjs':
-        "writes one owner verdict into prototype-feedback.md during a walk; a record-keeping step, not a check",
-    '.rptc/plans/datapack-simplification/mockups/flow/steps-loader.mjs':
+    '.rptc/complete/datapack-simplification/mockups/flow/log-verdict.mjs':
+        'writes one owner verdict into prototype-feedback.md during a walk; a record-keeping step, not a check',
+    '.rptc/complete/datapack-simplification/mockups/flow/steps-loader.mjs':
         "loads the prototype's review steps for the two generators above; a helper, not a check",
     '.rptc/plans/datapack-store/step02-roundtrip.sh':
         "one-shot proof of the datapack store's step 02: a live round trip against a deployed scratch namespace",

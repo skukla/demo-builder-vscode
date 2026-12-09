@@ -24,6 +24,7 @@ import {
 } from '../configureSections';
 import type { ServiceGroup, UniqueField } from '../configureTypes';
 import type { StepTab } from '@/core/ui/components/navigation/StepRail';
+import type { PlainText } from '@/core/utils/plainText';
 import { hasEntries } from '@/types/typeGuards';
 
 export interface UseConfigureSectionsProps {
@@ -41,7 +42,7 @@ export interface UseConfigureSectionsProps {
 
 export interface UseConfigureSectionsReturn {
     /** Validation errors across EVERY section, keyed by field. */
-    validationErrors: Record<string, string>;
+    validationErrors: Record<string, PlainText>;
     /**
      * The section on screen (falls back to the first when the stored id is stale). Undefined for a
      * project with nothing to configure.
@@ -68,7 +69,7 @@ export function useConfigureSections({
     isFieldComplete,
     isEds,
 }: UseConfigureSectionsProps): UseConfigureSectionsReturn {
-    const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+    const [validationErrors, setValidationErrors] = useState<Record<string, PlainText>>({});
     // Which section the rail is on, none until one is chosen: the first shows. It survives a
     // tab-away (`retainContextWhenHidden`), and starts again when Configure is re-opened: the entry
     // remounts the screen on every `init`, so nothing from before the re-open is kept (PL-76).

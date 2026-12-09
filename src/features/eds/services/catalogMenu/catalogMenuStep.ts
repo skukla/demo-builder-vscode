@@ -34,11 +34,14 @@
 import { authoredAddresses } from './authoredCategoryPages';
 import { isEmptyRecord, readCatalogMenuRecord, writeCatalogMenuRecord } from './catalogMenuRecord';
 import { applyCatalogMenu, NoMenuCategoriesError, removeCatalogMenu, type CategoryPageHost } from './catalogMenuService';
-import { describeBuild, describeRemoval } from './catalogMenuSummary';
+import { describeBuild, describeRemoval, rawReasons } from './catalogMenuSummary';
 import { planCategoryPages, type CatalogCategory } from './categoryPagePlan';
 import type { MenuLine } from './navSwitch';
 import { messageOf, type StorefrontPages } from './ownedPages';
+import { failureSentence, inBrackets, knownCause } from '@/core/utils/failureSentence';
+import { plain, plainJoin, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
+import type { Logger } from '@/types/logger';
 
 /** One storefront, as the step needs it. Built by `createCatalogMenuSite`. */
 export interface CatalogMenuSite {
@@ -53,29 +56,46 @@ export interface CatalogMenuSite {
     overlay: boolean;
     /** The overlay's category pages on Helix. */
     categoryPages: CategoryPageHost;
+    /** Gets the raw words behind a failure; the summaries carry only the causes Demo Builder knows. */
+    logger: Pick<Logger, 'warn'>;
 }
 
 /** Owner decision D5: one sentence for a storefront whose overlay is off. */
-const OVERLAY_OFF =
-    'Category pages come from the product page overlay, which is off for this storefront, ' +
-    'so no category pages were published and the catalog menu was not added.';
+const OVERLAY_OFF = plain(
+    'Category pages come from the product page service, which is off for this storefront, so no category pages were published and the catalog menu was not added.',
+);
 
 /** What one run of a step did: its sentence, and the counts a store change reports. */
 interface StepOutcome {
-    summary: string;
+    summary: PlainText;
     /** False when a page or the nav could not be changed, or the step could not run. */
     ok: boolean;
     /** Category pages published. */
     written: number;
     /** Pages Demo Builder wrote that the SC has edited since, so were left alone. */
     edited: string[];
+    /** The raw words behind what went wrong, already in the log: for an agent, and to tell a timeout. */
+    raw?: string;
 }
 
-const failedStep = (summary: string): StepOutcome => ({ summary, ok: false, written: 0, edited: [] });
+/** A step that could not run: its sentence, and the raw words behind it in the log. */
+function failedStep(site: CatalogMenuSite, summary: PlainText, error: unknown): StepOutcome {
+    const raw = messageOf(error);
+    site.logger.warn(`[Catalog Menu] ${summary} ${raw}`);
+    return { summary, ok: false, written: 0, edited: [], raw };
+}
+
+/** The raw words behind what a run could not change, logged; undefined when it changed everything. */
+function loggedReasons(site: CatalogMenuSite, facts: Parameters<typeof rawReasons>[0]): string | undefined {
+    const raw = rawReasons(facts).join('; ');
+    if (!raw) return undefined;
+    site.logger.warn(`[Catalog Menu] ${raw}`);
+    return raw;
+}
 
 /** A store with no menu categories: nothing to page, and nothing wrong. */
 const NOTHING_TO_PAGE: StepOutcome = {
-    summary: 'No category pages to publish: this store view has no menu categories.',
+    summary: plain('No category pages to publish: this store view has no menu categories.'),
     ok: true,
     written: 0,
     edited: [],
@@ -85,24 +105,27 @@ const NOTHING_TO_PAGE: StepOutcome = {
  * Why the category pages did not go up, short enough for a run's one line (rule 15; live run 6,
  * 2026-11-15): the reason in brackets, as product pages say theirs.
  */
-const notPublished = (error: unknown): string => `Category pages not published (${messageOf(error)}). Republish to try again.`;
+const notPublished = (error: unknown): PlainText =>
+    plainLine`Category pages not published${inBrackets(knownCause(error))}. Republish to try again.`;
 
 /**
  * What a step did, for its callers: the sentence, and whether it did everything. A
  * reset shows a step that did not as a warning, and one that did as a note (2026-10-23:
  * "13 category pages couldn't be published" reached only the Debug Logs).
  */
-export type CatalogMenuStepResult = Pick<StepOutcome, 'summary' | 'ok'>;
+export type CatalogMenuStepResult = Pick<StepOutcome, 'summary' | 'ok' | 'raw'>;
 
 const resultOf = (outcome: StepOutcome | undefined): CatalogMenuStepResult | undefined =>
-    outcome && { summary: outcome.summary, ok: outcome.ok };
+    outcome && { summary: outcome.summary, ok: outcome.ok, ...(outcome.raw ? { raw: outcome.raw } : {}) };
 
 function outcomeOf(
-    summary: string,
+    summary: PlainText,
     facts: { failed: unknown[]; nav: string; skipped: Array<{ path: string; reason: string }> },
     written: number,
+    raw: string | undefined,
 ): StepOutcome {
     return {
+        ...(raw ? { raw } : {}),
         summary,
         ok: facts.failed.length === 0 && facts.nav !== 'failed',
         written,
@@ -125,9 +148,10 @@ async function removal(project: Project, site: CatalogMenuSite, unpublish: boole
             record,
         );
         writeCatalogMenuRecord(project, next);
-        return outcomeOf(describeRemoval(facts), facts, 0);
+        return outcomeOf(describeRemoval(facts), facts, 0, loggedReasons(site, facts));
     } catch (error) {
-        return failedStep(`The category pages Demo Builder made could not be removed: ${messageOf(error)}.`);
+        const stem = plain('The category pages Demo Builder made could not be removed');
+        return failedStep(site, failureSentence(stem, error), error);
     }
 }
 
@@ -156,24 +180,24 @@ async function applyWithBlock(project: Project, site: CatalogMenuSite): Promise<
         // storefront's existing pages — before any change. A store with no menu categories has
         // nothing to page: no warning (live run 6, 2026-11-15).
         if (error instanceof NoMenuCategoriesError) return NOTHING_TO_PAGE;
-        return failedStep(notPublished(error));
+        return failedStep(site, notPublished(error), error);
     }
     const { record, ...facts } = report;
     writeCatalogMenuRecord(project, record);
-    const outcome = outcomeOf(describeBuild(facts), facts, facts.published.length);
+    const outcome = outcomeOf(describeBuild(facts), facts, facts.published.length, loggedReasons(site, facts));
     return facts.legacyFailed.length ? { ...outcome, ok: false } : outcome;
 }
 
 /** No block, or no overlay: take out what we made, with the sentence that says why. */
-async function takeOut(project: Project, site: CatalogMenuSite, why: string | undefined): Promise<StepOutcome | undefined> {
+async function takeOut(project: Project, site: CatalogMenuSite, why: PlainText | undefined): Promise<StepOutcome | undefined> {
     const removed = await removal(project, site, true);
     if (why === undefined) {
         return removed && {
             ...removed,
-            summary: `The storefront no longer has the catalog menu block, so Demo Builder took its menu out. ${removed.summary}`,
+            summary: plainLine`The storefront no longer has the catalog menu block, so Demo Builder took its menu out. ${removed.summary}`,
         };
     }
-    return removed ? { ...removed, summary: `${why} ${removed.summary}` } : { summary: why, ok: true, written: 0, edited: [] };
+    return removed ? { ...removed, summary: plainLine`${why} ${removed.summary}` } : { summary: why, ok: true, written: 0, edited: [] };
 }
 
 async function build(project: Project, site: CatalogMenuSite): Promise<StepOutcome | undefined> {
@@ -183,14 +207,16 @@ async function build(project: Project, site: CatalogMenuSite): Promise<StepOutco
         hasBlock = await site.hasBlock();
     } catch (error) {
         return failedStep(
-            `Couldn't check the storefront for the catalog menu block (${messageOf(error)}), so its category pages were not changed.`,
+            site,
+            plainLine`Couldn't check the storefront for the catalog menu block${inBrackets(knownCause(error))}, so its category pages were not changed.`,
+            error,
         );
     }
     if (!hasBlock) return takeOut(project, site, undefined);
     try {
         return await applyWithBlock(project, site);
     } catch (error) {
-        return failedStep(notPublished(error));
+        return failedStep(site, notPublished(error), error);
     }
 }
 
@@ -218,9 +244,9 @@ export interface CatalogMenuReplacement {
     /** Web paths of pages Demo Builder wrote that the SC edited; kept. */
     kept: string[];
     /** Both steps' sentences, for the log; undefined when there was nothing to say. */
-    summary?: string;
+    summary?: PlainText;
     /** The sentence of a step that could not finish, for the SC. */
-    problem?: string;
+    problem?: PlainText;
 }
 
 /**
@@ -239,7 +265,7 @@ export async function replaceCatalogMenuStep(
     const removed = await removal(project, site, false);
     const built = await build(project, site);
     const outcomes = [removed, built].filter((o): o is StepOutcome => o !== undefined);
-    const join = (sentences: string[]): string | undefined => sentences.join(' ') || undefined;
+    const join = (sentences: PlainText[]): PlainText | undefined => plainJoin(sentences) || undefined;
     return {
         written: outcomes.reduce((sum, o) => sum + o.written, 0),
         kept: [...new Set(outcomes.flatMap((o) => o.edited))],

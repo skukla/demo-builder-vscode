@@ -17,11 +17,13 @@ import type {
     GitHubRepo,
     GitHubApiError,
 } from '../types';
+import { companyManagedCode, companyManagedSentence } from './companyManagedAccount';
 import { GitHubAuthenticatedOperations } from './githubAuthenticatedOperations';
 import { explainOrgRefusal } from './githubOrgRefusal';
 import { toGitHubRepo } from './githubRepoRecord';
 import type { GitHubTokenService } from './githubTokenService';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -88,15 +90,17 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
             const apiError = error as GitHubApiError & {
                 errors?: Array<{ message: string }>;
             };
+            await this.refuseCompanyManaged(error);
             const orgRefusal = explainOrgRefusal(error, targetOwner ?? templateOwner);
-            if (orgRefusal) throw new Error(orgRefusal);
+            if (orgRefusal) throw new PlainError(orgRefusal);
 
             if (apiError.status === 422) {
                 const nameError = apiError.errors?.find(e =>
                     e.message.includes('name already exists'),
                 );
                 if (nameError) {
-                    throw new Error(ERROR_MESSAGES.REPO_EXISTS);
+                    // Our own words: a PlainError, so the GitHub translator keeps them.
+                    throw new PlainError(plain(ERROR_MESSAGES.REPO_EXISTS));
                 }
             }
 
@@ -125,10 +129,11 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
             created = toGitHubRepo(response.data);
         } catch (error) {
             const apiError = error as GitHubApiError & { errors?: Array<{ message: string }> };
+            await this.refuseCompanyManaged(error);
             const orgRefusal = targetOwner ? explainOrgRefusal(error, targetOwner) : undefined;
-            if (orgRefusal) throw new Error(orgRefusal);
+            if (orgRefusal) throw new PlainError(orgRefusal);
             if (apiError.status === 422 && apiError.errors?.some((e) => e.message.includes('already exists'))) {
-                throw new Error(ERROR_MESSAGES.REPO_EXISTS);
+                throw new PlainError(plain(ERROR_MESSAGES.REPO_EXISTS));
             }
             if (apiError.status === 404 && targetOwner) {
                 // GitHub answers 404 for an org the user cannot create in; a personal
@@ -141,6 +146,13 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
         }
         await this.turnOffActions(created.fullName);
         return created;
+    }
+
+    /** When GitHub refused because a company manages the account: say so, and which account it is (AI-87). */
+    private async refuseCompanyManaged(error: unknown): Promise<void> {
+        if (!companyManagedCode(error).code) return;
+        const { user } = await this.tokenService.validateToken({ clearInvalid: false });
+        throw new PlainError(companyManagedSentence(user?.login), (error as Error).message);
     }
 
     /**
@@ -280,11 +292,11 @@ export class GitHubRepoLifecycle extends GitHubAuthenticatedOperations {
             const apiError = error as GitHubApiError;
 
             const orgRefusal = explainOrgRefusal(error, owner);
-            if (orgRefusal) throw new Error(orgRefusal);
+            if (orgRefusal) throw new PlainError(orgRefusal);
             if (apiError.status === 403) {
-                throw new Error(
-                    `Cannot delete repository: missing delete_repo scope. ` +
-                    `Please re-authenticate with the delete_repo permission.`,
+                throw new PlainError(
+                    plain("Your GitHub sign-in isn't allowed to delete repositories. Sign in to GitHub again and allow it."),
+                    'Cannot delete repository: missing delete_repo scope',
                 );
             }
 

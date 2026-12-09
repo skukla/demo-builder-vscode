@@ -14,6 +14,7 @@ import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { getMeshEndpointUrl } from '@/core/state/appBuilderComponentState';
+import { PlainError, plain } from '@/core/utils/plainText';
 import type { ComponentDefinitionEntry } from '@/features/project-creation/services/componentInstallationOrchestrator';
 import {
     deployNewMesh,
@@ -67,7 +68,7 @@ export async function ensureMeshPreflightAuth(
         logger,
         logPrefix: '[Mesh Setup]',
         projectContext: { ...adobeConfig },
-        warningMessage: 'Adobe sign-in required to set up the API Mesh.',
+        warningMessage: plain('Adobe sign-in required to set up the API Mesh.'),
     });
     if (!authenticated) {
         logger.warn('[Mesh Setup] Adobe sign-in did not complete — mesh deployment will likely fail');
@@ -104,12 +105,12 @@ export async function executeMeshPhase(
         const permissionCheck = await authService.testDeveloperPermissions();
         if (!permissionCheck.hasPermissions) {
             const errorMessage =
-                permissionCheck.error ||
-                'Your account lacks Developer or System Admin role for this organization. ' +
-                    'API Mesh deployment requires App Builder access. ' +
-                    'Please select a different organization or contact your administrator.';
+                permissionCheck.error ??
+                plain(
+                    'Your account lacks Developer or System Admin role for this organization. API Mesh deployment requires App Builder access. Please select a different organization or contact your administrator.',
+                );
             context.logger.error(`[Mesh Setup] Developer permission gate failed: ${errorMessage}`);
-            throw new Error(errorMessage);
+            throw new PlainError(errorMessage);
         }
         context.logger.debug('[Mesh Setup] Developer permission gate passed');
     }
@@ -242,8 +243,8 @@ export async function deployFreshMesh(
         workspace: typedConfig.adobe?.workspace,
     });
     if (!authOk) {
-        throw new Error(
-            'Adobe authentication expired and re-login failed. Please sign in again and retry.',
+        throw new PlainError(
+            plain('Adobe authentication expired and re-login failed. Please sign in again and retry.'),
         );
     }
 

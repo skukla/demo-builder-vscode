@@ -1,8 +1,8 @@
 /**
  * get_project_status — the read that verifies every action tool.
  *
- * Two things these tests exist to hold: the tool must never prompt (it has no UI
- * to prompt in), and it must report the same mesh the dashboard does.
+ * What these tests exist to hold: the tool must never prompt (it has no UI to
+ * prompt in), and it must report the same mesh the dashboard does.
  */
 
 import { registerProjectStatusTool } from '@/features/ai/server/projectStatusTool';

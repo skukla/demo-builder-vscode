@@ -44,7 +44,9 @@ import {
 import { MESH_DEPLOY_ALREADY_RUNNING, meshDeployLock } from './meshDeployLock';
 import { meshFailureForPerson } from './meshDeployWording';
 import { getProvidedEnvVars } from '@/core/state/appBuilderComponentState';
+import { knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainName, type PlainText } from '@/core/utils/plainText';
 import { cardInFlightLabel } from '@/core/vscode/progressRegister';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { sendMeshStatusUpdate } from '@/features/dashboard/services/projectPanelPushes';
@@ -55,7 +57,7 @@ import { toError } from '@/types/typeGuards';
  * The card's one in-flight line. Built through the shared helper so this surface
  * and the App Builder component path cannot word it differently.
  */
-const CARD_IN_FLIGHT_LABEL = cardInFlightLabel('Deploying', 'Mesh');
+const CARD_IN_FLIGHT_LABEL = plainName(cardInFlightLabel('Deploying', 'Mesh'));
 
 /** The operation id a screen uses when it has no mesh component id to name. */
 export const MESH_OPERATION_ID = 'mesh';
@@ -75,7 +77,7 @@ export type DeployMeshWithFeedbackDeps = Omit<DeployMeshHeadlessDeps, 'onStatus'
 /** What a republish answers, as much of it as this reads. */
 export interface RepublishOutcome {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     cdnPublished?: boolean;
 }
 
@@ -136,7 +138,7 @@ async function deployWithProgress(
             inModal,
             cardLabel: CARD_IN_FLIGHT_LABEL,
             pushCardStatus: (label) => {
-                void sendMeshStatusUpdate('deploying', label);
+                void sendMeshStatusUpdate('deploying', plainName(label));
             },
         },
         async (report) => {
@@ -174,10 +176,14 @@ async function deployWithProgress(
             }
             // A modal shows the reason to a person; other callers word their own
             // (the agent's handler names its tools).
-            return inModal && !result.success ? { ...result, error: meshFailureForPerson(result) } : result;
+            return inModal && !result.success
+                ? { ...result, error: meshFailureForPerson(result) }
+                : result;
         },
     );
 }
+
+const NOT_FINISHED = plain('the republish did not finish');
 
 /**
  * Republish the storefront after a deploy, when the storefront reads the mesh.
@@ -187,17 +193,18 @@ async function deployWithProgress(
 async function republishAfterDeploy(
     deps: DeployMeshWithFeedbackDeps,
     report: (stage: string) => void,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (!deps.republishStorefront || !(STOREFRONT_READS in getProvidedEnvVars(deps.project))) {
         return undefined;
     }
     report(OPERATION_STAGES.publishingSettings.label);
     try {
         const published = await deps.republishStorefront(deps.project);
-        if (!published.success) return published.error ?? 'the republish did not finish';
-        if (published.cdnPublished === false) return 'the CDN still serves the previous config';
+        if (!published.success) return published.error ?? NOT_FINISHED;
+        if (published.cdnPublished === false) return plain('the CDN still serves the previous config');
         return undefined;
     } catch (error) {
-        return toError(error).message;
+        deps.logger.error('[Mesh Deployment] The storefront was not republished', toError(error));
+        return knownCause(error) ?? NOT_FINISHED;
     }
 }

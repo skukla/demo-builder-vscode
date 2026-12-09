@@ -14,6 +14,8 @@
  * per-channel declarations existed (no-soft-deprecation).
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * The webview message type carrying a unified on-open {@link CheckOutcome}.
  * One channel for every automatic on-open check; the webview routes by `checkId`.
@@ -53,7 +55,8 @@ export interface Message<T = unknown> {
     isResponse?: boolean;
     responseToId?: string;
     expectsResponse?: boolean;
-    error?: string;
+    /** Why a request failed, in our words: a screen shows it. The raw words go to the log. */
+    error?: PlainText;
 }
 
 /**

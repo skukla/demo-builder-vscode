@@ -20,7 +20,7 @@ import { resolveResult } from '@/features/data-installer/ui/components/importRes
 import { jobRecord, PACK_NAME, recordOnlySources } from './importResult.testUtils';
 import { plain } from '@/core/utils/plainText';
 
-const SEARCH = 'New products can take 20 minutes to show in search.';
+const SEARCH = plain('New products can take 20 minutes to show in search.');
 
 /** The outcome the result view produces for a finished job of this shape. */
 function outcomeOf(overrides: Partial<ImportJobRecord>, extra: { retries?: number } = {}) {

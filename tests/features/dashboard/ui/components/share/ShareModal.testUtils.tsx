@@ -4,19 +4,16 @@
  * import (webview-test-authoring §3).
  */
 
+// Every request goes through the shared WebviewClient double: `vscode-api` only re-exports
+// `webviewClient` from `WebviewClient`, so the share modules that import it reach the same
+// `mockRequest` as the Datapacks screen's hook.
+import { mockRequest } from '../../../../../helpers/webviewClientMock';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { settle } from '../../../../../helpers/reactSettle';
 import '@testing-library/jest-dom';
 
-export const mockRequest = jest.fn();
-jest.mock('@/core/ui/utils/vscode-api', () => ({
-    webviewClient: { request: (...args: unknown[]) => mockRequest(...args) },
-}));
-// Share Datapack asks through the Datapacks screen's hook, which reaches the client this way.
-jest.mock('@/core/ui/utils/WebviewClient', () => ({
-    webviewClient: { request: (...args: unknown[]) => mockRequest(...args) },
-}));
+export { mockRequest };
 
 /** The clipboard the link button writes to; jsdom has none. */
 export const mockWriteText = jest.fn();
@@ -26,6 +23,7 @@ Object.defineProperty(navigator, 'clipboard', {
 });
 
 // The SUT binds below the mocks on purpose (webview-test-authoring §3).
+import { plain } from '@/core/utils/plainText';
 import { SavePackageModal } from '@/features/dashboard/ui/components/share/SavePackageModal';
 import { ShareModal, type ShareModalProps } from '@/features/dashboard/ui/components/share/ShareModal';
 import type {
@@ -36,13 +34,13 @@ import type {
     ShareDatapackChecks,
 } from '@/types/webviewRequests';
 
-export const LINK = 'https://github.com/steve/kukla-bodea';
+export const LINK = 'https://github.com/steve/acme-bodea';
 
 export const PREVIEW: DemoPackagePreview = {
     draft: { name: 'Bodea', description: 'Bodea-branded B2B demo' },
     checks: [
-        { id: 'repository', ok: true, message: "Colleagues can open this storefront's code." },
-        { id: 'index', ok: false, message: 'Colleagues would start with an empty site.', action: 'republish' },
+        { id: 'repository', ok: true, message: plain("Colleagues can open this storefront's code.") },
+        { id: 'index', ok: false, message: plain('Colleagues would start with an empty site.'), action: 'republish' },
     ],
     link: LINK,
     saved: false,
@@ -56,8 +54,8 @@ export const REMOVED: RemoveDemoPackageResult = { file: 'removed', removedFromLi
 export const PRIVATE_PACK: DemoPackageCheck = {
     id: 'datapack',
     ok: false,
-    title: "Colleagues Can't Use This Demo's Data Yet",
-    message: 'Release Save Test 2 is only visible to you.',
+    title: plain("Colleagues Can't Use This Demo's Data Yet"),
+    message: plain('Release Save Test 2 is only visible to you.'),
     share: {
         pack: { name: 'release-save-test-2', version: '20261117-101500' },
         displayName: 'Release Save Test 2',

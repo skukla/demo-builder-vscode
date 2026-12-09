@@ -118,6 +118,20 @@ describe('productPackForm', () => {
         expect(told).toEqual(['attribute set 99', 'category 57']);
     });
 
+    // DI-22, live 2026-12-04: the save said "1 id could not be turned into a name … (customer group 32000)".
+    it('names the tier price group that means every group, and tells the save of nothing', async () => {
+        const told: string[] = [];
+        const get = jest.fn((await fakeContext(STORE)).get);
+        const lk = { ...productLookups({ ...(await fakeContext(STORE)), get }), unnamed: (what: string, id: string) => void told.push(`${what} ${id}`) };
+
+        const { product } = await productPackForm(lk, { ...WATCH, tier_prices: [{ customer_group_id: 32000, qty: 1, value: 9 }, { customer_group_id: 77, qty: 2, value: 8 }] });
+
+        expect(product.tier_prices?.map((t) => t.customer_group_id)).toEqual(['ALL GROUPS', 77]);
+        // The control: a group it cannot name is still told.
+        expect(told).toEqual(['customer group 77']);
+        expect(get.mock.calls.map(([path]) => path).filter((path) => path.includes('32000'))).toStrictEqual([]);
+    });
+
     // Step 14, item 12: the service's export strips these (`data_processors_export.json` L175-181).
     it("drops this store's custom option, option value and bundle option and link ids", async () => {
         const lk = productLookups(await fakeContext(STORE));

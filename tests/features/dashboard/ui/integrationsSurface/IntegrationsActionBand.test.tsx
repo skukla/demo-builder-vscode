@@ -56,7 +56,7 @@ function renderBand(overrides: Partial<IntegrationsActionBandProps> = {}) {
         viewMode: 'rows',
         onViewModeChange: jest.fn(),
         onRefresh: jest.fn(),
-        destination: { projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' },
+        destination: { projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' },
         onChangeDestination: jest.fn(),
         onBack: jest.fn(),
         ...overrides,
@@ -78,8 +78,8 @@ describe('formatDestination', () => {
     // wrong for all of them, so the line names the Adobe project only.
     it('names the Adobe project alone, never a workspace', () => {
         // The destination the screen is handed carries its workspace too.
-        const destination = { projectTitle: 'Kukla Mesh', workspaceTitle: 'Stage' };
-        expect(formatDestination(destination)).toBe('Kukla Mesh');
+        const destination = { projectTitle: 'Acme Mesh', workspaceTitle: 'Stage' };
+        expect(formatDestination(destination)).toBe('Acme Mesh');
     });
 
     // Undefined, not an empty string — the caller hides the line on undefined,
@@ -135,7 +135,7 @@ describe('IntegrationsActionBand', () => {
 
         const row = screen.getByTestId('page-destination');
         expect(row).toHaveTextContent('Adobe Project');
-        expect(row).toHaveTextContent('Kukla Mesh');
+        expect(row).toHaveTextContent('Acme Mesh');
         expect(row).not.toHaveTextContent('Stage');
 
         await user.click(screen.getByRole('button', { name: 'Change' }));
@@ -167,7 +167,7 @@ describe('IntegrationsActionBand', () => {
     it('still shows the destination an empty project already has — control', () => {
         renderBand({ cards: [] });
 
-        expect(screen.getByTestId('page-destination')).toHaveTextContent('Kukla Mesh');
+        expect(screen.getByTestId('page-destination')).toHaveTextContent('Acme Mesh');
     });
 
     it('routes the trailing button back to the project dashboard', async () => {

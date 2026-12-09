@@ -32,6 +32,7 @@ import { FINISHING_STOP, type ImportJobRecord } from '../types';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { readJobRecord } from './jobRecordRead';
 import { TransientStateManager } from '@/core/state/transientStateManager';
+import { type PlainText, plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackInstallFailed } from '@/types/datapack';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
@@ -94,7 +95,7 @@ export function fixInstallFailedPrompt(
     const tries = failed.retries === 1 ? '1 retry has' : `${failed.retries} retries have`;
     return [
         `Installing the datapack ${pack.name}@${pack.version} into the Commerce instance of the Demo Builder project ${projectName ?? 'that is open'} failed, and ${tries} not helped.`,
-        `- ${failed.reason}`,
+        `- ${failed.agentDetail ?? failed.shown}`,
         '',
         FIX_INSTALL_STEPS,
     ].join('\n');
@@ -174,14 +175,14 @@ export function fixClearCheckPrompt(
 async function promptFor(
     context: HandlerContext,
     from: unknown,
-): Promise<{ prompt?: string; pack?: string; refusal: string }> {
+): Promise<{ prompt?: string; pack?: string; refusal: PlainText }> {
     const state = new TransientStateManager(context.context);
     const project = await context.stateManager.getCurrentProject();
     if (from === 'install-failed') {
         return {
             prompt: installFailedPrompt(project),
             pack: `${project?.datapack?.name}@${project?.datapack?.version}`,
-            refusal: 'This datapack has no failed install to fix.',
+            refusal: plain('This datapack has no failed install to fix.'),
         };
     }
     if (from === 'clear-check') {
@@ -189,7 +190,7 @@ async function promptFor(
         return {
             prompt: fixClearCheckPrompt(unread, project?.name),
             pack: 'the demo data check',
-            refusal: 'The last check of the demo data read every data type.',
+            refusal: plain('The last check of the demo data read every data type.'),
         };
     }
     if (from === 'dry-run') {
@@ -197,14 +198,14 @@ async function promptFor(
         return {
             prompt: dry ? fixDryRunPrompt(dry, project?.name) : undefined,
             pack: `${dry?.datapackName}@${dry?.version}`,
-            refusal: 'The last Dry Run found no problem to fix.',
+            refusal: plain('The last Dry Run found no problem to fix.'),
         };
     }
     const record = await readJobRecord(state);
     return {
         prompt: record ? fixImportPrompt(record, project?.name) : undefined,
         pack: `${record?.datapackName}@${record?.version}`,
-        refusal: 'The last install has no problem to fix.',
+        refusal: plain('The last install has no problem to fix.'),
     };
 }
 

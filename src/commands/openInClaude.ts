@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
 import { hasConversation as hasClaudeConversation } from './claudeSessionStore';
 import { BaseCommand } from '@/core/base/baseCommand';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { resolveActiveEngine } from '@/features/ai/engine/activeEngine';
 import type { CommandProbe } from '@/features/ai/engine/agentCli';
 import {
@@ -231,8 +233,8 @@ export class OpenInClaudeCommand extends BaseCommand {
             this.logger.error(
                 `[Open in Claude] failed: ${error instanceof Error ? error.message : String(error)}`,
             );
-            await vscode.window.showErrorMessage(
-                `Failed to open ${descriptor.displayName}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+            await showPlainError(
+                plainLine`Failed to open ${plainName(descriptor.displayName)}.`,
             );
         }
     }
@@ -314,9 +316,8 @@ export class OpenInClaudeCommand extends BaseCommand {
         this.logger.warn(
             `[Open in Claude] \`${launch.command}\` not found — the chat was not opened`,
         );
-        await vscode.window.showWarningMessage(
-            `${displayName} (the command-line tool) is not installed, so the chat cannot open. ` +
-                'Set AI Assistant → Engine to Copilot in VS Code, which needs nothing installed.',
+        await showPlainWarning(
+            plainLine`${plainName(displayName)} (the command-line tool) is not installed, so the chat cannot open. Set AI Assistant → Engine to Copilot in VS Code, which needs nothing installed.`,
         );
     }
 
@@ -373,8 +374,8 @@ export class OpenInClaudeCommand extends BaseCommand {
     ): Promise<void> {
         if (!cwd) {
             this.logger.error('[Open in Claude] cannot launch terminal: cwd missing');
-            await vscode.window.showErrorMessage(
-                `Cannot open ${descriptor.displayName}: no directory is available.`,
+            await showPlainError(
+                plainLine`Cannot open ${plainName(descriptor.displayName)}: no directory is available.`,
             );
             return;
         }
@@ -513,9 +514,12 @@ export async function resetAiOnboardingState(context: vscode.ExtensionContext): 
     await context.globalState.update('demoBuilder.ai.sessionsBrowserAutoShown', undefined);
     await context.globalState.update('demoBuilder.ai.onboardingCompleted', undefined);
     await context.globalState.update('demoBuilder.ai.firstClaudeOpenTipShown', undefined);
+    // The one-time offer of the tools in every window, retired when they became always on
+    // (AI-84, 2026-12-08).
+    await context.globalState.update('demoBuilder.ai.everyWindowAsked', undefined);
 
     // No demoBuilder.ai.surface / dockToRight clears any more: those settings
-    // were removed from package.json in 7bbe1bd9, and VS Code REJECTS
+    // were removed from package.json in 954e016f, and VS Code REJECTS
     // `update()` on an unregistered key — so the two clears this block used
     // to attempt could only throw, aborting this function before the
     // claudeCode cleanup below ever ran (callers swallow the rejection with

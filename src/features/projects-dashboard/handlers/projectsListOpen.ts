@@ -11,6 +11,7 @@ import { withProjectFromPath } from './projectFromPath';
 import { executeCommandForProject } from '@/core/handlers/projectCommandHelper';
 import { openPrivateBrowser } from '@/core/utils/browserUtils';
 import { openCommerceAdmin } from '@/core/utils/commerceAdmin';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import {
     getEwCanvasBranch,
@@ -92,7 +93,7 @@ export const handleOpenLiveSite = withProjectFromPath<{ projectPath: string }>(
         const liveUrl = getEdsLiveUrl(project);
 
         if (!liveUrl) {
-            return { success: false, error: 'EDS live URL not available' };
+            return { success: false, error: plain('EDS live URL not available') };
         }
 
         // Validate before anything opens (defence against injection via stored URLs),
@@ -100,7 +101,7 @@ export const handleOpenLiveSite = withProjectFromPath<{ projectPath: string }>(
         try {
             validateURL(liveUrl);
         } catch {
-            return { success: false, error: `Invalid live URL: ${liveUrl}` };
+            return { success: false, error: plainLine`Invalid live URL: ${plainName(liveUrl)}` };
         }
 
         // Incognito keeps the demo clean — no cached content, nobody signed in — and
@@ -123,7 +124,7 @@ export const handleOpenDaLive = withProjectFromPath<{ projectPath: string }>(
         );
 
         if (!daLiveUrl) {
-            return { success: false, error: 'DA.live URL not available' };
+            return { success: false, error: plain('DA.live URL not available') };
         }
 
         await vscode.env.openExternal(vscode.Uri.parse(daLiveUrl));
@@ -172,7 +173,7 @@ export const handleOpenAdminPanel = withProjectFromPath<{ projectPath: string }>
         if (opening.outcome === 'invalid') {
             // Generic error only — the stored URL may embed credentials, never echo it.
             context.logger.error('[ProjectsList] Admin Panel URL validation failed', opening.error as Error);
-            return { success: false, error: 'Invalid URL', code: ErrorCode.CONFIG_INVALID };
+            return { success: false, error: plain('Invalid URL'), code: ErrorCode.CONFIG_INVALID };
         }
 
         return { success: true };

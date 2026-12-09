@@ -1,6 +1,6 @@
 /**
  * How each recorded kind is taken back out of the store (DI-5), and which may be (step 05). Shared
- * by removing a whole pack (`runPack.ts`), by a repeat install taking out what the pack no longer
+ * by removing a whole pack (`packRemoval.ts`), by a repeat install taking out what the pack no longer
  * has (`repeatInstall.ts`), and by the preview of one, so the three never decide two ways.
  *
  * A category, an attribute set or a cart rule this engine made is kept while it holds anything the
@@ -17,13 +17,15 @@
  * @module features/data-installer/services/demoBuilderEngine/removers
  */
 
+import { nounOf } from '../../plainFailure';
+import type { AlsoLeaving, HeldBy } from '../importRequest';
 import { type Carrier, attributeHold, carriersOnce } from './attributeHolds';
 import { ASSIGNMENT_KIND, removeAssignment, removeAttributeSet } from './attributeSetsKind';
 import { ATTRIBUTE_KIND, ATTRIBUTE_OPTION_KIND, removeAttribute, removeAttributeOption } from './attributesKind';
 import { type Taking, b2bHeldByOthers, isB2bContainer } from './b2bContainers';
-import { type AssignmentKind, CATALOG_CATEGORIES_KIND, CATALOG_COMPANIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, COMPANY_KIND, isAssignmentKind } from './b2bKeys';
+import { type AssignmentKind, CATALOG_CATEGORIES_KIND, CATALOG_COMPANIES_KIND, CATALOG_KIND, CATALOG_PRODUCTS_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND, isAssignmentKind } from './b2bKeys';
 import { CART_RULE_KIND, removeCartRule } from './cartRulesKind';
-import { removeCategory } from './categoriesKind';
+import { CATEGORY_KIND, removeCategory } from './categoriesKind';
 import { removeCompany } from './companiesKind';
 import { COUPON_KIND, couponsOfRule, removeCoupon } from './couponsKind';
 import { removeCustomer, removeCustomerGroup } from './customerKinds';
@@ -32,12 +34,12 @@ import type { CreatedObject } from './installRecord';
 import { REQUESTS_AT_ONCE, readOrNull, segment } from './kindContext';
 import { ROOT_KEY } from './packForm';
 import { storeShowingRoot } from './packRootStep';
-import { PRODUCT_KINDS } from './productKinds';
+import { PRODUCT_KIND, PRODUCT_KINDS } from './productKinds';
 import type { StoreCategory } from './productLookups';
 import { removeProduct } from './productsKind';
-import { removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
+import { MEMBER_KINDS, removeAssignmentPairs, removeCatalog, splitPair } from './sharedCatalogKinds';
 import { removeSource, removeStock, removeStockSourceLinks } from './stockKinds';
-import { andList } from '@/core/utils/andList';
+import { PlainError, plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 
@@ -81,13 +83,22 @@ const REMOVERS: Record<string, Remover> = {
  */
 export async function takeBack(commerce: RemovalAccess, object: CreatedObject): Promise<void> {
     const remover = REMOVERS[object.kind];
-    if (!remover) throw new Error(`The install record lists a ${object.kind}, which Demo Builder cannot take back.`);
+    if (!remover) {
+        throw new PlainError(
+            plainLine`The install record lists a ${nounOf(object.kind, 1)}, which Demo Builder cannot uninstall.`,
+            `The install record lists a ${object.kind}, which Demo Builder cannot take back.`,
+        );
+    }
     try {
         await remover(commerce, object);
     } catch (error) {
+        // rejected-words: not on screen (raw detail for the log)
         const what = `Could not take back ${object.kind} ${object.id}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
-        throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        throw new PlainError(
+            plainLine`Could not uninstall ${nounOf(object.kind, 1)} ${plainName(object.key ?? object.id)}.`,
+            `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        );
     }
 }
 
@@ -113,12 +124,14 @@ export interface KeptContainer {
     name: string;
     /** How many things of the SC's it holds. */
     count: number;
+    /** Each of them, where the decision read them: what would have to go for it to go (DI-40). */
+    heldBy?: HeldBy[];
     holds: 'category' | 'product' | 'coupon' | 'thing';
     /**
      * Why it was kept, in words, when one count of one thing cannot say it (step 08: a catalog
      * holding products and a company; a company whose members could not be read).
      */
-    reason?: string;
+    reason?: PlainText;
     /**
      * Kept with it, as one, and on the record too (live, 2026-10-30; `b2bContainers.ts`): a shared
      * catalog's customer group, which Commerce deletes with the catalog; a company's admin, which
@@ -134,7 +147,7 @@ export interface KeptPartner {
     object: CreatedObject;
     kind: KeptContainer['kind'];
     name: string;
-    as?: string;
+    as?: PlainText;
 }
 
 /** Every object a removal kept: each container, and what was kept with it. */
@@ -142,7 +155,23 @@ export function keptObjects(kept: readonly KeptContainer[]): CreatedObject[] {
     return kept.flatMap((k) => [k.object, ...(k.with ?? []).map((p) => p.object)]);
 }
 
-const keyOfObject = (kind: string, id: string) => `${kind}\u0000${id}`;
+export const keyOfObject = (kind: string, id: string) => `${kind}\u0000${id}`;
+
+/** The kind an install record keeps each of a clearing's lists under, so the two meet on one key. */
+const LEAVING_KINDS: ReadonlyArray<readonly [keyof AlsoLeaving, string]> = [
+    ['skus', PRODUCT_KIND],
+    ['customers', CUSTOMER_KIND],
+    ['companies', COMPANY_KIND],
+    ['sharedCatalogs', CATALOG_KIND],
+    ['customerGroups', CUSTOMER_GROUP_KIND],
+    ['categories', CATEGORY_KIND],
+    ['cartRules', CART_RULE_KIND],
+    ['coupons', COUPON_KIND],
+];
+
+/** What a clearing deletes next, as the keys `taking` holds; none for a plain uninstall. */
+export const leavingKeys = (leaving: AlsoLeaving = {}): Set<string> =>
+    new Set(LEAVING_KINDS.flatMap(([list, kind]) => (leaving[list] ?? []).map((id) => keyOfObject(kind, id))));
 
 /** The products in a set or a category, by SKU; none when the store has no such search. */
 export async function productsWhere(get: CommerceGet, field: 'attribute_set_id' | 'category_id', id: string): Promise<string[]> {
@@ -156,6 +185,8 @@ export async function productsWhere(get: CommerceGet, field: 'attribute_set_id' 
     }
 }
 
+const productsHeld = (skus: readonly string[]): HeldBy[] => skus.map((id) => ({ kind: PRODUCT_KIND, id }));
+
 /** Whether a SKU is a product or gift card the same removal is taking. */
 const takingSku = (taking: ReadonlySet<string>, sku: string): boolean => PRODUCT_KINDS.some((kind) => taking.has(keyOfObject(kind, sku)));
 
@@ -165,16 +196,16 @@ const takingSku = (taking: ReadonlySet<string>, sku: string): boolean => PRODUCT
  * fails keeps it. Named as the store calls it now (`GET salesRules/{id}`, `name`).
  */
 async function cartRuleHeld(get: CommerceGet, object: CreatedObject, taking: ReadonlySet<string>): Promise<KeptContainer | undefined> {
-    let others: number;
+    let others: HeldBy[];
     try {
-        others = (await couponsOfRule(get, object.id)).filter((c) => !taking.has(keyOfObject(COUPON_KIND, String(c.coupon_id)))).length;
+        others = (await couponsOfRule(get, object.id)).map((c) => ({ kind: COUPON_KIND, id: String(c.coupon_id) })).filter((c) => !taking.has(keyOfObject(c.kind, c.id)));
     } catch (error) {
         if (error instanceof CommerceReadError && error.status === 404) return undefined;
-        return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: 'Demo Builder could not read its coupons' };
+        return { object, kind: 'cart rule', name: object.key ?? object.id, count: 0, holds: 'thing', reason: plain('Demo Builder could not read its coupons') };
     }
-    if (others === 0) return undefined;
+    if (others.length === 0) return undefined;
     const rule = await readOrNull<{ name?: string }>(get, `salesRules/${segment(object.id)}`).catch(() => null);
-    return { object, kind: 'cart rule', name: rule?.name || object.key || object.id, count: others, holds: 'coupon' };
+    return { object, kind: 'cart rule', name: rule?.name || object.key || object.id, count: others.length, holds: 'coupon', heldBy: others };
 }
 
 /**
@@ -190,12 +221,13 @@ async function categoryHeld(get: CommerceGet, object: CreatedObject, taking: Rea
     const showing = object.key === ROOT_KEY ? await storeShowingRoot(get, object.id) : undefined;
     if (showing) return { object, kind: 'category', name, count: 0, holds: 'thing', reason: showing.reason, ...(showing.store ? { rootOfStore: showing.store } : {}) };
     const children = (category?.children ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
-    const others = (await Promise.all(children.map(childStays))).filter(Boolean).length;
-    if (others > 0) return { object, kind: 'category', name, count: others, holds: 'category' };
+    const stay = await Promise.all(children.map(childStays));
+    const others = children.filter((_, i) => stay[i]).map((id) => ({ kind: CATEGORY_KIND, id }));
+    if (others.length > 0) return { object, kind: 'category', name, count: others.length, holds: 'category', heldBy: others };
     // Its products too: deleting the category would leave the SC's own in no category at all.
     const products = (await productsWhere(get, 'category_id', object.id)).filter((sku) => !takingSku(taking, sku));
     if (products.length === 0) return undefined;
-    return { object, kind: 'category', name, count: products.length, holds: 'product' };
+    return { object, kind: 'category', name, count: products.length, holds: 'product', heldBy: productsHeld(products) };
 }
 
 /** An attribute set this engine made, kept while a product staying uses it. */
@@ -203,7 +235,7 @@ async function setHeld(get: CommerceGet, object: CreatedObject, taking: Readonly
     const others = (await productsWhere(get, 'attribute_set_id', object.id)).filter((sku) => !takingSku(taking, sku));
     if (others.length === 0) return undefined;
     const set = await readOrNull<{ attribute_set_name?: string }>(get, `products/attribute-sets/${segment(object.id)}`);
-    return { object, kind: 'set', name: set?.attribute_set_name ?? object.id, count: others.length, holds: 'product' };
+    return { object, kind: 'set', name: set?.attribute_set_name ?? object.id, count: others.length, holds: 'product', heldBy: productsHeld(others) };
 }
 
 /**
@@ -213,15 +245,10 @@ async function setHeld(get: CommerceGet, object: CreatedObject, taking: Readonly
 async function attributeHeld(read: (code: string, values: boolean) => Promise<Carrier[]>, object: CreatedObject, taking: ReadonlySet<string>): Promise<KeptContainer | undefined> {
     const held = await attributeHold(read, object, (sku) => !takingSku(taking, sku));
     if (!held) return undefined;
-    return { object, kind: object.kind === ATTRIBUTE_OPTION_KIND ? 'attribute option' : 'attribute', name: object.key ?? object.id, ...held };
+    const { skus, ...said } = held;
+    const kind = object.kind === ATTRIBUTE_OPTION_KIND ? 'attribute option' : 'attribute';
+    return { object, kind, name: object.key ?? object.id, ...said, ...(skus.length > 0 && { heldBy: productsHeld(skus) }) };
 }
-
-/** The kind an assignment's member is recorded under. */
-const MEMBER_KIND: Record<AssignmentKind, string> = {
-    [CATALOG_COMPANIES_KIND]: COMPANY_KIND,
-    [CATALOG_CATEGORIES_KIND]: 'categories',
-    [CATALOG_PRODUCTS_KIND]: 'products',
-};
 
 /** Companies first, then the other containers newest first; assignments are not containers. */
 function decisionOrder(newestFirst: readonly CreatedObject[]): CreatedObject[] {
@@ -242,27 +269,32 @@ function decisionOrder(newestFirst: readonly CreatedObject[]): CreatedObject[] {
  * A category, set or cart rule keeps nothing but itself, and only a category reads another category,
  * so those come off `taking` once all are decided (the caller); the B2B ones come off as they go.
  *
+ * @param leaving - what a clearing deletes right after, by key (`leavingKeys`); also in `taking`
  * @throws the failure of the first decision in order that failed, once every decision has finished
  */
-async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObject[], taking: Set<string>): Promise<KeptContainer[]> {
+async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObject[], taking: Set<string>, leaving: ReadonlySet<string>, detaching?: Taking['detaching']): Promise<KeptContainer[]> {
     const byKey = new Map(newestFirst.map((o) => [keyOfObject(o.kind, o.id), o]));
     const removal: Taking = {
         has: (kind, id) => taking.has(keyOfObject(kind, id)),
         find: (kind, id) => (taking.has(keyOfObject(kind, id)) ? byKey.get(keyOfObject(kind, id)) : undefined),
         of: (kind) => newestFirst.filter((o) => o.kind === kind && taking.has(keyOfObject(o.kind, o.id))),
+        // One this removal keeps stays on the record, so the clearing leaves it too.
+        leaving: (kind, id) => leaving.has(keyOfObject(kind, id)) && taking.has(keyOfObject(kind, id)),
+        ...(detaching ? { detaching } : {}),
     };
     const decisions: Array<Promise<KeptContainer | undefined>> = [];
     const carriers = carriersOnce(get);
     // Where each container other than the B2B ones is first decided; asked again, it answers the same.
     const firstAt = new Map<string, number>();
     const childStays = (at: number) => async (id: string): Promise<boolean> => {
-        const child = keyOfObject('categories', id);
-        if (!byKey.has(child)) return true;
+        const child = keyOfObject(CATEGORY_KIND, id);
+        // Not the pack's: it stays unless the clearing deletes it next.
+        if (!byKey.has(child)) return !leaving.has(child);
         const decidedAt = firstAt.get(child);
         return decidedAt !== undefined && decidedAt < at && (await decisions[decidedAt]) !== undefined;
     };
     const decide = (object: CreatedObject, at: number): Promise<KeptContainer | undefined> => {
-        if (object.kind === 'categories') return categoryHeld(get, object, taking, childStays(at));
+        if (object.kind === CATEGORY_KIND) return categoryHeld(get, object, taking, childStays(at));
         if (object.kind === 'attribute_sets') return setHeld(get, object, taking);
         if (object.kind === CART_RULE_KIND) return cartRuleHeld(get, object, taking);
         if (object.kind === ATTRIBUTE_KIND || object.kind === ATTRIBUTE_OPTION_KIND) return attributeHeld(carriers, object, taking);
@@ -296,23 +328,29 @@ async function keptContainers(get: CommerceGet, newestFirst: readonly CreatedObj
 
 /**
  * Which of these objects to take out and which containers to keep, read-only and up front. An
- * object kept with a container (`KeptContainer.with`) is decided with it; an assignment is taken
- * out only when neither the catalog nor the member it links is staying. Every object not taken
- * stays on the record.
+ * object kept with a container (`KeptContainer.with`) is decided with it; an assignment stays while
+ * the catalog or the member it links stays and neither goes. Every object not taken stays on the
+ * record.
  *
  * @param newestFirst - what a removal would take out, newest first, so a child is decided
  *   before the container it sits in; a kept child keeps its container too
- * @param options.alsoLeaving - products, by SKU, a clearing deletes right after this removal (Clear
- *   Demo Data, step-06 C3 re-review): what they hold counts as going, as Clear's check counts it
+ * @param options.detaching - what the uninstall would take out of a shared catalog first (DI-25,
+ *   `catalogDetach.ts`): counted as gone from that catalog, to learn whether it would then go. Reads only
+ * @param options.alsoLeaving - what a clearing deletes right after this removal (Clear Demo Data and
+ *   Clear Commerce Instance; step-06 C3 re-review, DI-24): products, customers, companies, shared
+ *   catalogs, customer groups, categories and cart rules. What holds only those and what this removal
+ *   takes counts as going, as Clear's check counts it. A plain uninstall passes nothing.
  * @returns `take` in the order given, so writes still run newest first
  */
-export async function decideRemovals(get: CommerceGet, newestFirst: readonly CreatedObject[], options: { alsoLeaving?: readonly string[] } = {}): Promise<{ take: CreatedObject[]; kept: KeptContainer[] }> {
+export async function decideRemovals(get: CommerceGet, newestFirst: readonly CreatedObject[], options: { alsoLeaving?: AlsoLeaving; detaching?: Taking['detaching'] } = {}): Promise<{ take: CreatedObject[]; kept: KeptContainer[] }> {
     const listed = new Set(newestFirst.map((o) => keyOfObject(o.kind, o.id)));
-    // Still to be taken: shrinks as decisions keep things. Products leaving with the clearing count as taken.
-    const taking = new Set([...listed, ...(options.alsoLeaving ?? []).map((sku) => keyOfObject('products', sku))]);
-    const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking);
+    const leaving = leavingKeys(options.alsoLeaving);
+    // Still to be taken: shrinks as decisions keep things. What leaves with the clearing counts as taken.
+    const taking = new Set([...listed, ...leaving]);
+    const kept = await keptContainers(fewReadsAtOnce(get, REQUESTS_AT_ONCE), newestFirst, taking, leaving, options.detaching);
     for (const one of keptObjects(kept)) taking.delete(keyOfObject(one.kind, one.id));
-    const staying = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && !taking.has(keyOfObject(kind, id));
+    const goes = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && taking.has(keyOfObject(kind, id));
+    const stays = (kind: string, id: string) => listed.has(keyOfObject(kind, id)) && !taking.has(keyOfObject(kind, id));
     // An attribute kept keeps its place in each set that stays: taking it out of a set blanks its values there.
     const heldAttributes = new Set(kept.filter((k) => k.kind === 'attribute').map((k) => k.object.id));
     const placeStays = (o: CreatedObject): boolean => {
@@ -322,31 +360,36 @@ export async function decideRemovals(get: CommerceGet, newestFirst: readonly Cre
     for (const placed of newestFirst.filter((o) => o.kind === ASSIGNMENT_KIND && placeStays(o))) taking.delete(keyOfObject(placed.kind, placed.id));
     for (const pair of newestFirst.filter((o) => isAssignmentKind(o.kind))) {
         const { catalogId, ref } = splitPair(pair.id);
-        if (staying(CATALOG_KIND, catalogId) || staying(MEMBER_KIND[pair.kind as AssignmentKind], ref)) taking.delete(keyOfObject(pair.kind, pair.id));
+        const ends = [[CATALOG_KIND, catalogId] as const, ...MEMBER_KINDS[pair.kind as AssignmentKind].map((kind) => [kind, ref] as const)];
+        // DI-39: either one going ends the link. Left on the record, the next uninstall read it as the SC's change.
+        if (!ends.some((end) => goes(...end)) && ends.some((end) => stays(...end))) taking.delete(keyOfObject(pair.kind, pair.id));
     }
     return { take: newestFirst.filter((o) => taking.has(keyOfObject(o.kind, o.id))), kept };
 }
 
 /** "1 product", "2 products", "2 categories". */
-function plural(count: number, word: KeptContainer['holds']): string {
-    if (count === 1) return `1 ${word}`;
-    return word === 'category' ? `${count} categories` : `${count} ${word}s`;
+function plural(count: number, word: KeptContainer['holds']): PlainText {
+    if (count === 1) return plainLine`1 ${plain(word)}`;
+    return word === 'category' ? plainLine`${count} categories` : plainLine`${count} ${plain(word)}s`;
 }
 
 /** Why one container was kept: its own words, or one count of one thing. */
-const reasonOf = (kept: KeptContainer): string => kept.reason ?? `it holds ${plural(kept.count, kept.holds)} you added`;
+const reasonOf = (kept: KeptContainer): PlainText =>
+    kept.reason ?? plainLine`it holds ${plural(kept.count, kept.holds)} you added`;
 
 /** "the shared catalog Gold and its customer group Gold"; "the company Acme, its admin …, …". */
-const namedAs = (kept: KeptContainer): string =>
-    andList([`the ${kept.kind} ${kept.name}`, ...(kept.with ?? []).map((p) => `${p.as ?? `its ${p.kind}`} ${p.name}`)]);
+const namedAs = (kept: KeptContainer): PlainText =>
+    plainAnd([
+        plainLine`the ${plain(kept.kind)} ${plainName(kept.name)}`,
+        ...(kept.with ?? []).map((p) => plainLine`${p.as ?? plainLine`its ${plain(p.kind)}`} ${plainName(p.name)}`),
+    ]);
 
 /** The one line a removal says about the containers it kept, or nothing when it kept none. */
-export function containersLine(kept: readonly KeptContainer[]): string | undefined {
+export function containersLine(kept: readonly KeptContainer[]): PlainText | undefined {
     if (kept.length === 0) return undefined;
     if (kept.length === 1) {
         const [one] = kept;
-        return `Kept ${namedAs(one)}: ${reasonOf(one)}.`;
+        return plainLine`Kept ${namedAs(one)}: ${reasonOf(one)}.`;
     }
-    const names = kept.map(namedAs);
-    return `Kept ${kept.length} items that hold what you added: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
+    return plainLine`Kept ${kept.length} items that hold what you added: ${plainAnd(kept.map(namedAs))}.`;
 }

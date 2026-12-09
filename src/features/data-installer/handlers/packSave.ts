@@ -1,6 +1,6 @@
 /**
  * Where a save from the project's store goes, and the save itself: Save and Save As (owner,
- * 2026-11-03, `.rptc/plans/datapack-save-as/`). Split from `storeChangesHandlers.ts`, which
+ * 2026-11-03, `.rptc/complete/datapack-save-as/`). Split from `storeChangesHandlers.ts`, which
  * opens the store and dispatches, when the two doors became one decision that also serves a
  * removal's "save my changes first" (`removalChanges.ts`).
  *
@@ -28,6 +28,7 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { ownNames } from './ownDatapackNames';
 import type { ProjectStore, SaveOpened } from './storeChangesHandlers';
 import { trimOldSaves } from './trimSaves';
+import { type PlainText, plain, plainLine, plainName, rawBehind } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { OperationOutcome, ReportStage } from '@/core/vscode/withOperationProgress';
 import type { Project } from '@/types/base';
@@ -39,8 +40,12 @@ import type { SaveStoreChangesResult } from '@/types/webviewRequests';
 const LOG_PREFIX = '[Data Installer]';
 
 /** A save or read that stopped, in the SC's words: the engine's own sentence, else the fallback. */
-export function failure(context: HandlerContext, error: unknown, fallback: string): HandlerResponse {
-    if (error instanceof StoreChangesError) return { success: false, error: error.message };
+export function failure(context: HandlerContext, error: unknown, fallback: PlainText): HandlerResponse {
+    if (error instanceof StoreChangesError) {
+        const raw = rawBehind(error);
+        if (raw) context.logger.warn(`${LOG_PREFIX} ${error.plain} ${raw}`);
+        return { success: false, error: error.plain };
+    }
     context.logger.warn(`${LOG_PREFIX} ${fallback} ${error instanceof Error ? error.message : String(error)}`);
     return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
 }
@@ -49,7 +54,8 @@ export function failure(context: HandlerContext, error: unknown, fallback: strin
 function needsName(): HandlerResponse {
     return {
         success: false,
-        error: 'This datapack is a Demo Builder datapack or not yours, so the changes cannot be saved into it. Save them as a new datapack of your own: send saveAs with its name.',
+        error: plain('This datapack is a Demo Builder datapack or not yours, so the changes cannot be saved into it. Save them as a new datapack of your own.'),
+        agentDetail: 'Send saveAs with the name the user gives the new datapack.',
         code: ErrorCode.INVALID_OPERATION,
         data: { needsName: true },
     };
@@ -141,10 +147,10 @@ export async function saveToPack(
         const startedFrom = pack ? { name: pack.name, displayName: result.installedName } : undefined;
         const note = saveNote({ name: plan.id.name, displayName: plan.displayName }, startedFrom, getProjectDisplayName(opened.project));
         // Into the pack it started from, the title says where it went (J3-1, owner 2026-11-12).
-        const ending = note ? { note } : { title: `${plan.displayName} Updated` };
+        const ending = note ? { note } : { title: plainLine`${plainName(plan.displayName)} Updated` };
         return { success: true, ...ending, ...(result.details.length > 0 ? { details: result.details } : {}), data };
     } catch (error) {
-        return failure(context, error, 'Your changes could not be saved.');
+        return failure(context, error, plain('Your changes could not be saved.'));
     }
 }
 
@@ -175,7 +181,7 @@ export async function saveInWindow(
 function unchangedAnswer(result: Awaited<ReturnType<typeof saveStoreChanges>>): HandlerResponse & OperationOutcome {
     return {
         success: true,
-        title: 'No Changes to Save',
+        title: plain('No Changes to Save'),
         data: { datapackName: result.saved.name, version: result.saved.version, unchanged: true, counts: result.counts, message: result.sentence },
     };
 }

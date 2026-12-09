@@ -22,6 +22,7 @@ import { recordDestination } from './projectDestinationRecord';
 import { replaceDeployedElsewhere } from './replaceDeployedElsewhere';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { resolveDeployInputs, resolveDisplayName } from '@/features/app-builder/services/deployInputs';
@@ -153,11 +154,11 @@ function stackRefusal(
     );
     if (fits) return undefined;
     const backends = entry.compatibleBackends?.length
-        ? ` — it requires one of these backends: ${entry.compatibleBackends.join(', ')}.`
-        : '.';
+        ? plainLine` — it requires one of these backends: ${plainList(entry.compatibleBackends.map(plainName))}.`
+        : plain('.');
     return {
         success: false,
-        error: `"${entry.name ?? entry.id}" isn't compatible with this project's stack${backends}`,
+        error: plainLine`"${plainName(entry.name ?? entry.id)}" isn't compatible with this project's stack${backends}`,
         code: ErrorCode.CONFIG_INVALID,
     };
 }
@@ -182,10 +183,13 @@ function alreadyAddedRefusal(
 ): HandlerResponse | undefined {
     const existing = project.appBuilderComponents?.[entry.id];
     if (!existing || existing.status === 'error') return undefined;
+    const pointer = addAnotherPointer(entry);
     return {
         success: false,
-        error: `"${entry.name ?? entry.id}" is already added to this project.${addAnotherPointer(entry)}`,
+        error: plainLine`"${plainName(entry.name ?? entry.id)}" is already added to this project.${pointer}`,
         code: ErrorCode.CONFIG_INVALID,
+        // The card's button is the SC's way; an agent adds another with its own tool.
+        ...(pointer ? { agentDetail: 'An agent adds another with add_erp.' } : {}),
     };
 }
 
@@ -193,12 +197,12 @@ function alreadyAddedRefusal(
  * For an add-once integration, where the SC adds more of what it serves instead: its
  * card's "Add another ERP" (AB-16). Empty for every other entry.
  */
-function addAnotherPointer(entry: AppBuilderComponentCatalogEntry): string {
-    if (!entry.addOnce) return '';
+function addAnotherPointer(entry: AppBuilderComponentCatalogEntry): PlainText {
+    if (!entry.addOnce) return plain('');
     const system = listedSystemOf(entry.catalogId ?? entry.id, getAppBuilderComponentCatalog());
-    if (!system) return '';
-    const label = addAnotherLabel(system);
-    return ` To add another ${system.systemType ?? 'system'}, use "${label}" on its card (add_erp for an agent).`;
+    if (!system) return plain('');
+    const label = plainName(addAnotherLabel(system));
+    return plainLine` To add another ${plainName(system.systemType ?? 'system')}, use "${label}" on its card.`;
 }
 
 /**
@@ -260,10 +264,7 @@ export async function addWithSteps(
     if (userVars.names.length > 0) {
         return {
             success: false,
-            error:
-                `"${entry.name ?? entry.id}" needs ${userVars.names.join(', ')} before it ` +
-                'can deploy, and adding an integration that needs values is not ' +
-                'supported yet. Nothing was added.',
+            error: plainLine`"${plainName(entry.name ?? entry.id)}" needs ${plainList(userVars.names.map(plainName))} before it can deploy, and adding an integration that needs values is not supported yet. Nothing was added.`,
             blocked: true,
         };
     }
@@ -380,17 +381,17 @@ async function reportAddOutcome(
     await sendAppBuilderComponentStatusUpdate(
         entry.id,
         result.success ? 'deployed' : 'error',
-        result.success ? undefined : result.error || 'Deployment failed',
+        result.success ? undefined : result.error || plain('Deployment failed'),
     );
     // Even a failed add may have persisted the entry (clone/deploy died mid-flight) —
     // the grid needs the fresh map either way.
     await postComponentsSnapshot(context);
     await refreshProjectStatus(context);
     if (!result.success) {
-        return { success: false, error: result.error };
+        return { success: false, error: result.error, ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}) };
     }
     return {
-        ...answerWithWarnings({}, result.warnings ?? [], progress),
+        ...answerWithWarnings({}, result.warnings ?? [], progress, result.agentDetail),
         // The name the progress title used, so an agent relays what the SC typed.
         added: { id: entry.id, name: label, kind: entry.kind },
     };
@@ -405,11 +406,16 @@ export const handleAddAppBuilderComponent: MessageHandler<
 > = narrateOutcomeToModal(async (context, payload) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const resolved = resolveAddEntry(payload ?? {});
     if (!resolved) {
-        return { success: false, error: 'Unknown appBuilderComponent', code: ErrorCode.CONFIG_INVALID };
+        return {
+            success: false,
+            error: plain("Demo Builder doesn't know that integration. Nothing was added."),
+            code: ErrorCode.CONFIG_INVALID,
+            agentDetail: 'Unknown appBuilderComponent: pass a catalog id or a source { owner, repo }.',
+        };
     }
     const entry = copyWhenTaken(project, resolved, payload ?? {});
     const refusal = refuseAdd(project, entry);
@@ -438,14 +444,14 @@ async function previewPreparingAdd(
 ): Promise<HandlerResponse> {
     const read = context.authManager
         ? await previewStoreForAdd(project, entry, { authManager: context.authManager, credentials: context.context?.secrets })
-        : { refusal: 'Adobe sign-in required to read the store.' };
+        : { shown: plain('Sign in to Adobe to read the store.') };
     const data: AddPreparationAnswer = {
         confirmed: false,
         adding: { id: entry.id, name: entry.name ?? entry.id },
-        preparation: 'refusal' in read ? { unread: read.refusal } : read,
+        preparation: 'shown' in read ? { unread: read.shown } : read,
         next: 'Show the user what the demo setup changes, then call again with confirm: true.',
     };
-    return { success: true, data };
+    return { success: true, data, ...('refusal' in read ? { agentDetail: read.refusal } : {}) };
 }
 
 /**

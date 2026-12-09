@@ -101,7 +101,7 @@ Multisite needs one mesh per environment, since prod meshes must point at prod C
 
 **File**: `src/features/eds/config/config-template.json` (robots.txt + analytics blocks substitute `{ORG}` and `{REPO}` against a single branch assumption: `main--{REPO}--{ORG}.aem.live`)
 
-The robots.txt sitemap URL (B1, commit `d012e7d9`) hardcodes `main--`. EDS branch-preview URLs follow `<branch>--<repo>--<owner>.aem.live`, so multisite via branch-per-locale would need this template to interpolate the branch identifier too.
+The robots.txt sitemap URL (B1, commit `1df9f19f`) hardcodes `main--`. EDS branch-preview URLs follow `<branch>--<repo>--<owner>.aem.live`, so multisite via branch-per-locale would need this template to interpolate the branch identifier too.
 
 #### 5. Commerce store scope — one website/store/store-view triple per project
 
@@ -153,7 +153,7 @@ before — a whole tab for three pickers reproduces the single-control-tab probl
 `.rptc/plans/configure-commerce-subsections` removed.
 
 > **Done earlier than this trigger (note added 2026-10-13).** Business Structure became
-> its own tab on 2026-08-17 (`a6fdbb6e7`, "credentials get a section, Business Structure
+> its own tab on 2026-08-17 (`07c27ea18`, "credentials get a section, Business Structure
 > gets a tab"), while the scope was still one triple. The promotion described above is
 > what `buildConfigureSections` now does for the connection group, so the multisite work
 > no longer needs it. The current tabs are listed in `docs/systems/configure.md`.

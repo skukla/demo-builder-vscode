@@ -2,7 +2,7 @@ import type { GitHubFileOperations } from '@/features/eds/services/github/github
 /**
  * The shared shape of a GitHub file-operations fake (ADR-016 § Fixtures).
  *
- * WHY ONLY THE SHAPE. Two suites defined `makeMockGithub` returning a
+ * WHY ONLY THE SHAPE. On 2026-08-28 two suites defined `makeMockGithub` returning a
  * `MockGithub` — and both defined that interface too, identically. But the
  * BUILDERS were not duplicates: one serves brand-asset `head.html`, the other a
  * PDP 404 handler. Same shape, genuinely different canned data.
@@ -24,9 +24,9 @@ export interface MockGithub {
  *
  * `GitHubFileOperations` is a CLASS constructed with a token service and a logger,
  * so no object literal can ever satisfy it — the cast has to exist. It belongs
- * here, once, rather than at the 31 call sites across three suites that each wrote
- * `mockGithub as never` and switched off checking of the whole call to get one
- * argument through.
+ * here, once, rather than at the 31 call sites across three suites that, until
+ * 2026-09-01, each wrote `mockGithub as never` and switched off checking of the
+ * whole call to get one argument through.
  *
  * The intersection keeps both halves usable: suites still reach
  * `.getFileContent.mockResolvedValueOnce(...)` through the mock half, and the

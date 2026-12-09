@@ -17,6 +17,7 @@ import {
     respondOnce,
 } from './forkSyncService.testUtils';
 import { createMockLogger } from '../../../helpers/loggerFake';
+import { plainFailure } from '@/core/utils/plainText';
 
 let logger: ReturnType<typeof createMockLogger>;
 let service: ForkSyncService;
@@ -215,11 +216,12 @@ describe('syncFork', () => {
         );
     });
 
-    it('any other status throws with the status in the message', async () => {
+    it('any other status throws a plain sentence, the status kept as the raw message for the log', async () => {
         respondOnce({}, 502);
 
-        await expect(service.syncFork('me', 'site', 'main')).rejects.toThrow(
-            'GitHub API error: HTTP 502'
-        );
+        const thrown = await service.syncFork('me', 'site', 'main').catch((e: unknown) => e);
+
+        expect(plainFailure(thrown)).toBe('GitHub could not sync the fork.');
+        expect((thrown as Error).message).toBe('GitHub API error: HTTP 502');
     });
 });

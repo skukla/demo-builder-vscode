@@ -85,12 +85,6 @@
               "type": "string"
             }
           }
-        },
-        "aiPrompts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/AiPrompt"
-          }
         }
       },
       "required": [
@@ -776,30 +770,6 @@
         }
       },
       "description": "Adobe context - org/project/workspace binding\n\nNote: Both `name` and `title` fields exist because:\n- `name` is often an auto-generated ID (e.g., \"833BronzeShark\")\n- `title` is the human-readable display name (e.g., \"Citisignal Headless\")"
-    },
-    "AiPrompt": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "prompt": {
-          "type": "string"
-        },
-        "pinned": {
-          "type": "boolean",
-          "description": "When true: the prompt lives in globalState and appears in every project; render-time sort floats it above unpinned prompts. When falsy: project-scoped, visible only in the current project."
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "prompt"
-      ],
-      "description": "AiPrompt - A user-saved AI prompt\n\nStorage is scope-routed by the `pinned` field. Pinned prompts persist in VS Code globalState under `demoBuilder.ai.globalPrompts` and appear in every project. Unpinned prompts persist in the current project's `.demo-builder.json` manifest under `Project.aiPrompts` and stay project-specific. Toggling pin moves the prompt across stores.\n\nLegacy data: prompts pinned before the global-pin feature shipped remain in their project's manifest until the user manually unpins then re-pins them — no automatic migration.\n\nArray order within either store is preserved; render-time pinned-first sort happens in the UI layer."
     }
   }
 }

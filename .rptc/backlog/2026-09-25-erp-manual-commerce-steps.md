@@ -4,7 +4,7 @@ kind: feature
 area: app-builder
 needs: []
 value: high
-status: built
+status: shipped
 parent: AB-26
 ---
 
@@ -102,15 +102,16 @@ optional ones are labelled optional with what they add.
 - 2026-09-25  Owner 2026-09-25 (D4): manual steps live on the integration's Commerce Admin page, where they can be done and then dismissed. Each step: what to do and why, a link to the Admin page where it is done, a check that ticks it automatically when the integration can verify it (e.g. the 'Confirmed in ERP' status exists; how to read order statuses over REST is unverified) or 'Mark as done' when it cannot, and 'Dismiss' for a merchant who does not want it. Done/dismissed kept in the integration's own state; 'Show dismissed' brings them back (reversible). Real-merchant steps only (today: the custom order status; the provider id is automated by D2). Demo-only steps (a shared catalog per priced company) go on Demo Builder's ERP tile checklist, the setup guide and the AI bundle, not in the integration. Email step dropped: Commerce sends none until configured.
 - 2026-09-25  Owner 2026-09-25, superseding today's earlier D4 entry: the setup checklist and its checks live in Demo Builder, not the integration. The ERP pair's tile/detail panel shows each step (what, why, a button opening the Commerce Admin page, an automatic read-only check where possible, Mark as done, Dismiss); checks run when the dashboard opens and on 'Check again'; done/dismissed saved in the project, cleared by reset; an agent tool reads the same list. Steps today: the 'Confirmed in ERP' order status (check method unverified) and a shared catalog per priced company. The integration carries no setup code; its README gains an 'After you install' section for the order status, because a prospect handed the integration reads the code, not a demo screen.
 - 2026-09-25  D2 built (commerce-erp-integration 169a674, ad998df): a custom App Management installation step writes this app's Commerce provider id (from the installer's stored providers) with PUT V1/eventing/updateConfiguration; first copy only, cleared on its uninstall; version 0.8.0. Live proof waits on the Bodea session.
-- 2026-09-25  feat(integrations): a demo setup checklist on the ERP integration's flyout (`e9a87e742`)
+- 2026-09-25  feat(integrations): a demo setup checklist on the ERP integration's flyout (`70cba2dd0`)
 - 2026-09-25  Integration README gains 'After you install' (commerce-erp-integration 1e9c708): the order status and the shared catalog per priced company, for a developer handed the code.
-- 2026-09-26  fix(integrations): the shared-catalog setup check follows the public-catalog rule (`69b0db1c3`)
-- 2026-09-27  feat(dashboard): the demo setup checklist becomes a guide, one step at a time (`d8b44bf43`)
-- 2026-09-27  fix(dashboard): the setup guide's styles live with its feature, and it holds its height (`a1a5e53f6`)
-- 2026-09-27  feat(dashboard): setup left shows on the card, and an install offers the guide (`88c5a65eb`)
-- 2026-09-27  feat(setup): a second inventory source in the website's stock is a demo setup step (`221ef2f05`)
-- 2026-09-27  docs(backlog): AB-26x logs the second-source setup step, AB-26s the credit exposure rule (`37a9afeac`)
-- 2026-09-27  fix(setup): the ERP's warehouse step asks for a stock of the website's own (`756aa97ba`)
-- 2026-09-30  2026-09-30 New manual Commerce step on the ERP integration's checklist (4953d2b13): Catalog Price Scope = Website (Stores > Configuration > Catalog > Catalog > Price), needed for per-website shared-catalog prices (AB-46). Unchecked: Commerce's REST exposes no read of store configuration on ACCS as far as measured; if a read turns up, it becomes a SetupCheck.
-- 2026-09-28  2026-09-28 status tidy (owner: yes): built. Checklist built on develop (e9a87e742, d8c5aae, 756aa97ba); the provider-id fix on the integration's main (169a674). Left: live proof that a fresh install sets the provider id.
-- 2026-10-03  Reconciled 2026-10-03: the cited Demo Builder commit d8c5aae is in no ref of this repo; the matching work is d8b44bf43.
+- 2026-09-26  fix(integrations): the shared-catalog setup check follows the public-catalog rule (`3b8ee1bd7`)
+- 2026-09-27  feat(dashboard): the demo setup checklist becomes a guide, one step at a time (`ec8fd9d1b`)
+- 2026-09-27  fix(dashboard): the setup guide's styles live with its feature, and it holds its height (`93f9d2b50`)
+- 2026-09-27  feat(dashboard): setup left shows on the card, and an install offers the guide (`3e2f1fb30`)
+- 2026-09-27  feat(setup): a second inventory source in the website's stock is a demo setup step (`3837ac095`)
+- 2026-09-27  docs(backlog): AB-26x logs the second-source setup step, AB-26s the credit exposure rule (`848aebb6a`)
+- 2026-09-27  fix(setup): the ERP's warehouse step asks for a stock of the website's own (`cb9ff295d`)
+- 2026-09-30  2026-09-30 New manual Commerce step on the ERP integration's checklist (a382cdbfd): Catalog Price Scope = Website (Stores > Configuration > Catalog > Catalog > Price), needed for per-website shared-catalog prices (AB-46). Unchecked: Commerce's REST exposes no read of store configuration on ACCS as far as measured; if a read turns up, it becomes a SetupCheck.
+- 2026-09-28  2026-09-28 status tidy (owner: yes): built. Checklist built on develop (70cba2dd0, d8c5aae, cb9ff295d); the provider-id fix on the integration's main (169a674). Left: live proof that a fresh install sets the provider id.
+- 2026-10-03  Reconciled 2026-10-03: the cited Demo Builder commit d8c5aae is in no ref of this repo; the matching work is ec8fd9d1b.
+- 2026-11-20  Released in v1.0.0-beta.153

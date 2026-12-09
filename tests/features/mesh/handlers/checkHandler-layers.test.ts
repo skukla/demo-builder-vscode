@@ -319,7 +319,8 @@ describe('checkHandler - detection layers', () => {
                 success: false,
                 apiEnabled: false,
                 meshExists: false,
-                error: 'mesh CLI exploded',
+                error: "Couldn't check the API Mesh.",
+                agentDetail: 'mesh CLI exploded',
                 code: ErrorCode.UNKNOWN,
             });
         });

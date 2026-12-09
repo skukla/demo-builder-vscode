@@ -6,14 +6,8 @@
 
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import { installRecordPath, openInstallRecord, readInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import {
-    INSTALLABLE_KINDS,
-    PackRowsError,
-    UnsupportedKindsError,
-    installPack,
-    packRowProblems,
-    removePack,
-} from '@/features/data-installer/services/demoBuilderEngine/runPack';
+import { removePack } from '@/features/data-installer/services/demoBuilderEngine/packRemoval';
+import { INSTALLABLE_KINDS, PackRowsError, UnsupportedKindsError, installPack, packRowProblems } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import { NOW, PACK, PROJECT, type SentCall, fakeContext, memoryFiles, page } from './demoBuilderEngine.testUtils';
 import { GRID, configStore, row, storeContext } from './storeConfig.testUtils';import { PREPARING_UNINSTALL } from '@/features/data-installer/types';
 
@@ -149,7 +143,8 @@ describe('removePack', () => {
         const result = await removePack(ctx, files, { projectPath: PROJECT, pack: PACK });
 
         expect(ctx.sent).toEqual<SentCall[]>([{ method: 'DELETE', path: 'products/vrrack', body: undefined }]);
-        expect(result).toEqual({ removed: 1, noRecord: false, kept: [], refused: [] });
+        // DI-20: counted by data type, so the SC is told what stayed.
+        expect(result).toEqual({ removed: 1, noRecord: false, kept: [], refused: [], leftAsFound: { categories: 1 } });
         expect(files.data.has(installRecordPath(PROJECT, PACK))).toBe(false);
     });
 
@@ -186,8 +181,13 @@ describe('removePack', () => {
             return true;
         });
 
-        const result = await removePack(ctx, files, { projectPath: PROJECT, pack: PACK });
+        const logged: string[] = [];
 
+        const result = await removePack(ctx, files, { projectPath: PROJECT, pack: PACK, log: (line) => void logged.push(line) });
+
+        // DI-20: the log said "took everything back" over a refusal.
+        expect(logged.some((line) => line.includes('took everything back'))).toBe(false);
+        expect(logged.some((line) => line.includes('took back 1, Commerce refused 1'))).toBe(true);
         expect(result.refused).toEqual([{ kind: 'categories', key: '41', reason: 'Cannot delete.' }]);
         expect(result.removed).toBe(1);
         expect((await readInstallRecord(files, PROJECT, PACK))?.created).toEqual([{ kind: 'categories', id: '41' }]);

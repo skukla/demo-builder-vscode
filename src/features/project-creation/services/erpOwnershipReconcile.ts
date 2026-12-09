@@ -25,7 +25,8 @@
 
 import { fillEveryErp, type ErpFillForProjectDeps, type ErpFillOutcomes } from './erpFillForProject';
 import { readErpOwnershipOptionsForProject, saveErpOwnership } from './erpOwnershipSync';
-import { andList } from '@/core/utils/andList';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { ErpIntegrationClient } from '@/features/app-builder/services/erpIntegrationClient';
 import { erpListIdOf } from '@/features/app-builder/services/erpList';
 import { describeOwns, overlapsIn, ownersAcross } from '@/features/app-builder/services/erpOwnership';
@@ -34,6 +35,7 @@ import { getAppBuilderComponentCatalog } from '@/features/components/services/ap
 import { systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
 import type { Project } from '@/types/base';
 import type { ErpOwnershipOptions, ErpOwnsEntry, ErpOwnsRule } from '@/types/erpOwnership';
+import { toError } from '@/types/typeGuards';
 
 /** What changed before the pass runs; a removal is the one moment a rule is widened. */
 export type OwnershipMoment = 'add' | 'remove' | 'settings' | 'load' | 'assign';
@@ -53,7 +55,7 @@ export interface OwnershipErpReport {
     /** Products it owns again that the pass had discontinued, sellable again. */
     restored: number;
     /** What did not go right for this ERP, in words; the pass stands. */
-    note?: string;
+    note?: PlainText;
 }
 
 export type ApplyOwnershipOutcome =
@@ -64,9 +66,12 @@ export type ApplyOwnershipOutcome =
           /** Commerce products no ERP's rule owns. */
           unowned: number;
           /** What the SC still has to do, and what the pass changed on its own. */
-          notes: string[];
+          notes: PlainText[];
+          /** The raw words behind any note, for an agent and the log; never shown. */
+          reasons?: string[];
       }
-    | { status: 'failed'; detail: string };
+    /** `detail` in an SC's words; `reason` the raw words behind it, for an agent and the log. */
+    | { status: 'failed'; detail: PlainText; reason?: string };
 
 /** An ERP the integration serves, with its component id beside its list id. */
 interface ErpRow {
@@ -101,24 +106,23 @@ function gainersOf(rows: readonly ErpRow[], owners: ReadonlyMap<string, readonly
 }
 
 /** A per-website rule's websites Commerce no longer has, said by name; nothing for the rest. */
-function deadWebsitesNote(row: ErpRow, websites: ReadonlyArray<{ code: string }>): string | undefined {
+function deadWebsitesNote(row: ErpRow, websites: ReadonlyArray<{ code: string }>): PlainText | undefined {
     if (row.owns.mode !== 'websites') return undefined;
     const known = new Set(websites.map((site) => site.code));
     const dead = (row.owns.websites ?? []).filter((code) => !known.has(code));
     if (dead.length === 0) return undefined;
     const all = dead.length === (row.owns.websites ?? []).length;
-    return (
-        `${row.name}'s rule names website${dead.length > 1 ? 's' : ''} ${dead.join(', ')}, which ` +
-        `Commerce no longer has${all ? ', so it owns nothing' : ''}.`
-    );
+    const sites = dead.length > 1 ? plain('websites') : plain('website');
+    const nothing = all ? plain(', so it owns nothing') : plain('');
+    return plainLine`${plainName(row.name)}'s rule names ${sites} ${plainName(dead.join(', '))}, which Commerce no longer has${nothing}.`;
 }
 
 /**
  * The note for an ERP owning nothing by `erp_owner`. Exported so the add, which offers
  * "Assign products" as its next step, can leave out the note that says the same.
  */
-export function assignProductsNote(name: string): string {
-    return `${name} owns no products yet: use Assign Products on its card to give it some.`;
+export function assignProductsNote(name: string): PlainText {
+    return plainLine`${plainName(name)} owns no products yet: use Assign Products on its card to give it some.`;
 }
 
 /**
@@ -126,25 +130,24 @@ export function assignProductsNote(name: string): string {
  * "Assign products" on its card (AB-74), which tags the products and runs this pass again;
  * any other attribute is still tagged in Commerce.
  */
-function ownsNothingNote(row: ErpRow): string {
+function ownsNothingNote(row: ErpRow): PlainText {
+    const name = plainName(row.name);
     if (row.owns.mode === 'attribute') {
         const [code, value] = (row.owns.attribute ?? 'erp_owner=').split('=');
-        if (code === 'erp_owner') {
-            return assignProductsNote(row.name);
-        }
-        return (
-            `${row.name} owns no products yet: tag products with ${code}=${value} in Commerce, ` +
-            'then Fill ERPs from Commerce.'
-        );
+        if (code === 'erp_owner') return assignProductsNote(row.name);
+        const tag = plainName(`${code}=${value}`);
+        return plainLine`${name} owns no products yet: tag products with ${tag} in Commerce, then Fill ERPs from Commerce.`;
     }
-    return `${row.name} owns no products: no Commerce product is ${describeOwns(row.owns).replace(/^products /u, '')}.`;
+    const owns = plainName(describeOwns(row.owns).replace(/^products /u, ''));
+    return plainLine`${name} owns no products: no Commerce product is ${owns}.`;
 }
 
-/** What the status pass did for one ERP, and what did not go right. */
+/** What the status pass did for one ERP, what did not go right, and the raw words behind it. */
 interface StatusPassResult {
     discontinued: number;
     restored: number;
-    note?: string;
+    note?: PlainText;
+    reason?: string;
 }
 
 /** One status change the pass makes: the SKU and the status it gets. */
@@ -174,15 +177,18 @@ function statusChangesFor(
     });
 }
 
-/** The pass's note when a status change is refused: what is left and why. */
-function statusRefusedNote(row: ErpRow, left: StatusChange[], error: unknown): string {
+/** "1 product", "3 products". */
+const products = (count: number): PlainText => (count === 1 ? plain('1 product') : plainLine`${count} products`);
+
+/** The pass's note when a status change is refused: what is left, and why when it is known. */
+function statusRefusedNote(row: ErpRow, left: StatusChange[], error: unknown): PlainText {
     const toMark = left.filter((change) => change.to === DISCONTINUED).length;
     const toRestore = left.length - toMark;
     const parts = [
-        ...(toMark ? [`${toMark} product${toMark === 1 ? '' : 's'} it no longer owns could not be marked discontinued`] : []),
-        ...(toRestore ? [`${toRestore} product${toRestore === 1 ? '' : 's'} it owns again could not be made sellable`] : []),
+        ...(toMark ? [plainLine`${products(toMark)} it no longer owns could not be marked discontinued`] : []),
+        ...(toRestore ? [plainLine`${products(toRestore)} it owns again could not be made sellable`] : []),
     ];
-    return `${row.name}: ${parts.join(', and ')}: ${(error as Error).message}`;
+    return failureSentence(plainLine`${plainName(row.name)}: ${plainAnd(parts)}`, error);
 }
 
 /**
@@ -200,12 +206,9 @@ function emptiesTheErp(held: readonly { type?: string; salesStatus?: string }[],
  * asks to take another's whole catalogue away, so a pass that would is a rule gone wrong, and
  * nothing is marked.
  */
-function wouldEmptyNote(row: ErpRow, count: number): string {
-    return (
-        `${row.name}'s rule now gives it none of the ${count} product${count === 1 ? '' : 's'} it holds, ` +
-        "so none were marked discontinued: an add does not take an existing ERP's products away. " +
-        'Check its rule in the ERP settings.'
-    );
+function wouldEmptyNote(row: ErpRow, count: number): PlainText {
+    const held = count === 1 ? plain('the 1 product') : plainLine`the ${count} products`;
+    return plainLine`${plainName(row.name)}'s rule now gives it none of ${held} it holds, so none were marked discontinued: an add does not take an existing ERP's products away. Check its rule in the ERP settings.`;
 }
 
 /**
@@ -222,12 +225,14 @@ async function reconcileStatuses(
     const auth = await deps.getAuth();
     const urls = scope.project.appBuilderComponents?.[row.erp]?.deployedUrls;
     const none = { discontinued: 0, restored: 0 };
-    if (!auth) return { ...none, note: `${row.name}: Adobe sign-in required to change product statuses.` };
+    const name = plainName(row.name);
+    if (!auth) return { ...none, note: plainLine`${name}: Adobe sign-in required to change product statuses.` };
     let held;
     try {
         held = await listErpProducts(urls, auth, deps.fetchImpl);
     } catch (error) {
-        return { ...none, note: `${row.name}'s products could not be read: ${(error as Error).message}` };
+        const note = failureSentence(plainLine`${name}'s products could not be read`, error);
+        return { ...none, note, reason: toError(error).message };
     }
     const changes = statusChangesFor(held, owned);
     if (scope.moment === 'add' && emptiesTheErp(held, changes)) {
@@ -242,7 +247,7 @@ async function reconcileStatuses(
             if (change.to === DISCONTINUED) done.discontinued += 1;
             else done.restored += 1;
         } catch (error) {
-            return { ...done, note: statusRefusedNote(row, changes.slice(index), error) };
+            return { ...done, note: statusRefusedNote(row, changes.slice(index), error), reason: toError(error).message };
         }
     }
     return done;
@@ -268,22 +273,20 @@ function ownedBy(owners: ReadonlyMap<string, readonly string[]>, listId: string)
 }
 
 /** The ERPs in words: "both X and Y", or "X, Y and Z". */
-function namesOf(listIds: readonly string[], options: ErpOwnershipOptions): string {
-    const names = listIds.map((listId) => options.erps.find((entry) => entry.erp === listId)?.name ?? listId);
-    return names.length === 2 ? `both ${andList(names)}` : andList(names);
+function namesOf(listIds: readonly string[], options: ErpOwnershipOptions): PlainText {
+    const names = listIds.map((listId) => plainName(options.erps.find((entry) => entry.erp === listId)?.name ?? listId));
+    return names.length === 2 ? plainLine`both ${plainAnd(names)}` : plainAnd(names);
 }
 
 /**
  * The products two rules both claim, said by count and by the ERPs' names: the integration
  * refuses an order line claimed by two ERPs, so the SC has to change one rule.
  */
-function overlapNotes(owners: ReadonlyMap<string, readonly string[]>, options: ErpOwnershipOptions): string[] {
+function overlapNotes(owners: ReadonlyMap<string, readonly string[]>, options: ErpOwnershipOptions): PlainText[] {
     return overlapsIn(owners).map(({ erps, count }) => {
-        const one = count === 1;
-        return (
-            `${count} product${one ? ' is' : 's are'} claimed by ${namesOf(erps, options)}; ` +
-            `orders for ${one ? 'it' : 'them'} are refused until one rule changes.`
-        );
+        const claimed = count === 1 ? plain('1 product is') : plainLine`${count} products are`;
+        const them = count === 1 ? plain('it') : plain('them');
+        return plainLine`${claimed} claimed by ${namesOf(erps, options)}; orders for ${them} are refused until one rule changes.`;
     });
 }
 
@@ -297,7 +300,7 @@ async function widenLastErp(
     rows: ErpRow[],
     moment: OwnershipMoment,
     deps: ErpFillForProjectDeps,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (moment !== 'remove' || rows.length !== 1 || rows[0].owns.mode === 'all') return undefined;
     const auth = await deps.getAuth();
     if (!auth) return undefined;
@@ -305,7 +308,7 @@ async function widenLastErp(
     const client = new ErpIntegrationClient(integration?.deployedUrls, auth, deps.fetchImpl);
     await saveErpOwnership(client, [{ erp: rows[0].listId, owns: EVERYTHING }]);
     rows[0].owns = EVERYTHING;
-    return `${rows[0].name} owns every product again.`;
+    return plainLine`${plainName(rows[0].name)} owns every product again.`;
 }
 
 /**
@@ -325,24 +328,27 @@ export async function applyErpOwnership(
     moment: OwnershipMoment,
 ): Promise<ApplyOwnershipOutcome> {
     const auth = await deps.getAuth();
-    if (!auth) return { status: 'failed', detail: 'Adobe sign-in required.' };
+    if (!auth) return { status: 'failed', detail: plain('Adobe sign-in required.') };
     deps.onProgress?.('Reading which products each ERP owns');
     let options: ErpOwnershipOptions;
     try {
         const read = await readErpOwnershipOptionsForProject(project, integrationId, auth, deps.authManager, deps.credentials, deps.fetchImpl);
-        if ('refusal' in read) return { status: 'failed', detail: read.refusal };
+        if ('refusal' in read) return { status: 'failed', detail: read.shown, reason: read.refusal };
         options = read;
     } catch (error) {
-        return { status: 'failed', detail: (error as Error).message };
+        const detail = failureSentence(plain("Demo Builder couldn't read which products each ERP owns"), error);
+        return { status: 'failed', detail, reason: toError(error).message };
     }
     const rows = rowsOf(project, integrationId, options);
-    if (rows.length === 0) return { status: 'failed', detail: 'The integration has no ERP in this project.' };
-    const notes: string[] = [];
+    if (rows.length === 0) return { status: 'failed', detail: plain('The integration has no ERP in this project.') };
+    const notes: PlainText[] = [];
+    const reasons: string[] = [];
     try {
         const widened = await widenLastErp(project, integrationId, rows, moment, deps);
         if (widened) notes.push(widened);
     } catch (error) {
-        notes.push(`${rows[0].name}'s rule was not set back to everything: ${(error as Error).message}`);
+        notes.push(failureSentence(plainLine`${plainName(rows[0].name)}'s rule was not set back to everything`, error));
+        reasons.push(toError(error).message);
     }
     for (const row of rows) {
         const dead = deadWebsitesNote(row, options.websites);
@@ -367,8 +373,10 @@ export async function applyErpOwnership(
             if (moment !== 'assign' || note !== assignProductsNote(row.name)) notes.push(note);
         }
         if (marked.note) notes.push(marked.note);
+        if (marked.reason) reasons.push(`${row.name}: ${marked.reason}`);
         if (marked.restored > 0) {
-            notes.push(`${row.name}: ${marked.restored} product${marked.restored === 1 ? ' is' : 's are'} sellable again.`);
+            const again = marked.restored === 1 ? plain('1 product is') : plainLine`${marked.restored} products are`;
+            notes.push(plainLine`${plainName(row.name)}: ${again} sellable again.`);
         }
         erps.push({
             ...row,
@@ -380,8 +388,8 @@ export async function applyErpOwnership(
     }
     const unowned = [...owners.values()].filter((claimed) => claimed.length === 0).length;
     if (unowned > 0) {
-        notes.push(`${unowned} product${unowned === 1 ? '' : 's'} belong${unowned === 1 ? 's' : ''} to no ERP.`);
+        notes.push(unowned === 1 ? plain('1 product belongs to no ERP.') : plainLine`${unowned} products belong to no ERP.`);
     }
     notes.push(...overlapNotes(owners, options));
-    return { status: 'applied', erps, fills, unowned, notes };
+    return { status: 'applied', erps, fills, unowned, notes, ...(reasons.length ? { reasons } : {}) };
 }

@@ -3,7 +3,7 @@
 WHY THIS EXISTS. Every path-keyed rule in `rules/` matches on `tool_input.file_path`,
 which only the Write and Edit tools carry. An agent that edits through the shell —
 `cat > f`, `sed -i`, or a heredoc'd `python3` that opens the file — sends a Bash
-payload with no `file_path` at all, so all fifteen routing rules stayed silent for
+payload with no `file_path` at all, so every path-keyed rule stayed silent for
 the most common editing style in this session. Measured 2026-09-10: rule 49 did not
 fire on an edit to a 910-line handler because the edit went through python.
 

@@ -20,6 +20,7 @@ import {
     type RememberedProfile,
     UNKNOWN_CURRENT,
 } from './subscriptionList';
+import { PlainError } from '@/core/utils/plainText';
 import type { ServiceSubscriptionInfo } from '@/features/authentication/services/types';
 
 /** apiKey credential metadata (a formality satisfying `domainMandatory`). */
@@ -58,7 +59,7 @@ async function reconcileCredential(
     onProfileResolved?: (profile: RememberedProfile) => void,
 ): Promise<void> {
     const current = await client.getSubscribedServices(target.orgId, idIntegration);
-    if (!current) throw new Error(UNKNOWN_CURRENT);
+    if (!current) throw new PlainError(UNKNOWN_CURRENT);
     if (alreadySubscribed(services, current, removing)) return;
     await put(
         buildSubscriptionList(services, current, removing, target.commerceTenant, {

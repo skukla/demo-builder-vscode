@@ -16,7 +16,9 @@
  *   2. delete the repository (the caller's own delete, handed in), only once the DA.live
  *      sign-in step 3 needs is known to work;
  *   3. delete each file from the code bus, a few at a time;
- *   4. ask aem.live for `scripts/aem.js`, past the CDN cache, and say whether it answers.
+ *   4. ask aem.live for `scripts/aem.js`, past the CDN cache, and say whether it answers;
+ *   5. delete the site's AEM Configuration Service record, keyed by the repository just
+ *      deleted, and confirm by a re-read that it is gone (`siteRegistrationRemoval.ts`, EDS-73).
  *
  * Why 3 follows 2: measured 2026-10-28, a DELETE with the DA.live IMS Bearer AFTER the
  * repository was gone answered 204 and the live URL then answered 404, while an
@@ -42,10 +44,17 @@
 
 import { hlxIgnored, parseHlxIgnore } from './hlxIgnore';
 import { checkLiveStatus } from './liveStatusCheck';
+import {
+    removeSiteRegistration,
+    removeSiteRegistrationIfPresent,
+    type MakeConfigService,
+    type SiteRegistrationRemoval,
+} from './siteRegistrationRemoval';
 import { aemLiveBaseUrl } from './storefrontProbe';
 import type { DaLiveTokenProvider } from './storefrontTeardown';
 import type { LiveStatusCheck } from './storefrontUnpublish';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { countLine } from '@/core/utils/storefrontJobs';
 import { askImsAboutDaLiveToken, type ImsTokenVerdict } from '@/features/eds/services/daLive/daLiveSignInCheck';
@@ -85,17 +94,28 @@ export interface CodeRemovalResult {
      */
     stillServing: boolean | 'unknown';
     /** One sentence for the SC, set whenever anything may be left. */
-    summary?: string;
+    summary?: PlainText;
 }
 
 export interface StorefrontRepoDeletion {
     /** What happened to the site's code; undefined when the repository was not a storefront. */
     code?: CodeRemovalResult;
     /**
+     * What happened to the site's AEM Configuration Service record (EDS-73); undefined when
+     * the repository was not a storefront and no record was there (EDS-117).
+     */
+    siteConfig?: SiteRegistrationRemoval;
+    /**
+     * Set when GitHub answered 404 to the delete: the repository was already gone (EDS-117).
+     * Nothing can list its code any more, so `code` says only whether aem.live still serves
+     * it; its site record is removed if there.
+     */
+    repositoryAlreadyGone?: true;
+    /**
      * Set when the repository was NOT deleted, because there was no working DA.live
      * sign-in to remove its site code with: the SC's sentence. Nothing was changed.
      */
-    kept?: string;
+    kept?: PlainText;
 }
 
 export interface StorefrontRepoDeletionDeps {
@@ -116,6 +136,11 @@ export interface StorefrontRepoDeletionDeps {
     checkLive?: LiveStatusCheck;
     /** Whether IMS accepts the DA.live token; defaults to IMS's validate_token. */
     checkSignIn?: (token: string) => Promise<ImsTokenVerdict>;
+    /** Injectable for tests; defaults to the real Configuration Service (EDS-73). */
+    makeConfigService?: MakeConfigService;
+    /** The caller's storefront registered this site (a project's delete, a stopped setup): its
+     * record goes even with no `scripts/aem.js` and no first read (EDS-117). */
+    siteRegisteredHere?: true;
     /** The step as it starts, for a caller narrating progress. */
     onStep?: (step: string) => void;
     /** The line under the step: how many code files are done, "120 of 480 files". */
@@ -123,16 +148,27 @@ export interface StorefrontRepoDeletionDeps {
 }
 
 /** Why a storefront's repository was kept (owner's words, 2026-10-28). */
-export const KEPT_FOR_SITE_CODE =
-    'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.';
+export const KEPT_FOR_SITE_CODE = plain(
+    'The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.',
+);
 /** The same, when IMS could not be asked whether the sign-in works. */
-export const KEPT_SIGN_IN_UNCHECKED =
-    'The repository was kept so its site code can still be removed: the DA.live sign-in could ' +
-    'not be checked. Delete again in a moment.';
+export const KEPT_SIGN_IN_UNCHECKED = plain(
+    'The repository was kept so its site code can still be removed: the DA.live sign-in could not be checked. Delete again in a moment.',
+);
 /** Why the code was not removed, when nothing was attempted. */
-const NOT_LISTED =
-    "The site's code could not be removed from aem.live: its files could not be listed " +
-    'before the repository was deleted.';
+const NOT_LISTED = plain(
+    "The site's code could not be removed from aem.live: its files could not be listed before the repository was deleted.",
+);
+
+/** Why an already-gone repository's code was not removed, while aem.live may still serve it. */
+const GONE_UNLISTED = plain(
+    "The repository was already gone, so the site's code on aem.live could not be listed for removal.",
+);
+
+/** Why an already-gone repository's site record was not looked for. */
+const RECORD_NEEDS_DA_LIVE = plain(
+    "The site's AEM configuration couldn't be checked without a DA.live sign-in. Sign in to DA.live and try again.",
+);
 
 /** The token, or null when there is none or reading it failed. */
 async function usableToken(tokenProvider: StorefrontRepoDeletionDeps['tokenProvider']): Promise<string | null> {
@@ -184,18 +220,17 @@ async function stillServes(owner: string, repo: string, checkLive: LiveStatusChe
 }
 
 /** The SC's sentence for a removal that ran; undefined when nothing is left. */
-function removalSummary(total: number, failed: number, stillServing: boolean | 'unknown'): string | undefined {
+function removalSummary(total: number, failed: number, stillServing: boolean | 'unknown'): PlainText | undefined {
     if (failed > 0) {
-        return (
-            `${failed} of the site's ${total} code files could not be removed from aem.live, ` +
-            'so some of its code may still be served there.'
-        );
+        return plainLine`${failed} of the site's ${total} code files could not be removed from aem.live, so some of its code may still be served there.`;
     }
     if (stillServing === true) {
-        return `The site's code was removed from aem.live, but aem.live still serves its ${PROBE_FILE}.`;
+        return plainLine`The site's code was removed from aem.live, but aem.live still serves its ${plainName(PROBE_FILE)}.`;
     }
     if (stillServing === 'unknown') {
-        return "The site's code was removed from aem.live, but whether aem.live still serves it could not be checked.";
+        return plain(
+            "The site's code was removed from aem.live, but whether aem.live still serves it could not be checked.",
+        );
     }
     return undefined;
 }
@@ -229,7 +264,7 @@ async function removeCodePaths(
 }
 
 /** Why a storefront's repository must be kept, or undefined when the sign-in works. */
-async function keepReason(deps: StorefrontRepoDeletionDeps): Promise<string | undefined> {
+async function keepReason(deps: StorefrontRepoDeletionDeps): Promise<PlainText | undefined> {
     const token = await usableToken(deps.tokenProvider);
     if (!token) return KEPT_FOR_SITE_CODE;
     const verdict = await (deps.checkSignIn ?? askImsAboutDaLiveToken)(token);
@@ -242,7 +277,10 @@ async function keepReason(deps: StorefrontRepoDeletionDeps): Promise<string | un
  * module docstring gives.
  *
  * Throws only what the repository delete throws, and then nothing else has run: the
- * repository is still there, so its code is left alone. A storefront with no working
+ * repository is still there, so its code is left alone. A 404 is not thrown: the repository
+ * is already gone, and its site record, an orphan no other door reaches, is removed if it is
+ * there (`repositoryAlreadyGone`, EDS-117). A repository with no `scripts/aem.js` loses its
+ * site record too when it has one. A storefront with no working
  * DA.live sign-in is not deleted at all (`kept`). Everything after the delete reports
  * in the result instead: an unreadable file list still deletes the repository, and
  * says the code was not removed.
@@ -269,21 +307,29 @@ export async function deleteStorefrontRepository(
         }
     }
 
-    await deps.deleteRepository(owner, repo);
+    const tokenProvider: DaLiveTokenProvider = { getAccessToken: () => usableToken(deps.tokenProvider) };
+    try {
+        await deps.deleteRepository(owner, repo);
+    } catch (error) {
+        if (!isNotFound(error)) throw error;
+        return alreadyGone(target, tokenProvider, deps);
+    }
 
     if (listed && !paths.includes(`/${PROBE_FILE}`)) {
         logger.debug(`[Code Removal] ${owner}/${repo} has no ${PROBE_FILE}; not a storefront, no code to remove`);
-        return {};
+        // A creation stopped before its code landed may still have registered the site (EDS-117).
+        const siteConfig = await removeRecordIfThere(target, tokenProvider, deps, deps.siteRegisteredHere ? 'try' : 'skip');
+        return siteConfig ? { siteConfig } : {};
     }
 
     deps.onStep?.(OPERATION_STAGES.removingSiteCode.label);
     const checkLive = deps.checkLive ?? checkLiveStatus;
     if (!listed) {
         logger.warn(`[Code Removal] ${owner}/${repo}: ${NOT_LISTED}`);
-        return { code: { removed: 0, failed: [], stillServing: await stillServes(owner, repo, checkLive), summary: NOT_LISTED } };
+        const code = { removed: 0, failed: [], stillServing: await stillServes(owner, repo, checkLive), summary: NOT_LISTED };
+        return { code, siteConfig: await removeRecord(target, tokenProvider, deps) };
     }
 
-    const tokenProvider: DaLiveTokenProvider = { getAccessToken: () => usableToken(deps.tokenProvider) };
     const helix = (deps.makeHelix ?? ((l, tp) => new HelixService(l, undefined, tp)))(logger, tokenProvider);
     const failed = await removeCodePaths(owner, repo, paths, helix, deps);
     const stillServing = await stillServes(owner, repo, checkLive);
@@ -294,5 +340,58 @@ export async function deleteStorefrontRepository(
     );
     return {
         code: { removed: paths.length - failed.length, failed, stillServing, ...(summary ? { summary } : {}) },
+        siteConfig: await removeRecord(target, tokenProvider, deps),
     };
+}
+
+/** A repository GitHub answered 404 for (EDS-117): say whether aem.live still serves its code,
+ * which can no longer be listed, and remove its orphaned site record if there. */
+async function alreadyGone(
+    target: { owner: string; repo: string },
+    tokenProvider: DaLiveTokenProvider,
+    deps: StorefrontRepoDeletionDeps,
+): Promise<StorefrontRepoDeletion> {
+    const { owner, repo } = target;
+    deps.logger.info(`[Code Removal] ${owner}/${repo} was already gone; its code cannot be listed`);
+    const stillServing = await stillServes(owner, repo, deps.checkLive ?? checkLiveStatus);
+    const code = { removed: 0, failed: [], stillServing, ...(stillServing === false ? {} : { summary: GONE_UNLISTED }) };
+    const siteConfig = await removeRecordIfThere(target, tokenProvider, deps, 'try');
+    return { repositoryAlreadyGone: true, code, ...(siteConfig ? { siteConfig } : {}) };
+}
+
+/** Whether GitHub answered 404: `deleteRepository` rethrows Octokit's error, which carries `status`. */
+function isNotFound(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 404;
+}
+
+/**
+ * The record of a repository that showed no storefront code, or was already gone: read first,
+ * removed only when there (EDS-117). No DA.live sign-in, nothing to read it with: left alone.
+ */
+async function removeRecordIfThere(
+    target: { owner: string; repo: string },
+    tokenProvider: DaLiveTokenProvider,
+    deps: StorefrontRepoDeletionDeps,
+    whenUnreadable: 'skip' | 'try',
+): Promise<SiteRegistrationRemoval | undefined> {
+    if (!(await usableToken(deps.tokenProvider))) {
+        return whenUnreadable === 'try' ? { removed: false, summary: RECORD_NEEDS_DA_LIVE } : undefined;
+    }
+    return removeSiteRegistrationIfPresent(target, {
+        tokenProvider,
+        logger: deps.logger,
+        makeConfigService: deps.makeConfigService,
+        whenUnreadable,
+        onRemoving: () => deps.onStep?.(OPERATION_STAGES.removingSiteRegistration.label),
+    });
+}
+
+/** The site's Configuration Service record, after its code: keyed by the repository just deleted. */
+function removeRecord(
+    target: { owner: string; repo: string },
+    tokenProvider: DaLiveTokenProvider,
+    deps: StorefrontRepoDeletionDeps,
+): Promise<SiteRegistrationRemoval> {
+    deps.onStep?.(OPERATION_STAGES.removingSiteRegistration.label);
+    return removeSiteRegistration(target, { tokenProvider, logger: deps.logger, makeConfigService: deps.makeConfigService });
 }

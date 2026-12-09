@@ -21,9 +21,20 @@ The plan this is being built to, with what is still to move: `.rptc/plans/compon
 version never qualifies. Early access reads every track for a component, and is honoured only for a collaborator.
 
 A clone's own remote says which route it takes, so a project holds nothing to migrate. A clone ahead of the release
-is never moved back. An SC's edit refuses the move and names the file. A folder with no git history, which the old
-updater left behind, is cloned again at the release, and the old folder is kept under `component-backups`. An owned repository with no release yet offers nothing, and installs from its branch until it
-has one.
+is never moved back. An SC's edit refuses the move and names the file; an SC's own commit refuses it too. A folder with no git history, which the old
+updater left behind, is cloned again at the release, and the old folder is kept under `component-backups`.
+
+A repository can be deleted and made again with a rewritten history: every commit id changes and the tags move. A
+clone of the old one still gets the next release as an ordinary update (AB-95, `standingOf` in
+`integrationSourceUpdate.ts`). It moves when git's log in the clone says its commit came from a clone, an update or a pull, so
+the SC committed nothing on top, and when the release's commit has a later date, so the same release under a new commit
+id is not offered again. The old commit stays under `refs/demo-builder/replaced/`. A clone whose log no longer says is
+treated as the SC's own.
+
+An owned repository is never read at its branch. When its newest release cannot be read (`ReleaseUnreadableError`,
+`src/core/releases/componentRelease.ts`), an install, a storefront update or a block library install refuses with
+nothing changed, and an update check reports that it could not check rather than "up to date". Brand assets are
+reported as not published, and storefront creation carries on.
 
 A thin-layer storefront's version is the `eds-demo-patches` release it was last built or updated from
 (`metadata.patchesRelease`). It names the base the repository last merged from, not everything in it: the repository

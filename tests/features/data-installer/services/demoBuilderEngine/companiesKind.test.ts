@@ -48,13 +48,13 @@ function withRegion(region: Record<string, unknown>) {
     return { ...BODEA_COMPANY_ROW, variables: { input: { ...input, legal_address: { ...input.legal_address, region } } } };
 }
 
-async function store(parts: { companies?: unknown[]; admins?: unknown[] } = {}) {
+async function store(parts: { companies?: unknown[]; admins?: unknown[]; catalogs?: unknown[] } = {}) {
     const ctx = await fakeContext(
         {
             [byName]: { items: parts.companies ?? [] },
             [byEmail]: { items: [] },
             [adminSearch]: { items: parts.admins ?? [] },
-            [CATALOGS]: { items: [PUBLIC, CATALOG_14] },
+            [CATALOGS]: { items: parts.catalogs ?? [PUBLIC, CATALOG_14] },
             'directory/countries/US': US_REGIONS,
         },
         (call) => (call.path === 'customers' ? { ...CUSTOMER_44, id: 60 } : { ...COMPANY_21, id: 30 }),
@@ -121,12 +121,25 @@ describe('installCompanies', () => {
 
         expect(ctx.sent.map((c) => `${c.method} ${c.path}`)).toEqual(['POST customers', 'POST company']);
         // Made through the Import API (this store refuses `POST customers`), which the fake runs as its create.
-        expect(ctx.sent[0].body).toEqual({ customer: { email: ADMIN, firstname: 'Alex', lastname: 'Altura' } });
+        // DI-22: with the company's group, the public catalog's, since Commerce refuses a customer with none.
+        expect(ctx.sent[0].body).toEqual({ customer: { email: ADMIN, firstname: 'Alex', lastname: 'Altura', group_id: 1 } });
         expect((ctx.imports[0] as { source: { entity: string } }).source.entity).toBe('customer_composite');
         expect(ctx.recorder.created.map((o) => [o.kind, o.id, o.key])).toEqual([
             [CUSTOMER_KIND, '60', ADMIN],
             [COMPANY_KIND, '30', 'Altura'],
         ]);
+    });
+
+    // DI-22 (field report 2026-11-24): Commerce refused the admin, "group_id" is not empty.
+    it.each([
+        ['the public catalog\'s group', [{ ...PUBLIC, customer_group_id: 7 }], 7],
+        ['General when the store has no public catalog', [CATALOG_14], 1],
+    ])('makes the admin in %s', async (_case, catalogs, group) => {
+        const ctx = await store({ catalogs });
+
+        await installCompanies(ctx, parseCompanyRows([BODEA_COMPANY_ROW]));
+
+        expect((ctx.sent[0].body as { customer: { group_id?: number } }).customer.group_id).toBe(group);
     });
 
     // Walk F190 (owner, 2026-11-16): recorded, marked adopted, so a save follows it and no removal takes it.

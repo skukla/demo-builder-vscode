@@ -2,7 +2,7 @@
 
 **Status:** Research / design — not yet planned or implemented.
 **Branch context:** `feature/project-builder-ux`. The Commerce (Build Your Project) step
-already adopted the target model (commits `dcd7c677` + earlier); this doc is about rolling
+already adopted the target model (commits `e0910e86` + earlier); this doc is about rolling
 that model across the rest of the wizard.
 **Date:** 2026-06-25.
 
@@ -154,5 +154,5 @@ suites, then **F5** to eyeball the left edge, band width, summary-to-edge, and h
 alignment at a wide viewport AND at the 1180 / 600 breakpoints.
 
 ## Related
-- Commerce model commits: `dcd7c677` (layout + structural footer), earlier checkmark/marker work.
+- Commerce model commits: `e0910e86` (layout + structural footer), earlier checkmark/marker work.
 - Memory: `project_builder_nested_design` (v6 LOCKED design), `reference_dashboard_ui_conventions`.

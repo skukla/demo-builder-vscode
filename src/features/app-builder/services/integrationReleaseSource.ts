@@ -13,20 +13,22 @@ import { promises as fsPromises } from 'fs';
 import * as path from 'path';
 import {
     checkCloneForUpdate,
-    fastForwardClone,
+    updateClone,
+    gitFailed,
     readCloneCommit,
     unsafeBranch,
     type GitRunner,
     type SourceUpdateResult,
     type UpdateCheckResult,
 } from './integrationSourceUpdate';
-import type { ComponentRelease } from '@/core/releases/componentRelease';
+import { ReleaseUnreadableError, type ComponentRelease } from '@/core/releases/componentRelease';
 import { releasedRepoOf } from '@/core/releases/releasedRepos';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 
 /** The newest release of `owner/repo` this user's channel accepts, or null. */
 export type ComponentReleaseReader = (repo: string) => Promise<ComponentRelease | null>;
 
-type UpdateTarget = { ref: string; release?: ComponentRelease } | { unreleased: true };
+type UpdateTarget = { ref: string; release?: ComponentRelease } | { unread: string };
 
 /** Settings the deploy reads and that no repository holds. */
 const LOCAL_SETTINGS = ['.env', '.env.local'];
@@ -57,7 +59,7 @@ async function targetOf(
     const repo = origin.code === 0 ? releasedRepoOf(origin.stdout) : null;
     if (!repo) return { ref: branch };
     const release = await readRelease(repo);
-    return release ? { ref: `refs/tags/${release.tag}`, release } : { unreleased: true };
+    return release ? { ref: `refs/tags/${release.tag}`, release } : { unread: repo };
 }
 
 /** A path nothing holds yet: a retry after a failed install must not stop on the earlier copy. */
@@ -94,7 +96,7 @@ async function recloneAtRelease(
         await fsPromises.rename(kept, componentPath);
         return {
             status: 'failed',
-            detail: `Could not clone version ${release.version}: ${cloned.stderr.trim() || 'git gave no reason'}.`,
+            ...gitFailed(plainLine`clone version ${plainName(release.version)}`, cloned.stderr),
         };
     }
     for (const name of LOCAL_SETTINGS) {
@@ -104,7 +106,7 @@ async function recloneAtRelease(
     }
     return {
         status: 'updated',
-        detail: `Updated to version ${release.version}. The old folder is kept at ${kept}.`,
+        detail: plainLine`Updated to version ${plainName(release.version)}. The old folder is kept at ${plainName(kept)}.`,
         to: await readCloneCommit(componentPath, run),
         version: release.version,
     };
@@ -122,18 +124,17 @@ export async function checkComponentSource(
         const repo = releasedRepoOf(repoUrl);
         if (!repo) return { status: 'unknown', detail: 'This folder has no git history to compare.' };
         const release = await readRelease(repo);
-        return release ? { status: 'available', version: release.version } : { status: 'current' };
+        return release
+            ? { status: 'available', version: release.version }
+            : { status: 'unknown', detail: new ReleaseUnreadableError(repo).message };
     }
     const target = await targetOf(componentPath, branch, run, readRelease);
-    if ('unreleased' in target) {
-        const commit = await readCloneCommit(componentPath, run);
-        return { status: 'current', from: commit, to: commit };
-    }
+    if ('unread' in target) return { status: 'unknown', detail: new ReleaseUnreadableError(target.unread).message };
     const checked = await checkCloneForUpdate(componentPath, target.ref, run);
     return target.release ? { ...checked, version: target.release.version } : checked;
 }
 
-/** Move the clone to that code, keeping what the SC changed safe (`fastForwardClone`). */
+/** Move the clone to that code, keeping what the SC changed safe (`updateClone`). */
 export async function updateComponentSource(
     componentPath: string,
     branch: string,
@@ -146,23 +147,15 @@ export async function updateComponentSource(
         const release = repo ? await readRelease(repo) : null;
         return repo && release
             ? recloneAtRelease(componentPath, repo, release, run)
-            : { status: 'failed', detail: 'This folder has no git history, and there is no release to replace it with.' };
+            : { status: 'failed', detail: plain('This folder has no git history, and there is no release to replace it with.') };
     }
     const target = await targetOf(componentPath, branch, run, readRelease);
-    if ('unreleased' in target) {
-        const commit = await readCloneCommit(componentPath, run);
-        return {
-            status: 'current',
-            detail: 'There is no release of this component to update to yet.',
-            from: commit,
-            to: commit,
-        };
-    }
-    const updated = await fastForwardClone(componentPath, target.ref, run);
+    if ('unread' in target) return { status: 'failed', detail: new ReleaseUnreadableError(target.unread).plain };
+    const updated = await updateClone(componentPath, target.ref, run);
     if (!target.release) return updated;
     const { version } = target.release;
     return updated.status === 'updated'
-        ? { ...updated, version, detail: `Updated to version ${version}.` }
+        ? { ...updated, version, detail: plainLine`Updated to version ${plainName(version)}.` }
         : { ...updated, version };
 }
 
@@ -181,10 +174,10 @@ export async function moveCloneToRelease(
         const repo = releasedRepoOf(repoUrl);
         return repo
             ? recloneAtRelease(componentPath, repo, release, run)
-            : { status: 'failed', detail: 'This folder has no git history to update.' };
+            : { status: 'failed', detail: plain('This folder has no git history to update.') };
     }
-    const updated = await fastForwardClone(componentPath, `refs/tags/${release.tag}`, run);
+    const updated = await updateClone(componentPath, `refs/tags/${release.tag}`, run);
     return updated.status === 'updated'
-        ? { ...updated, version: release.version, detail: `Updated to version ${release.version}.` }
+        ? { ...updated, version: release.version, detail: plainLine`Updated to version ${plainName(release.version)}.` }
         : { ...updated, version: release.version };
 }

@@ -16,6 +16,7 @@
 
 import demoPackagesConfig from '../config/demo-packages.json';
 import stacksConfig from '../config/stacks.json';
+import { plain } from '@/core/utils/plainText';
 import type { DemoPackage, DemoPackagesConfig, Storefront } from '@/types/demoPackages';
 import type { Stack, StacksConfig } from '@/types/stacks';
 
@@ -224,8 +225,7 @@ export async function getAutoSelectedOptionalDependencies(
  * (the Integrations screen's Remove dialog) and in the removal's answer, which is
  * what an agent removing it reads.
  */
-export const MESH_NEEDED_NOTE =
-    "This demo needs the API Mesh. Without it, the storefront won't work.";
+export const MESH_NEEDED_NOTE = plain("This demo needs the API Mesh. Without it, the storefront won't work.");
 
 /**
  * Whether a project's demo needs the API Mesh: its package requires one for its

@@ -207,7 +207,7 @@ export function registerAddedDemoTools(server: McpToolServer, ctxFactory: () => 
             // The card records that the extension made the repository, so Remove can offer to delete it.
             const demo: RememberedDemo = fromZip ? { ...row.demo, createdFromZip: true } : row.demo;
             const added = await handleAddSharedDemo(ctx, { demo });
-            if (!added.success || !added.result) return asText({ error: added.error });
+            if (!added.success || !added.result) return asText({ error: added.error }, added.error);
             return asText({
                 added: true,
                 id: addedDemoId(added.result.demo),
@@ -298,7 +298,7 @@ export function registerAddedDemoTools(server: McpToolServer, ctxFactory: () => 
                 name: args.name ?? demo.name,
                 description: args.description ?? demo.description ?? '',
             });
-            if (!answer.success || !answer.result) return asText({ error: answer.error });
+            if (!answer.success || !answer.result) return asText({ error: answer.error }, answer.error);
             const edited = answer.result.demo;
             return asText({
                 edited: true,
@@ -336,7 +336,7 @@ export function registerAddedDemoTools(server: McpToolServer, ctxFactory: () => 
                 demo,
                 updateDemoPackage: Boolean(args.updateDemoPackage),
             });
-            if (!changed.success || !changed.result) return asText({ error: changed.error });
+            if (!changed.success || !changed.result) return asText({ error: changed.error }, changed.error);
             return asText({
                 changed: true,
                 demo: changed.result.demo.name,

@@ -14,6 +14,7 @@
 
 import { useCallback, useState } from 'react';
 import { useFixWithAi } from './useFixWithAi';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface ImportRuns {
     /** How many times Retry was pressed on this import; a fresh Import starts again at none. */
@@ -23,7 +24,7 @@ export interface ImportRuns {
     fixWithAi: () => void;
     fixDryRunWithAi: () => void;
     /** Fix with AI had nothing to fix: its refusal, for the window's problem line (step-07 P5). */
-    fixProblem?: string;
+    fixProblem?: PlainText;
 }
 
 /**

@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: active
+status: backlog
 ---
 
 # Undo leaves what changed since
@@ -38,7 +38,7 @@ changed since, leaves it, and says so.
 ## The fix (decided by the owner, 2026-10-27)
 
 Use the shared "is this still as we left it?" rule DI-5 builds first
-(`.rptc/plans/datapack-engine/step-04-still-as-we-left-it.md`, in `src/core/utils/`). Nothing here writes a fourth copy. The rule answers "still as we left it, or
+(`.rptc/complete/datapack-engine/step-04-still-as-we-left-it.md`, in `src/core/utils/`). Nothing here writes a fourth copy. The rule answers "still as we left it, or
 changed?"; each undo decides what to do with a change, by who owns the thing:
 
 - **The ERP's detach puts everything back regardless**, as it does today: the ERP is transient
@@ -62,5 +62,7 @@ repo (detach). Closes when both have landed.
 
 ## Shipped so far
 
-- 2026-10-29  feat(app-builder): setup-guide undos keep what the SC changed since (datapack step 06) (`4cadd9184`)
-- 2026-11-02  feat(data-installer): Clear demo data leaves nothing only the chosen stores use (`c8556c19f`)
+- 2026-10-29  feat(app-builder): setup-guide undos keep what the SC changed since (datapack step 06) (`3f0208271`)
+- 2026-11-02  feat(data-installer): Clear demo data leaves nothing only the chosen stores use (`80e70bc35`)
+- 2026-11-21  Reconciled 2026-11-21: the setup-guide undos shipped (3f0208271). Left: the ERP detach half in commerce-erp-integration: revertOne in src/lib/ledger.js writes back before without comparing after, so fields edited since are overwritten silently.
+- 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-02. Where it stopped is the 2026-11-21 reconcile line above.

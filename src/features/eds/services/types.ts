@@ -1,3 +1,4 @@
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import type { StorefrontLineage } from '@/types/projectFile';
 import type { GitHubUser } from '@/types/webviewPayloads';
 /**
@@ -246,18 +247,6 @@ export interface DaLiveSiteContentCopyResult extends DaLiveCopyResult {
 }
 
 /**
- * Organization access check result
- */
-export interface DaLiveOrgAccess {
-    /** Whether user has access to the organization */
-    hasAccess: boolean;
-    /** Reason for access result */
-    reason?: string;
-    /** Organization name checked */
-    orgName: string;
-}
-
-/**
  * Progress callback for long-running operations
  */
 export type DaLiveProgressCallback = (progress: {
@@ -276,13 +265,18 @@ export type DaLiveProgressCallback = (progress: {
 /**
  * Base error class for DA.live operations
  */
-export class DaLiveError extends Error {
+export class DaLiveError extends PlainError {
+    /**
+     * @param said - the sentence an SC reads (PL-124 slice 2b)
+     * @param raw - the raw text behind it, for the log
+     */
     constructor(
-        message: string,
+        said: PlainText,
         public readonly code: string,
         public readonly statusCode?: number,
+        raw?: string,
     ) {
-        super(message);
+        super(said, raw);
         this.name = 'DaLiveError';
     }
 }
@@ -301,8 +295,8 @@ export class DaLiveAuthError extends DaLiveError {
      */
     lostGrants?: string[];
 
-    constructor(message: string) {
-        super(message, 'AUTH_ERROR', 401);
+    constructor(said: PlainText, raw?: string) {
+        super(said, 'AUTH_ERROR', 401, raw);
         this.name = 'DaLiveAuthError';
     }
 }
@@ -312,10 +306,11 @@ export class DaLiveAuthError extends DaLiveError {
  */
 export class DaLiveNetworkError extends DaLiveError {
     constructor(
-        message: string,
+        said: PlainText,
         public readonly retryAfter?: number,
+        raw?: string,
     ) {
-        super(message, 'NETWORK_ERROR');
+        super(said, 'NETWORK_ERROR', undefined, raw);
         this.name = 'DaLiveNetworkError';
     }
 }
@@ -341,83 +336,6 @@ export type EdsSetupPhase =
     | 'complete';
 
 /**
- * Configuration for EDS project setup
- */
-export interface EdsProjectConfig {
-    /** Project name (used for display) */
-    projectName: string;
-    /** Local path where project will be created */
-    projectPath: string;
-    /** Path where EDS component will be cloned (components/eds-storefront) */
-    componentPath: string;
-    /** GitHub repository name (without owner, for new repos) */
-    repoName: string;
-    /** DA.live organization name */
-    daLiveOrg: string;
-    /** DA.live site name */
-    daLiveSite: string;
-    /** Template repository owner (GitHub username or org) - for GitHub reset operations */
-    templateOwner?: string;
-    /** Template repository name - for GitHub reset operations */
-    templateRepo?: string;
-    /** DA.live content source (explicit config, not derived from GitHub) */
-    contentSource?: {
-        org: string;
-        site: string;
-        indexPath: string;
-    };
-    /** Selected backend component ID (from stack definition) */
-    backendComponentId: string;
-    /** Backend environment variables (from componentConfigs) */
-    backendEnvVars?: Record<string, string | number | boolean | undefined>;
-    /** ACCS endpoint URL (for ACCS backend) */
-    accsEndpoint?: string;
-    /** API Mesh GraphQL endpoint (for PaaS backend) */
-    meshEndpoint?: string;
-    /** GitHub username (owner for created/existing repo) */
-    githubOwner: string;
-    /** Whether to make the GitHub repo private */
-    isPrivate?: boolean;
-    /** Whether to skip DA.live content population */
-    skipContent?: boolean;
-    /** Whether to skip tools cloning */
-    skipTools?: boolean;
-    /** Repository mode: create new or use existing */
-    repoMode?: 'new' | 'existing';
-    /** Existing repository full name (owner/repo format, for existing repos) */
-    existingRepo?: string;
-    /** Whether to reset existing repo to template (repurpose flow) */
-    resetToTemplate?: boolean;
-    /** Whether to reset existing DA.live site content (requires cleanup before content copy) */
-    resetSiteContent?: boolean;
-    /** Abort signal for cancelling the setup process */
-    abortSignal?: AbortSignal;
-}
-
-/**
- * Result of EDS project setup
- */
-export interface EdsProjectSetupResult {
-    /** Whether setup completed successfully */
-    success: boolean;
-    /** GitHub repository URL */
-    repoUrl?: string;
-    /** Preview URL (main--repo--owner.aem.page) */
-    previewUrl?: string;
-    /** Live URL (main--repo--owner.aem.live) */
-    liveUrl?: string;
-    /** Error message if setup failed */
-    error?: string;
-    /** Phase where failure occurred */
-    phase?: EdsSetupPhase;
-}
-
-/**
- * Progress callback for EDS project setup
- */
-export type EdsProgressCallback = (phase: EdsSetupPhase, progress: number, message: string) => void;
-
-/**
  * Sub-progress callback for individual phase operations
  * Used to report granular progress during long-running operations
  * like verification and polling.
@@ -435,41 +353,15 @@ export type EdsPipelineProgressCallback = (info: {
 }) => void;
 
 /**
- * Result of Helix 5 configuration
- */
-export interface HelixConfigResult {
-    /** Whether configuration succeeded */
-    success: boolean;
-    /** Preview URL for the site */
-    previewUrl?: string;
-    /** Live URL for the site */
-    liveUrl?: string;
-    /** Error message if configuration failed */
-    error?: string;
-}
-
-/**
- * Code bus synchronization status
- */
-export interface CodeSyncStatus {
-    /** Whether code is synced */
-    synced: boolean;
-    /** Number of polling attempts made */
-    attempts: number;
-    /** Maximum polling attempts allowed */
-    maxAttempts: number;
-}
-
-/**
  * Error class for EDS project operations
  */
-export class EdsProjectError extends Error {
+export class EdsProjectError extends PlainError {
     constructor(
-        message: string,
+        said: PlainText,
         public readonly phase: EdsSetupPhase,
         public readonly cause?: Error,
     ) {
-        super(message);
+        super(said);
         this.name = 'EdsProjectError';
     }
 }
@@ -486,7 +378,7 @@ export class GitHubAppNotInstalledError extends EdsProjectError {
         public readonly repo: string,
         public readonly installUrl: string,
     ) {
-        super('GitHub App not installed. Code sync requires the AEM Code Sync app.', 'code-sync');
+        super(plain('GitHub App not installed. Code sync requires the AEM Code Sync app.'), 'code-sync');
         this.name = 'GitHubAppNotInstalledError';
     }
 }
@@ -548,13 +440,14 @@ export interface ToolExecutionOptions {
 /**
  * Error class for Tool Manager operations
  */
-export class ToolManagerError extends Error {
+export class ToolManagerError extends PlainError {
     constructor(
-        message: string,
+        said: PlainText,
         public readonly operation: 'clone' | 'install' | 'configure' | 'execute',
         public readonly cause?: Error,
+        raw?: string,
     ) {
-        super(message);
+        super(said, raw);
         this.name = 'ToolManagerError';
     }
 }
@@ -583,29 +476,11 @@ export interface EdsError {
 }
 
 /**
- * Partial state tracking for EDS project setup
- *
- * Captures what resources have been created during setup,
- * enabling resume/rollback after partial failures.
- */
-export interface EdsPartialState {
-    /** Whether GitHub repository was created */
-    repoCreated?: boolean;
-    /** URL of created GitHub repository (for cleanup) */
-    repoUrl?: string;
-    /** Whether DA.live content was copied */
-    contentCopied?: boolean;
-    /** List of files that failed to copy */
-    failedFiles?: string[];
-    /** Current/failed phase for resumption */
-    phase: EdsSetupPhase;
-}
-
-/**
  * Error codes for GitHub operations
  */
 export type GitHubErrorCode =
     | 'OAUTH_CANCELLED'
+    | 'ACCOUNT_MANAGED'
     | 'REPO_EXISTS'
     | 'AUTH_EXPIRED'
     | 'RATE_LIMITED'

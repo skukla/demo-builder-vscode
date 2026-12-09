@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain, plainLine } from '@/core/utils/plainText';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
 
@@ -31,8 +33,8 @@ export class DeployMeshCommand extends BaseCommand {
         try {
             const project = await state.getCurrentProject();
             if (!project) {
-                vscode.window.showWarningMessage(
-                    'No active project found. Create a project first.',
+                showPlainWarning(
+                    plain('No active project found. Create a project first.'),
                 );
                 return;
             }
@@ -79,8 +81,8 @@ export class DeployMeshCommand extends BaseCommand {
                 return;
             }
             if (result.success && result.storefrontNotRepublished) {
-                vscode.window.showWarningMessage(
-                    `API Mesh deployed, but the storefront was not republished: ${result.storefrontNotRepublished}`,
+                showPlainWarning(
+                    plainLine`API Mesh deployed, but the storefront was not republished: ${result.storefrontNotRepublished}`,
                 );
                 return;
             }
@@ -99,15 +101,15 @@ export class DeployMeshCommand extends BaseCommand {
                 // One wording for a person, shared with the screen's progress modal.
                 const reason = meshFailureForPerson(result);
                 if (result.blockedBy === 'no-mesh') {
-                    vscode.window.showWarningMessage(reason);
+                    showPlainWarning(reason);
                 } else if (!result.cancelled) {
-                    vscode.window.showErrorMessage(reason);
+                    showPlainError(reason);
                 }
                 return;
             }
 
             // Deploy failure: simple error with a View Logs jump.
-            const selection = await vscode.window.showErrorMessage(
+            const selection = await showPlainError(
                 meshFailureForPerson(result),
                 'View Logs',
             );
@@ -117,8 +119,8 @@ export class DeployMeshCommand extends BaseCommand {
         } catch (error) {
             // Outer catch for any unexpected errors during validation/setup
             this.logger.error('[Mesh Deployment] Unexpected error', error as Error);
-            const selection = await vscode.window.showErrorMessage(
-                'Failed to deploy API Mesh. Check logs for details.',
+            const selection = await showPlainError(
+                plain('Failed to deploy API Mesh. Check logs for details.'),
                 'View Logs',
             );
             if (selection === 'View Logs') {

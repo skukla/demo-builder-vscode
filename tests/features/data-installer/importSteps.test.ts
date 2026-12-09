@@ -276,16 +276,32 @@ describe('Install’s lines', () => {
         expect(install(steps).types?.[1]?.line).toBe('Linking product options 2,044 of 2,046');
     });
 
-    it('says Installed once every type is in, a type with a note included', () => {
+    it('says Installed once every type is in', () => {
+        const steps = importSteps(
+            source({ running: false, perType: { categories: 'success', products: 'success' } })
+        );
+
+        expect(install(steps)).toMatchObject({ status: 'success', line: 'Installed' });
+    });
+
+    // DI-22 (field report 2026-11-24): a plain "Installed" over skipped rows read as all of it in.
+    // How many and which type stay on that type's own row.
+    it('ends orange, not a plain Installed, when a type has rows that were not added', () => {
         const steps = importSteps(
             source({
                 running: false,
                 perType: { categories: 'success', products: 'success' },
-                rowNotes: { products: plain('Commerce refused 3 rows.') },
+                rowNotes: { products: plain("3 products weren't added.") },
             })
         );
 
-        expect(install(steps)).toMatchObject({ status: 'success', line: 'Installed' });
+        expect(install(steps)).toMatchObject({
+            status: 'warning',
+            problem: { text: "Installed. Some rows weren't added.", failed: false },
+        });
+        expect(install(steps).types?.find((t) => t.kind === 'products')?.problem?.text).toBe(
+            "3 products weren't added."
+        );
     });
 });
 
@@ -370,6 +386,54 @@ describe('Verify’s lines', () => {
         // Not on the products' row as well (review, 2026-11-10).
         const products = steps.flatMap((s) => s.types ?? []).find((t) => t.kind === 'products');
         expect(products?.problem).toBeUndefined();
+    });
+
+    // DI-19 (field report 2026-11-24): "3 of 56 products differ" and the SC asked which three.
+    it('names the products that differ, each once, the first three and how many more', () => {
+        const check: InstallCheck = {
+            ...CHECK,
+            verdict: 'differs',
+            checked: 56,
+            productsDiffer: 5,
+            missing: { count: 2, examples: ['GONE', 'SKIPPED'] },
+            valuesDiffer: { count: 2, examples: [
+                { sku: 'RACK', attribute: 'size', pack: 'L', store: 'M' },
+                { sku: 'RACK', attribute: 'color', pack: 'Red', store: 'Blue' },
+            ] },
+            pricesDiffer: { count: 2, examples: [{ sku: 'CABLE', pack: 10, store: 12 }, { sku: 'DESK', pack: 5, store: 6 }] },
+        };
+        const steps = importSteps(source({ running: false, perType: allIn, check }));
+
+        // And what to do about them (review F2).
+        expect(verify(steps).problem?.text).toBe(
+            '5 of 56 products differ from the datapack: GONE (missing), SKIPPED (missing), RACK (size, color) and 2 more. Check them in the Commerce Admin.'
+        );
+    });
+
+    // DI-19 review F3 (and the second review's F4, F5): the products the store already had are said
+    // apart on the row, in either ending, never as a difference.
+    it.each([
+        [3, { verdict: 'matches' as const }, "53 products match the datapack. 3 already in your store weren't checked"],
+        [1, { verdict: 'matches' as const }, "53 products match the datapack. 1 already in your store wasn't checked"],
+    ])('says how many products the store already had (%i) and the check left out', (alreadyThere, over, line) => {
+        const steps = importSteps(source({ running: false, perType: allIn, check: { ...CHECK, ...over, checked: 53, alreadyThere } }));
+
+        expect(verify(steps).line).toBe(line);
+    });
+
+    // Third review F1: every product already there is no green "0 products match".
+    it('says only that the store already had them when the check had nothing else to look at', () => {
+        const steps = importSteps(source({ running: false, perType: allIn, check: { ...CHECK, checked: 0, alreadyThere: 56 } }));
+
+        expect(verify(steps).line).toBe("56 products already in your store weren't checked");
+    });
+
+    it('says them after the products that differ too', () => {
+        const check: InstallCheck = { ...CHECK, verdict: 'differs', checked: 53, productsDiffer: 1, alreadyThere: 3, missing: { count: 1, examples: ['GONE'] } };
+
+        expect(verify(importSteps(source({ running: false, perType: allIn, check }))).problem?.text).toBe(
+            "1 of 53 products differ from the datapack: GONE (missing). Check them in the Commerce Admin. 3 already in your store weren't checked."
+        );
     });
 
     it('says "some differ" for a check recorded before it counted the products', () => {

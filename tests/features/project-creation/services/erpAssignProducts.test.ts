@@ -14,11 +14,11 @@ import type { AssignProductRow } from '@/features/app-builder/services/erpAssign
 
 const mockRules = jest.fn();
 jest.mock('@/features/project-creation/services/erpRules', () => ({
-    listedErpNames: () => [{ listId: 'tailspin', name: 'Tailspin ERP' }, { listId: 'accuform', name: 'Accuform ERP' }],
+    listedErpNames: () => [{ listId: 'tailspin', name: 'Tailspin ERP' }, { listId: 'wingtip', name: 'Wingtip ERP' }],
     readErpRules: (...a: unknown[]) => mockRules(...a),
 }));
 jest.mock('@/features/app-builder/services/erpList', () => ({
-    erpListIdOf: (_p: unknown, id: string) => (id === 'demo-erp-2' ? 'accuform' : 'tailspin'),
+    erpListIdOf: (_p: unknown, id: string) => (id === 'demo-erp-2' ? 'wingtip' : 'tailspin'),
 }));
 
 // Imported after the mocks, which jest hoists above it.
@@ -77,7 +77,7 @@ function commerce(owners: Record<string, string>) {
 const project = createMockProject({
     appBuilderComponents: {
         'erp-integration': { kind: 'integration', status: 'deployed', source: { owner: 's', repo: 'erp' }, deployedUrls: {} },
-        'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Accuform ERP', source: { owner: 's', repo: 'demo-erp' } },
+        'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Wingtip ERP', source: { owner: 's', repo: 'demo-erp' } },
     },
 });
 const TARGET = { project, integrationId: 'erp-integration', erpId: 'demo-erp-2' };
@@ -85,7 +85,7 @@ const TARGET = { project, integrationId: 'erp-integration', erpId: 'demo-erp-2' 
 beforeEach(() => {
     mockRules.mockResolvedValue([
         { erp: 'tailspin', name: 'Tailspin ERP', owns: { mode: 'all' } },
-        { erp: 'accuform', name: 'Accuform ERP', owns: { mode: 'attribute', attribute: 'erp_owner=accuform' } },
+        { erp: 'wingtip', name: 'Wingtip ERP', owns: { mode: 'attribute', attribute: 'erp_owner=wingtip' } },
     ]);
 });
 
@@ -93,7 +93,7 @@ describe('planErpAssignment', () => {
     it("tags with the value in the ERP's own rule, and says what moves from the catch-all", async () => {
         const plan = await planErpAssignment(TARGET, { auth: AUTH, commerce: commerce({}) }, { by: 'skuPrefix', prefix: 'essentials' });
         expect(plan).toMatchObject({
-            value: 'accuform',
+            value: 'wingtip',
             preview: { matched: 1, toWrite: 1, examples: ['essentials-plan'], movedFrom: [{ name: 'Tailspin ERP', count: 1 }] },
         });
     });
@@ -108,13 +108,13 @@ describe('planErpAssignment', () => {
             },
         });
         const target = { project: withTailspin, integrationId: 'erp-integration', erpId: 'demo-erp' };
-        const deps = { auth: AUTH, commerce: commerce({ DigiWristQuantum: 'accuform' }) };
+        const deps = { auth: AUTH, commerce: commerce({ DigiWristQuantum: 'wingtip' }) };
 
         const plan = await planErpAssignment(target, deps, { by: 'skus', skus: ['essentials-plan', 'DigiWristQuantum'] });
         expect(plan).toMatchObject({
             value: '',
             // essentials-plan has no tag: it is Tailspin ERP's already.
-            preview: { matched: 2, toWrite: 1, alreadyTagged: 1, examples: ['DigiWristQuantum'], movedFrom: [{ name: 'Accuform ERP', count: 1 }] },
+            preview: { matched: 2, toWrite: 1, alreadyTagged: 1, examples: ['DigiWristQuantum'], movedFrom: [{ name: 'Wingtip ERP', count: 1 }] },
         });
         expect((await readErpAssignOptions(target, deps)).ownerValue).toBe('');
     });
@@ -122,30 +122,30 @@ describe('planErpAssignment', () => {
     it('refuses an ERP whose rule is not erp_owner, in words', async () => {
         mockRules.mockResolvedValue([
             { erp: 'tailspin', name: 'Tailspin ERP', owns: { mode: 'all' } },
-            { erp: 'accuform', name: 'Accuform ERP', owns: { mode: 'websites', websites: ['bodea'] } },
+            { erp: 'wingtip', name: 'Wingtip ERP', owns: { mode: 'websites', websites: ['bodea'] } },
         ]);
         const plan = await planErpAssignment(TARGET, { auth: AUTH, commerce: commerce({}) }, { by: 'skuPrefix', prefix: 'e' });
         expect(plan).toStrictEqual({
             refusal:
-                'Accuform ERP owns the products sold on bodea, not the products assigned to it. To assign products to it, first change which products it owns to "Products You Assign to It" in its Settings.',
+                'Wingtip ERP owns the products sold on bodea, not the products assigned to it. To assign products to it, first change which products it owns to "Products You Assign to It" in its Settings.',
         });
     });
 });
 
 describe('readErpAssignOptions', () => {
     it('answers the products, who owns each today, and the choices, so the modal previews locally', async () => {
-        const options = await readErpAssignOptions(TARGET, { auth: AUTH, commerce: commerce({ DigiWristQuantum: 'accuform' }) });
+        const options = await readErpAssignOptions(TARGET, { auth: AUTH, commerce: commerce({ DigiWristQuantum: 'wingtip' }) });
         expect(options).toMatchObject({
-            erp: { id: 'demo-erp-2', name: 'Accuform ERP', listId: 'accuform' },
-            ownerValue: 'accuform',
+            erp: { id: 'demo-erp-2', name: 'Wingtip ERP', listId: 'wingtip' },
+            ownerValue: 'wingtip',
             categories: expect.arrayContaining([{ value: '7', label: 'Plans' }]),
             setsWithoutOwner: [],
-            owners: { 'essentials-plan': ['tailspin'], DigiWristQuantum: ['accuform'] },
-            names: { tailspin: 'Tailspin ERP', accuform: 'Accuform ERP' },
+            owners: { 'essentials-plan': ['tailspin'], DigiWristQuantum: ['wingtip'] },
+            names: { tailspin: 'Tailspin ERP', wingtip: 'Wingtip ERP' },
         });
         expect(options.products).toEqual([
             { sku: 'essentials-plan', name: 'Essentials Plan', attributeSetId: 15, categoryIds: ['7'], owner: '' },
-            { sku: 'DigiWristQuantum', name: 'DigiWrist Quantum', attributeSetId: 16, categoryIds: ['3', '9'], owner: 'accuform' },
+            { sku: 'DigiWristQuantum', name: 'DigiWrist Quantum', attributeSetId: 16, categoryIds: ['3', '9'], owner: 'wingtip' },
         ]);
     });
 });
@@ -214,7 +214,7 @@ describe('readErpAssignOptions in the project\'s own store', () => {
 describe('the write, the record and the undo', () => {
     it('writes every product in one bulk PUT products/bySku and follows it', async () => {
         const client = { get: jest.fn(async () => bulkStatus([1, 1])), send: jest.fn(async () => bulkAccepted(2, 'u-9')) };
-        const outcome = await writeOwnerValues(client, [{ sku: 'A', value: 'accuform' }, { sku: 'B', value: '' }], {
+        const outcome = await writeOwnerValues(client, [{ sku: 'A', value: 'wingtip' }, { sku: 'B', value: '' }], {
             sleep: async () => undefined,
             now: () => 0,
             intervalMs: 1,
@@ -224,7 +224,7 @@ describe('the write, the record and the undo', () => {
             'PUT',
             'products/bySku',
             [
-                { product: { sku: 'A', custom_attributes: [{ attribute_code: 'erp_owner', value: 'accuform' }] } },
+                { product: { sku: 'A', custom_attributes: [{ attribute_code: 'erp_owner', value: 'wingtip' }] } },
                 { product: { sku: 'B', custom_attributes: [{ attribute_code: 'erp_owner', value: '' }] } },
             ],
             { bulk: true },
@@ -235,18 +235,18 @@ describe('the write, the record and the undo', () => {
 
     it("records each product's value before, the empty string for none", () => {
         const row = (sku: string, owner: string): AssignProductRow => ({ sku, owner, attributeSetId: 4, categoryIds: [], websiteIds: [], attributes: {} });
-        expect(assignmentRecord([row('A', 'tailspin'), row('B', '')], 'accuform', 'now')).toEqual({
+        expect(assignmentRecord([row('A', 'tailspin'), row('B', '')], 'wingtip', 'now')).toEqual({
             at: 'now',
-            value: 'accuform',
+            value: 'wingtip',
             previous: [{ sku: 'A', value: 'tailspin' }, { sku: 'B', value: '' }],
         });
     });
 
     it('the undo restores only products that still carry the value written', async () => {
-        const client = commerce({ 'essentials-plan': 'accuform', DigiWristQuantum: 'someone-else' });
+        const client = commerce({ 'essentials-plan': 'wingtip', DigiWristQuantum: 'someone-else' });
         const plan = await planUndo(client, {
             at: 'now',
-            value: 'accuform',
+            value: 'wingtip',
             previous: [{ sku: 'essentials-plan', value: '' }, { sku: 'DigiWristQuantum', value: 'tailspin' }],
         });
         expect(plan).toEqual({ restore: [{ sku: 'essentials-plan', value: '' }], changedSince: ['DigiWristQuantum'] });

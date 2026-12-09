@@ -121,7 +121,10 @@ describe('putBackOwnPieces', () => {
         await write(ASSETS, 'export function x(){return 1}');
 
         expect(await putBackOwnPieces(dir, aside)).toEqual([
-            "A Demo Builder fix could not be put back: aem-assets-sku-sanitization (Adobe's change no longer has the code it fixes).",
+            {
+                line: 'A Demo Builder fix could not be put back.',
+                raw: "A Demo Builder fix could not be put back: aem-assets-sku-sanitization (Adobe's change no longer has the code it fixes).",
+            },
         ]);
     });
 
@@ -130,9 +133,9 @@ describe('putBackOwnPieces', () => {
         const aside = await setAsideOwnPieces(dir, LIVE);
         await write('scripts/scripts.js', 'export async function loadPage() {}\n');
 
-        const lines = await putBackOwnPieces(dir, aside);
+        const notes = await putBackOwnPieces(dir, aside);
 
-        expect(lines).toEqual([expect.stringContaining('Quick Edit could not be put back')]);
+        expect(notes).toEqual([{ line: expect.stringContaining('Quick Edit could not be put back') }]);
     });
 
     it('leaves the files it is told to skip, and a second run changes nothing', async () => {

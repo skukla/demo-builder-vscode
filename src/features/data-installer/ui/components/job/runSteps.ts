@@ -17,8 +17,8 @@ import {
     uninstallSteps,
 } from '../../../importSteps';
 import { plainFailure } from '../../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import type { ImportJobRecord, ImportProgressMessage } from '../../../types';
+import { plainJoin, type PlainText } from '@/core/utils/plainText';
 
 /** The pack installed, as the steps name it. */
 export interface Installing {
@@ -70,6 +70,11 @@ export function liveSteps(
     });
 }
 
+/** Why an install stopped: the engine's own plain words when it wrote them (PL-124 2a), else the reason translated. */
+function installStopReason(run: ImportJobRecord, reason: string): PlainText {
+    return run.shown ?? plainFailure(reason, { kind: run.stoppedAt });
+}
+
 /** Once it ended with a problem or a stop: each step's final state and problem. */
 export function endedSteps(run: ImportJobRecord, name: string): ImportStep[] {
     return importSteps({
@@ -77,7 +82,7 @@ export function endedSteps(run: ImportJobRecord, name: string): ImportStep[] {
         dataTypes: run.dataTypes,
         stoppedAt: run.stoppedAt,
         rowNotes: run.rowNotes,
-        ...(run.reason ? { reason: plainFailure(run.reason, { kind: run.stoppedAt }) } : {}),
+        ...(run.reason ? { reason: installStopReason(run, run.reason) } : {}),
         installing: installingOf(run, name),
         ...(run.check ? { check: run.check } : {}),
         ...replacingOf(run, run.replacing),
@@ -118,9 +123,9 @@ export function uninstallLiveSteps(
 
 /** Why an uninstall stopped, or what it left, in plain words (walk F221). */
 function stoppedReason(run: ImportJobRecord): PlainText | undefined {
-    if (run.reason) return plainFailure(run.reason, { kind: run.stoppedAt, work: 'uninstalling' });
+    if (run.reason) return run.shown ?? plainFailure(run.reason, { kind: run.stoppedAt, work: 'uninstalling' });
     // What it left, as the engine wrote it for the SC; the note is Commerce's words, for agents.
-    return run.scLines?.length ? plainFailure(run.scLines.join(' ')) : undefined;
+    return run.scLines?.length ? plainJoin(run.scLines) : undefined;
 }
 
 /** An uninstall that stopped: the reason (or what it left) on its row, a failed save on its own. */

@@ -45,6 +45,7 @@ jest.mock('@/features/dashboard/handlers/appBuilderComponentHandlers', () => ({
 }));
 
 import { secretKey } from '@/features/app-builder/services/secretKey';
+import { getAvailableAppBuilderComponents } from '@/features/components/services/appBuilderComponentCatalogLoader';
 import {
     handleGetIntegrationSettings,
     saveIntegrationSettings,
@@ -136,6 +137,32 @@ describe('saveIntegrationSettings', () => {
         });
         expect(project.componentConfigs?.['erp-integration']).toBeUndefined();
         expect(store.size).toBe(0);
+        expect(mockRedeploy).not.toHaveBeenCalled();
+    });
+
+    it("refuses the integration's own name in our words, the tool to use going to an agent", async () => {
+        const { context } = setup();
+        const named: AppBuilderComponentCatalogEntry = {
+            ...INTEGRATION,
+            nameFromEnvVar: 'INTEGRATION_DISPLAY_NAME',
+            envSchema: [
+                ...(INTEGRATION.envSchema ?? []),
+                { name: 'INTEGRATION_DISPLAY_NAME', type: 'text', label: 'Integration name', default: 'Hub' },
+            ],
+        };
+        jest.mocked(getAvailableAppBuilderComponents).mockReturnValueOnce([SYSTEM, named]);
+
+        const result = await saveIntegrationSettings(context, {
+            id: 'erp-integration',
+            values: { INTEGRATION_DISPLAY_NAME: 'Other Hub' },
+        });
+
+        expect(result).toEqual({
+            success: false,
+            error: "The integration's name changes by renaming it (the pencil beside its name).",
+            code: ErrorCode.CONFIG_INVALID,
+            agentDetail: 'Rename the integration with rename_integration.',
+        });
         expect(mockRedeploy).not.toHaveBeenCalled();
     });
 

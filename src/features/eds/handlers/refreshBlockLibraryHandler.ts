@@ -10,6 +10,7 @@
  */
 
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 import { refreshBlockLibraryHeadless } from '@/features/eds/services/refreshBlockLibraryHeadless';
 import { ErrorCode } from '@/types/errorCodes';
 import type { MessageHandler } from '@/types/handlers';
@@ -17,17 +18,17 @@ import { isEdsProject } from '@/types/typeGuards';
 
 /**
  * Handle 'refresh-block-library' — rebuild the current EDS project's DA.live
- * authoring library from its component-definition.json.
+ * block list from the storefront's code and pages (`buildStorefrontBlockLibrary`).
  */
 export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context) => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project loaded', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project loaded'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     if (!isEdsProject(project)) {
         return {
             success: false,
-            error: 'Block library refresh applies to EDS projects only',
+            error: plain('Block library refresh applies to EDS projects only'),
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -36,6 +37,7 @@ export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context)
         project,
         context: context.context,
         logger: context.logger,
+        stateManager: context.stateManager,
         // Each step by its table name, for an agent's notification and chat
         // (a no-op outside an agent call), as every other flow names it.
         onStep: stepPhaseReporter(),
@@ -44,5 +46,9 @@ export const handleRefreshBlockLibraryHeadless: MessageHandler = async (context)
     if (result.success) {
         return { success: true, data: { libraryPaths: result.libraryPaths ?? [] } };
     }
-    return { success: false, error: result.error || 'Block library refresh failed' };
+    return {
+        success: false,
+        error: result.error ?? plain('Block library refresh failed'),
+        ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+    };
 };

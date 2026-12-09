@@ -13,9 +13,9 @@
  *   - left — edited, shared with another selected library, or impossible to
  *     check. It stays exactly as it is and the result names it with the reason.
  *
- * The library's entries in the three authoring files leave in the same commit,
- * by the same rule (`blockLibraryRemovalEntries.ts`). An entry that belongs to
- * a block left in place is not touched.
+ * The entries an older install recorded in the three authoring files leave in
+ * the same commit, by the same rule (`blockLibraryRemovalEntries.ts`). An entry
+ * that belongs to a block left in place, or that nothing recorded, is not touched.
  *
  * This file only talks to GitHub. The DA.live block list and the project's
  * record are the caller's (`blockLibraryUninstall.ts`).
@@ -35,6 +35,7 @@ import {
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import type { GitHubRepoArchive } from './github/githubRepoArchive';
 import type { GitHubTreeInput } from './types';
+import { plainLine, plainName, PlainError, type PlainText } from '@/core/utils/plainText';
 import type { AddedComponentEntries, InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { Logger } from '@/types/logger';
 
@@ -56,15 +57,26 @@ export interface BlockLibraryRemovalRequest {
 /**
  * Why a block stayed: `changed` — its files differ from the library's;
  * `shared` — another selected library provides it; `unverified` — the library
- * could not be read at the recorded commit, so nothing could be proven.
+ * could not be read at the recorded commit, so nothing could be proven;
+ * `removed` — one of a brand's own files the SC deleted, which an update does
+ * not put back (EDS-113).
  */
-export type LeftBlockReason = 'changed' | 'shared' | 'unverified';
+export type LeftBlockReason = 'changed' | 'shared' | 'unverified' | 'removed';
 
 export interface LeftBlock {
     id: string;
     reason: LeftBlockReason;
     /** The other library, when the reason is `shared`. */
     sharedWith?: string;
+}
+
+/** A block left in place, with why, as the SC reads it after a removal or an update. */
+export function describeLeftBlock(block: LeftBlock): PlainText {
+    const id = plainName(block.id);
+    if (block.reason === 'shared') return plainLine`${id} (also in ${plainName(String(block.sharedWith))})`;
+    if (block.reason === 'changed') return plainLine`${id} (changed since it was added)`;
+    if (block.reason === 'removed') return plainLine`${id} (removed since it was added)`;
+    return plainLine`${id} (could not be compared with the library)`;
 }
 
 export interface BlockLibraryRemovalResult {
@@ -87,27 +99,38 @@ export function gitBlobSha(bytes: Buffer): string {
 
 /**
  * The shas a library file can have in the storefront and still be untouched:
- * its own, and the one it has after the installer's text round trip. The
- * installer carries every file as UTF-8 text (`getBlobContent`), which changes
- * the bytes of a binary file; that changed copy is what the library installed.
+ * its own, and the one it has after a text round trip. Until EDS-91 the installer
+ * carried every file as UTF-8 text, which changed the bytes of an image or a font;
+ * in a storefront from before, that changed copy is what the library installed.
  */
 function installedShas(bytes: Buffer): string[] {
     return [gitBlobSha(bytes), gitBlobSha(Buffer.from(bytes.toString('utf-8'), 'utf-8'))];
 }
 
-function pathsOfBlock<T>(files: Map<string, T>, blockId: string): Map<string, T> {
+/** The files under one block's folder. */
+export function pathsOfBlock<T>(files: Map<string, T>, blockId: string): Map<string, T> {
     const prefix = `blocks/${blockId}/`;
     return new Map([...files].filter(([path]) => path.startsWith(prefix)));
 }
 
-/** True when the folder holds exactly the library's files, byte for byte. */
-function isAsInstalled(storefront: Map<string, string>, library: Map<string, Buffer>): boolean {
+/**
+ * True when the folder holds exactly the library's files, byte for byte. The one comparison behind
+ * a removal and an update (`blockLibraryReplace.ts`).
+ *
+ * @param storefront - the storefront's files, path to blob sha
+ * @param library - the library's files, path to the shas each can have once installed
+ */
+export function isAsInstalled(
+    storefront: ReadonlyMap<string, string>,
+    library: ReadonlyMap<string, readonly string[]>,
+): boolean {
     if (storefront.size !== library.size) return false;
-    for (const [path, sha] of storefront) {
-        const bytes = library.get(path);
-        if (!bytes || !installedShas(bytes).includes(sha)) return false;
-    }
-    return true;
+    return [...storefront].every(([path, sha]) => library.get(path)?.includes(sha) ?? false);
+}
+
+/** The shas a block's library files can have once installed. */
+function installedBlock(libraryFiles: Map<string, Buffer>, blockId: string): Map<string, string[]> {
+    return new Map([...pathsOfBlock(libraryFiles, blockId)].map(([path, bytes]) => [path, installedShas(bytes)]));
 }
 
 interface BlockVerdicts {
@@ -133,7 +156,7 @@ function decideBlocks(
             verdicts.left.push({ id, reason: 'shared', sharedWith });
         } else if (!libraryFiles) {
             verdicts.left.push({ id, reason: 'unverified' });
-        } else if (isAsInstalled(inStorefront, pathsOfBlock(libraryFiles, id))) {
+        } else if (isAsInstalled(inStorefront, installedBlock(libraryFiles, id))) {
             verdicts.removed.push(id);
             verdicts.deletePaths.push(...inStorefront.keys());
         } else {
@@ -235,7 +258,9 @@ export async function removeBlockLibraryFiles(
     if (storefrontFiles.length === 0) {
         // The lister answers an empty list for a repository it cannot find. Reading
         // that as "every block is already gone" would forget the whole record.
-        throw new Error(`Could not read the storefront repository ${destOwner}/${destRepo}`);
+        throw new PlainError(
+            plainLine`Could not read the storefront repository ${plainName(`${destOwner}/${destRepo}`)}`,
+        );
     }
     const storefrontShas = new Map(storefrontFiles.map((f) => [f.path, f.sha]));
     const libraryFiles = await readLibraryAtCommit(library, fileOps, logger);

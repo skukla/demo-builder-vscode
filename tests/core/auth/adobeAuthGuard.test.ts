@@ -15,6 +15,7 @@ import {
     type AdobeAuthManager,
     type AdobeAuthResult,
 } from '@/core/auth/adobeAuthGuard';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../helpers/loggerFake';
@@ -272,7 +273,7 @@ describe('ensureAdobeIOAuth', () => {
         await ensureAdobeIOAuth({
             authManager,
             logger: mockLogger,
-            warningMessage: 'Custom sign-in message for mesh.',
+            warningMessage: plain('Custom sign-in message for mesh.'),
         });
 
         // Then: showWarningMessage should receive the custom message

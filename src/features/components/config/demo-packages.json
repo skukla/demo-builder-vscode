@@ -134,7 +134,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -174,7 +175,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -275,7 +277,10 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open",
+            "demo-team-tabs-colour",
+            "demo-team-table-stripe-colour"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -330,7 +335,10 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open",
+            "demo-team-tabs-colour",
+            "demo-team-table-stripe-colour"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -439,7 +447,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -463,11 +472,15 @@
                 "to": "scripts/bodea-customer-group.js"
               },
               {
+                "from": "scripts/submit-json.js",
+                "to": "scripts/submit-json.js"
+              },
+              {
                 "from": "data/guided-selling/bodea-rack-finder.json",
                 "to": "data/guided-selling/bodea-rack-finder.json"
               }
             ],
-            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
+            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script nonce=\"aem\" type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
           }
         },
         "eds-accs": {
@@ -505,7 +518,8 @@
             "pdp-empty-data-redirect",
             "plp-search-skeleton",
             "plp-search-url-after-first-result",
-            "pdp-loading-skeleton"
+            "pdp-loading-skeleton",
+            "modal-links-open"
           ],
           "codePatchSource": {
             "owner": "skukla",
@@ -529,11 +543,15 @@
                 "to": "scripts/bodea-customer-group.js"
               },
               {
+                "from": "scripts/submit-json.js",
+                "to": "scripts/submit-json.js"
+              },
+              {
                 "from": "data/guided-selling/bodea-rack-finder.json",
                 "to": "data/guided-selling/bodea-rack-finder.json"
               }
             ],
-            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
+            "headSnippet": "<link rel=\"stylesheet\" href=\"/styles/bodea-theme.css\">\n<script nonce=\"aem\" type=\"module\" src=\"/scripts/bodea-customer-group.js\"></script>"
           }
         }
       }

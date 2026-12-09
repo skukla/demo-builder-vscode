@@ -4,14 +4,15 @@ kind: feature
 area: data-installer
 needs: []
 value: med
-status: active
+status: shipped
+plan: datapack-batching
 ---
 
 # `product_export`: the bulk product form Luma and Venia carry
 
 Filed 2026-10-30 from datapack-engine step 11 (owner, 2026-10-29: `product_export` becomes its own
 item). What was known before is in step 05's "Left out, and later"
-(`.rptc/plans/datapack-engine/step-05-capture-and-repeat-installs.md`).
+(`.rptc/complete/datapack-engine/step-05-capture-and-repeat-installs.md`).
 
 ## What is known
 
@@ -102,20 +103,21 @@ prove one with a live install and removal.
 
 ## Shipped so far
 
-- 2026-11-05  feat(datapacks): bulk installs, waiting on jobs, big packs in parts, and packs from a product export (`95af3d5de`)
-- 2026-11-06  fix(datapacks): fast product removal, resumable installs, and the live-test fixes (`c59faba63`)
-- 2026-11-06  perf(datapacks): faster installs, and packs from an export install every product (`27c723d7a`)
-- 2026-11-06  perf(datapacks): read back a configurable's children from the products already read (`818e59d13`)
-- 2026-11-06  perf(datapacks): batch removal, parallel bulk batches, and install the service's product_export (`26f6cdb78`)
-- 2026-11-06  perf(datapacks): import-form packs install in under five minutes, with sizes right (`abbdb81a9`)
-- 2026-11-06  fix(datapacks): customers through the Import API, and faster attribute steps (`ad99a2362`)
-- 2026-11-06  feat(datapacks): product records install through the Import API, and agents can check an install (`9dd98255e`)
-- 2026-11-06  feat(datapacks): every install checks its products against the pack (`fff4264b2`)
-- 2026-11-06  fix(datapacks): a reinstall no longer takes attributes out of their sets (`e19ef34a2`)
-- 2026-11-06  fix(datapacks): a removal Commerce refuses no longer stops the rest (`c3275bfae`)
-- 2026-11-06  fix(datapacks): a reinstall no longer unlinks a stock's sources (`dac4ee66c`)
-- 2026-11-06  test(sop): a measured time may not be checked only against zero (`c4ef742f0`)
-- 2026-11-06  test(datapacks): every data type installs, installs again sending nothing, and comes out (`c9f28ede2`)
-- 2026-11-06  feat(ai): import-datapack previews before installing a pack again (`dca2f4970`)
-- 2026-11-06  test(datapacks): shared-catalog categories and products install again sending nothing (`43420bec6`)
-- 2026-11-06  fix(datapacks): stock quantities five calls at once, yes/no words install, and the preview counts what the store has (`fb95e1b65`)
+- 2026-11-05  feat(datapacks): bulk installs, waiting on jobs, big packs in parts, and packs from a product export (`380e6338c`)
+- 2026-11-06  fix(datapacks): fast product removal, resumable installs, and the live-test fixes (`7ed004ab1`)
+- 2026-11-06  perf(datapacks): faster installs, and packs from an export install every product (`e08fbd71a`)
+- 2026-11-06  perf(datapacks): read back a configurable's children from the products already read (`2055533ca`)
+- 2026-11-06  perf(datapacks): batch removal, parallel bulk batches, and install the service's product_export (`b989cf14b`)
+- 2026-11-06  perf(datapacks): import-form packs install in under five minutes, with sizes right (`b2229b1c1`)
+- 2026-11-06  fix(datapacks): customers through the Import API, and faster attribute steps (`419a69a3a`)
+- 2026-11-06  feat(datapacks): product records install through the Import API, and agents can check an install (`0d4986993`)
+- 2026-11-06  feat(datapacks): every install checks its products against the pack (`fa2b03100`)
+- 2026-11-06  fix(datapacks): a reinstall no longer takes attributes out of their sets (`f18754b24`)
+- 2026-11-06  fix(datapacks): a removal Commerce refuses no longer stops the rest (`d8676beb1`)
+- 2026-11-06  fix(datapacks): a reinstall no longer unlinks a stock's sources (`48071932d`)
+- 2026-11-06  test(sop): a measured time may not be checked only against zero (`0de5b59d5`)
+- 2026-11-06  test(datapacks): every data type installs, installs again sending nothing, and comes out (`145e9f71c`)
+- 2026-11-06  feat(ai): import-datapack previews before installing a pack again (`4a0909068`)
+- 2026-11-06  test(datapacks): shared-catalog categories and products install again sending nothing (`2b568f42b`)
+- 2026-11-06  fix(datapacks): stock quantities five calls at once, yes/no words install, and the preview counts what the store has (`9d9e934e1`)
+- 2026-11-21  Reconciled 2026-11-21: done. product_export installs natively through the Import API (b989cf14b, 0d4986993); a full Luma install and removal ran live 2026-11-06. 9d9e934e1 is in v1.0.0-beta.153.

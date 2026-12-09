@@ -3,7 +3,7 @@
     "snapshots": [
         {
             "at": "2026-08-31",
-            "commit": "b5b610003",
+            "commit": "e75982805",
             "note": "first snapshot — develop, immediately after the Track 3 merge. The floor everything after this is measured against.",
             "metrics": {
                 "dup.src.clones": 67,
@@ -27,7 +27,7 @@
         },
         {
             "at": "2026-08-31",
-            "commit": "fe7e8e37e",
+            "commit": "9e010f9ec",
             "note": "sample widened to 12 modules; two duplication floors adopted",
             "metrics": {
                 "dup.src.clones": 67,
@@ -51,7 +51,7 @@
         },
         {
             "at": "2026-08-31",
-            "commit": "3ab1d0328",
+            "commit": "660c5ae33",
             "note": "AdobeAuthStep render helper extracted; webview floor adjudicated",
             "metrics": {
                 "dup.src.clones": 67,
@@ -75,7 +75,7 @@
         },
         {
             "at": "2026-08-31",
-            "commit": "02cfbea46",
+            "commit": "76586f821",
             "note": "",
             "metrics": {
                 "dup.src.clones": 67,
@@ -105,7 +105,7 @@
         },
         {
             "at": "2026-08-31",
-            "commit": "d9569b793",
+            "commit": "dc2ef7612",
             "note": "",
             "metrics": {
                 "dup.src.clones": 67,
@@ -130,7 +130,7 @@
         },
         {
             "at": "2026-08-31",
-            "commit": "11ae51146",
+            "commit": "d0e066641",
             "note": "",
             "metrics": {
                 "dup.src.clones": 67,
@@ -155,7 +155,7 @@
         },
         {
             "at": "2026-09-01",
-            "commit": "fd56f7e4f",
+            "commit": "7671f7d1d",
             "note": "after PL-33 merge — conventions 70 of 71 enforced, tool-auth review complete",
             "metrics": {
                 "dup.src.clones": 67,

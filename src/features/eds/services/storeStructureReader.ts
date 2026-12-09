@@ -23,6 +23,7 @@ import {
     ACCS_GRAPHQL_ENDPOINT,
     PAAS_URL,
 } from '@/core/config/envVarKeys';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { validateURL } from '@/core/validation/URLValidator';
 import {
     resolvePaasAdminPair,
@@ -58,7 +59,7 @@ export interface StoreStructureReport extends StoreScopeReport, CommerceStoreStr
 /** Success carries the report; failure carries a message the caller can surface. */
 export type StoreStructureOutcome =
     | { success: true; data: StoreStructureReport }
-    | { success: false; error: string; authRequired?: boolean };
+    | { success: false; error: PlainText; agentDetail?: string; authRequired?: boolean };
 
 /**
  * Reduce a full URL to its origin, rejecting anything that fails the SSRF guard.
@@ -88,7 +89,7 @@ function toSafeOrigin(rawUrl: string | undefined): string | undefined {
 }
 
 /** A request builder either produced params, or the reason it could not. */
-type RequestFailure = { error: string; authRequired?: boolean };
+type RequestFailure = { error: PlainText; authRequired?: boolean };
 type DiscoveryRequest = StoreDiscoveryParams | RequestFailure;
 
 /**
@@ -100,15 +101,13 @@ async function buildPaasRequest(
 ): Promise<DiscoveryRequest> {
     const baseUrl = toSafeOrigin(lookupComponentConfigValue(configs, PAAS_URL));
     if (!baseUrl) {
-        return { error: 'Project has no usable Commerce URL configured.' };
+        return { error: plain('Project has no usable Commerce URL configured.') };
     }
 
     const pair = await resolvePaasAdminPair(deps, configs);
     if (!pair) {
         return {
-            error:
-                'Project has no Commerce admin credentials saved. Add them in Configure → ' +
-                'Connection, then retry.',
+            error: plain('Project has no Commerce admin credentials saved. Add them in Configure → Connection, then retry.'),
         };
     }
 
@@ -127,11 +126,11 @@ function buildAccsRequest(
     const accsEndpoint = lookupComponentConfigValue(configs, ACCS_GRAPHQL_ENDPOINT);
     const baseUrl = toSafeOrigin(accsEndpoint);
     if (!baseUrl || !accsEndpoint) {
-        return { error: 'Project has no usable ACCS GraphQL endpoint configured.' };
+        return { error: plain('Project has no usable ACCS GraphQL endpoint configured.') };
     }
 
     if (!imsToken) {
-        return { error: 'Adobe sign-in required to read store structure.', authRequired: true };
+        return { error: plain('Adobe sign-in required to read store structure.'), authRequired: true };
     }
 
     const selection = selectDiscoveryService(orgId);
@@ -139,8 +138,8 @@ function buildAccsRequest(
         return {
             error:
                 selection.reason === 'none-configured'
-                    ? 'No ACCS discovery service is configured, so store structure cannot be read.'
-                    : 'The configured ACCS discovery service URL is not a valid HTTPS URL.',
+                    ? plain('No ACCS discovery service is configured, so store structure cannot be read.')
+                    : plain('The configured ACCS discovery service URL is not a valid HTTPS URL.'),
         };
     }
 
@@ -194,6 +193,27 @@ function buildScopeReport(project: Project, structure: CommerceStoreStructure): 
 }
 
 /**
+ * Read an ACCS instance's store list before a project exists, for a creation that has no
+ * saved one (EDS-123): config.json's analytics names the store from it. The same request
+ * `readStoreStructure` makes for a saved ACCS project, and as read-only.
+ *
+ * @param accsEndpoint - the ACCS GraphQL endpoint the creation records
+ * @param orgId - the Adobe organization, which picks the discovery service
+ * @param imsToken - the caller's IMS token
+ * @returns the store list, or why it could not be read
+ */
+export async function readAccsStoreList(
+    accsEndpoint: string,
+    orgId: string | undefined,
+    imsToken: string | undefined,
+): Promise<{ success: true; data: CommerceStoreStructure } | { success: false; error: PlainText }> {
+    const request = buildAccsRequest({ backend: { [ACCS_GRAPHQL_ENDPOINT]: accsEndpoint } }, orgId, imsToken);
+    if ('error' in request) return { success: false, error: request.error };
+    const result = await discoverStoreStructure(request);
+    return result.success ? { success: true, data: result.data } : { success: false, error: result.error };
+}
+
+/**
  * Read the project's Commerce store structure and check its configured scope.
  *
  * @param project - The project whose Commerce backend to inspect
@@ -208,7 +228,8 @@ export async function readStoreStructure(
     if (environmentType !== 'paas' && environmentType !== 'accs') {
         return {
             success: false,
-            error: `Store structure is not available for a ${environmentType ?? 'unknown'} backend.`,
+            error: plain("This project's Commerce backend has no websites or store views to read."),
+            agentDetail: `Store structure is not available for a ${environmentType ?? 'unknown'} backend.`,
         };
     }
 
@@ -230,9 +251,7 @@ export async function readStoreStructure(
     }
 
     const result = await discoverStoreStructure(request);
-    if (!result.success) {
-        return { success: false, error: result.error };
-    }
+    if (!result.success) return result;
 
     return {
         success: true,

@@ -35,7 +35,11 @@ import {
 } from './appBuilderComponentHandlers';
 import { handlerRunnerDeps, resolveComponentRecord } from './appManagementInstallHandlers';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { clearUpdateAvailable } from '@/core/state/appBuilderComponentState';
+import { saveOnFreshRead } from '@/core/state/workingProjectStateManager';
+import { plain, plainLine, plainName, PlainError, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
+import { rawFrom } from '@/features/app-builder/services/appBuilderRunAnswers';
 import {
     componentNameOf,
     pairUpdateOrder,
@@ -55,7 +59,7 @@ import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
 import type { OperationPosition } from '@/types/webviewPayloads';
 
-type UpdateResult = GuardableResult & { detail?: string };
+type UpdateResult = GuardableResult & { detail?: PlainText };
 type Report = (message: string, subMessage?: string, position?: OperationPosition) => void;
 
 /**
@@ -73,8 +77,8 @@ async function isCurrentProject(context: HandlerContext, project: Project): Prom
 
 /**
  * Record which of `project`'s deployed integrations have newer code, for any
- * project. Saves only when an answer changed; the open project through
- * `saveProject`, any other in place. Undefined when the check is not wired.
+ * project. Saves only when an answer changed, and only the answers, on the
+ * project as it is then. Undefined when the check is not wired.
  */
 export async function checkProjectIntegrationUpdates(
     context: HandlerContext,
@@ -88,9 +92,27 @@ export async function checkProjectIntegrationUpdates(
         readAppVersion: deps.readAppVersion,
     });
     if (checked.changed) {
-        await (isCurrent ? context.stateManager.saveProject(project) : context.stateManager.saveProjectConfigOnly(project));
+        await saveOnFreshRead(context.stateManager, project.path, (fresh) => copyUpdateAnswers(project, fresh));
     }
     return checked;
+}
+
+/**
+ * Put the check's answers on a fresh copy, except for one that was deployed or removed meanwhile.
+ *
+ * @returns whether any was put
+ */
+function copyUpdateAnswers(checked: Project, fresh: Project): boolean {
+    let put = false;
+    for (const [id, then] of Object.entries(checked.appBuilderComponents ?? {})) {
+        const state = fresh.appBuilderComponents?.[id];
+        // A redeploy can ship the same commit, so when it was deployed counts too.
+        if (!state || state.deployedCommit !== then.deployedCommit || state.lastDeployed !== then.lastDeployed) continue;
+        if (then.updateAvailable) state.updateAvailable = then.updateAvailable;
+        else clearUpdateAvailable(state);
+        put = true;
+    }
+    return put;
 }
 
 /**
@@ -105,7 +127,7 @@ function orgListWithoutSignIn(authManager: AuthenticationService): OrgAwareAuthM
     return {
         getOrganizations: async () => {
             const orgs = await (await authManager.getEntityServices()).orgReads.getOrganizationsSdkOnly();
-            if (!orgs) throw new Error('The Adobe organizations could not be read without a sign-in.');
+            if (!orgs) throw new PlainError(plain('The Adobe organizations could not be read without a sign-in.'));
             return orgs;
         },
     };
@@ -134,11 +156,11 @@ export function integrationUpdateProbe(context: HandlerContext): IntegrationUpda
 export const handleCheckIntegrationUpdates: MessageHandler = async (context): Promise<HandlerResponse> => {
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project found', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project found'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
     const checked = await checkProjectIntegrationUpdates(context, project);
     if (!checked) {
-        return { success: false, error: 'Checking for updates is not available here.' };
+        return { success: false, error: plain('Checking for updates is not available here.') };
     }
     if (checked.changed) {
         await postComponentsSnapshot(context);
@@ -202,7 +224,7 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
         if (!canUpdate(state.status)) {
             return {
                 success: false,
-                error: `"${id}" is not deployed; deploy it instead of updating it.`,
+                error: plainLine`"${plainName(id)}" is not deployed; deploy it instead of updating it.`,
                 code: ErrorCode.INVALID_OPERATION,
             };
         }
@@ -216,8 +238,14 @@ export const handleUpdateAppBuilderComponent: MessageHandler<{
             (report) => updateIntegrationPairFor(context, project, id, report, progress),
         );
         return result.success
-            ? { success: true, detail: result.detail }
-            : { success: false, error: result.error, code: result.code };
+            ? // What the update did, and why the app did not install into Commerce when it did not.
+              { success: true, ...rawFrom(result.detail, result.agentDetail) }
+            : {
+                  success: false,
+                  error: result.error,
+                  code: result.code,
+                  ...(result.agentDetail ? { agentDetail: result.agentDetail } : {}),
+              };
     },
     (payload) => payload?.id,
 );

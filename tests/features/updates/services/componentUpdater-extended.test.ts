@@ -15,6 +15,7 @@ import {
     vscode,
     setupUpdater,
 } from './componentUpdater.testUtils';
+import { PlainError, plain, plainOf } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import type { Project } from '@/types/base';
 
@@ -236,12 +237,31 @@ describe('ComponentUpdater - Extended Coverage', () => {
             );
         });
 
-        it('anything else: the original reason, after a rollback', async () => {
-            moveToRelease.mockRejectedValueOnce(new Error('Could not fetch refs/tags/v1.0.0 from GitHub: bad object.'));
+        it('raw words: the plain sentence, and the raw reason in the log (PL-124 slice 2d)', async () => {
+            const raw = 'Could not fetch refs/tags/v1.0.0 from GitHub: bad object.';
+            moveToRelease.mockRejectedValueOnce(new Error(raw));
 
-            expect(await failedUpdate()).toBe(
-                'Update failed and was rolled back: '
-                + 'Could not fetch refs/tags/v1.0.0 from GitHub: bad object.'
+            expect(await failedUpdate()).toBe('Update failed and was rolled back.');
+            const logged = mockLogger.error.mock.calls.map(([, e]: unknown[]) => (e instanceof Error ? e.message : ''));
+            expect(logged).toContain(raw);
+        });
+
+        it('a sentence of ours: passed on after a rollback', async () => {
+            moveToRelease.mockRejectedValueOnce(new PlainError(plain('The release has no files.'), 'raw words'));
+
+            expect(await failedUpdate()).toBe('Update failed and was rolled back: The release has no files.');
+        });
+
+        it('says where the old version is when it could not be put back either', async () => {
+            moveToRelease.mockRejectedValueOnce(new Error('git exited 128'));
+            (fs.rename as jest.Mock).mockRejectedValueOnce(new Error('EPERM'));
+
+            const error = await updater
+                .updateComponent(mockProject, 'test-component', 'v1.0.0', '1.0.0')
+                .catch((e: unknown) => e);
+
+            expect(plainOf(error)).toMatch(
+                /^The update failed, and the version before it could not be put back\. A copy of it is in the folder \S+\.$/
             );
         });
     });

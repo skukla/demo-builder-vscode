@@ -25,7 +25,7 @@ import { readCwdPreamble, resolveScopedProjectDir } from './connectionScope';
 import { askChatForConsent } from './consentViaChat';
 import { probeSocket } from './mcpSocketDiscovery';
 import { asRawText } from './mcpToolResult';
-import { declaredReadOnly } from './mcpToolServer';
+import { declaredReadOnly, waitsForConfirm } from './mcpToolServer';
 import { progressLabel, SERVER_DISPLAY_NAME } from './toolDisplayName';
 import {
     fingerprintArgs,
@@ -36,7 +36,7 @@ import {
 import { currentCallTag, nextCallTag, runWithCallTag } from '@/core/logging/callTagContext';
 import { withPhaseSinks, type PhaseSink } from '@/core/utils/agentPhaseChannel';
 import { mcpSocketDir } from '@/core/utils/mcpSocketPath';
-import { registerProjectTools, type McpCredentialProvider } from '@/mcp-server';
+import { registerProjectTools, type McpCredentialProvider, type ProjectFileHooks } from '@/mcp-server';
 import type { Logger } from '@/types/logger';
 
 const SERVER_NAME = 'demo-builder';
@@ -235,6 +235,8 @@ function withToolLogging(
         run: (report: PhaseSink) => Promise<any>,
         /** The call's arguments, so the notification can name what it acts on. */
         args?: Record<string, unknown>,
+        /** The tool does nothing until it is confirmed ({@link waitsForConfirm}). */
+        waits?: boolean,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ) => Promise<any>,
     consentGate?: (
@@ -253,6 +255,7 @@ function withToolLogging(
             // Read ONCE at registration: the declaration is static, and re-deriving
             // it per call would invite someone to make it dynamic later.
             const readOnly = declaredReadOnly(schema);
+            const waits = waitsForConfirm(name, schema);
             server.registerTool(
                 name,
                 strictifyWriteSchema(name, schema),
@@ -390,6 +393,7 @@ function withToolLogging(
                                     name,
                                     (report) => withPhaseSinks([mcpSink, report], () => handler(args)),
                                     args,
+                                    waits,
                                 );
                         } else {
                             invoke = () => withPhaseSinks([mcpSink], () => handler(args));
@@ -447,6 +451,7 @@ export interface InExtensionMcpServerOptions {
         toolName: string,
         run: (report: (message: string) => void) => Promise<unknown>,
         args?: Record<string, unknown>,
+        waits?: boolean,
     ) => Promise<unknown>;
     /**
      * Native consent for destructive calls (injected — this module stays
@@ -509,6 +514,12 @@ export interface InExtensionMcpServerOptions {
      * `promote_block_to_library`) use the live sign-in session.
      */
     credentials?: McpCredentialProvider;
+    /**
+     * Told when a project tool wrote a project's `.demo-builder.json` itself rather than through
+     * the state manager (the Draft Examples record promote and remove keep, EDS-71 step 4c), so
+     * the extension can re-post an open dashboard's status, and when that write failed.
+     */
+    projectFileHooks?: ProjectFileHooks;
     /**
      * Build identity reported as `serverInfo.version` on every `initialize`.
      *
@@ -690,7 +701,12 @@ export class InExtensionMcpServer {
             this.options.projectShape,
             this.options.consentNotRequired,
         );
-        registerProjectTools(logged, this.projectsDir, this.options.credentials);
+        registerProjectTools(
+            logged,
+            this.projectsDir,
+            this.options.credentials,
+            this.options.projectFileHooks,
+        );
         this.options.registerExtraTools?.(logged, scopedProjectDir);
 
         const transport = new StdioServerTransport(socket, socket);

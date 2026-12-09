@@ -3,7 +3,8 @@
  *
  * `getOrgConfig`, `updateOrgConfig`, `getConfig` and `updateConfig` each wrap
  * their body in a catch that asks one question: is this our own "Failed to
- * read/update" error, or something the transport raised? Ours is rethrown
+ * read/update" error, or something the transport raised? Anything already in
+ * plain words (ours, the client's network and rate-limit sentences) is rethrown
  * untouched; anything else is re-wrapped as `Config API error: …`. The
  * distinction is what the callers above see, and nothing constrained it — a
  * catch that wrapped everything would bury the HTTP status inside a second
@@ -185,11 +186,11 @@ describe('the response body is carried into the failure message', () => {
 });
 
 /**
- * The other half of the same fork: a transport failure is not ours, so it gets
- * the `Config API error:` prefix that tells the reader the request never got an
- * answer at all.
+ * A transport failure already carries the client's plain sentence, so the wrappers
+ * pass it through untouched (PL-124 slice 2b): wrapping it again would replace
+ * "Couldn't reach DA.live." or "Rate limited…" with a vaguer line.
  */
-describe('a transport failure is re-wrapped', () => {
+describe('a transport failure keeps its own plain sentence', () => {
     let service: DaLiveConfigService;
 
     beforeEach(() => {
@@ -197,28 +198,41 @@ describe('a transport failure is re-wrapped', () => {
         mockFetch.mockRejectedValue(new Error('socket hang up'));
     });
 
-    it('getOrgConfig', async () => {
-        await expect(service.getOrgConfig(testOrg)).rejects.toThrow(
-            /^Config API error: Network error: socket hang up$/,
-        );
+    it.each([
+        ['getOrgConfig', (s: DaLiveConfigService) => s.getOrgConfig(testOrg)],
+        ['updateOrgConfig', (s: DaLiveConfigService) => s.updateOrgConfig(testOrg, emptyConfig)],
+        ['getConfig', (s: DaLiveConfigService) => s.getConfig(testOrg, testSite)],
+        ['updateConfig', (s: DaLiveConfigService) => s.updateConfig(testOrg, testSite, emptyConfig)],
+    ])('%s', async (_name, call) => {
+        await expect(call(service)).rejects.toMatchObject({
+            plain: "Couldn't reach DA.live.",
+            message: 'Network error: socket hang up',
+        });
     });
 
-    it('updateOrgConfig', async () => {
-        await expect(service.updateOrgConfig(testOrg, emptyConfig)).rejects.toThrow(
-            /^Config API error: Network error: socket hang up$/,
-        );
-    });
+    it('keeps a rate limit as a rate limit', async () => {
+        mockFetch.mockResolvedValue({ ...httpError(429, 'Too Many Requests'), headers: new Headers() });
 
-    it('getConfig', async () => {
-        await expect(service.getConfig(testOrg, testSite)).rejects.toThrow(
-            /^Config API error: Network error: socket hang up$/,
-        );
+        await expect(service.getConfig(testOrg, testSite)).rejects.toMatchObject({
+            plain: 'Rate limited. Please wait before making more requests.',
+        });
     });
+});
 
-    it('updateConfig', async () => {
-        await expect(service.updateConfig(testOrg, testSite, emptyConfig)).rejects.toThrow(
-            /^Config API error: Network error: socket hang up$/,
-        );
+/** Anything else thrown on the way says the settings could not be read, raw text behind it. */
+describe('a failure with no plain sentence of its own is wrapped', () => {
+    it('on an answer that is not JSON', async () => {
+        const { service } = setupConfigService();
+        mockFetch.mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: jest.fn().mockRejectedValue(new SyntaxError('Unexpected token <')),
+        });
+
+        await expect(service.getConfig(testOrg, testSite)).rejects.toMatchObject({
+            plain: "Couldn't read or update the DA.live site settings.",
+            message: 'Config API error: Unexpected token <',
+        });
     });
 });
 

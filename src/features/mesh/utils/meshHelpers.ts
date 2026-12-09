@@ -1,41 +1,14 @@
-import { sleep } from '@/core/utils/sleep';
 /**
  * Mesh Helpers
  *
- * Utility functions for mesh deployment operations including status categorization,
- * JSON extraction from CLI output, and polling for deployment completion.
+ * Utility functions for mesh deployment operations: status categorization and JSON extraction
+ * from CLI output.
  */
 
 /**
  * Mesh status category for UI display
  */
 export type MeshStatusCategory = 'deployed' | 'error' | 'pending';
-
-/**
- * Configuration for polling operations
- */
-export interface PollConfig {
-    /** Function to check condition, returns success status and optional data */
-    checkFn: () => Promise<{ success: boolean; data?: unknown }>;
-    /** Maximum number of attempts before giving up */
-    maxAttempts: number;
-    /** Interval between attempts in milliseconds */
-    intervalMs: number;
-    /** Optional callback for progress updates */
-    onProgress?: (attempt: number, maxAttempts: number) => void;
-}
-
-/**
- * Result from polling operation
- */
-export interface PollResult {
-    /** Whether the polling succeeded */
-    success: boolean;
-    /** Optional data returned from successful check */
-    data?: unknown;
-    /** Error message if polling failed */
-    error?: string;
-}
 
 /** Statuses that indicate successful deployment */
 const DEPLOYED_STATUSES = ['active', 'deployed', 'success'];
@@ -144,37 +117,4 @@ function tryParseBalancedJSON(str: string, open: string, close: string): unknown
     }
 
     return null;
-}
-
-/**
- * Poll for mesh deployment completion with configurable retries and intervals.
- *
- * @param config - Polling configuration
- * @returns Poll result with success status and optional data
- */
-export async function pollForMeshDeployment(config: PollConfig): Promise<PollResult> {
-    const { checkFn, maxAttempts, intervalMs, onProgress } = config;
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        onProgress?.(attempt, maxAttempts);
-
-        try {
-            const result = await checkFn();
-            if (result.success) {
-                return { success: true, data: result.data };
-            }
-        } catch {
-            // Continue polling on errors
-        }
-
-        // Wait before next attempt (unless this was the last attempt)
-        if (attempt < maxAttempts) {
-            await sleep(intervalMs);
-        }
-    }
-
-    return {
-        success: false,
-        error: `Polling failed after ${maxAttempts} attempts`,
-    };
 }

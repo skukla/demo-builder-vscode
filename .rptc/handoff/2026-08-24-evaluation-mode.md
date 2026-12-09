@@ -1,7 +1,7 @@
 # Handoff — Evaluation Mode, Phase 1 (not started)
 
 **Branch:** none yet. Start one: `feature/evaluation-mode-dry-run`.
-**State of develop:** `f0b4028c9` · full suite **14,815 / 1,132 suites green** ·
+**State of develop:** `5beebdfae` · full suite **14,815 / 1,132 suites green** ·
 tsc, typecheck:tests, eslint, blindspots all clean.
 **Plan:** `.rptc/plans/evaluation-mode/` — approved 2026-08-24. `overview.md`
 carries the why and the decisions; `step-01`…`step-04` are the executable slices.

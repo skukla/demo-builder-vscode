@@ -20,6 +20,7 @@ jest.mock('@/features/app-builder/services/appConfigPackages', () => ({
     detectAppLayout: (...args: unknown[]) => mockDetectAppLayout(...args),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { addAppBuilderComponent } from '@/features/app-builder/services/appBuilderAddRun';
 import { deployAppBuilderComponent } from '@/features/app-builder/services/appBuilderRedeployRun';
 import {
@@ -113,7 +114,7 @@ describe('an app deploy', () => {
         const deleteUndeclaredActions = jest.fn(async () => ({
             deleted: [],
             failed: [],
-            note: 'Could not check the namespace for code left behind.',
+            note: plain('Could not check the namespace for code left behind.'),
         }));
 
         const result = await addAppBuilderComponent(

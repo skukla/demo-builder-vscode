@@ -4,7 +4,9 @@ kind: feature
 area: ai
 needs: []
 value: high
-status: active
+status: gated
+plan: copilot-first-agent-support
+waiting-on: the owner's live check: one destructive call from the Copilot panel (or waive it)
 ---
 
 # Demo Builder works with GitHub Copilot, and with Claude Code while it lasts
@@ -50,20 +52,21 @@ Two things break rather than degrade:
 
 ## Shipped so far
 
-- 2026-09-16  feat(ai): one place names the agent (`90e62df19`)
-- 2026-09-16  refactor(ai): the generated bundle stops naming one agent (`5e1c551be`)
-- 2026-09-16  fix(ai): a guard hook decides for itself instead of trusting its matcher (`4a1c25119`)
-- 2026-09-16  docs(rptc): Copilot-first research, and the plan to serve both agents (`1da98b00c`)
-- 2026-09-16  feat(ai): global MCP registration serves every agent that keeps a config file (`0e174aaad`)
-- 2026-09-16  chore(backlog): record the first three steps on AI-9 (`2650ce28d`)
-- 2026-09-16  fix(ai): the readiness checks look where the SC's agent looks (`2a266927c`)
-- 2026-09-16  chore(backlog): record step 04 on AI-9 (`8480f5837`)
-- 2026-10-06  Merge feature/copilot-agent-support into the release candidate (`97a556792`)
-- 2026-10-06  feat(ai): the Chat launch serves the SC's agent — Claude Code, Copilot CLI or Copilot in VS Code (`22aa84bfe`)
-- 2026-10-06  feat(ai): Copilot in VS Code is the default agent; a permissions level for terminal agents (`0381c3795`)
-- 2026-10-06  docs(rptc): AI-12 step 06 measured — Copilot defers all 158 tools behind tool_search, no cap to build for (`ddf3237dc`)
-- 2026-10-06  docs(ai): ADR-025 — Demo Builder serves the SC's agent, Copilot in VS Code by default (`bf661d46b`)
-- 2026-10-06  feat(sidebar): Chat is a plain button for Copilot in VS Code (`6e50b5e66`)
-- 2026-10-06  feat(ai): Copilot CLI is no longer a Chat engine — Copilot in VS Code or Claude Code (`26e40019f`)
-- 2026-10-06  feat(ai): no Claude Code install help — the missing-CLI message points at Copilot (`d160381a3`)
-- 2026-10-06  feat(ai): warn as soon as Claude Code is chosen without the claude CLI (`4b539d54a`)
+- 2026-09-16  feat(ai): one place names the agent (`dac46a2f3`)
+- 2026-09-16  refactor(ai): the generated bundle stops naming one agent (`800a790f3`)
+- 2026-09-16  fix(ai): a guard hook decides for itself instead of trusting its matcher (`619e2464b`)
+- 2026-09-16  docs(rptc): Copilot-first research, and the plan to serve both agents (`3cf1173b7`)
+- 2026-09-16  feat(ai): global MCP registration serves every agent that keeps a config file (`35063965a`)
+- 2026-09-16  chore(backlog): record the first three steps on AI-9 (`72096e829`)
+- 2026-09-16  fix(ai): the readiness checks look where the SC's agent looks (`c22e4e03c`)
+- 2026-09-16  chore(backlog): record step 04 on AI-9 (`bd0c42e4a`)
+- 2026-10-06  Merge feature/copilot-agent-support into the release candidate (`7afc4e933`)
+- 2026-10-06  feat(ai): the Chat launch serves the SC's agent — Claude Code, Copilot CLI or Copilot in VS Code (`36aa57ca7`)
+- 2026-10-06  feat(ai): Copilot in VS Code is the default agent; a permissions level for terminal agents (`52cce3c2e`)
+- 2026-10-06  docs(rptc): AI-12 step 06 measured — Copilot defers all 158 tools behind tool_search, no cap to build for (`e3d27a7ae`)
+- 2026-10-06  docs(ai): ADR-025 — Demo Builder serves the SC's agent, Copilot in VS Code by default (`fcc5e369f`)
+- 2026-10-06  feat(sidebar): Chat is a plain button for Copilot in VS Code (`b430f2c49`)
+- 2026-10-06  feat(ai): Copilot CLI is no longer a Chat engine — Copilot in VS Code or Claude Code (`39d9bd449`)
+- 2026-10-06  feat(ai): no Claude Code install help — the missing-CLI message points at Copilot (`4e765fb89`)
+- 2026-10-06  feat(ai): warn as soon as Claude Code is chosen without the claude CLI (`246af09f3`)
+- 2026-11-21  Reconciled 2026-11-21: plan steps 01-04 and 08-10 built, 05-07 closed by measurement; 246af09f3 is in v1.0.0-beta.153. Left: one live check, a destructive call from the Copilot panel. Ship once the owner runs or waives it.

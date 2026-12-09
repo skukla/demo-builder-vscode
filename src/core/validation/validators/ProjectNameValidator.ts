@@ -7,6 +7,8 @@
  * - Reserved system names
  */
 
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
+
 /**
  * Reserved names that cannot be used as project names
  * (Windows reserved device names)
@@ -34,27 +36,27 @@ const RESERVED_NAMES = [
  */
 export function validateProjectNameSecurity(name: string): void {
     if (!name || typeof name !== 'string') {
-        throw new Error('Project name must be a non-empty string');
+        throw new PlainError(plain('Project name must be a non-empty string'));
     }
 
     // Check length (reasonable project name length)
     if (name.length > 100) {
-        throw new Error('Project name must be less than 100 characters');
+        throw new PlainError(plain('Project name must be less than 100 characters'));
     }
 
     // Check for path traversal attempts
     if (name.includes('..') || name.includes('/') || name.includes('\\')) {
-        throw new Error('Project name cannot contain path separators or parent directory references');
+        throw new PlainError(plain('Project name cannot contain path separators or parent directory references'));
     }
 
     // Allow only safe characters: alphanumeric, hyphens, underscores
     // This blocks shell metacharacters and special filesystem characters
     if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
-        throw new Error('Project name can only contain letters, numbers, hyphens, and underscores');
+        throw new PlainError(plain('Project name can only contain letters, numbers, hyphens, and underscores'));
     }
 
     // Prevent reserved names
     if (RESERVED_NAMES.includes(name.toLowerCase())) {
-        throw new Error(`Project name cannot be a reserved system name: ${name}`);
+        throw new PlainError(plainLine`Project name cannot be a reserved system name: ${plainName(name)}`);
     }
 }

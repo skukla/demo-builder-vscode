@@ -115,7 +115,7 @@ describe('readWipeClaims, project scope', () => {
         expect(answer.respects).toMatchObject({ records: [own, theirs], everyRecord: [own, theirs] });
     });
 
-    it("drops the record of the datapack the clearing uninstalls first, and its website settings, keeping the rest (C3)", async () => {
+    it("drops the records the uninstall goes by, what an earlier datapack left included, and their website settings, keeping the rest (C3, DI-40)", async () => {
         const layer: InstallRecord = {
             ...record('own-pack', 'tailspin_test_website', 'OWN'),
             created: [
@@ -124,20 +124,43 @@ describe('readWipeClaims, project scope', () => {
             ],
         };
         const leftover = record('old-pack', 'tailspin_test_website', 'OLD');
+        const elsewhere: InstallRecord = { ...record('far-pack', 'tailspin_test_website', 'FAR'), instance: 'another-tenant' };
+        const here = { ...TESTER, componentConfigs: { 'adobe-commerce-accs': { ...TESTER.componentConfigs?.['adobe-commerce-accs'], ACCS_GRAPHQL_ENDPOINT: 'https://na1-sandbox.api.commerce.adobe.com/this-tenant/graphql' } } };
         const other = accsProject('other-demo', 'bodea', 'bodea_en');
         const theirs = record('their-pack', 'tailspin_test_website', 'OWN');
         const files = filesWith([
             [TESTER, layer],
             [TESTER, leftover],
+            [TESTER, elsewhere],
             [other, theirs],
         ]);
 
-        const answer = await readWipeClaims(files, TESTER, [other], STRUCTURE, { asIfRemoved: { name: 'own-pack', version: '1' } });
+        const answer = await readWipeClaims(files, here, [other], STRUCTURE, { asIfRemoved: { name: 'own-pack', version: '1' } });
 
-        expect(answer.respects.records).toEqual([leftover, theirs]);
-        expect(answer.respects.everyRecord).toEqual([leftover, theirs]);
+        // The uninstall leaves a record from another Commerce instance alone, so the clearing respects it.
+        expect(answer.respects.records).toEqual([elsewhere, theirs]);
+        expect(answer.respects.everyRecord).toEqual([elsewhere, theirs]);
+        // CONTROL: a datapack with no record is not uninstalled, so what an earlier one left is respected.
+        const service = await readWipeClaims(files, here, [other], STRUCTURE, { asIfRemoved: { name: 'service-pack', version: '1' } });
+        expect(service.respects.records).toHaveLength(4);
         expect([...answer.respects.settingsKept]).toStrictEqual([]);
         expect(answer.removing).toEqual({ setBack: ['tailspin_test_website/catalog/frontend/grid_per_page'] });
+    });
+
+    // DI-21 (field report 2026-11-24): Clear uninstalled Bodea, then refused, "Commerce changed since the
+    // list was made". Putting a store-wide setting back can leave each cleared website's own value
+    // differing from the default again, so that website setting is one the removal may change too.
+    it('counts a store-wide setting the datapack wrote as set back on every website the clearing covers', async () => {
+        const path = 'btob/website_configuration/company_active';
+        const layer: InstallRecord = {
+            ...record('own-pack', 'tailspin_test_website', 'OWN'),
+            created: [{ kind: 'store_config', id: `${path}@default`, key: `${path}@default` }],
+        };
+        const files = filesWith([[TESTER, layer]]);
+
+        const answer = await readWipeClaims(files, TESTER, [], STRUCTURE, { asIfRemoved: { name: 'own-pack', version: '1' } });
+
+        expect(answer.removing).toEqual({ setBack: [`tailspin_test_website/${path}`] });
     });
 
     it('drops nothing, and names no removal, when the datapack named has no record here (a pack the service installed)', async () => {

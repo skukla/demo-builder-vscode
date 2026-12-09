@@ -12,13 +12,15 @@
  * @module features/project-creation/handlers/executorEditPackage
  */
 
+import { EDIT_CANCELLED } from './creationStop';
 import type { ProgressTracker } from './shared';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { PlainError, plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
 import { diffConfigs } from '@/features/dashboard/services/configureConfigChanges';
 import { stageSettingsChange } from '@/features/dashboard/services/projectSettingsChange';
-import { resetCaveats } from '@/features/eds/services/reset/edsResetParams';
 import { resetEdsProjectWithUI } from '@/features/eds/services/reset/edsResetUI';
+import { resetCaveats } from '@/features/eds/services/reset/resetCaveats';
 import type { MeshChanges } from '@/features/mesh/services/types';
 import { regenerateProjectEnvFiles } from '@/features/project-creation/helpers/envFileRegeneration';
 import { generateAIContextFiles } from '@/features/project-creation/services/aiBundle/aiBundleService';
@@ -37,8 +39,8 @@ export interface PackagePlan {
 
 /** What the reset finished around: warnings for what it did not do, notes for what it kept on purpose. */
 export interface PackageChangeEnding {
-    warnings: string[];
-    notes: string[];
+    warnings: PlainText[];
+    notes: PlainText[];
 }
 
 /**
@@ -63,7 +65,7 @@ export async function planPackageChange(
     ask: AskResetStorefront,
 ): Promise<PackagePlan> {
     if (!isPackageChange(changes)) return { resets: false };
-    if (!(await ask(project))) throw new Error('Saving changes was cancelled by user. Nothing was changed.');
+    if (!(await ask(project))) throw new PlainError(EDIT_CANCELLED);
     return { resets: true };
 }
 
@@ -116,12 +118,16 @@ export async function applyPackageChange(
         },
     });
     if (reset.cancelled) {
-        throw new Error('Storefront reset cancelled by user. The new package is saved; use Reset to finish.');
+        throw new PlainError(plain('Storefront reset cancelled by user. The new package is saved; use Reset to finish.'));
     }
     if (!reset.success) {
-        throw new Error(
-            `The storefront reset failed: ${reset.error ?? 'no reason given'}. ` +
-                'The new package is saved; use Reset to try again.',
+        const failed = plain('The storefront reset failed. The new package is saved; use Reset to try again.');
+        throw new PlainError(
+            // The next reset has nothing to say about admins this one lost (EDS-95).
+            reset.lostAdmins ? plainLine`${failed} ${reset.lostAdmins}` : failed,
+            // Which step stopped, and the raw words: the pause offers Retry by them (`classifyTransience`).
+            'The storefront reset failed. The new package is saved; use Reset to try again. ' +
+                (`${reset.error ?? ''} ${reset.agentDetail ?? ''}`.trim() || 'No reason given.'),
         );
     }
 

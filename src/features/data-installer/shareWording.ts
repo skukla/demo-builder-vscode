@@ -7,6 +7,7 @@
  * @module features/data-installer/shareWording
  */
 
+import { plain } from '@/core/utils/plainText';
+
 /** What sharing does, said before it is done. */
-export const SHARE_CONSENT =
-    'Everyone can find and install it under Community Datapacks.';
+export const SHARE_CONSENT = plain('Everyone can find and install it under Community Datapacks.');

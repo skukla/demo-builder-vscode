@@ -11,10 +11,14 @@
 import type { EdsResetResult } from './edsResetParams';
 import { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
+import { redeployError } from '@/features/lifecycle/services/projectResetMesh';
 import { updateMeshState } from '@/features/mesh/services/meshDeployBaseline';
 import { deployMeshCreateOrUpdate } from '@/features/mesh/services/meshRedeploy';
+import { MESH_NOT_DEPLOYED, meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 import { getMeshComponentInstance } from '@/types/typeGuards';
@@ -66,7 +70,7 @@ async function deployMeshAndPersist(
             return null; // Success
         }
 
-        throw new Error(meshDeployResult.error || 'Mesh deployment failed');
+        throw new PlainError(meshDeployResult.error ?? MESH_NOT_DEPLOYED, meshDeployResult.agentDetail);
     } catch (meshError) {
         context.logger.error('[EdsReset] Mesh redeployment error', meshError as Error);
         return {
@@ -74,7 +78,9 @@ async function deployMeshAndPersist(
             filesReset,
             contentCopied,
             meshRedeployed: false,
-            error: `Reset completed but mesh redeployment failed: ${(meshError as Error).message}`,
+            // The sentence the other reset says for the same failure; the CLI's words are in the log.
+            error: redeployError(meshDeploymentFailure(meshError)),
+            ...agentDetailOf(meshError),
             errorType: 'MESH_REDEPLOY_FAILED',
         };
     }
@@ -118,21 +124,21 @@ export async function redeployApiMesh(
         logger: context.logger,
         logPrefix: '[EdsReset]',
         warningMessage:
-            'Your Adobe sign-in has expired. Sign in to redeploy the API Mesh.',
+            plain('Your Adobe sign-in has expired. Sign in to redeploy the API Mesh.'),
     });
 
     if (!preflight.ready) {
         const reason =
             preflight.blockedBy === 'org'
-                ? "the project's Adobe organization is not the one you're signed into"
-                : 'Adobe sign-in required';
+                ? plain("the project's Adobe organization is not the one you're signed into")
+                : plain('Adobe sign-in required');
         context.logger.warn(`[EdsReset] Mesh redeployment skipped before deploy: ${reason}`);
         return {
             success: true,
             filesReset,
             contentCopied,
             meshRedeployed: false,
-            error: `Reset completed but mesh redeployment skipped: ${reason}`,
+            error: plainLine`Reset completed but mesh redeployment skipped: ${reason}`,
             errorType: 'MESH_REDEPLOY_FAILED',
         };
     }

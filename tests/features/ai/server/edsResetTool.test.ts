@@ -58,6 +58,8 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
     runWithAdobeTarget: jest.fn(async (fn: () => Promise<unknown>) => fn()),
 }));
 
+import { plain, PlainError } from '@/core/utils/plainText';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerResetProjectTool } from '@/features/ai/server/resetProjectTool';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -107,6 +109,10 @@ function fakeServer() {
         async call(args?: unknown): Promise<any> {
             return JSON.parse((await tools.get('reset_project')!(args)).content[0].text);
         },
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(args?: unknown) {
+            return outcomeOf(await tools.get('reset_project')!(args));
+        },
     };
 }
 
@@ -141,7 +147,7 @@ describe('reset_project on an Edge Delivery project', () => {
         });
         getDaLiveAuthServiceMock.mockReturnValue({ isAuthenticated: jest.fn(async () => true) });
         getMeshComponentInstanceMock.mockReturnValue(undefined);
-        checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: '', contentReachable: true });
+        checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: plain(''), contentReachable: true });
         mockInspectToken.mockResolvedValue({ valid: true });
         executeEdsResetMock.mockImplementation(
             async (
@@ -218,6 +224,18 @@ describe('reset_project on an Edge Delivery project', () => {
         });
         const res = await s.call({ confirm: true });
         expect(res).toMatchObject({ reset: true, caveats: [configNotWritten, undone] });
+    });
+
+    // EDS-95: as repair_site_configuration answers them, whether the reset worked or not.
+    it.each([
+        ['worked', { success: true }, { reset: true, caveats: ['Re-add them.'] }],
+        ['failed', { success: false, error: 'It stopped.' }, { reset: false, error: 'It stopped.' }],
+    ])('names the site admins a reset that %s lost', async (_, result, answer) => {
+        const s = fakeServer();
+        registerResetProjectTool(s, ctxFactory);
+        executeEdsResetMock.mockResolvedValueOnce({ ...result, lostGrants: ['a***@example.com'], lostAdmins: 'Re-add them.' });
+
+        expect(await s.call({ confirm: true })).toMatchObject({ ...answer, lostGrants: ['a***@example.com'] });
     });
 
     it('adds what the content pipeline could not do to the caveats (EDS-40, EDS-55)', async () => {
@@ -413,12 +431,13 @@ describe('reset_project on an Edge Delivery project', () => {
         const def = s.def();
         expect(def.needsAuth).toEqual(['adobe', 'dalive']);
         expect(def.annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
-        // removeData, changes and saveAs: Uninstall Datapack, as delete_project takes it (step-05 S7).
+        // removeData, changes, saveAs and added: Uninstall Datapack, as delete_project takes it (step-05 S7).
         // No block-library or CDN switch: the reset decides both, for every door (PL-104 fix 1).
         expect(Object.keys(def.inputSchema!)).toEqual([
             'removeData',
             'changes',
             'saveAs',
+            'added',
             'confirm',
         ]);
     });
@@ -545,7 +564,7 @@ describe('reset_project on an Edge Delivery project', () => {
                 onProgress?: (x: { step: number; totalSteps: number; message: string }) => void
             ) => {
                 onProgress?.({ step: 1, totalSteps: 2, message: 'Resetting repo' });
-                return { success: false, error: 'rate limited', errorType: 'GITHUB_RATE_LIMIT' };
+                return { success: false, error: 'rate limited', agentDetail: 'HTTP 429', errorType: 'GITHUB_RATE_LIMIT' };
             }
         );
         const s = fakeServer();
@@ -555,9 +574,23 @@ describe('reset_project on an Edge Delivery project', () => {
             reset: false,
             stage: 'eds-reset',
             error: 'rate limited',
+            agentDetail: 'HTTP 429',
             rerunSafe: true,
         });
         expect(res.phases).toHaveLength(1);
+    });
+
+    // AI-88: the window said "done" after each of these.
+    it('a reset that failed reads as failed in the window, with our sentence', async () => {
+        const said = plain('GitHub is limiting requests. Wait a few minutes.');
+        const s = fakeServer();
+        registerResetProjectTool(s, ctxFactory);
+
+        executeEdsResetMock.mockResolvedValueOnce({ success: false, error: said, agentDetail: 'HTTP 429' });
+        expect(await s.outcome({ confirm: true })).toEqual({ kind: 'failed', text: said, said });
+
+        executeEdsResetMock.mockRejectedValueOnce(new PlainError(said, 'HTTP 429'));
+        expect(await s.outcome({ confirm: true })).toEqual({ kind: 'failed', text: 'HTTP 429', said });
     });
 
     it('catches a thrown error as a re-runnable failure', async () => {
@@ -570,7 +603,7 @@ describe('reset_project on an Edge Delivery project', () => {
 
     // Owner 2026-11-14 (item 4): the agent's reset checks an added demo's source as the screen's does.
     describe('on a project built on an added demo', () => {
-        const UNREACHABLE = "The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.";
+        const UNREACHABLE = plain("The Isle5 by Robin demo's repository can't be reached. Reset and updates are unavailable until it is.");
         const withDemo = { ...PROJECT, demo: makeAddedDemo() };
 
         beforeEach(() => {
@@ -593,7 +626,7 @@ describe('reset_project on an Edge Delivery project', () => {
         });
 
         it("keeps the content and says so when only the demo's pages can't be reached", async () => {
-            checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: '', contentReachable: false });
+            checkDemoSourceMock.mockResolvedValue({ reachable: true, checked: true, message: plain(''), contentReachable: false });
             const s = fakeServer();
             registerResetProjectTool(s, ctxFactory);
 

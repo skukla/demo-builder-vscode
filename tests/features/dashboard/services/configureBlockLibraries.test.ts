@@ -97,6 +97,23 @@ describe('buildBlockLibraryChoices', () => {
     });
 });
 
+describe('buildBlockLibraryChoices — a custom library the project has', () => {
+    it('offers it though the setting no longer lists it, so it can be unticked (EDS-85)', () => {
+        const choices = buildBlockLibraryChoices(edsProject({ customBlockLibraries: [CUSTOM] }), []);
+
+        expect(choices.customDefaults).toEqual([CUSTOM]);
+    });
+
+    it('offers it once, as the project spells it, when the setting lists it too', () => {
+        const choices = buildBlockLibraryChoices(edsProject({ customBlockLibraries: [CUSTOM] }), [
+            'https://github.com/Acme/My-Blocks',
+        ]);
+
+        // The screen ticks the card whose repository is spelled as the project has it.
+        expect(choices.customDefaults).toEqual([CUSTOM]);
+    });
+});
+
 describe('buildBlockLibraryChoices — a setting that is not a list', () => {
     it('offers no custom libraries rather than failing to open the screen', () => {
         const choices = buildBlockLibraryChoices(edsProject(), 3000);

@@ -1,7 +1,7 @@
 # Returns and credit memos: the build (order-to-return loop, 2026-10-02)
 
 Implements `returns-design.md` r1 (approved 2026-09-28) to the point the owner's goal needs:
-one Tailspin order split across Tailspin ERP and Accuform ERP, invoiced, shipped, credited and
+one Tailspin order split across Tailspin ERP and Wingtip ERP, invoiced, shipped, credited and
 returned, shown in every system. Live facts it rests on are in `returns-design.md` §6.1
 (R-T1 the return save event exists; R-T3 one credit memo per ERP refunds to company credit).
 

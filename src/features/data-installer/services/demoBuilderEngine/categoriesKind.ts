@@ -29,12 +29,13 @@ import { keyOf } from './packForm';
 import { createOne } from './pendingCreates';
 import { skipRow, tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { PlainError, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
 
 export const CATEGORY_KIND = 'categories';
 
 /** The top of Commerce's category tree, which every root category hangs from. */
-const TREE_ROOT_ID = 1;
+export const TREE_ROOT_ID = 1;
 
 const fields = {
     name: z.string().min(1),
@@ -62,7 +63,10 @@ export interface FoundCategory {
 export function parseCategoryPack(records: unknown): CategoryPack {
     const parsed = packSchema.safeParse(records);
     if (!parsed.success) {
-        throw new Error(`The datapack's categories are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`);
+        throw new PlainError(
+            plain("The datapack's categories are not in the shape Commerce takes."),
+            `The datapack's categories are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
+        );
     }
     return parsed.data;
 }
@@ -112,7 +116,7 @@ async function findOrCreate(
     }
     const made = await createOne(ctx, { kind: CATEGORY_KIND, key, find: { parentId, name: category.name } }, async () => {
         const created = (await ctx.send('POST', 'categories', body(category, parentId))) as FoundCategory | null;
-        if (created?.id === undefined) throw new Error(`Commerce made no category ${category.name}.`);
+        if (created?.id === undefined) throw new PlainError(plainLine`Commerce made no category ${plainName(category.name)}.`);
         return { kind: CATEGORY_KIND, id: String(created.id) };
     });
     ctx.log(`created category ${category.name}`);
@@ -194,7 +198,7 @@ async function placeInTree(ctx: KindContext, category: CategoryRow['category'], 
         const parent = category.path.split('/').pop() ?? category.path;
         skipRow(ctx, {
             ...asRow(category, category.path),
-            reason: `its parent category ${parent} was skipped`,
+            reason: plainLine`its parent category ${plainName(parent)} was skipped`,
             cause: { by: 'needs', kind: CATEGORY_KIND, name: parent },
         });
         return;
@@ -206,7 +210,7 @@ async function placeInTree(ctx: KindContext, category: CategoryRow['category'], 
     }
     const parentId = tree.byPath.get(category.path);
     if (parentId === undefined) {
-        throw new Error(`The category ${category.name} sits under "${category.path}", which the datapack does not make.`);
+        throw new PlainError(plainLine`The category ${plainName(category.name)} sits under "${plainName(category.path)}", which the datapack does not make.`);
     }
     const id = await placed(ctx, category, parentId, category.path);
     if (id === 'skipped') tree.skipped.add(own);

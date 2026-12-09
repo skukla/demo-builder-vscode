@@ -7,8 +7,10 @@
  */
 
 import type { DatapackRemovalChanges } from '../removalChanges';
-import type { RecordFiles } from '../services/demoBuilderEngine/installRecord';
+import { type InstallRecord, type RecordFiles, readProjectRecords } from '../services/demoBuilderEngine/installRecord';
 import type { RemovalAccess } from '../services/demoBuilderEngine/removers';
+import { storeRefused } from '../services/demoBuilderEngine/storeAccess';
+import { type PackOnRecord, isPack } from '../services/demoDataWipe/recordWebsites';
 import {
     type ClaimsOptions,
     type WipeClaims,
@@ -17,14 +19,18 @@ import {
 import type { WipeErp } from '../services/demoDataWipe/wipeErp';
 import type { WipePlan } from '../services/demoDataWipe/wipePlan';
 import { WipeScopeError, readWipeStructure } from '../services/demoDataWipe/wipeReads';
+import { deriveImportInstance } from '../services/importInstance';
+import type { AlsoLeaving } from '../services/importRequest';
+import { onAnotherInstance } from '../services/instanceKey';
 import { classifyTransience } from '@/core/errors';
+import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import type { AdminOpening } from '@/core/utils/commerceAdmin';
+import { plain, rawBehind, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { SaveAsAnswer } from '@/features/eds/services/reset/edsResetDatapack';
 import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
 import type { Project } from '@/types/base';
 import type { CommerceStoreStructure } from '@/types/commerceStore';
-import type { ProjectDatapack } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
@@ -36,7 +42,7 @@ export interface DemoDataDeps {
         context: HandlerContext,
         project: Project
     ) => Promise<RemovalAccess | { refusal: string }>;
-    guard: (context: HandlerContext, project: Project) => Promise<string | undefined>;
+    guard: (context: HandlerContext, project: Project) => Promise<PlainText | undefined>;
     files: RecordFiles;
     /** Every other project on this machine, as the projects list reads them. */
     others: (context: HandlerContext, project: Project) => Promise<Project[]>;
@@ -58,8 +64,10 @@ export interface DemoDataDeps {
         context: HandlerContext,
         report: ReportStage,
         given: SaveAsAnswer,
-        /** Products the wipe deletes right after (the shown list's): what they hold counts as going. */
-        leaving: readonly string[]
+        /** What the wipe deletes right after (the shown list's, `alsoLeavingOf`): what holds only that counts as going. */
+        leaving: AlsoLeaving,
+        /** An instance clearing's websites: it finishes what earlier datapacks left on these and no others (DI-40). */
+        leftoversOn?: readonly string[]
     ) => Promise<DatapackRemoval>;
     /** What the project's datapack changed since it was installed (`readRemovalChangesOf`): asked about before a clearing with no answer. */
     changes: (context: HandlerContext, project: Project) => Promise<DatapackRemovalChanges | undefined>;
@@ -70,7 +78,7 @@ export interface DemoDataDeps {
 /** A plan shown, with the datapack the clearing uninstalls first and its name as the SC knows it. */
 export interface ShownPlan {
     plan: WipePlan;
-    removing?: { pack: ProjectDatapack; name: string };
+    removing?: PackOnRecord & { name: string };
     /** Clear Commerce Instance's (C4). */
     instance?: ShownInstance;
 }
@@ -81,14 +89,13 @@ export interface ShownInstance {
     removals: InstanceRemoval[];
     /** Each pack the service installed whose project stops naming it after a full clearing (`name`: the project). */
     forgets: InstanceRemoval[];
-    /** Why each other project keeps its data, and what an uninstalled one's older packs keep: the result says so too. */
+    /** Why each other project keeps its data: the result says so too. */
     kept: string[];
 }
 
 /** One project's datapack Clear Commerce Instance uninstalls first: the project by path (loaded afresh to run), the pack, and the run row's name for it. */
-export interface InstanceRemoval {
+export interface InstanceRemoval extends PackOnRecord {
     path: string;
-    pack: ProjectDatapack;
     /** "nb-pack (Neighbour Demo)": the pack as the SC knows it, and its project. */
     name: string;
 }
@@ -103,7 +110,7 @@ export function keep(plans: ShownPlans, shown: ShownPlan): void {
     while (plans.size > PLANS_KEPT) plans.delete(plans.keys().next().value as string);
 }
 
-export const NO_PROJECT: HandlerResponse = { success: false, error: 'No project is open.' };
+export const NO_PROJECT: HandlerResponse = { success: false, error: plain('No project is open.') };
 
 /** The project's store, read, with every other local project. */
 export interface Opened {
@@ -136,7 +143,7 @@ export async function openStore(
     const commerce = await deps.commerce(context, project);
     if ('refusal' in commerce)
         return {
-            response: { success: false, error: commerce.refusal, code: codeOf(commerce.refusal) },
+            response: { success: false, error: storeRefused(commerce.refusal), agentDetail: commerce.refusal, code: codeOf(commerce.refusal) },
         };
     const erp = deps.erp(context, project, others);
     return {
@@ -151,13 +158,36 @@ export async function openStore(
 export function failure(
     context: HandlerContext,
     error: unknown,
-    fallback: string,
+    fallback: PlainText,
 ): HandlerResponse {
-    if (error instanceof WipeScopeError) return { success: false, error: error.message };
+    if (error instanceof WipeScopeError) {
+        const raw = rawBehind(error);
+        if (raw) context.logger.warn(`${LOG_PREFIX} ${error.plain} ${raw}`);
+        return { success: false, error: error.plain };
+    }
     context.logger.warn(
         `${LOG_PREFIX} ${fallback} ${error instanceof Error ? error.message : String(error)}`,
     );
     return { success: false, error: fallback, code: codeOf(error) };
+}
+
+/** The project's install records in the Commerce instance it is on. */
+export async function recordsHere(deps: Pick<DemoDataDeps, 'files'>, project: Project): Promise<InstallRecord[]> {
+    const instance = deriveImportInstance(project.componentConfigs);
+    return (await readProjectRecords(deps.files, project.path)).filter((record) => !onAnotherInstance(record.instance, instance));
+}
+
+/**
+ * Make the project name the datapack it has left over, when its record is still there, so its uninstall runs as
+ * any does: all of it out, the project names none again; part kept, the project names it, and the Datapacks
+ * screen offers its Uninstall. Saved first, so a later round of the same clearing, which loads the project
+ * afresh, finds it too.
+ */
+export async function nameLeftover(deps: Pick<DemoDataDeps, 'files'>, context: HandlerContext, project: Project, { pack, leftover }: PackOnRecord): Promise<void> {
+    if (project.datapack || !leftover) return;
+    if (!(await recordsHere(deps, project)).some((record) => isPack(record, pack))) return;
+    project.datapack = { ...pack };
+    await createNonSwitchingStateManager(context.stateManager).saveProject(project);
 }
 
 /** Which websites the project uses, and what to respect, read for this project. */

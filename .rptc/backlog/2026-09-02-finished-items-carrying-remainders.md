@@ -12,8 +12,8 @@ status: shipped
 Found 2026-09-02 by a sweep for follow-up work across every source at once
 (register: `.rptc/handoff/2026-09-02-follow-up-register.md`).
 
-**18 items are at `shipped` or `built` and still name remaining work inside
-them.** Nobody re-opens a finished item, so that work is invisible: it does not
+**On 2026-09-02, 18 items were at `shipped` or `built` and still named remaining
+work inside them.** Nobody re-opens a finished item, so that work is invisible: it does not
 appear in `backlog.mjs next`, it is not `stale`, and no check reads it.
 
 That is the only category the sweep found that was genuinely LOST rather than
@@ -33,7 +33,8 @@ None of them reads a FINISHED item's prose.
 
 ## The proposed check
 
-Flag any item at `shipped` or `built` whose body contains a forward-looking
+The check was built as `leftovers` (923725ff4, now section 7 of
+`rptc-hygiene-scan`), and it flags any item at `shipped` or `built` whose body contains a forward-looking
 remainder — "remaining", "remainder", "next step", "follow-on", "not yet done",
 "left for" — and which has neither a child item nor `superseded-by`.
 
@@ -61,6 +62,6 @@ trade a visible gap for an invisible one.
 
 ## Shipped so far
 
-- 2026-09-02  docs: every leftover in one place, and the reason one class of them was invisible (PL-39) (`687dcd4a9`)
+- 2026-09-02  docs: every leftover in one place, and the reason one class of them was invisible (PL-39) (`d3d51d701`)
 - 2026-10-03  Built, uncommitted on loop/2026-10-03-overnight: backlog.mjs leftovers (advisory, exit 0) names shipped or built items whose prose still names work and that have no child or superseded-by, skipping remainders told as history; self-tested in dogfood.sh with a positive and a negative control; run by rptc-hygiene-scan as section 7. First real run: 44 of 163 finished items.
-- 2026-10-03  Reconciled 2026-10-03 (second pass): the 'uncommitted / staged' wording above is stale: the work is committed (6817f5486, f0b4705e3, b7bc129d2, 844afae69) and on feature/erp-integration.
+- 2026-10-03  Reconciled 2026-10-03 (second pass): the 'uncommitted / staged' wording above is stale: the work is committed (ccb33ad9e, 9f52f9569, 923725ff4, 69b510876) and on feature/erp-integration.

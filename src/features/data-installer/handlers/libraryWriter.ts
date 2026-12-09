@@ -13,7 +13,9 @@ import type { DataInstallerClient } from '../services/dataInstallerClient';
 import { resolveDataInstallerBaseUrl, resolveDatapackStoreBaseUrl } from '../services/dataInstallerConfig';
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
 import { rememberNewestSaves, rememberPackChoices, rememberPackName, rememberedPackName } from '../services/packNames';
+import { LIBRARY_UNREACHABLE } from '../services/recordedPack';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
+import { type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { storeOf } from '@/types/datapack';
 import type { HandlerContext } from '@/types/handlers';
@@ -21,7 +23,7 @@ import type { HandlerContext } from '@/types/handlers';
 /** The library's reads and writes, or why it cannot be opened. */
 export type OpenedLibrary =
     | { ok: true; client: DataInstallerClient; writer: DatapackStoreWriter }
-    | { ok: false; reason: string };
+    | { ok: false; reason: PlainText };
 
 /**
  * Open the datapack library as the signed-in SC.
@@ -30,7 +32,7 @@ export type OpenedLibrary =
  */
 export async function openLibraryWriter(context: HandlerContext): Promise<OpenedLibrary> {
     const access = await resolveDataInstallerAccess(context, 'library');
-    if (!access.ok) return { ok: false, reason: access.response.error ?? 'The datapack library is not reachable.' };
+    if (!access.ok) return { ok: false, reason: access.response.error ?? LIBRARY_UNREACHABLE };
     const writer = new DatapackStoreWriter({
         baseUrl: access.baseUrl,
         getToken: access.getToken,
@@ -43,7 +45,7 @@ export async function openLibraryWriter(context: HandlerContext): Promise<Opened
 
 /**
  * A library pack's display name, as the Datapacks screen shows it (F17: the reset confirm showed its
- * id, "kukla-tailspin-a80dca"). Undefined for a pack outside the library, or a library that does not
+ * id, "acme-tailspin-a80dca"). Undefined for a pack outside the library, or a library that does not
  * answer: the caller falls back. Read by the Reset Selected confirm and the dashboard's Datapacks
  * card (owner, 2026-11-07). Every name read is remembered (`packNames`), so the card can show it at
  * once next time, with how many versions the pack offers (step-07 P4).

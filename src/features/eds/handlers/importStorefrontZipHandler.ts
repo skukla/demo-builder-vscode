@@ -12,6 +12,7 @@
 
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { knownGitHubPlain } from '../services/errorFormatters';
 import {
     classifyZipStorefront,
     createRepositoryFromZip,
@@ -22,6 +23,8 @@ import {
 } from '../services/storefront/zipStorefrontImport';
 import { getGitHubServices } from './edsHelpers';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { getRepositoryNameError } from '@/core/validation/normalizers';
 import { WIZARD_WEBVIEW_ID } from '@/features/project-creation/wizardWebviewId';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -33,13 +36,9 @@ import type { ProjectSeed } from '@/types/wizard';
 const PICKER_TITLE = 'Add a Storefront from a Zip File';
 
 /** A bare storefront zip at Import from File: the template door is the place for it (EDS-72). */
-const STOREFRONT_WITHOUT_SETUP =
-    'This zip holds a storefront but no project setup. To build on it, use Add a Demo Package on the Welcome step.';
-
-/** One sentence from a GitHub failure: its own message, without the JSON and the docs link. */
-function githubSaid(raw: string): string {
-    return (/"message"\s*:\s*"([^"]+)"/.exec(raw)?.[1] ?? raw.replace(/\s+-\s+https?:\/\/\S+$/, '')).replace(/\.$/, '');
-}
+const STOREFRONT_WITHOUT_SETUP = plain(
+    'This zip holds a storefront but no project setup. To build on it, use Add a Demo Package on the Welcome step.',
+);
 
 async function pickZip(): Promise<string | undefined> {
     const picked = await vscode.window.showOpenDialog({
@@ -56,14 +55,16 @@ async function pickZip(): Promise<string | undefined> {
 export async function refusalFor(
     files: Map<string, Buffer>,
     logger: HandlerContext['logger'],
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     const readiness = await classifyZipStorefront(files, logger);
     if (readiness.kind === 'storefront') return undefined;
-    if (readiness.kind === 'empty' || files.size === 0) return 'The zip holds no files a repository would keep.';
+    if (readiness.kind === 'empty' || files.size === 0) return plain('The zip holds no files a repository would keep.');
     if (readiness.kind === 'not-a-storefront') {
-        return `This zip is not an Edge Delivery storefront: it has no ${readiness.missing.join(', ')}.`;
+        const missing = plainList(readiness.missing.map((name) => plainName(name)));
+        return plainLine`This zip is not an Edge Delivery storefront: it has no ${missing}.`;
     }
-    return `The zip could not be read as a storefront: ${readiness.reason}`;
+    // Why is in the log (`classifyRepoForStorefront`).
+    return plain('The zip could not be read as a storefront.');
 }
 
 /**
@@ -90,7 +91,9 @@ export async function handleImportStorefrontZip(
     try {
         unpacked = readStorefrontZip(zipPath);
     } catch (error) {
-        return { success: false, error: `The zip file could not be read: ${(error as Error).message}` };
+        const raw = (error as Error).message;
+        context.logger.error(`[Zip] Could not read ${zipPath}: ${raw}`);
+        return { success: false, error: failureSentence(plain('The zip file could not be read'), error), ...agentDetailOf(error) };
     }
     const refusal = await refusalFor(unpacked.files, context.logger);
     if (refusal) return { success: false, error: refusal };
@@ -124,7 +127,7 @@ export async function handleImportStorefrontZip(
         };
     } catch (error) {
         context.logger.error(`[Zip] Import failed: ${(error as Error).message}`);
-        return refusalForCreate(context, repoName, (error as Error).message);
+        return refusalForCreate(context, repoName, error);
     }
 }
 
@@ -132,21 +135,26 @@ export async function handleImportStorefrontZip(
  * What the dialog says when GitHub will not create the repository.
  *
  * The raw error is GitHub's JSON and a docs link (measured 2026-09-14); a person
- * reads one sentence. A name the account already uses is named, with where it
+ * reads one sentence, and the raw words go to an agent and the log. A name the account already uses is named, with where it
  * is, so the dialog can offer to add the demo from it: that is exactly the
  * repository an earlier import that timed out in the dialog left behind.
  */
-async function refusalForCreate(context: HandlerContext, repoName: string, raw: string): Promise<HandlerResponse> {
+async function refusalForCreate(context: HandlerContext, repoName: string, error: unknown): Promise<HandlerResponse> {
+    const raw = (error as Error).message;
     if (/name already exists/i.test(raw)) {
         const login = (await getGitHubServices(context.context.secrets).tokenService.validateToken()).user?.login;
         return {
             success: false,
             code: 'REPO_EXISTS',
-            error: `Your GitHub account already has a repository named ${repoName}.`,
+            error: plainLine`Your GitHub account already has a repository named ${plainName(repoName)}.`,
             ...(login ? { existing: { owner: login, repo: repoName } } : {}),
         };
     }
-    return { success: false, error: `GitHub didn't create ${repoName}: ${githubSaid(raw)}.` };
+    return {
+        success: false,
+        error: failureSentence(plainLine`GitHub didn't create ${plainName(repoName)}`, error, knownGitHubPlain),
+        ...agentDetailOf(error),
+    };
 }
 
 /**
@@ -160,7 +168,7 @@ async function refusalForCreate(context: HandlerContext, repoName: string, raw: 
  * @returns `{ success }`
  */
 export async function handleUseBundleSetup(context: HandlerContext, request?: UseBundleSetupRequest): Promise<HandlerResponse> {
-    if (!request?.setup || !request.demo) return { success: false, error: "The bundle's setup and the demo it belongs to are required" };
+    if (!request?.setup || !request.demo) return { success: false, error: plain("The bundle's setup and the demo it belongs to are required") };
     const importedSettings = setupForCard(request.setup, request.demo);
     context.logger.info(`[Zip] Starting a project from the bundle's setup on ${request.demo.source.owner}/${request.demo.source.repo}`);
     BaseWebviewCommand.disposePanel(WIZARD_WEBVIEW_ID);
@@ -198,14 +206,16 @@ export async function importDemoBundle(
     try {
         unpacked = readStorefrontZip(zipPath);
     } catch (error) {
-        return { success: true, data: { success: false, error: `The file could not be read: ${(error as Error).message}` } };
+        context.logger.error(`[Zip] Could not read ${zipPath}: ${(error as Error).message}`);
+        return { success: true, data: { success: false, error: failureSentence(plain('The file could not be read'), error) } };
     }
     if (unpacked.setupError) {
-        return { success: true, data: { success: false, error: `The bundle's setup file could not be read: ${unpacked.setupError}` } };
+        context.logger.error(`[Zip] The setup file in ${zipPath} could not be read: ${unpacked.setupError}`);
+        return { success: true, data: { success: false, error: plain("The bundle's setup file could not be read.") } };
     }
     const hasStorefront = !(await refusalFor(unpacked.files, context.logger));
     if (!hasStorefront && !unpacked.setup) {
-        return { success: true, data: { success: false, error: 'This zip is neither a demo bundle nor an Edge Delivery storefront.' } };
+        return { success: true, data: { success: false, error: plain('This zip is neither a demo bundle nor an Edge Delivery storefront.') } };
     }
     if (!unpacked.setup) {
         return { success: true, data: { success: false, error: STOREFRONT_WITHOUT_SETUP } };

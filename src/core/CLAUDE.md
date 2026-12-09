@@ -31,8 +31,8 @@ core/
 
 ## Which direction imports go
 
-**Nothing here imports `@/features` or `@/commands`.** Features build on core — 367
-files do — and commands orchestrate both. Core knows about neither, which is what
+**Nothing here imports `@/features` or `@/commands`.** Features build on core and
+commands orchestrate both. Core knows about neither, which is what
 keeps the dependency graph acyclic and makes "if two features need it, move it to
 core" a safe answer rather than a way to close a loop.
 
@@ -41,10 +41,10 @@ Enforced by the `layerDirection` ledger in
 crossing fails the build, and so does a ledger row for a file that no longer violates.
 Clearing one means fixing the file *and* deleting its row.
 
-Seven files predated the rule when it was ratified. One row remains, and it is not
+Seven files predated the rule when it was ratified. The row still there is not
 debt: `di/serviceLocator.ts`, ratified by the owner on 2026-08-31 as a permanent
 exception (`import type` only, so no runtime coupling and no cycle; a locator has to
-name what it locates). The other six were cleared: two commands that merely lived in
+name what it locates). The others were cleared: two commands that merely lived in
 the wrong directory, three real runtime crossings from `state/` into
 `features/components`, and one more. (This section listed all seven as current until
 2026-10-08, long after the ledger held one.)
@@ -101,7 +101,8 @@ The bar is **used by two or more features, with no feature-specific logic in it.
 One feature needing something is not a reason to move it to core; it is a reason to
 leave it where it is until a second one asks.
 
-Give it an `index.ts` that states the public API, and a README only if the module
+Callers import the file that declares each symbol: an `index.ts` that re-exports anything is banned
+(`reExportIndex` in `tests/sop/architecture-rules.test.ts`). Add a README only if the module
 has behaviour a reader would otherwise have to infer — the ones above earned theirs.
 
 ## History

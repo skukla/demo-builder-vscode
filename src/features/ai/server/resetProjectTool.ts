@@ -31,12 +31,14 @@
 
 import { z } from 'zod';
 import { runWithAdobeTarget } from './adobeTargetStore';
-import { answeredOf, CHANGES_DESCRIPTION, changesNeedAnswer, datapackAnswer, type DatapackAnswerArgs } from './datapackAnswerArgs';
+import { ADDED_ARG, answeredOf, CHANGES_DESCRIPTION, datapackAnswer, type DatapackAnswerArgs, removalNeedsAnswer } from './datapackAnswerArgs';
 import { adobeAuthed, runEdsReset } from './edsResetTool';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { datapackStepLine, FailedAfterDatapack, type AnsweredDatapack } from '@/features/eds/services/reset/resetDatapackStep';
 import { executeProjectReset, type ProjectResetOutcome } from '@/features/lifecycle/services/projectResetService';
@@ -74,11 +76,11 @@ type Phases = Array<{ step: number; totalSteps: number; message: string }>;
 async function headlessAnswer(project: Project, outcome: ProjectResetOutcome, answered: AnsweredDatapack | undefined, phases: Phases): Promise<ToolResult> {
     const removal = outcome.datapackRemoval;
     if (removal?.unanswered) {
-        return asText({ reset: false, project: project.name, ...changesNeedAnswer(removal.kept ?? '', 'reset') });
+        return asText({ reset: false, project: project.name, ...removalNeedsAnswer(removal, 'reset') });
     }
     const datapack = await datapackAnswer(project, answered, removal);
     if (!outcome.success) {
-        return asText({ reset: false, project: project.name, error: outcome.error, ...datapack, phases });
+        return asText({ reset: false, project: project.name, error: outcome.error, ...datapack, phases }, outcome.error);
     }
     return asText({
         reset: true,
@@ -86,6 +88,7 @@ async function headlessAnswer(project: Project, outcome: ProjectResetOutcome, an
         kind: 'headless',
         meshRedeployed: outcome.meshRedeployed ?? false,
         ...(outcome.error ? { warning: outcome.error } : {}),
+        ...(outcome.agentDetail ? { agentDetail: outcome.agentDetail } : {}),
         ...datapack,
         phases,
     });
@@ -96,10 +99,14 @@ async function runHeadlessReset(ctx: HandlerContext, project: Project, args: Dat
     // The button stops a running demo itself. An agent is told to, so the stop is
     // a call it made and can see, not a side effect of a different request.
     if (project.status === 'running' || project.status === 'starting') {
-        return asText({
-            error: `"${project.name}" is running. Stop it with stop_demo, then call reset_project again.`,
-            project: project.name,
-        });
+        return asText(
+            {
+                reset: false,
+                error: `"${project.name}" is running. Stop it with stop_demo, then call reset_project again.`,
+                project: project.name,
+            },
+            plainLine`"${plainName(project.name)}" is running.`,
+        );
     }
     if (getMeshComponentInstance(project)?.path && !(await adobeAuthed())) {
         return asText({
@@ -141,19 +148,21 @@ async function runHeadlessReset(ctx: HandlerContext, project: Project, args: Dat
         return await headlessAnswer(project, outcome, answered, phases);
     } catch (cause) {
         ctx.logger.error('[Agent] Project reset failed', cause instanceof Error ? cause : undefined);
-        return asText({
-            reset: false,
-            project: project.name,
-            stage: 'project-reset',
-            // The error can reach the SC in the agent-failure warning, so it is plain; what the agent
-            // does next is its own field (owner, 2026-11-19, PL-102 decision 5).
-            error: 'The reset did not finish.',
-            next: 'Read the cause with read_debug_logs, fix it, and call reset_project again.',
-            // The store was touched before the failure: say what became of it.
-            ...(cause instanceof FailedAfterDatapack ? { datapack: datapackStepLine(cause.removal) } : {}),
-            phases,
-            rerunSafe: true,
-        });
+        return asText(
+            {
+                reset: false,
+                project: project.name,
+                stage: 'project-reset',
+                // What the agent does next is its own field (owner, 2026-11-19, PL-102 decision 5).
+                error: 'The reset did not finish.',
+                next: 'Read the cause with read_debug_logs, fix it, and call reset_project again.',
+                // The store was touched before the failure: say what became of it.
+                ...(cause instanceof FailedAfterDatapack ? { datapack: datapackStepLine(cause.removal) } : {}),
+                phases,
+                rerunSafe: true,
+            },
+            knownCause(cause),
+        );
     }
 }
 
@@ -185,7 +194,9 @@ export function registerResetProjectTool(
                 "project's datapack, removing its data from Commerce before the reset, as the Reset window's Uninstall " +
                 'Datapack box does; datapack in the result says what happened to it. Changes the user made to a pack ' +
                 'that is not theirs need changes:"keep" with saveAs, or changes:"drop": without one it answers code ' +
-                'CHANGES_NEED_ANSWER and resets nothing; changes:"drop" loses the user\'s changes in any pack, their own included. Requires confirm:true.',
+                'CHANGES_NEED_ANSWER and resets nothing; changes:"drop" loses the user\'s changes in any pack, their own included. ' +
+                'When things the user added keep part of the datapack in Commerce, it answers code ADDED_NEED_ANSWER with them in added and resets ' +
+                'nothing until added answers. Requires confirm:true.',
             inputSchema: {
                 removeData: z
                     .boolean()
@@ -196,6 +207,7 @@ export function registerResetProjectTool(
                     .object({ displayName: z.string().min(1).describe('The name the user gave the new datapack, e.g. My Bodea') })
                     .optional()
                     .describe('With changes:"keep": the new datapack of the user\'s that their changes are saved as'),
+                ...ADDED_ARG,
                 confirm: z
                     .boolean()
                     .optional()
@@ -212,7 +224,7 @@ export function registerResetProjectTool(
             // chance to notice.
             const ctx = ctxFactory();
             const project = await ctx.stateManager.getCurrentProject();
-            if (!project) return asText({ error: 'No current project is open' });
+            if (!project) return asText({ reset: false, error: 'No current project is open' }, plain('No project is open.'));
             const kind = isEdsProject(project) ? 'storefront' : 'headless';
 
             if (args?.confirm !== true) return confirmRefusal(project, kind, answeredOf(args) !== undefined);

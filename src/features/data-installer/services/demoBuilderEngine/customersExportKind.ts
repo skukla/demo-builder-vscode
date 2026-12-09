@@ -21,6 +21,7 @@ import { type KindContext, ownedId } from './kindContext';
 import { isNumeric, productLookups } from './productLookups';
 import { tryRow } from './refusedRows';
 import { startRowCount } from './rowCount';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 export const CUSTOMERS_EXPORT_KIND = 'customers_export';
 
@@ -39,7 +40,8 @@ export type CustomerExportRow = z.infer<typeof rowSchema>;
 export function parseCustomersExport(records: unknown): CustomerExportRow[] {
     const parsed = packSchema.safeParse(records);
     if (!parsed.success)
-        throw new Error(
+        throw new PlainError(
+            plain("The datapack's customers export rows are not in the shape Commerce takes."),
             `The datapack's customers_export rows are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
         );
     return parsed.data.source.items;
@@ -55,6 +57,10 @@ function byCustomer(rows: readonly CustomerExportRow[]): Map<string, CustomerExp
         ]);
     return customers;
 }
+
+/** What a pack in the import form calls its customers: none when it holds no such rows. */
+export const exportedCustomerKeys = (records: unknown): string[] =>
+    records === undefined ? [] : [...byCustomer(parseCustomersExport(records)).keys()];
 
 /** One customer's rows as this store takes them: its website and store view, its group's id here. */
 async function forStore(
@@ -84,8 +90,8 @@ export async function installCustomersExport(
 ): Promise<void> {
     const websiteId = ctx.session.websiteId;
     if (websiteId === undefined)
-        throw new Error(
-            "The install target names no website, so the datapack's customers have nowhere to sign in.",
+        throw new PlainError(
+            plain("The install target names no website, so the datapack's customers have nowhere to sign in."),
         );
     const lk = productLookups(ctx);
     const todo: CustomerToMake[] = [];

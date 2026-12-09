@@ -22,6 +22,7 @@ import { agentSiteCode } from './agentProjectCleanup';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { knownCause } from '@/core/utils/failureSentence';
 import {
     getDaLiveAuthService,
     getGitHubServices,
@@ -32,6 +33,7 @@ import { type TokenProvider } from '@/features/eds/services/daLive/daLiveApiClie
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
 import { DaLiveOrgOperations } from '@/features/eds/services/daLive/daLiveOrgOperations';
 import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive/daLiveTokenProviders';
+import { companyManagedCode, companyManagedHandoff } from '@/features/eds/services/github/companyManagedAccount';
 import { projectsSharingRepo } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { deleteStorefrontRepository } from '@/features/eds/services/storefront/storefrontCodeRemoval';
 import { tearDownStorefront } from '@/features/eds/services/storefront/storefrontTeardown';
@@ -102,7 +104,10 @@ export function registerCloudResourceTools(
         {
             needsAuth: ['github'],
             annotations: { readOnlyHint: true, destructiveHint: false },
-            description: 'List GitHub repositories you can push to (paginated summary)',
+            description:
+                'List the GitHub repositories you can push to, as seen by the GitHub account Demo Builder ' +
+                'is signed in to (the one that creates and pushes storefront repos). Use this instead of ' +
+                'the gh CLI, which can be signed in to a different account. Most recently updated first, paginated.',
             inputSchema: {
                 offset: z.number().int().min(0).optional().describe('Start index for pagination (default 0)'),
                 limit: z.number().int().min(1).max(100).optional().describe('Max repos to return (default 30)'),
@@ -190,10 +195,11 @@ export function registerCloudResourceTools(
                     ctx.logger,
                 );
             } catch (err) {
-                return asText({
-                    created: false,
-                    error: err instanceof Error ? err.message : String(err),
-                });
+                const error = err instanceof Error ? err.message : String(err);
+                const refused = companyManagedCode(err).code
+                    ? companyManagedHandoff((await github.tokenService.validateToken({ clearInvalid: false })).user?.login)
+                    : {};
+                return asText({ ...refused, created: false, error }, knownCause(err));
             }
 
             // The repo EXISTS before its template content does. Reporting success
@@ -238,7 +244,7 @@ export function registerCloudResourceTools(
             needsAuth: ['github'],
             annotations: { readOnlyHint: false, destructiveHint: true },
             description:
-                'Permanently delete a GitHub repository (irreversible), and for a storefront its code on aem.live. A storefront is kept (kept:true, deleted:false) when there is no working DA.live sign-in, because its code cannot be removed once the repository is gone. Requires confirm:true and confirmName="owner/repo".',
+                'Permanently delete a GitHub repository (irreversible), and for a storefront its code on aem.live and its AEM site configuration. A storefront is kept (kept:true, deleted:false) when there is no working DA.live sign-in, because its code cannot be removed once the repository is gone. A repository that is already gone answers repositoryAlreadyGone:true with siteCode (whether aem.live still serves its code, which can no longer be listed for removal), and its leftover AEM site configuration is removed if there is one (siteConfiguration, also set when it could not be checked): the way to clear an orphaned site entry. Requires confirm:true and confirmName="owner/repo".',
             inputSchema: {
                 owner: z.string().describe('Repository owner (GitHub username or org)'),
                 repo: z.string().describe('Repository name (not the full owner/repo)'),
@@ -270,21 +276,34 @@ export function registerCloudResourceTools(
             try {
                 // The button's path: a storefront's code on aem.live goes after the repository (EDS-67).
                 const { repoLifecycle, fileOperations } = getGitHubServices(ctx.context.secrets);
-                const { code, kept } = await deleteStorefrontRepository({ owner, repo }, {
+                const { code, siteConfig, kept, repositoryAlreadyGone } = await deleteStorefrontRepository({ owner, repo }, {
                     files: fileOperations,
                     deleteRepository: (o, r) => repoLifecycle.deleteRepository(o, r),
                     tokenProvider: tryCreateDaLiveTokenProvider(ctx.context),
                     logger: ctx.logger,
                 });
                 // A storefront with no working DA.live sign-in is kept, so its code can go later.
-                if (kept) return asText({ deleted: false, kept: true, repo: fullName, error: kept });
-                return asText({ deleted: true, repo: fullName, ...(code ? { siteCode: agentSiteCode(code) } : {}) });
-            } catch (err) {
+                if (kept) return asText({ deleted: false, kept: true, repo: fullName, error: kept }, kept);
+                // Already gone: only its orphaned AEM site entry was looked for (EDS-117).
+                if (repositoryAlreadyGone) {
+                    return asText({
+                        deleted: false,
+                        repositoryAlreadyGone: true,
+                        repo: fullName,
+                        ...(code ? { siteCode: agentSiteCode(code) } : {}),
+                        ...(siteConfig ? { siteConfiguration: siteConfig } : {}),
+                    });
+                }
                 return asText({
-                    deleted: false,
+                    deleted: true,
                     repo: fullName,
-                    error: err instanceof Error ? err.message : String(err),
+                    ...(code ? { siteCode: agentSiteCode(code) } : {}),
+                    // The site's AEM configuration, keyed by the repository just deleted (EDS-73).
+                    ...(siteConfig ? { siteConfiguration: siteConfig } : {}),
                 });
+            } catch (err) {
+                const error = err instanceof Error ? err.message : String(err);
+                return asText({ deleted: false, repo: fullName, error }, knownCause(err));
             }
         },
     );
@@ -392,22 +411,26 @@ export function registerCloudResourceTools(
                         },
                     ),
                 );
-                return asText({
-                    deleted: torn.contentDeleted,
-                    site: fullName,
-                    deletedCount: torn.deletedCount,
-                    unpublishedPages: torn.unpublishedPages,
-                    stillPublished: torn.stillPublished,
-                    publishState: torn.publishState,
-                    publishSummary: torn.publishSummary,
-                    ...(torn.productPages ? { productPages: torn.productPages.summary } : {}),
-                    ...(torn.stillPublished && !args?.githubRepo
-                        ? {
-                              note: 'The source is gone but the published pages are still live. Call again with githubRepo:"owner/repo" to take them off the CDN.',
-                          }
-                        : {}),
-                    error: torn.error,
-                });
+                return asText(
+                    {
+                        deleted: torn.contentDeleted,
+                        site: fullName,
+                        deletedCount: torn.deletedCount,
+                        unpublishedPages: torn.unpublishedPages,
+                        stillPublished: torn.stillPublished,
+                        publishState: torn.publishState,
+                        publishSummary: torn.publishSummary,
+                        ...(torn.productPages ? { productPages: torn.productPages.summary } : {}),
+                        ...(torn.stillPublished && !args?.githubRepo
+                            ? {
+                                  note: 'The source is gone but the published pages are still live. Call again with githubRepo:"owner/repo" to take them off the CDN.',
+                              }
+                            : {}),
+                        error: torn.error,
+                        ...(torn.agentDetail ? { agentDetail: torn.agentDetail } : {}),
+                    },
+                    torn.error,
+                );
             } catch (err) {
                 if (isOrgMismatchError(err)) return orgMismatchResult();
                 throw err;

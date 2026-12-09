@@ -3,7 +3,7 @@
 > **Step 0 — RPTC re-initialization (ALWAYS FIRST on re-entry):** if context was cleared,
 > re-invoke `/rptc:feat "Plan is approved, continue to implementation"`. Work happens in the
 > worktree `…/demo-builder-vscode.worktrees/feature/shell-instancing` (branch
-> `feature/shell-instancing`, already created off develop @ `5d6f4956`). Mirror this plan to
+> `feature/shell-instancing`, already created off develop @ `10931d04`). Mirror this plan to
 > `.rptc/plans/shell-instancing/overview.md` on implementation start.
 
 ## Context
@@ -135,7 +135,7 @@ manifest-persisted, so custom/instance selections vanish from edit mode after re
 - Closeout (non-code): reassess D4 in the backlog (expected: shell instancing subsumes the
   `aio app init` scaffold need); flip the backlog item status; note the promote-to-repo rider stays
   backlogged. Post-merge housekeeping riders: ADR-011 status wording + backlog README D3 line
-  ("implemented on branch" → merged `5d6f4956`).
+  ("implemented on branch" → merged `10931d04`).
 
 ## Explicitly NOT building (YAGNI)
 - Name field for imports/mesh/catalog kinds (imports have repo identity; `name?` on the source

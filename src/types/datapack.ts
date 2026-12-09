@@ -13,6 +13,8 @@
  * @module types/datapack
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * Which store holds a pack: the Data Installer service's catalog, or the team's
  * datapack library, which answers the same routes at its own address.
@@ -61,8 +63,16 @@ export type ProjectDatapack = DatapackReference & { version: string };
  * belongs to this store, not to a copy. Rules in `features/data-installer/services/installFailure.ts`.
  */
 export interface DatapackInstallFailure extends DatapackId {
-    /** Why the run did not succeed, in the run's own words. */
+    /**
+     * Why the run did not succeed, in the run's own words (raw, for agents and the log), or the
+     * plain sentence itself when the run gave none.
+     */
     reason: string;
+    /**
+     * The same in plain words, for screens (PL-124, DI-27). Written since 2026-11-30; a record from
+     * before has none and is read through the data installer's translator.
+     */
+    shown?: PlainText;
     /** When the latest failed run ended, ISO. */
     at: string;
     /** Installs of the same datapack tried since, all failed. */
@@ -70,7 +80,14 @@ export interface DatapackInstallFailure extends DatapackId {
 }
 
 /** What `get-datapack-import-target` says about a failed install of the project's datapack. */
-export type DatapackInstallFailed = Pick<DatapackInstallFailure, 'reason' | 'retries'>;
+export interface DatapackInstallFailed {
+    /** Why it failed, in plain words: what a screen shows. */
+    shown: PlainText;
+    /** Installs of the same datapack tried since, all failed. */
+    retries: number;
+    /** The run's own words, for agents only (PL-124): no webview reads it. */
+    agentDetail?: string;
+}
 
 /**
  * What `get-datapack-line` answers: the dashboard Datapacks card's line, and whether the project's

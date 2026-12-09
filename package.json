@@ -2,7 +2,7 @@
     "name": "adobe-demo-builder",
     "displayName": "Adobe Demo Builder",
     "description": "Create and manage Adobe Commerce demos with ease",
-    "version": "1.0.0-beta.153",
+    "version": "1.0.0-beta.154",
     "publisher": "skukla",
     "engines": {
         "vscode": "^1.84.0"
@@ -80,11 +80,6 @@
             {
                 "command": "demoBuilder.repairSiteConfiguration",
                 "title": "Repair Site Configuration",
-                "category": "Demo Builder"
-            },
-            {
-                "command": "demoBuilder.registerGlobalMcp",
-                "title": "Register Global MCP",
                 "category": "Demo Builder"
             },
             {
@@ -329,7 +324,7 @@
                     "demoBuilder.daLive.IMSOrgId": {
                         "type": "string",
                         "default": "demosystem",
-                        "description": "Your Adobe organization's short name, as it appears in experience.adobe.com links (for example demosystem). Used to open the Universal Editor and AEM Assets in the right organization.",
+                        "description": "Your Adobe organization's short name, as it appears in experience.adobe.com links (for example demosystem). Used to open AEM Assets and the Commerce Admin in the right organization.",
                         "order": 3
                     },
                     "demoBuilder.daLive.ewCanvasBranch": {
@@ -578,6 +573,7 @@
         }
     },
     "scripts": {
+        "vscode:uninstall": "node ./dist/uninstall.js",
         "clean": "rm -rf dist",
         "clean:webview": "rm -rf dist/webview",
         "compile": "npm run clean:webview && npm run copy:media && node esbuild.config.js --production",
@@ -622,6 +618,7 @@
         "validate:tsc-blindspots": "node scripts/check-tsc-blindspots.js",
         "validate:source-duplication": "node scripts/check-source-duplication.mjs",
         "ledger": "python3 scripts/ledger.py",
+        "plain:words": "node scripts/plainWords.mjs",
         "gate": "npm run lint && npx tsc --noEmit && npm run typecheck:tests && npm run validate:tsc-blindspots && npm run validate:test-file-sizes && npx jest --no-coverage && npm run validate:source-duplication && bash .claude/skills/dead-code-scan/scan.sh src",
         "gate:docs": "npx jest --no-coverage tests/sop tests/hooks tests/templates tests/features/ai/server/toolPromptCoverage.test.ts",
         "analyze": "ANALYZE=true npm run compile:webview",
@@ -661,6 +658,7 @@
         "health": "node scripts/healthSnapshot.mjs",
         "patches:released": "node scripts/patchesReleased.mjs",
         "components:ci": "node scripts/componentCi.mjs",
+        "block-examples:render": "node scripts/block-examples/render-check.mjs",
         "health:write": "node scripts/healthSnapshot.mjs --write",
         "codemod:selftest": "node scripts/codemod/selftest.mjs",
         "test:electron": "node tests/electron/runTest.js",
@@ -703,6 +701,7 @@
         "jscpd": "^4.0.5",
         "madge": "^8.0.0",
         "mocha": "^12.0.0",
+        "playwright-core": "1.64.1",
         "prettier": "^3.6.2",
         "process": "^0.11.10",
         "style-loader": "^4.0.0",
@@ -738,7 +737,8 @@
     "overrides": {
         "brace-expansion@1": "1.1.22",
         "js-yaml@3": "3.15.2",
-        "minimatch@>=7 <11.0.1": "11.0.8",
-        "glob@>=9 <14.0.2": "14.0.6"
+        "minimatch@>=7 <11.0.10": "11.0.10",
+        "glob@>=9 <14.0.2": "14.0.6",
+        "tar@>=7 <8.0.2": "8.0.2"
     }
 }

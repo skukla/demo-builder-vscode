@@ -20,6 +20,7 @@ jest.mock('@/core/di/serviceLocator', () => ({
     ServiceLocator: { getAuthenticationService: () => mockAuthService },
 }));
 
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
 import { registerAdobeResourceTools } from '@/features/ai/server/adobeResourceTools';
 import {
     createMockAuthenticationService,
@@ -82,14 +83,11 @@ function deleteTool(auth: ReturnType<typeof authService>['auth']): Handler {
     return tools.get('delete_adobe_project')!;
 }
 
+const answerOf = (auth: ReturnType<typeof authService>['auth'], projectId: string) =>
+    deleteTool(auth)({ projectId, projectName: 'Doomed', confirm: true, confirmName: 'Doomed' });
+
 async function call(auth: ReturnType<typeof authService>['auth'], projectId: string) {
-    const out = await deleteTool(auth)({
-        projectId,
-        projectName: 'Doomed',
-        confirm: true,
-        confirmName: 'Doomed',
-    });
-    return JSON.parse(out.content[0].text);
+    return JSON.parse((await answerOf(auth, projectId)).content[0].text);
 }
 
 beforeEach(() => {
@@ -140,4 +138,6 @@ it('refuses a project the signed-in person did not create, with the reason', asy
     ]);
     expect(auth.getProject).toHaveBeenCalledWith({ orgId: 'org1', projectId: 'proj1' });
     expect(deleteConsoleProject).not.toHaveBeenCalled();
+    // AI-88: and the window says it failed, and why; it used to say done.
+    expect(outcomeOf(await answerOf(auth, 'proj1'))).toMatchObject({ kind: 'failed', said: NOT_PROJECT_OWNER_MESSAGE });
 });

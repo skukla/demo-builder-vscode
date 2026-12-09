@@ -39,7 +39,8 @@ import { commerceSaid, skipRow } from './refusedRows';
 import { counted, startRowCount } from './rowCount';
 import { andList } from '@/core/utils/andList';
 import { decideOwnedChange } from '@/core/utils/ownedChange';
-import { SETTING_PATH, configSetup, readPrevious } from '@/features/app-builder/services/storePreparation/configSetup';
+import { PlainError, plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { SETTING_PATH, configSetup, readPrevious, type RefusedSetting } from '@/features/app-builder/services/storePreparation/configSetup';
 import type { SetupDeps } from '@/features/app-builder/services/storePreparation/setupContract';
 import type { ConfigSetupItem } from '@/types/appBuilderComponents';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
@@ -84,10 +85,12 @@ export function isOffLimitsSetting(path: string): boolean {
     return NEVER_SECTIONS.includes(path.split('/')[0]) || CREDENTIAL.test(path);
 }
 
-function refusal(path: string, scope: string): string | undefined {
-    if (scope === 'store' || scope === 'stores') return `${path} is set for one store view, and Demo Builder sets store configuration store-wide or for the install's website only`;
-    if (isOffLimitsSetting(path)) return `${path} is a setting a datapack may not change`;
-    if (!ALLOWED_SECTIONS.includes(path.split('/')[0])) return `${path} is outside what a datapack may set (${andList(ALLOWED_SECTIONS)})`;
+/** Why a setting is refused, naming it by its path: the name Commerce Admin's settings go by. */
+function refusal(path: string, scope: string): PlainText | undefined {
+    const setting = plainName(path);
+    if (scope === 'store' || scope === 'stores') return plainLine`${setting} is set for one store view, and Demo Builder sets store configuration store-wide or for the install's website only`;
+    if (isOffLimitsSetting(path)) return plainLine`${setting} is a setting a datapack may not change`;
+    if (!ALLOWED_SECTIONS.includes(path.split('/')[0])) return plainLine`${setting} is outside what a datapack may set (${plainName(andList(ALLOWED_SECTIONS))})`;
     return undefined;
 }
 
@@ -98,9 +101,13 @@ function refusal(path: string, scope: string): string | undefined {
  * @throws Error naming each row refused, so nothing of this kind is written
  */
 export function packSettings(records: unknown, websiteCode: string | undefined): PackSetting[] {
-    const rows = parseRows(rowsSchema, records, 'store configuration');
+    const rows = parseRows(rowsSchema, records, plain('store configuration'));
     const refused = rows.flatMap((row) => refusal(row.path, row.scope) ?? []);
-    if (refused.length > 0) throw new Error(`The datapack's store configuration cannot be installed: ${andList(refused)}. Nothing of this kind was written.`);
+    if (refused.length > 0) {
+        throw new PlainError(
+            plainLine`The datapack's store configuration cannot be installed: ${plainAnd(refused)}. Nothing of this kind was written.`,
+        );
+    }
     return settingsOf(rows, websiteCode);
 }
 
@@ -109,7 +116,7 @@ function settingsOf(rows: ReadonlyArray<z.infer<typeof rowsSchema>[number]>, web
     const settings = new Map<string, PackSetting>();
     for (const row of rows) {
         const scope = row.scope === 'default' ? 'default' : 'website';
-        if (scope === 'website' && !websiteCode) throw new Error('The install target names no website, and the datapack sets a website setting.');
+        if (scope === 'website' && !websiteCode) throw new PlainError(plain('The install target names no website, and the datapack sets a website setting.'));
         const item: ConfigSetupItem = { path: row.path, value: row.value, scope };
         settings.set(keyOf(item), { key: keyOf(item), item });
     }
@@ -217,7 +224,7 @@ async function pendingSettings(ctx: KindContext, writing: readonly PlannedSettin
 }
 
 /** Write the planned sets and updates in one PUT; record each one Commerce saved. */
-async function writeSettings(ctx: KindContext, writing: readonly PlannedSetting[], done: SettingsDone): Promise<string[]> {
+async function writeSettings(ctx: KindContext, writing: readonly PlannedSetting[], done: SettingsDone): Promise<RefusedSetting[]> {
     if (writing.length === 0) return [];
     const items = writing.flatMap((p) => (p.item ? [p.item] : []));
     const pending = await pendingSettings(ctx, writing);
@@ -252,19 +259,14 @@ async function writeSettings(ctx: KindContext, writing: readonly PlannedSetting[
     }
     // Commerce answered, and did not save these: they never landed.
     await ctx.recorder.forgetPending(pending);
-    return applied.rejected;
+    return applied.refusedSettings ?? [];
 }
 
-/**
- * Each setting Commerce refused, skipped and named (step 14 item 3): the settings fix words a refusal
- * `<path>: <old> → <new>: <why>`, and the rest of the pack carries on.
- */
-function skipRefused(ctx: KindContext, writing: readonly PlannedSetting[], rejected: readonly string[]): void {
-    for (const text of rejected) {
-        const planned = writing.find((p) => p.item && text.startsWith(`${p.item.path}: `));
-        const path = planned?.item?.path ?? text.split(': ')[0];
-        const reason = text.slice(path.length + 2);
-        skipRow(ctx, { kind: STORE_CONFIG_KIND, key: planned?.key ?? path, reason, cause: commerceSaid(reason) });
+/** Each setting Commerce refused, skipped and named (step 14 item 3); the rest of the pack carries on. */
+function skipRefused(ctx: KindContext, refused: readonly RefusedSetting[]): void {
+    for (const setting of refused) {
+        const { why } = setting;
+        skipRow(ctx, { kind: STORE_CONFIG_KIND, key: keyOf(setting), reason: why, cause: commerceSaid(why) });
     }
 }
 
@@ -279,7 +281,8 @@ export async function installStoreConfig(ctx: KindContext, records: unknown): Pr
     const settings = packSettings(records, ctx.session.websiteCode);
     const plan = await planSettings(ctx.get, settings, ctx.recorder.created, ctx.session.websiteCode);
     const unknown = plan.filter((p) => p.outcome === 'unknown-before').map((p) => p.key);
-    if (unknown.length > 0) throw new Error(`Demo Builder cannot read what ${andList(unknown)} holds now, so it could not put it back. Nothing of this kind was written.`);
+    // The SC reads how many; the paths are the raw message, for agents and the log.
+    if (unknown.length > 0) throw new PlainError(plainLine`Demo Builder can't read what the store holds now for ${unknown.length} of the datapack's settings, so it couldn't install them in a way it can undo. Nothing of this kind was written.`, `Demo Builder cannot read what ${andList(unknown)} holds now, so it could not put it back. Nothing of this kind was written.`);
     const done = (ctx.session.settings ??= NONE());
     done.kept.push(...plan.filter((p) => p.outcome === 'kept').map((p) => p.key));
     const writing = plan.filter((p) => p.outcome === 'set' || p.outcome === 'update');
@@ -287,11 +290,11 @@ export async function installStoreConfig(ctx: KindContext, records: unknown): Pr
     // Settings keep no record by the pack's key, so this kind counts its own: each written or put back.
     const droppedKeys = dropped.map((o) => o.key ?? o.id);
     const counting = { count: startRowCount(ctx.progress, STORE_CONFIG_KIND, [...writing.map((p) => p.key), ...droppedKeys]) };
-    const rejected = await counted(counting, STORE_CONFIG_KIND, writing.map((p) => p.key), () => writeSettings(ctx, writing, done));
+    const refused = await counted(counting, STORE_CONFIG_KIND, writing.map((p) => p.key), () => writeSettings(ctx, writing, done));
     const back = await counted(counting, STORE_CONFIG_KIND, droppedKeys, () => putBackSettings(ctx, dropped, (o) => ctx.recorder.drop(o)));
     const putBack = settingsLine(back, 'Put back');
     if (putBack) done.notes.push(putBack);
-    skipRefused(ctx, writing, rejected);
+    skipRefused(ctx, refused);
 }
 
 /**
@@ -299,7 +302,7 @@ export async function installStoreConfig(ctx: KindContext, records: unknown): Pr
  * holds the value written, else kept and said. Each leaves the record once done; one Commerce
  * refuses, or whose record does not say what it held, stays on it.
  *
- * @throws Error naming each setting that could not be put back, after the rest are done
+ * @throws PlainError saying how many could not be put back (each named in its message), after the rest are done
  */
 export async function putBackSettings(
     commerce: { get: CommerceGet; send: CommerceSend },
@@ -317,14 +320,14 @@ export async function putBackSettings(
         }
         const undone = await fix.undo(fixDeps(commerce, previous.scopeCode), { kind: 'config', previous: [previous] });
         if (undone.rejected.length > 0) {
-            refused.push(...undone.rejected);
+            refused.push(...(undone.refusedSettings ?? []).map((setting) => `${setting.path}: ${setting.why}`));
             continue;
         }
         done.changes.push(...undone.changes);
         if (undone.kept) done.notes.push(undone.kept);
         await drop(object);
     }
-    if (refused.length > 0) throw new Error(`Could not put back ${andList(refused)}.`);
+    if (refused.length > 0) throw new PlainError(plainLine`Couldn't put back ${refused.length} of the settings.`, `Could not put back ${andList(refused)}.`);
     return done;
 }
 
@@ -353,7 +356,7 @@ export async function captureSettings(
     }
     if (installed[STORE_CONFIG_KIND] !== undefined) {
         // The rows' shape only: a path the install would refuse is the save's to refuse, by name (`saveStore.ts`).
-        const rows = parseRows(rowsSchema, installed[STORE_CONFIG_KIND], 'store configuration').filter((row) => row.scope !== 'store' && row.scope !== 'stores');
+        const rows = parseRows(rowsSchema, installed[STORE_CONFIG_KIND], plain('store configuration')).filter((row) => row.scope !== 'store' && row.scope !== 'stores');
         for (const { key, item } of settingsOf(rows, websiteCode)) if (!named.has(key)) named.set(key, { path: item.path, scope: item.scope });
     }
     const wanted = [...named.values()];

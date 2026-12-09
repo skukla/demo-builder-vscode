@@ -15,6 +15,7 @@
  * @module features/dashboard/handlers/finishSetupHandlers
  */
 
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { postStatusUpdate } from '@/features/dashboard/handlers/statusHandlers';
 import { finishSetupOf } from '@/features/dashboard/services/finishSetup';
 import { type CodeStepReads, checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
@@ -47,7 +48,7 @@ type Refusal = { error: HandlerResponse };
 
 const NO_PROJECT: HandlerResponse = {
     success: false,
-    error: 'No project is open.',
+    error: plain('No project is open.'),
     code: ErrorCode.PROJECT_NOT_FOUND,
 };
 
@@ -84,13 +85,13 @@ async function saveRecord(
 function stepNamed(
     opened: Opened,
     stepId: unknown,
-    which: string,
+    which: PlainText,
 ): SetupChecklistItem | HandlerResponse {
     const step = finishSetupOf(opened.project, opened.packRoot).find((item) => item.id === stepId);
     return (
         step ?? {
             success: false,
-            error: `There is no step "${String(stepId)}" ${which}.`,
+            error: plainLine`There is no step "${plainName(String(stepId))}" ${which}.`,
             code: ErrorCode.CONFIG_INVALID,
         }
     );
@@ -111,12 +112,12 @@ export const handleSetFinishSetupStep: MessageHandler<SetFinishSetupStepRequest>
 ) => {
     const opened = await openFinishSetup(context);
     if ('error' in opened) return opened.error;
-    const step = stepNamed(opened, payload?.stepId, 'to finish');
+    const step = stepNamed(opened, payload?.stepId, plain('to finish'));
     if ('success' in step) return step;
     if (!payload?.state || !STATES.has(payload.state)) {
         return {
             success: false,
-            error: 'A step is marked done, dismissed or open.',
+            error: plain('A step is marked done, dismissed or open.'),
             code: ErrorCode.CONFIG_INVALID,
         };
     }
@@ -147,7 +148,7 @@ async function checkRoot(context: HandlerContext, opened: Opened): Promise<Opene
         const { state: _given, ...kept } = given;
         return await saveRecord(context, next, PACK_ROOT_STEP_ID, kept);
     } catch (error) {
-        return { error: failure(context, error, 'The step could not be checked.') };
+        return { error: failure(context, error, plain('The step could not be checked.')) };
     }
 }
 
@@ -170,7 +171,7 @@ function stepsToCheck(opened: Opened, stepId: unknown): SetupChecklistItem[] | H
             (item) => item.checkable && item.state !== 'dismissed',
         );
     }
-    const step = stepNamed(opened, stepId, 'Demo Builder can check');
+    const step = stepNamed(opened, stepId, plain('Demo Builder can check'));
     return 'success' in step ? step : [step];
 }
 

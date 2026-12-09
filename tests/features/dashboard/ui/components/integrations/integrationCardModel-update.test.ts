@@ -11,6 +11,7 @@ import {
     type IdentifiedAppBuilderComponent,
 } from './integrationCardModel.testUtils';
 import { withUpdateStatus } from '@/features/dashboard/ui/components/integrations/integrationCardModel';
+import { plain } from '@/core/utils/plainText';
 
 const UPDATE = { commit: 'abc123', checkedAt: '2026-09-17T00:00:00Z' };
 
@@ -81,7 +82,7 @@ describe('a failed card with a recorded update', () => {
     // so it does Retry's job too, and belongs on the card that failed.
     it('an integration that failed offers Update in Retry\'s place, and keeps its error', () => {
         const card = deriveIntegrationCard(
-            integration({ status: 'error', error: 'aio said no', updateAvailable: UPDATE }),
+            integration({ status: 'error', error: plain('aio said no'), updateAvailable: UPDATE }),
         );
 
         expect(card.status).toBe('error');

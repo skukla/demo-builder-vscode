@@ -19,7 +19,7 @@ Typing "1028 Scratch B" as the project name shows `Folder: scratch-b` under the 
 hyphens, and strips every character before the first letter, so a leading number goes. Numbers
 elsewhere stay ("Scratch 1028" is `scratch-1028`). The SC sees the folder change but not why.
 
-The rule came in with `b47324f18` ("Enforce letter-start for project/site names"). Its comment says
+The rule came in with `205aceebd` ("Enforce letter-start for project/site names"). Its comment says
 the name must start with a letter "for consistency and portability", because the same normalizer
 names DA.live sites and other identifiers. Whether DA.live, GitHub or anything else actually needs
 a letter first was not checked; GitHub repository names may start with a digit

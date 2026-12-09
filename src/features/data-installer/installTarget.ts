@@ -15,7 +15,14 @@ import {
     PAAS_STORE_VIEW_CODE,
     PAAS_WEBSITE_CODE,
 } from '@/core/config/envVarKeys';
+import { plain } from '@/core/utils/plainText';
 import type { ComponentConfigs } from '@/types/components';
+
+/**
+ * What an install, a preview or a save says when it has no target: the engine's stop. An old
+ * failed-install record can hold it as its reason, so that read keeps it (`installFailure.ts`).
+ */
+export const NO_TARGET = plain('Choose the website and store view to install into first.');
 
 /** The scope an import writes into, as the wizard recorded it. */
 export interface InstallTarget {

@@ -1,13 +1,13 @@
 /**
- * Shared setup for the four HelixService suites that mock the module wall.
+ * Shared setup for the HelixService suites that mock the module wall.
  *
- * WHAT IT COVERS, AND WHAT IT DELIBERATELY DOES NOT. Seven suites cover this
+ * WHAT IT COVERS, AND WHAT IT DELIBERATELY DOES NOT. Several suites cover this
  * service. Four of them — auth-keys, persistent-keys, preview-publish and
  * rate-limiting — opened with the same ~50 lines: three module mocks, a type
  * alias, two mock-shape interfaces, and the fetch swap. Three of those four were
  * byte-identical; the fourth differed only by not mocking the logger.
  *
- * The other three (the base retry suite, credentialRefused and diagnostics)
+ * The others (the base retry suite, credentialRefused and diagnostics)
  * construct the service directly with real collaborators handed in and mock no
  * modules at all. They are NOT covered here. That is the rule this repo learned
  * the hard way on the stopDemo family: extract only what the suites AGREE on. A

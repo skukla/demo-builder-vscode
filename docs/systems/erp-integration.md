@@ -146,11 +146,11 @@ deployed before that field existed has none and trusts its folder. A card with a
 update reads **Update needed**, and **Update** leads its kebab — also on a card whose last
 deploy failed, since Update redeploys too. The pair updates as a unit from **either** card:
 the ERP first when it has newer code, then the integration when it does; a failed ERP update
-stops there. Each folder is fast-forwarded (never re-cloned), its dependencies installed, and
-the app redeployed. A folder that is current but holds code no deploy shipped is
+stops there. Each folder is moved to the new version (never re-cloned), also when its repository was made
+again with a new history, its dependencies installed, and the app redeployed. A folder that is current but holds code no deploy shipped is
 redeployed rather than answered "already up to date". The integration's redeploy
-upgrades it in Commerce. Update refuses, naming the files, when a folder holds the SC's own
-edits; **Redeploy** still deploys a folder as it is.
+upgrades it in Commerce. Update refuses when a folder holds the SC's own edits, naming the files, or
+commits made there; **Redeploy** still deploys a folder as it is.
 
 When Commerce will not upgrade the integration in place, the screen opens a confirmation
 offering **Reinstall in Commerce**: uninstall, then install the version already deployed.
@@ -178,7 +178,7 @@ name that no ERP in the project has, compared without case — made to end in "E
    unless the integration's shared rule says otherwise) is pinned on its own entry in the same
    PUT: once there are several, the integration reads an entry with no rule of its own as
    `erp_owner=<its id>` (commerce-erp-integration `router/ownership.js` `ownershipOf`). Without
-   the pin, adding Accuform on Tailspin (2026-10-22) left Tailspin ERP on a rule nobody set,
+   the pin, adding Wingtip on Tailspin (2026-10-22) left Tailspin ERP on a rule nobody set,
    owning none of 321 products. Every path that grows the list sends it here, so the pin holds
    for the card's add, `add_erp` and a deploy's relist alike;
 3. saves the new ERP's ownership rule onto its entry (`PATCH erp/erps`, `erpOwnershipSync.ts`)
@@ -249,8 +249,8 @@ ERP's. The SC never resets by hand to make the ERPs match the rules. Per ERP, in
 When a removal leaves ONE ERP, its rule is set back to everything before the fills, so a
 single-ERP project looks as it did before the second ERP was added; with no ERP on everything
 left, the pass says how many products belong to no ERP. What the SC still has to do is said in
-the answer's `warning` and on the window: "Kukla ERP owns no products yet: use Assign products
-on its card to give it some." and "3 products are claimed by both Tailspin ERP and Accuform
+the answer's `warning` and on the window: "Acme ERP owns no products yet: use Assign products
+on its card to give it some." and "3 products are claimed by both Tailspin ERP and Wingtip
 ERP; orders for them are refused until one rule changes." An ERP that owns by an attribute
 other than `erp_owner` is still told to tag products in Commerce. Anything that did not go
 right for one ERP is its note and the pass stands; a store or an integration that could not be
@@ -295,7 +295,7 @@ no product in those sets carries a value. Agents reach all four through `assign_
 
 **Its look.** The ERP picks its starting theme from a hash of its list id (demo-erp
 `lib/appearance.js` `themeForErpId`) and cannot see the other ERPs, so two can start alike
-(`tailspin` and `accuform` both hash to Foundry). Once the new ERP is deployed and linked,
+(`contoso` and `cabinets` both hash to Harbour). Once the new ERP is deployed and linked,
 before the list is sent, the add reads every ERP's look (`GET health`) and, when the new
 one's colour is another ERP's, gives it the first theme no other ERP shows, in the ERP's own
 order Harbour, Meridian, Granite, Foundry (`erpTheme.ts`, `erpAddTheme.ts`; written through

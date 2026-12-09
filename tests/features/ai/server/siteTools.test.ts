@@ -41,6 +41,7 @@ import {
     mockMigrateStorefrontNameForProject,
 } from './siteTools.testUtils';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 
 beforeEach(() => {
     resetSiteToolsMocks();
@@ -134,6 +135,21 @@ describe('set_site_admin', () => {
         expect(mockAddSiteAdmin).not.toHaveBeenCalled();
     });
 
+    // AI-91: refused with a status and no error, it read as done in the window.
+    it.each([
+        ['not_authorized', true, /you hold no admin role on this site/],
+        ['no_credential', true, /not signed in to DA\.live/],
+        ['invalid', true, /^That is not an email address\.$/],
+        ['invalid', false, /^That is the last configuration admin\./],
+        ['failed', false, /^The change did not go through\.$/],
+    ] as const)('refused as %s (adding: %s), it reads as failed, in the words of Manage Site Access', async (status, admin, said) => {
+        (admin ? mockAddSiteAdmin : mockRemoveSiteAdmin).mockResolvedValue({ status, canManage: false, verified: false });
+
+        const outcome = await harness().outcome('set_site_admin', { email: 'a@example.test', admin, confirm: true });
+
+        expect(outcome).toMatchObject({ kind: 'failed', said: expect.stringMatching(said) });
+    });
+
     it('passes the mutation result through, verified flag and all', async () => {
         mockAddSiteAdmin.mockResolvedValue({
             status: 'ok',
@@ -184,6 +200,17 @@ describe('repair_site_configuration', () => {
 
         expect(String(out.error)).toMatch(/confirm:true/);
         expect(mockRepairSiteConfigForProject).not.toHaveBeenCalled();
+    });
+
+    it.each(['failed', 'invalid'])('reads as failed in the window on %s, and still names the lost admins (EDS-86)', async (status) => {
+        const failed = { status, verified: false, error: plain('No answer came in time.'), lostGrants: ['a****@x.test'] };
+        mockRepairSiteConfigForProject.mockResolvedValue(failed);
+
+        expect(await harness().outcome('repair_site_configuration', { confirm: true })).toMatchObject({
+            kind: 'failed',
+            said: failed.error,
+        });
+        expect(await harness().call('repair_site_configuration', { confirm: true })).toMatchObject(failed);
     });
 
     it('names republish as what remains after a successful repair', async () => {
@@ -475,6 +502,17 @@ describe('migrate_storefront_name', () => {
         expect(mockMigrateStorefrontNameForProject).not.toHaveBeenCalled();
     });
 
+    it('reads as failed in the window when the moved project could not be saved (EDS-86)', async () => {
+        const said = plain('The project could not be saved.');
+        mockMigrateStorefrontNameForProject.mockResolvedValue({
+            skipped: false, migrated: true, publishKeyRenewed: true, error: said,
+        });
+
+        const outcome = await harness().outcome('migrate_storefront_name', { ...atDemo, confirm: true, confirmName: 'demo' });
+
+        expect(outcome).toMatchObject({ kind: 'failed', said });
+    });
+
     it('migrates when confirm and the echo both match', async () => {
         const out = await harness().call('migrate_storefront_name', {
             ...atDemo,
@@ -511,6 +549,28 @@ describe('migrate_storefront_name', () => {
         const renamed = { ...project, name: 'renamed' };
         persist(renamed);
         expect(saveProject).toHaveBeenCalledWith(renamed);
+    });
+
+    it('passes on a failure and the raw words behind it', async () => {
+        mockMigrateStorefrontNameForProject.mockResolvedValue({
+            skipped: false,
+            migrated: false,
+            publishKeyRenewed: false,
+            error: "The storefront couldn't be moved to its new name.",
+            agentDetail: 'Copy failed: 507',
+        });
+
+        const out = await harness().call('migrate_storefront_name', { ...atDemo, confirm: true, confirmName: 'demo' });
+
+        expect(out).toMatchObject({
+            migrated: false,
+            error: "The storefront couldn't be moved to its new name.",
+            agentDetail: 'Copy failed: 507',
+        });
+        // AI-88: the window says it failed, and why.
+        expect(
+            await harness().outcome('migrate_storefront_name', { ...atDemo, confirm: true, confirmName: 'demo' }),
+        ).toMatchObject({ kind: 'failed', said: "The storefront couldn't be moved to its new name." });
     });
 
     it('reports a publish key that was NOT re-minted', async () => {

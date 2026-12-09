@@ -25,6 +25,7 @@
 
 import * as vscode from 'vscode';
 import { RUN_ONCE, type StepRunner } from './creationPause';
+import { EDIT_CANCELLED } from './creationStop';
 import { integrationProgress, selectedEntry } from './executorAppBuilderPhase';
 import {
     applyDatapackChange,
@@ -47,6 +48,15 @@ import type { ProgressTracker } from './shared';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import {
+    PlainError,
+    plain,
+    plainJoin,
+    plainLine,
+    plainName,
+    type PlainText,
+} from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { addWithSteps, refuseAdd } from '@/features/dashboard/handlers/appBuilderComponentAdd';
 import { runGuards } from '@/features/dashboard/handlers/appBuilderComponentGuards';
 import type { GuardableResult } from '@/features/dashboard/handlers/appBuilderComponentOperation';
@@ -141,7 +151,7 @@ async function applyInPlace(
     );
     const names = delta.removed.map((id) => getAppBuilderComponent(project, id)?.name ?? id);
     if (names.length > 0 && !(await ask.removeIntegrations(names))) {
-        throw new Error('Saving changes was cancelled by user. Nothing was changed.');
+        throw new PlainError(EDIT_CANCELLED);
     }
     const destination = await planDestinationChange(
         project,
@@ -155,7 +165,7 @@ async function applyInPlace(
     const packageChange = await planPackageChange(project, changes, ask.resetStorefront);
     if (delta.added.length + delta.removed.length > 0 || destination.moves) {
         const refused = await runGuards(context, project);
-        if (refused) throw new Error(refused.error);
+        if (refused) throw new PlainError(refused.error);
     }
 
     // Removals first, so what goes is not moved; the move next, so what is added
@@ -176,7 +186,7 @@ async function applyInPlace(
     );
     // After the integrations, as in creation: a pack lands on the finished project.
     // A datapack part that stopped says why; the rest of the Edit stands (owner Q1).
-    const datapackStopped = await applyDatapackChange(
+    const { stopped: datapackStopped, note: datapackNote } = await applyDatapackChange(
         context, project, config, datapack, progressTracker, packageChange.resets, runStep,
     );
     if (datapackStopped) warnings.push(datapackStopped);
@@ -186,8 +196,9 @@ async function applyInPlace(
     warnings.push(...ending.warnings);
     project.lastModified = new Date();
     await context.stateManager.saveProject(project);
-    if (warnings.length > 0) void vscode.window.showWarningMessage(warnings.join(' '));
-    if (ending.notes.length > 0) void vscode.window.showInformationMessage(ending.notes.join(' '));
+    if (warnings.length > 0) void showPlainWarning(plainJoin(warnings));
+    const notes = [...(datapackNote ? [datapackNote] : []), ...ending.notes];
+    if (notes.length > 0) void vscode.window.showInformationMessage(plainJoin(notes));
     // The sentinel the wizard's progress screen finishes on, with what the Edit left to finish.
     await reportProjectCreated(progressTracker, project, context.logger, 'Changes applied');
     return true;
@@ -213,8 +224,8 @@ async function runEach(
         nameOf: (id: string) => string;
         run: (id: string, report: Report) => Promise<GuardableResult>;
     },
-): Promise<string[]> {
-    const warnings: string[] = [];
+): Promise<PlainText[]> {
+    const warnings: PlainText[] = [];
     for (const id of ids) {
         await runStep(each.step, async () => {
             progress.start(each.nameOf(id));
@@ -223,8 +234,9 @@ async function runEach(
                 warnings.push(...(result.warnings ?? []));
                 return undefined;
             }
-            const reason = result.error ?? `${each.nameOf(id)}: nothing was changed.`;
-            return { ...stepFailureOf(reason), reason, error: new Error(reason) };
+            const reason = result.error ?? plainLine`${plainName(each.nameOf(id))}: this step did not finish.`;
+            // The raw words go with it: the pause offers Retry by them.
+            return { ...stepFailureOf(reason, result.agentDetail), reason, error: new PlainError(reason, result.agentDetail) };
         });
     }
     return warnings;
@@ -242,7 +254,7 @@ async function addOne(
     report: Report,
 ): Promise<GuardableResult> {
     const entry = selectedEntry(config, id);
-    if (!entry) return { success: false, error: `"${id}" is not in the catalog. Nothing was added.` };
+    if (!entry) return { success: false, error: plainLine`"${plainName(id)}" is not in the catalog. Nothing was added.` };
     const refused = refuseAdd(project, entry);
     if (refused) return { success: false, error: refused.error };
     const settings = config.componentConfigs?.[id];
@@ -256,9 +268,12 @@ async function addOne(
  * before it stays in the repository's history).
  */
 async function confirmStorefrontReset(): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-        'Reset the storefront to the new package?',
-        { modal: true, detail: "Its code and content are replaced. Hand edits stay in the repository's history." },
+    const choice = await showPlainWarning(
+        plain('Reset the storefront to the new package?'),
+        {
+            modal: true,
+            detail: plain("Its code and content are replaced. Hand edits stay in the repository's history."),
+        },
         'Reset Storefront',
     );
     return choice === 'Reset Storefront';
@@ -266,10 +281,14 @@ async function confirmStorefrontReset(): Promise<boolean> {
 
 /** The confirmation before an Edit removes integrations: one modal, every name in it. */
 async function confirmRemovalModal(names: string[]): Promise<boolean> {
-    const it = names.length === 1 ? 'it' : 'them';
-    const choice = await vscode.window.showWarningMessage(
-        `Remove ${names.join(' and ')}?`,
-        { modal: true, detail: `This undeploys ${it}. You can add ${it} back later.` },
+    const it = names.length === 1 ? plain('it') : plain('them');
+    // Joined with " and " between every pair, as before (no helper writes that exact separator).
+    const all = names
+        .map(plainName)
+        .reduce<PlainText>((joined, name, i) => (i === 0 ? name : plainLine`${joined} and ${name}`), plain(''));
+    const choice = await showPlainWarning(
+        plainLine`Remove ${all}?`,
+        { modal: true, detail: plainLine`This undeploys ${it}. You can add ${it} back later.` },
         'Remove',
     );
     return choice === 'Remove';

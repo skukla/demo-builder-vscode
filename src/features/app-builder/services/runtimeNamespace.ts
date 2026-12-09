@@ -21,6 +21,7 @@ import { extractAioErrorDetail, fetchRuntimeCredentials } from './runtimeCredent
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
 import type { CommandResult } from '@/core/shell/types';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 import { parseJSON } from '@/types/typeGuards';
@@ -75,6 +76,9 @@ export function runInNamespace(
     });
 }
 
+/** A Runtime list Demo Builder could not read; the command is the raw message. */
+export const RUNTIME_LIST_UNREAD = plain("Runtime's answer was not a list Demo Builder could read.");
+
 /** The reason a command failed, in the CLI's own words where it gave any. */
 export function commandFailure(command: string, result: CommandResult): string {
     const detail = extractAioErrorDetail(result.stderr) || `exited with code ${result.code}`;
@@ -126,7 +130,7 @@ export async function listRuntimeNames(
     }
     const parsed = parseJSON<Array<{ name?: string }>>(result.stdout.trim());
     if (!Array.isArray(parsed)) {
-        throw new Error(`${command}: the answer was not a list`);
+        throw new PlainError(RUNTIME_LIST_UNREAD, `${command}: the answer was not a list`);
     }
     return parsed.map((entry) => entry.name ?? '').filter(Boolean);
 }

@@ -12,9 +12,11 @@
  * @module features/eds/services/helix/helixCodeOperations
  */
 
+import { helixStatusSaid } from '../errorFormatters';
 import type { HelixAdminAuth } from './helixAdminAuth';
-import { ADMIN_API_401_MESSAGE, getXError, throwCredentialRefused } from './helixAdminErrors';
+import { adminApi401, getXError, throwCredentialRefused } from './helixAdminErrors';
 import { buildPartitionUrl, normalizeWebPath as normalizeHelixPath } from './helixApiClient';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -85,17 +87,20 @@ export async function purgeCacheAll(
 
     // 401 is authentication failure
     if (response.status === 401) {
-        throw new Error(ADMIN_API_401_MESSAGE);
+        throw adminApi401();
     }
 
     // 403 is a refused credential, as on preview and publish — an expired admin
     // Bearer is refused with the same x-error as a missing role.
     if (response.status === 403) {
-        await throwCredentialRefused(response, 'purge this site cache');
+        await throwCredentialRefused(response, plain('purge this site cache'));
     }
 
     if (!response.ok) {
-        throw new Error(`Failed to purge cache: ${response.status} ${response.statusText}`);
+        throw new PlainError(
+            helixStatusSaid(response.status, plain('Failed to purge cache')),
+            `Failed to purge cache: ${response.status} ${response.statusText}`,
+        );
     }
 
     logger.debug('[Helix] Successfully purged all cached content');
@@ -151,11 +156,11 @@ export async function previewCode(
         });
 
         if (response.status === 401) {
-            throw new Error(ADMIN_API_401_MESSAGE);
+            throw adminApi401();
         }
 
         if (response.status === 403) {
-            await throwCredentialRefused(response, 'preview this code');
+            await throwCredentialRefused(response, plain('preview this code'));
         }
 
         // Helix's code mirror hasn't caught up with the just-pushed commit
@@ -178,7 +183,8 @@ export async function previewCode(
         }
 
         if (!response.ok) {
-            throw new Error(
+            throw new PlainError(
+                helixStatusSaid(response.status, plain("Adobe didn't accept the code.")),
                 `Failed to preview code: ${response.status} ${response.statusText}` +
                     (reason ? ` — ${reason}` : ''),
             );
@@ -231,11 +237,12 @@ export async function deleteCode(
         return;
     }
     if (response.status === 401) {
-        throw new Error(ADMIN_API_401_MESSAGE);
+        throw adminApi401();
     }
     if (!response.ok) {
         const reason = getXError(response);
-        throw new Error(
+        throw new PlainError(
+            plainLine`Couldn't delete ${plainName(cleanPath)} from the site's code`,
             `Failed to delete code ${cleanPath}: ${response.status} ${response.statusText}` +
                 (reason ? ` — ${reason}` : ''),
         );

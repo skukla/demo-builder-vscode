@@ -98,7 +98,7 @@ describe('handleGetProjects — mesh enrichment gate', () => {
         const result = await handleGetProjects(context);
 
         expect(dataOf(result).projects[0].meshStatusSummary).toBeUndefined();
-        expect(context.stateManager.saveProject).not.toHaveBeenCalled();
+        expect(context.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
     });
 
     it('leaves a project with configs but NO mesh component unenriched and unsaved', async () => {
@@ -113,7 +113,7 @@ describe('handleGetProjects — mesh enrichment gate', () => {
         const result = await handleGetProjects(context);
 
         expect(dataOf(result).projects[0].meshStatusSummary).toBeUndefined();
-        expect(context.stateManager.saveProject).not.toHaveBeenCalled();
+        expect(context.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
     });
 
     it('hands the staleness detector the project, its configs and both located services', async () => {

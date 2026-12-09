@@ -17,6 +17,7 @@ import { StatusDisplay, type StatusDisplayProps } from '@/core/ui/components/fee
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { DialogOutcomeBody, type DialogOutcome, type ReportOutcome } from '@/core/ui/components/ui/DialogOutcome';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import type { AdobeAuthSessionState } from '@/types/webview';
 import { NavigableStepProps } from '@/types/wizard';
@@ -38,7 +39,7 @@ type AdobeAuthStepProps = Omit<NavigableStepProps, 'state'> & {
 interface AuthViewInputs {
     state: AdobeAuthSessionState;
     authStatus?: string;
-    authSubMessage?: string;
+    authSubMessage?: PlainText;
     authTimeout: boolean;
     checkAuthentication: () => void;
     handleLogin: (force?: boolean, fresh?: boolean) => void;
@@ -50,7 +51,7 @@ function sessionViews({ state, handleLogin }: AuthViewInputs): StatusDisplayProp
     // Switching orgs requires re-authentication: IMS tokens are org-bound, so the
     // only way to reach a different org is a forced sign-in, where the browser
     // presents the account/org chooser. The wizard then reflects whichever org you
-    // land on. See .rptc/plans/adobe-org-context-self-heal/overview.md.
+    // land on. See .rptc/complete/adobe-org-context-self-heal/overview.md.
     const switchAccount = () => handleLogin(true);
     // Renewing the session is a fresh sign-in of the same account, not an org switch
     // (owner, 2026-11-18).
@@ -60,7 +61,7 @@ function sessionViews({ state, handleLogin }: AuthViewInputs): StatusDisplayProp
         views.push({
             variant: 'warning',
             title: 'Session Expiring Soon',
-            message: `Your Adobe session expires in ${adobeAuth.tokenExpiresIn || 0} ${adobeAuth.tokenExpiresIn === 1 ? 'minute' : 'minutes'}. Please re-authenticate to avoid interruption during project setup.`,
+            message: plainLine`Your Adobe session expires in ${adobeAuth.tokenExpiresIn || 0} ${adobeAuth.tokenExpiresIn === 1 ? plain('minute') : plain('minutes')}. Please re-authenticate to avoid interruption during project setup.`,
             centerMessage: true,
             maxWidth: '520px',
             actions: [{ label: 'Re-Authenticate Now', icon: <Login size="S" />, variant: 'accent', onPress: renewSession }],
@@ -70,7 +71,7 @@ function sessionViews({ state, handleLogin }: AuthViewInputs): StatusDisplayProp
         views.push({
             variant: 'success',
             title: 'Connected',
-            message: adobeOrg.name ?? adobeOrg.id,
+            message: plainName(adobeOrg.name ?? adobeOrg.id),
             actions: [{ label: 'Switch IMS Org', icon: <Login size="S" />, variant: 'secondary', onPress: switchAccount }],
         });
     }
@@ -87,15 +88,28 @@ function sessionViews({ state, handleLogin }: AuthViewInputs): StatusDisplayProp
     return views;
 }
 
-/** What a sign-in that did not land says: the account has no App Builder, or the connection failed. */
+/** Our words for a sign-in that did not land, when the sign-in itself said none. */
+function authFailureWords(noAppBuilder: boolean): PlainText {
+    if (noAppBuilder) {
+        return plain('You need Developer or System Admin role in an Adobe organization with App Builder access.');
+    }
+    return plain("Couldn't connect to Adobe services. Check your internet connection.");
+}
+
+/** The heading names the cause: no App Builder, a sign-in that could not start, or the connection. */
+function authErrorTitle(code: ErrorCode | undefined): string {
+    if (code === ErrorCode.AUTH_NO_APP_BUILDER) return 'Insufficient Privileges';
+    if (code === ErrorCode.UNKNOWN) return 'Sign-In Failed';
+    return 'Connection Issue';
+}
+
+/** What a sign-in that did not land says; its heading comes from `authErrorTitle`. */
 function authErrorView({ state, authSubMessage, checkAuthentication, handleLogin }: AuthViewInputs): StatusDisplayProps {
     const noAppBuilder = state.adobeAuth.code === ErrorCode.AUTH_NO_APP_BUILDER;
     return {
         variant: noAppBuilder ? 'warning' : 'error',
-        title: noAppBuilder ? 'Insufficient Privileges' : 'Connection Issue',
-        message: authSubMessage || (noAppBuilder
-            ? 'You need Developer or System Admin role in an Adobe organization with App Builder access.'
-            : "Couldn't connect to Adobe services. Check your internet connection."),
+        title: authErrorTitle(state.adobeAuth.code),
+        message: authSubMessage || authFailureWords(noAppBuilder),
         centerMessage: true,
         maxWidth: '520px',
         actions: noAppBuilder
@@ -117,7 +131,8 @@ function signedOutViews(inputs: AuthViewInputs): StatusDisplayProps[] {
             variant: 'info',
             icon: <Key UNSAFE_className="text-gray-500" size="L" />,
             title: authStatus || 'Sign In to Adobe',
-            message: authSubMessage || 'Connect your Adobe account to create and deploy App Builder applications.',
+            message: authSubMessage
+                || plain('Connect your Adobe account to create and deploy App Builder applications.'),
             centerMessage: true,
             maxWidth: '520px',
             actions: [{ label: 'Sign In with Adobe', icon: <Login size="S" />, variant: 'accent', onPress: () => handleLogin(false) }],
@@ -128,7 +143,7 @@ function signedOutViews(inputs: AuthViewInputs): StatusDisplayProps[] {
         views.push({
             variant: 'error',
             title: 'Authentication Timed Out',
-            message: 'The browser authentication window may have been closed or the session expired.',
+            message: plain('The browser authentication window may have been closed or the session expired.'),
             centerMessage: true,
             maxWidth: '520px',
             actions: [{ label: 'Retry Login', icon: <Login size="S" />, variant: 'accent', onPress: () => handleLogin(false) }],

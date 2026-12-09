@@ -55,6 +55,10 @@ export class StateManager implements StateManagerInterface {
     // Only explicit user actions should call saveProject()
     private dirtyFields: Set<keyof Project> = new Set();
 
+    // Each project's mesh status as last saved here, by path. The manifest does not hold it, and a
+    // project need not be open to have one: the projects list works it out for every project.
+    private meshStatuses = new Map<string, Project['meshStatusSummary']>();
+
     constructor(context: vscode.ExtensionContext) {
         this.context = context;
         this.stateFile = path.join(os.homedir(), '.demo-builder', 'state.json');
@@ -66,7 +70,7 @@ export class StateManager implements StateManagerInterface {
         };
 
         // Initialize delegated services
-        this.projectFileLoader = new ProjectFileLoader(this.logger);
+        this.projectFileLoader = new ProjectFileLoader(this.logger, context.globalState);
         this.projectConfigWriter = new ProjectConfigWriter(this.logger);
         this.recentProjectsManager = new RecentProjectsManager(this.logger);
         this.projectDirectoryScanner = new ProjectDirectoryScanner(this.logger);
@@ -267,6 +271,7 @@ export class StateManager implements StateManagerInterface {
             }
 
             this.state.currentProject = project;
+            this.meshStatuses.set(project.path, project.meshStatusSummary);
             await this.saveState();
 
             // Save project-specific config via delegated service
@@ -294,6 +299,9 @@ export class StateManager implements StateManagerInterface {
      */
     public async saveProjectConfigOnly(project: Project): Promise<void> {
         return StateManager.saveLock.run(async () => {
+            if (project.meshStatusSummary) {
+                this.meshStatuses.set(project.path, project.meshStatusSummary);
+            }
             await this.projectConfigWriter.saveProjectConfig(
                 project,
                 this.state.currentProject?.path,
@@ -421,8 +429,8 @@ export class StateManager implements StateManagerInterface {
     ): Promise<Project | null> {
         const project = await this.projectFileLoader.loadProject(projectPath, terminalProvider);
         // Preserve runtime-only state not stored in the manifest
-        if (project && this.state.currentProject?.path === projectPath) {
-            project.meshStatusSummary = this.state.currentProject.meshStatusSummary;
+        if (project && this.meshStatuses.has(projectPath)) {
+            project.meshStatusSummary = this.meshStatuses.get(projectPath);
         }
         return project;
     }

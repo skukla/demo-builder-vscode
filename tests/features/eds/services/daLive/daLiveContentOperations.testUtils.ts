@@ -7,12 +7,10 @@
  * behind in a spec loads the real module before these mocks register.
  *
  * Extracted 2026-08-30 (lane C1) from byte-identical copies in:
- *   daLiveBlockLibraryOperations-blockDocPages.test.ts   (renamed 2026-10-10)
  *   daLiveContentOperations-enumeration.test.ts
- *   daLiveBlockLibraryOperations-library-cdnCopy.test.ts   (renamed 2026-10-10)
- *   daLiveBlockLibraryOperations-library-creation.test.ts   (renamed 2026-10-10)
  *   daLiveContentOperations-transform.test.ts
  *   daLiveContentOperations-utils.test.ts
+ * and three block-library suites removed 2026-11-23 with the build they covered.
  */
 
 // Mock global fetch
@@ -37,8 +35,8 @@ export interface ContentOperationsHarness {
 /**
  * The `beforeEach` the enumeration and transform suites shared verbatim.
  *
- * `mock-ims-token` is the literal seven suites in this directory use. Four
- * others use `test-token` and one uses `mock-token` — nothing asserts on any of
+ * `mock-ims-token` is the literal most suites in this directory use. Others
+ * use `test-token` or `mock-token` — nothing asserts on any of
  * them, so the divergence is cosmetic, but it is why this helper covers the
  * suites it does rather than the whole directory.
  */

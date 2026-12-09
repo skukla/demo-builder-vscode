@@ -9,7 +9,7 @@ RPTC re-init step; it runs FIRST every time, regardless of plan size.
       executor loads the workflow context, skills, and SOPs.
 - [ ] Confirm the working tree is the D2 worktree
       (`demo-builder-vscode.worktrees/feature/appbuilder-deployable-model-d2`) on
-      `feature/appbuilder-deployable-model-d2` (develop + merged D1, commit `18d5e878`).
+      `feature/appbuilder-deployable-model-d2` (develop + merged D1, commit `ff2a3a3f`).
 - [ ] Verify `.claude/` config is present in this worktree (settings/skills/permissions are per-checkout
       and gitignored — see project memory "Worktree .claude Config Gotcha"). Copy from the main checkout
       if missing.

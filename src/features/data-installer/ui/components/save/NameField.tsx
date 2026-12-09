@@ -10,14 +10,15 @@
 
 import React from 'react';
 import { FormField } from '@/core/ui/components/forms/FormField';
+import type { PlainText } from '@/core/utils/plainText';
 
 export interface NameFieldProps {
     name: string;
     onChange: (name: string) => void;
     /** Why the name was refused, once Save was pressed with one it refuses. */
-    error?: string;
+    error?: PlainText;
     /** The longest reason it could show: the room kept under the field. */
-    room: string;
+    room: PlainText;
 }
 
 const NO_CHANGE = (): void => undefined;

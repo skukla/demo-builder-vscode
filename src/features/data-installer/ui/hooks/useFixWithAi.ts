@@ -11,6 +11,7 @@
 
 import { useCallback, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import type { PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 import type { FixDatapackImportWithAiRequest } from '@/types/webviewRequests';
 
@@ -18,7 +19,7 @@ import type { FixDatapackImportWithAiRequest } from '@/types/webviewRequests';
 export interface FixWithAi {
     fixWithAi: () => void;
     /** The extension's refusal, for the problem line; absent when the AI opened or nothing was pressed. */
-    problem?: string;
+    problem?: PlainText;
 }
 
 /**
@@ -26,7 +27,7 @@ export interface FixWithAi {
  * @returns the press, and its refusal
  */
 export function useFixWithAi(from?: FixDatapackImportWithAiRequest['from']): FixWithAi {
-    const [problem, setProblem] = useState<string | undefined>(undefined);
+    const [problem, setProblem] = useState<PlainText | undefined>(undefined);
     const fixWithAi = useCallback((): void => {
         setProblem(undefined);
         const request: FixDatapackImportWithAiRequest = from ? { from } : {};

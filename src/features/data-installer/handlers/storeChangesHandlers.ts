@@ -39,7 +39,8 @@
  * @module features/data-installer/handlers/storeChangesHandlers
  */
 
-import { KIND_NOUNS, PICKABLE_KINDS, type PickableKind, type Selections, type StorePicks, isPickableKind, pickCount, picksOf, wholeKindsOf } from '../pickableKinds';
+import { PICKABLE_KINDS, type PickableKind, type Selections, type StorePicks, isPickableKind, pickCount, picksOf, wholeKindsOf } from '../pickableKinds';
+import { nounOf } from '../plainFailure';
 import { layerFinder, projectCommerce, readPackItems } from '../services/buildDatapackEngine';
 import type { ReadWindowUse } from '../services/commerceReadWindow';
 import { addedSinceInstall } from '../services/demoBuilderEngine/demoAdditions';
@@ -50,6 +51,7 @@ import { countPickable, listPickable } from '../services/demoBuilderEngine/saveS
 import type { StoreChangesDeps } from '../services/demoBuilderEngine/storeAccess';
 import { previewChanges } from '../services/demoBuilderEngine/storeChanges';
 import { verifyPackInstall } from '../services/demoBuilderEngine/verifyInstall';
+import { replacesHeld } from '../switchWords';
 import type { DatapackSetupStep } from '../types';
 import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { resolveDatapackWriteAccess } from './datapackWriteGate';
@@ -57,6 +59,7 @@ import { installedElsewhere } from './installedElsewhere';
 import { libraryReads } from './libraryReads';
 import { failure, saveInWindow, saveIntoFor, saveToPack } from './packSave';
 import { DATAPACK_SAVE_OPERATION_ID } from '@/core/utils/operationIds';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import { narrateOutcomeToModal } from '@/core/vscode/operationProgress';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
@@ -92,6 +95,10 @@ export interface StoreChangesPayload extends Partial<Omit<SaveStoreChangesReques
      * take that the pack does not hold, by type (step-07 E1). The preview's and the changes read's.
      */
     added?: boolean;
+    /** The changes read only: also what of the SC's keeps part of the datapack in the store, which the window asks about (DI-40). */
+    holders?: boolean;
+    /** With `holders`, a switch: the different datapack installed next. Checked where it is read. */
+    next?: { name?: unknown; version?: unknown };
     /** Save only: must be true. */
     confirm?: boolean;
 }
@@ -108,11 +115,11 @@ interface OpenedStore extends ProjectStore {
     source?: DatapackStoreName;
 }
 
-export function readPayload(payload: StoreChangesPayload | undefined): { pack: DatapackId; source?: DatapackStoreName } | { error: string } {
-    if (!payload?.datapackName || !payload.version) return { error: 'A datapack name and version are required.' };
+export function readPayload(payload: StoreChangesPayload | undefined): { pack: DatapackId; source?: DatapackStoreName } | { error: PlainText } {
+    if (!payload?.datapackName || !payload.version) return { error: plain('A datapack name and version are required.') };
     const { source } = payload;
     if (source !== undefined && source !== 'installer' && source !== 'library') {
-        return { error: `There is no datapack store called ${source}: it is installer or library.` };
+        return { error: plainLine`There is no datapack store called ${plainName(source)}: it is installer or library.` };
     }
     return { pack: { name: payload.datapackName, version: payload.version }, ...(source ? { source } : {}) };
 }
@@ -191,12 +198,20 @@ async function openStoreChanges(context: HandlerContext, payload: StoreChangesPa
  * The pack a save or a pick list is of: the one named, else the project's own when Demo Builder
  * installed it (its record is on disk), else none: a store Demo Builder did not fill.
  */
-export async function packToSave(project: Project, payload: StoreChangesPayload | undefined): Promise<{ pack?: DatapackId; source?: DatapackStoreName } | { error: string }> {
+export async function packToSave(project: Project, payload: StoreChangesPayload | undefined): Promise<{ pack?: DatapackId; source?: DatapackStoreName } | { error: PlainText }> {
     if (payload?.datapackName || payload?.version) return readPayload(payload);
     const held = project.datapack;
     if (!held) return {};
     const pack = { name: held.name, version: held.version };
     return (await readInstallRecord(nodeRecordFiles, project.path, pack)) ? { pack, ...(held.store ? { source: held.store } : {}) } : {};
+}
+
+/** The pack the project uses that installing `pack` would uninstall first, as the install decides it. */
+async function replacedBy(project: Project, pack: DatapackId): Promise<DatapackId | undefined> {
+    const held = project.datapack;
+    if (!held) return undefined;
+    const hasRecord = (await readInstallRecord(nodeRecordFiles, project.path, held)) !== undefined;
+    return replacesHeld(held, pack, hasRecord) ? { name: held.name, version: held.version } : undefined;
 }
 
 /**
@@ -209,9 +224,9 @@ export async function packToSave(project: Project, payload: StoreChangesPayload 
  */
 export async function openSave(context: HandlerContext, payload: StoreChangesPayload, use?: ReadWindowUse): Promise<SaveOpened | { response: HandlerResponse }> {
     const read = picksOf(payload.selections);
-    if ('error' in read) return { response: { success: false, error: read.error } };
+    if ('error' in read) return { response: { success: false, error: PICKS_UNREAD, agentDetail: read.error } };
     const whole = wholeKindsOf(payload.wholeKinds);
-    if ('error' in whole) return { response: { success: false, error: whole.error } };
+    if ('error' in whole) return { response: { success: false, error: PICKS_UNREAD, agentDetail: whole.error } };
     const store = await openProjectStore(context, use);
     if ('response' in store) return store;
     const target = await packToSave(store.project, payload);
@@ -220,13 +235,17 @@ export async function openSave(context: HandlerContext, payload: StoreChangesPay
     return { ...store, ...target, picks: read.picks, wholeKinds: whole.kinds };
 }
 
+/** The picks an agent sent are not in the shape a save takes; `agentDetail` says how they should be. */
+const PICKS_UNREAD = plain('The items picked to save could not be read.');
+
 /**
  * A save from a datapack takes everything the demo uses, so there is nothing left to pick: Add
  * Unused Items was removed (overview 7b, 2026-11-10). Picks are a save from nothing's alone.
  */
 const PICKS_WITH_PACK: HandlerResponse = {
     success: false,
-    error: "A save from a datapack takes everything this demo uses, so selections cannot be sent with one, nor wholeKinds. Send them only for a save with no datapack, with saveAs.",
+    error: plain('A save from a datapack takes everything this demo uses, so nothing can be picked for it.'),
+    agentDetail: 'selections and wholeKinds cannot be sent with a save from a datapack. Send them only for a save with no datapack, with saveAs.',
     code: ErrorCode.INVALID_OPERATION,
 };
 
@@ -251,7 +270,7 @@ function setupStepAnswer(pack: DatapackId, step: PackRootStep | undefined): Hand
  */
 export async function listPickableItems(context: HandlerContext, payload: (StoreChangesPayload & { dataType?: string }) | undefined): Promise<HandlerResponse> {
     const kind = payload?.dataType ?? '';
-    if (!isPickableKind(kind)) return { success: false, error: `Choose what to list: one of ${PICKABLE_KINDS.join(', ')}.` };
+    if (!isPickableKind(kind)) return { success: false, error: plain("That data type can't be listed for picking."), agentDetail: `Choose what to list: one of ${PICKABLE_KINDS.join(', ')}.` };
     const store = await openProjectStore(context);
     if ('response' in store) return store.response;
     const target = await packToSave(store.project, payload);
@@ -259,7 +278,7 @@ export async function listPickableItems(context: HandlerContext, payload: (Store
     try {
         return { success: true, data: await listPickable(store.deps, kind, target.pack, target.source) };
     } catch (error) {
-        return failure(context, error, `Commerce's ${KIND_NOUNS[kind][1]} could not be listed.`);
+        return failure(context, error, plainLine`Commerce's ${nounOf(kind, 2)} could not be listed.`);
     }
 }
 
@@ -276,7 +295,7 @@ export async function countPickableItems(context: HandlerContext, payload: Store
     try {
         return { success: true, data: await countPickable(store.deps, target.pack, target.source) };
     } catch (error) {
-        return failure(context, error, "Commerce's items could not be counted.");
+        return failure(context, error, plain("Commerce's items could not be counted."));
     }
 }
 
@@ -309,7 +328,8 @@ export async function saveFromStore(context: HandlerContext, payload: StoreSaveP
     if (named.length > 0) {
         return {
             success: false,
-            error: `A save goes into My Datapacks under the project's datapack or saveAs, so ${named.join(', ')} cannot be sent. Send selections and/or wholeKinds, and saveAs with a name for a new datapack.`,
+            error: plain("A save goes into My Datapacks under this project's datapack or a new name, so it can't name another datapack."),
+            agentDetail: `${named.join(', ')} cannot be sent. Send selections and/or wholeKinds, and saveAs with a name for a new datapack.`,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -337,7 +357,7 @@ export const storeChangesHandlers = defineHandlers({
         try {
             return setupStepAnswer(opened.pack, await checkRecordedRootStep(opened.deps, opened.pack));
         } catch (error) {
-            return failure(context, error, 'The step could not be checked.');
+            return failure(context, error, plain('The step could not be checked.'));
         }
     },
 
@@ -350,11 +370,12 @@ export const storeChangesHandlers = defineHandlers({
         if ('response' in opened) return opened.response;
         try {
             const source = opened.source ?? 'installer';
-            const preview = await previewChanges(opened.deps, opened.pack, source, payload?.dataTypes);
+            const replaces = await replacedBy(opened.project, opened.pack);
+            const preview = await previewChanges(opened.deps, opened.pack, source, payload?.dataTypes, replaces ? { replaces } : {});
             const added = payload?.added === true ? { added: await addedSinceInstall(opened.deps, opened.pack, savedFrom(opened.project, opened.pack, opened.source)) } : {};
             return { success: true, data: { datapackName: opened.pack.name, version: opened.pack.version, ...preview, ...added } };
         } catch (error) {
-            return failure(context, error, 'What installing again would change could not be read.');
+            return failure(context, error, plain('What installing again would change could not be read.'));
         }
     },
 
@@ -366,7 +387,7 @@ export const storeChangesHandlers = defineHandlers({
             const check = await verifyPackInstall(opened.deps, opened.pack, opened.source ?? 'installer');
             return { success: true, data: { datapackName: opened.pack.name, version: opened.pack.version, ...check } };
         } catch (error) {
-            return failure(context, error, 'Commerce could not be checked against the datapack.');
+            return failure(context, error, plain('Commerce could not be checked against the datapack.'));
         }
     },
 
@@ -375,7 +396,8 @@ export const storeChangesHandlers = defineHandlers({
             if (payload?.confirm !== true) {
                 return {
                     success: false,
-                    error: "This saves Commerce's copy of the datapack, and anything picked, into My Datapacks: a new version of this demo's datapack when it is yours, else a new datapack named by saveAs. Confirm to proceed.",
+                    error: plain("Saving Commerce's copy of the datapack into My Datapacks wasn't confirmed, so nothing was saved."),
+                    agentDetail: 'A new version of this demo\'s datapack when it is yours, else a new datapack named by saveAs. Send confirm:true to proceed.',
                     code: ErrorCode.INVALID_OPERATION,
                 };
             }

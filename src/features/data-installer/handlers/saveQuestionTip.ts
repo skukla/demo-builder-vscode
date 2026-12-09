@@ -12,6 +12,7 @@
 
 import * as vscode from 'vscode';
 import { showOneTimeTip } from '@/core/utils/oneTimeTip';
+import { plain } from '@/core/utils/plainText';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 const OPEN_SETTINGS = 'Open Settings';
@@ -21,7 +22,7 @@ export const saveQuestionTipHandlers = defineHandlers({
     'datapack-save-question-answered': async (context: HandlerContext): Promise<HandlerResponse> => {
         showOneTimeTip(context.context.globalState, {
             stateKey: 'dataInstaller.saveQuestionTipShown',
-            message: 'Tip: You can customize saving changes in Settings → Demo Builder',
+            message: plain('Tip: You can customize saving changes in Settings → Demo Builder'),
             actions: [OPEN_SETTINGS],
             onAction: (selection) => {
                 if (selection === OPEN_SETTINGS) {

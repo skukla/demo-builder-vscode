@@ -22,6 +22,7 @@ import type {
     SubscribedService,
 } from './types';
 import { getLogger } from '@/core/logging/debugLogger';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { tryWithTimeout , firstSuccess } from '@/core/utils/promiseUtils';
 import { SingleFlight } from '@/core/utils/singleFlight';
 import { sleep } from '@/core/utils/sleep';
@@ -58,7 +59,7 @@ interface SubscribeResponseBody {
  * — so the Data Installer's ACCS credential provisioning (removed 2026-10-28, DI-6)
  * went on to return a scope-less credential whose only symptom was a pre-flight 400
  * minutes later, in a different feature, with nothing connecting the two. Measured 2026-08-16 against an org
- * holding no ACCS product (`.rptc/plans/data-installer-credential-broker/step-05.md`).
+ * holding no ACCS product (`.rptc/complete/data-installer-credential-broker/step-05.md`).
  *
  * **Only positive evidence fails.** The SDK does not always return a body, and an
  * absent one cannot be distinguished from a success — so a missing body, a missing
@@ -81,7 +82,8 @@ function assertSubscribeAccepted(response: SDKResponse<unknown> | undefined): vo
         .map((d) => (d.sdkCode ? `${d.sdkCode}: ${d.message ?? `HTTP ${d.code}`}` : d.message))
         .filter(Boolean);
     const named = reasons.length > 0 ? reasons.join('; ') : refusedCodes.join(', ');
-    throw new Error(`Adobe refused the API subscription — ${named}`);
+    // The service's own reasons are the raw message, for the log and the agent (PL-124).
+    throw new PlainError(plain('Adobe refused the API subscription.'), `Adobe refused the API subscription — ${named}`);
 }
 
 /**
@@ -248,7 +250,7 @@ export class AdobeOrgServices {
      * Every service a credential is subscribed to, WITH the product profiles each
      * holds — what a subscribe must carry forward, because Adobe's subscribe call
      * REPLACES a credential's whole list (a deploy that sent only what it needed
-     * removed ACCS-REST-API and its profile from Kukla Bodea / Stage, 2026-09-19).
+     * removed ACCS-REST-API and its profile from Acme Bodea / Stage, 2026-09-19).
      *
      * `sdkList` from `getIntegration`, then `getSDKProperties` per service for its
      * `licenseConfigs`. Never throws: ANY failed read answers `undefined` — unknown —

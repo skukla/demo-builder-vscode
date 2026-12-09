@@ -52,4 +52,4 @@ Recommendation first in each.
 
 - Backlog check passes (258 items). Every tonight commit is logged.
 - Hygiene scan: one stale citation fixed (PL-56b). Three others point into the ERP and integration repos and are not errors. Two items whose cited code moved tonight (export, import) were moved by PL-56e itself.
-- Commits: `2bad0aeca`, `361bbe56f`, `d672ddd0f`, `0f4d01ba2`, merge `1168914ce`, plus backlog log commits.
+- Commits: `b5942dbad`, `ce2bf1b07`, `21a99cf06`, `3d191e845`, merge `3ecba8c60`, plus backlog log commits.

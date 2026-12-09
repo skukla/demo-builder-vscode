@@ -205,7 +205,7 @@ Docs, all read 2026-10-04 via WebFetch (small-model summaries, quoted strings ar
 - Tried, 404: developer.adobe.com/events/docs/guides/api/eventsingress_api(/) and
   .../guides/using/custom-events/
 
-Code, all read 2026-10-04 (root `/Users/kukla/Documents/Repositories/app-builder/adobe-demo-system/`):
+Code, all read 2026-10-04 (root `/Users/acme/Documents/Repositories/app-builder/adobe-demo-system/`):
 - `commerce-erp-integration/app.commerce.config.ts` (lines 3-4, 243-270, 381-)
 - `commerce-erp-integration/node_modules/@adobe/aio-commerce-lib-app/dist/es/app-DwSqUkJA.d.mts` (860-868)
 - `commerce-erp-integration/src/commerce-extensibility-1/actions/ingestion/webhook/index.js` (51-60)

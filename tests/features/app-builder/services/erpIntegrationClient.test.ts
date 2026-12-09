@@ -610,9 +610,10 @@ describe("callErpApi — the ERP's own routes", () => {
 
     it('refuses a malformed route and an action the ERP does not deploy, before any call', async () => {
         const fetchImpl = answering(200, {});
-        expect(
-            await callErpApi(ERP_URLS, AUTH, 'GET', '../admin', undefined, fetchImpl)
-        ).toHaveProperty('refusal');
+        expect(await callErpApi(ERP_URLS, AUTH, 'GET', '../admin', undefined, fetchImpl)).toEqual({
+            refusal: "That isn't a route the ERP has.",
+            agentDetail: 'An ERP route is <action>[/<rest>], e.g. "partners/C2" or "orders/0000001003/confirm".',
+        });
         expect(
             await callErpApi(ERP_URLS, AUTH, 'GET', 'https://x/partners', undefined, fetchImpl)
         ).toHaveProperty('refusal');

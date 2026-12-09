@@ -20,6 +20,7 @@ import {
     sent,
 } from './ProjectClearWindow.testUtils';
 import { RETRIES_BEFORE_FIX } from '@/core/utils/fixWithAi';
+import { plain } from '@/core/utils/plainText';
 import type { ClearCheck } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
 
@@ -33,7 +34,7 @@ function unreadCheck(kind: 'slow' | 'refused' | 'strange'): ClearCheck {
         ],
         records: { ...BODEA_CHECK.records, companies: { removed: [], kept: [] } },
         unread: { companies: kind },
-        ...(kind === 'slow' ? { problem: "Commerce didn't answer for Companies." } : {}),
+        ...(kind === 'slow' ? { problem: plain("Commerce didn't answer for Companies.") } : {}),
     };
 }
 
@@ -120,8 +121,9 @@ describe('the summary', () => {
     });
 
     it('says another project uses the website as a notice, and still offers the clearing (P6-Q2)', async () => {
-        const warning =
-            'The project Neighbour also uses the website bodea. Clearing it also removes what was added there by hand for that project.';
+        const warning = plain(
+            'The project Neighbour also uses the website bodea. Clearing it also removes what was added there by hand for that project.'
+        );
         answering({ ...BODEA_CHECK, warning });
 
         await openWindow();

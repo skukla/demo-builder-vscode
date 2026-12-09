@@ -1,7 +1,7 @@
 /**
  * Shared fixtures for the meshSetupService suites.
  *
- * The three suites differ in WHAT they drive — the original one covers the
+ * The suites differ in WHAT they drive — the original one covers the
  * happy path and the wizard-config precedence, `-deployment` covers the retry
  * loop and the deploy-success bookkeeping, `-linking` covers linkExistingMesh —
  * but they all need the same project shape: one mesh component instance whose

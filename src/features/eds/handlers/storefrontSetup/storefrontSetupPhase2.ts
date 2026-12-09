@@ -36,12 +36,13 @@ import { addPdpCaveat, describeSmart404Skip } from '../edsHelpers';
 import type { StorefrontSetupStartPayload } from './storefrontSetupHandlers';
 import type { RepoInfo, SetupServices } from './storefrontSetupTypes';
 import { OPERATION_STAGES as S } from '@/core/utils/operationStages';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { jobLine } from '@/core/utils/storefrontJobs';
 import {
     getBlockLibraryName,
     getBlockLibrarySource,
     isBlockLibraryAvailableForPackage,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import type { CustomBlockLibrary, LibraryVersionInfo } from '@/types/blockLibraries';
 import type { HandlerContext } from '@/types/handlers';
@@ -80,13 +81,13 @@ export async function executePhaseHelixConfig(
     repoInfo: RepoInfo,
     signal: AbortSignal,
     options?: BlockLibraryOptions,
-): Promise<{ blockCollectionIds?: string[] }> {
+): Promise<void> {
     const logger = context.logger;
     const { githubFileOps } = services;
     const effectiveBlockLibraries = options?.selectedBlockLibraries ?? [];
 
     if (signal.aborted) {
-        throw new Error('Operation cancelled');
+        throw new PlainError(plain('Operation cancelled'));
     }
 
     await context.sendMessage('storefront-setup-progress', {
@@ -138,13 +139,14 @@ export async function executePhaseHelixConfig(
     }
 
     const allLibraries = collectAllBlockLibraries(
-        // Demo Builder Blocks and any other always-included library, whatever was ticked.
-        withAlwaysIncludedBlockLibraries(effectiveBlockLibraries, options?.packageId ?? ''),
+        // The package's native library and every always-included one, whatever was ticked:
+        // an agent's create ticks nothing (EDS-119).
+        projectBlockLibraries(effectiveBlockLibraries, options?.packageId ?? ''),
         options?.customBlockLibraries,
         options?.packageId ?? '',
         logger,
     );
-    const blockCollectionIds = await installBlockCollectionsWithTracking(
+    await installBlockCollectionsWithTracking(
         githubFileOps,
         repoInfo,
         allLibraries,
@@ -185,7 +187,7 @@ export async function executePhaseHelixConfig(
 
     // Wire Quick Edit (Experience Workspace WYSIWYG dependency) into the
     // storefront's scripts/scripts.js + tools/quick-edit/quick-edit.js.
-    // Brand-agnostic, idempotent, non-fatal — inert under Universal Editor,
+    // Brand-agnostic, idempotent, non-fatal — inert under DA.live Classic,
     // active under Experience Workspace. See installQuickEdit.
     await installQuickEdit(githubFileOps, repoInfo.repoOwner, repoInfo.repoName, logger);
 
@@ -198,8 +200,6 @@ export async function executePhaseHelixConfig(
         phase: 'storefront-code',
         progress: 35,
     } satisfies StorefrontSetupProgressPayload);
-
-    return { blockCollectionIds };
 }
 
 /** Push fstab.yaml to GitHub with the DA.live content source configuration */
@@ -292,7 +292,6 @@ function collectAllBlockLibraries(
 /**
  * Generate inspector entries and install block collections atomically.
  * Falls back to standalone inspector tagging when no libraries are selected.
- * Returns the installed block collection IDs, or undefined if none installed.
  */
 async function installBlockCollectionsWithTracking(
     githubFileOps: GitHubFileOperations,
@@ -301,7 +300,7 @@ async function installBlockCollectionsWithTracking(
     context: HandlerContext,
     packageId: string | undefined,
     logger: Logger,
-): Promise<string[] | undefined> {
+): Promise<void> {
     await context.sendMessage('storefront-setup-progress', {
         phase: 'storefront-code',
         message: 'Adding inspector tags',
@@ -349,19 +348,21 @@ async function installBlockCollectionsWithTracking(
             // project it creates or edits. In the wizard that project does not exist
             // yet, and `getCurrentProject()` — where these went until 2026-10-09 —
             // is whatever was open before, which got the new project's list.
+            // One that could not be read got no blocks: unrecorded, so the update check offers it.
+            const unread = result.unreadLibraries ?? [];
+            const read = allLibraries.filter((lib) => !unread.some((u) => sameSource(u.source, lib.source)));
             const versions = await withEveryLibraryRecorded(
-                allLibraries, result.libraryVersions ?? [], githubFileOps, logger,
+                read, result.libraryVersions ?? [], githubFileOps, logger,
             );
             if (versions.length > 0) {
                 repoInfo.installedBlockLibraries = versions.map((lv) => toInstalledBlockLibrary(lv));
             }
-            return result.blockIds;
+            return;
         }
         logger.warn(`[Storefront Setup] Block library installation failed: ${result.error}`);
     } else if (inspectorEntries.length > 0) {
         await applyStandaloneInspectorTagging(githubFileOps, repoInfo, packageId, context, logger);
     }
-    return undefined;
 }
 
 /**

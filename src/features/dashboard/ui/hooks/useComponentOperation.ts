@@ -23,6 +23,7 @@ import {
     type OperationRunnerControls,
     type ScreenOperation,
 } from '@/core/ui/hooks/useOperationRunner';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { ErpOwnsRule } from '@/types/erpOwnership';
 
 /** What the modal and the runner know about one operation. */
@@ -55,9 +56,6 @@ const ACTION_PAYLOADS: Partial<Record<CardAction, Record<string, unknown>>> = {
     'remove-anyway': { force: true },
 };
 
-/** A verb on its own in a title: titles are Title Case (dialog design rules). */
-const titleWord = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
-
 /**
  * What each action is called while it runs, when it fails, and when it is done.
  *
@@ -68,17 +66,17 @@ const titleWord = (word: string): string => word.charAt(0).toUpperCase() + word.
  * carrying on.
  */
 const VERBS: Partial<
-    Record<CardAction, { running: string; base: string; done: string; suffix?: string }>
+    Record<CardAction, { running: string; base: PlainText; done: PlainText; suffix?: PlainText }>
 > = {
-    deploy: { running: 'Deploying', base: 'deploy', done: 'deployed' },
-    retry: { running: 'Deploying', base: 'deploy', done: 'deployed' },
-    redeploy: { running: 'Redeploying', base: 'redeploy', done: 'redeployed' },
-    update: { running: 'Updating', base: 'update', done: 'updated' },
-    install: { running: 'Installing', base: 'install', done: 'installed', suffix: ' into Commerce' },
-    remove: { running: 'Removing', base: 'remove', done: 'removed' },
-    reinstall: { running: 'Reinstalling', base: 'reinstall', done: 'reinstalled', suffix: ' in Commerce' },
-    'remove-anyway': { running: 'Removing', base: 'remove', done: 'removed' },
-    'save-to-github': { running: 'Saving', base: 'save', done: 'saved', suffix: ' to GitHub' },
+    deploy: { running: 'Deploying', base: plain('Deploy'), done: plain('Deployed') },
+    retry: { running: 'Deploying', base: plain('Deploy'), done: plain('Deployed') },
+    redeploy: { running: 'Redeploying', base: plain('Redeploy'), done: plain('Redeployed') },
+    update: { running: 'Updating', base: plain('Update'), done: plain('Updated') },
+    install: { running: 'Installing', base: plain('Install'), done: plain('Installed'), suffix: plain(' into Commerce') },
+    remove: { running: 'Removing', base: plain('Remove'), done: plain('Removed') },
+    reinstall: { running: 'Reinstalling', base: plain('Reinstall'), done: plain('Reinstalled'), suffix: plain(' in Commerce') },
+    'remove-anyway': { running: 'Removing', base: plain('Remove'), done: plain('Removed') },
+    'save-to-github': { running: 'Saving', base: plain('Save'), done: plain('Saved'), suffix: plain(' to GitHub') },
 };
 
 /** The running title and the failure title for an action on a named integration. */
@@ -88,14 +86,14 @@ function titlesFor(
 ): Pick<ScreenOperation, 'title' | 'thing' | 'failureTitle' | 'successTitle'> {
     const verb = VERBS[action];
     if (!verb) {
-        return { title: name, thing: name, failureTitle: `${name} Did Not Finish`, successTitle: `${name} Finished` };
+        return { title: name, thing: name, failureTitle: plainLine`${plainName(name)} Did Not Finish`, successTitle: plainLine`${plainName(name)} Finished` };
     }
-    const suffix = verb.suffix ?? '';
+    const suffix = verb.suffix ?? plain('');
     return {
         title: `${verb.running} ${name}${suffix}`,
         thing: name,
-        failureTitle: `Couldn't ${titleWord(verb.base)} ${name}${suffix}`,
-        successTitle: `${name}${suffix} ${titleWord(verb.done)}`,
+        failureTitle: plainLine`Couldn't ${verb.base} ${plainName(name)}${suffix}`,
+        successTitle: plainLine`${plainName(name)}${suffix} ${verb.done}`,
     };
 }
 
@@ -144,8 +142,8 @@ export function useComponentOperation(): ComponentOperationControls {
                 message: 'resetErpRecords',
                 title: 'Resetting the ERPs',
                 thing: 'ERPs',
-                failureTitle: "Couldn't Reset the ERPs",
-                successTitle: 'ERPs Reset',
+                failureTitle: plain("Couldn't Reset the ERPs"),
+                successTitle: plain('ERPs Reset'),
             });
         },
         [start],
@@ -163,8 +161,8 @@ export function useComponentOperation(): ComponentOperationControls {
                 message: 'loadErpDemoData',
                 title: `Filling ${erpName} from Commerce`,
                 thing: erpName,
-                failureTitle: `Couldn't Fill ${erpName} from Commerce`,
-                successTitle: `${erpName} Filled from Commerce`,
+                failureTitle: plainLine`Couldn't Fill ${plainName(erpName)} from Commerce`,
+                successTitle: plainLine`${plainName(erpName)} Filled from Commerce`,
             });
         },
         [start],
@@ -193,8 +191,8 @@ export function useComponentOperation(): ComponentOperationControls {
                 payload,
                 title: `Adding ${name}`,
                 thing: name,
-                failureTitle: `Couldn't Add ${name}`,
-                successTitle: `${name} Added`,
+                failureTitle: plainLine`Couldn't Add ${plainName(name)}`,
+                successTitle: plainLine`${plainName(name)} Added`,
             });
         },
         [show],
@@ -214,8 +212,8 @@ export function useComponentOperation(): ComponentOperationControls {
                 payload: { name: erpName, owns, confirm: true },
                 title: `Adding ${erpName}`,
                 thing: erpName,
-                failureTitle: `Couldn't Add ${erpName}`,
-                successTitle: `${erpName} Added`,
+                failureTitle: plainLine`Couldn't Add ${plainName(erpName)}`,
+                successTitle: plainLine`${plainName(erpName)} Added`,
             });
         },
         [start],

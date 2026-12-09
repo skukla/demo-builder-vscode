@@ -32,7 +32,7 @@ import { webviewClient } from '@/core/ui/utils/WebviewClient';
 /**
  * Send message to extension.
  *
- * The shared client, like the other seven bundles (ADR-017 §4). It owns the one
+ * The shared client, like every other bundle (ADR-017 §4). It owns the one
  * permitted `acquireVsCodeApi()` call and queues until the extension completes
  * the handshake, which is why `SidebarProvider` runs a
  * `WebviewCommunicationManager` rather than a bare listener.
@@ -119,7 +119,7 @@ function SidebarApp(): React.ReactElement {
         sendMessage('openAiChat');
     }, []);
 
-    // Handle show prompts picker (Prompts button in AiZone)
+    // Open the Prompt Library (Prompts button in AiZone)
     const handleShowPrompts = useCallback(() => {
         sendMessage('showPrompts');
     }, []);

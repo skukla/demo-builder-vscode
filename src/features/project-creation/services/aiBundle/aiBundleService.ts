@@ -34,6 +34,7 @@ import { writeMcpConfigs } from './mcpConfigWriter';
 import { writeSkillFiles } from './skillsWriter';
 import { AI_CONTEXT_VERSION } from '@/core/constants';
 import { getLogger } from '@/core/logging/debugLogger';
+import { PlainError, plain } from '@/core/utils/plainText';
 import stacksConfig from '@/features/components/config/stacks.json';
 import type { Project } from '@/types/base';
 import type { Stack } from '@/types/stacks';
@@ -153,7 +154,10 @@ export async function generateAIContextFiles(
     project.aiFileHashes = writer.hashes();
 
     if (errors.length > 0) {
-        throw new Error(`AI context file generation failed: ${errors.join('; ')}`);
+        throw new PlainError(
+            plain('AI context file generation failed.'),
+            `AI context file generation failed: ${errors.join('; ')}`,
+        );
     }
 
     // Stamp ONLY on success — a failed run must not declare itself current, or

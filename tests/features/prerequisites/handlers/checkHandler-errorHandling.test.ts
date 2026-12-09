@@ -120,12 +120,6 @@ describe('Prerequisites Check Handler - Error Handling & Edge Cases', () => {
                 'Prerequisites check failed:',
                 loadError
             );
-            expect(context.sendMessage).toHaveBeenCalledWith(
-                'error',
-                expect.objectContaining({
-                    message: 'Failed to check prerequisites',
-                })
-            );
         });
 
         it('should handle dependency resolution failures', async () => {

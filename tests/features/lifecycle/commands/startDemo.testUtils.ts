@@ -13,7 +13,6 @@
  *
  * Extracted 2026-08-30 (lane C1). The block below was byte-identical in
  * startDemo.lifecycle / .portConflict / .error — verified before it moved.
- * startDemo.concurrency declares no mocks and is deliberately untouched.
  *
  * Note the mocked `fs.promises.access` REJECTS by default: the command treats a
  * successful access as "the project directory is there". Tests that need it to

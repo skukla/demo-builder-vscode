@@ -21,6 +21,7 @@
  */
 
 import type { CheckResult, OnOpenCheck, OnOpenCheckContext } from './types';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AiCheckResult, AiVerificationResult } from '@/features/ai/aiSetupVerifier';
 import type { AiInventory } from '@/types/ai';
 import { CHECK_IDS } from '@/types/messages';
@@ -47,18 +48,21 @@ export interface AiVerifyCheckDeps {
     ) => Promise<AiVerificationResult>;
 }
 
-const FILE_CHECK_FAILED = 'AI context files are missing or invalid — Regenerate AI files';
+const FILE_CHECK_FAILED = plain('AI context files are missing or invalid — Regenerate AI files');
 /** The agent's name comes with the answer — it is the engine the SC chose. */
-const cliMissing = (name: string): string =>
-    `${name} (the command-line tool) is not installed — the chat cannot start`;
+const cliMissing = (name: string): PlainText =>
+    plainLine`${plainName(name)} (the command-line tool) is not installed — the chat cannot start`;
 
-/** Name the first inventory inspector failure (the which + why), or undefined. */
-function firstInventoryFailure(inventory: AiInventory): string | undefined {
-    if (inventory.mcpsError) return `MCP inventory failed: ${inventory.mcpsError}`;
+/**
+ * The first inventory inspector that failed, in our words. Its own words are in the log already:
+ * the wired `verify` runs `logAiVerification` (`statusHandlers.ts`).
+ */
+function firstInventoryFailure(inventory: AiInventory): PlainText | undefined {
+    if (inventory.mcpsError) return plain("The project's AI tools could not be read.");
     const badMcp = inventory.mcps?.find(m => m.status !== 'ok');
-    if (badMcp) return `MCP "${badMcp.id}" failed: ${badMcp.error ?? badMcp.status}`;
-    if (inventory.skillsError) return `Skills inventory failed: ${inventory.skillsError}`;
-    if (inventory.sessionMcpsError) return `Session MCP inventory failed: ${inventory.sessionMcpsError}`;
+    if (badMcp) return plainLine`The AI tool ${plainName(badMcp.id)} did not answer.`;
+    if (inventory.skillsError) return plain("The project's AI skills could not be read.");
+    if (inventory.sessionMcpsError) return plain("The AI's own tools could not be read.");
     return undefined;
 }
 
@@ -87,11 +91,9 @@ export function createAiVerifyCheck(deps: AiVerifyCheckDeps): OnOpenCheck {
                 return { status: 'warning', message: cliMissing(result.agentCli.name), data };
             }
 
-            // Files OK but an inventory inspector failed — surface WHICH and WHY (P2).
+            // Files OK but an inventory inspector failed — surface WHICH (P2).
             const failure = firstInventoryFailure(result.inventory);
-            if (failure) {
-                return { status: 'warning', message: failure, data };
-            }
+            if (failure) return { status: 'warning', message: failure, data };
 
             return { status: 'ok', data };
         },

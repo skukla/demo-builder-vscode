@@ -38,6 +38,7 @@ import type { ViewMode, ViewModeList } from './viewMode';
 import type { GitHubRepoItem } from './webview';
 import type { GitHubUser } from './webviewPayloads';
 import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
+import type { PlainText } from '@/core/utils/plainText';
 import type { LeftOut, PickableKind, Selections } from '@/features/data-installer/pickableKinds';
 
 /**
@@ -242,7 +243,7 @@ export interface CheckErpIntegrationHolderResponse {
         /** The project that runs it. */
         holder?: string;
         /** The one line saying so, and where to add the ERP instead. */
-        message?: string;
+        message?: PlainText;
     };
 }
 
@@ -308,7 +309,7 @@ export type SharedDemoValueSource = 'description-file' | 'config-json' | 'depend
  */
 export type SharedDemoProbeResult =
     | { outcome: 'shipped'; shippedPackageId: string; fullName: string }
-    | { outcome: 'unreadable'; reason: string }
+    | { outcome: 'unreadable'; reason: PlainText }
     | SharedDemoRead;
 
 /**
@@ -356,7 +357,7 @@ export interface SharedDemoRead {
     /** Which read values the description file replaced, in the result's field names. */
     overrides: string[];
     /** Things the SC should hear, in plain words. */
-    warnings: string[];
+    warnings: PlainText[];
 }
 
 /**
@@ -431,8 +432,8 @@ export interface DemoPackageCheck {
     id: 'repository' | 'index' | 'datapack' | 'custom-app';
     ok: boolean;
     /** A heading for the sentence, when the screen shows it as a notice of its own (Title Case). */
-    title?: string;
-    message: string;
+    title?: PlainText;
+    message: PlainText;
     /** The door that fixes it, when one exists on the dashboard. */
     action?: 'republish';
     /** For a custom-app check: the repository the sentence is about. */
@@ -483,7 +484,7 @@ export interface SaveDemoPackageResult {
     /** What happened to the file: written, unchanged, or skipped because it is not ours. */
     file: 'written' | 'unchanged' | 'skipped';
     /** Why the file was skipped, when it was. */
-    fileReason?: string;
+    fileReason?: PlainText;
     /** Whether the card is on the SC's own Welcome step after this save. */
     onList: boolean;
     checks: DemoPackageCheck[];
@@ -643,6 +644,8 @@ export interface ProjectCreationConfig {
         storefrontBuildComplete?: boolean;
         /** The code files the live site did not serve after setup: saved as the Republish the Code step (PL-101). */
         codeNotServed?: string[];
+        /** The blocks setup's DA.live block list left on a placeholder: recorded on the project (EDS-71 4c). */
+        blocksNeedingExamples?: string[];
         /** What setup made from an imported bundle: creation records it on the project (EDS-72). */
         bundleImport?: BundleImportResult;
         // Note: previewUrl/liveUrl not stored - derived from githubRepo by typeGuards
@@ -744,7 +747,7 @@ export interface GetComponentsDataResponse {
  */
 export interface GetComponentsDataFailure {
     success: false;
-    error?: string;
+    error?: PlainText;
     code?: string;
     message?: string;
 }
@@ -833,7 +836,7 @@ export interface StorefrontSetupStartPayload {
          * Configuration Service try/catch, where a failed config read surfaced
          * as a bogus "Config Service incomplete" warning.
          */
-        byomAbsentReason?: string;
+        byomAbsentReason?: PlainText;
         /**
          * The added demo's row, copied here by the handler from the payload so
          * the phases read one config. Absent for a shipped brand.
@@ -962,8 +965,11 @@ export interface SaveIntegrationSettingsRequestPayload {
 /** What `saveIntegrationSettings` answers. (A type, not an interface, so it is a HandlerResponse.) */
 export type SaveIntegrationSettingsResult = {
     success: boolean;
-    error?: string;
+    /** Why it did not finish, in plain words (PL-124 slice 4). */
+    error?: PlainText;
     code?: ErrorCode;
+    /** Words only an agent reads (a tool to use instead); never shown. */
+    agentDetail?: string;
     /** The change was stored (it may still have failed to redeploy). */
     saved?: boolean;
     /** The component's settings after the save. */
@@ -1146,7 +1152,7 @@ export interface SaveStoreChangesResult {
     /** How many of each data kind the new version holds. */
     counts: Record<string, number>;
     /** The one sentence the SC reads: "Saved to the Acme Demo pack. Bodea is unchanged." */
-    message: string;
+    message: PlainText;
     /** Each id kept because the store could not name it, as "category 57" (step 14). */
     unnamed: string[];
     /** What the store has, of the kinds an SC adds by hand, that the new version does not hold (step 14). */
@@ -1193,9 +1199,9 @@ export interface BackgroundOperationRequest {
     /** The window's running title: the notification's while the operation goes. */
     title: string;
     /** The window's success title: "Bodea Installed". */
-    doneTitle: string;
+    doneTitle: PlainText;
     /** The window's failure title: "Couldn't Install Bodea". */
-    failedTitle: string;
+    failedTitle: PlainText;
     /** The title the window ends on with a warning, when it is neither of those ("Some Updates Didn't Apply"). */
-    warnedTitle?: string;
+    warnedTitle?: PlainText;
 }

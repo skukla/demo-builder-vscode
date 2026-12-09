@@ -6,6 +6,7 @@
  *   AUTH_FORBIDDEN-coded error the UI telegraphs inline (no pre-flight probe).
  */
 
+import { plain } from '@/core/utils/plainText';
 import { handleCreateAdobeProject } from '@/features/authentication/handlers/projectHandlers';
 import { ErrorCode } from '@/types/errorCodes';
 import { makeJwt, TEST_USER_ID } from '../imsTestTokens';
@@ -47,7 +48,7 @@ describe('projectHandlers - Create', () => {
         it("a denial carries the service's own reason when it gives one", async () => {
             mockContext.authManager.testDeveloperPermissions.mockResolvedValue({
                 hasPermissions: false,
-                error: 'Developer or System Admin role required.',
+                error: plain('Developer or System Admin role required.'),
             });
 
             const result = await handleCreateAdobeProject(mockContext, { name: 'My Demo' });
@@ -67,7 +68,7 @@ describe('projectHandlers - Create', () => {
         it('returns a permission-typed error and does NOT create when permission is denied', async () => {
             mockContext.authManager.testDeveloperPermissions.mockResolvedValue({
                 hasPermissions: false,
-                error: 'Developer or System Admin role required.',
+                error: plain('Developer or System Admin role required.'),
             });
 
             const result = await handleCreateAdobeProject(mockContext, { name: 'My Demo' });
@@ -95,18 +96,23 @@ describe('projectHandlers - Create', () => {
          * createProject throws" while appearing to cover something else.
          *
          * Meanwhile the failure path production ACTUALLY implements had no test at
-         * all. Production's own comment says the quota guess was removed in favour
-         * of Console's own reason; this asserts that reason reaches the user.
+         * all. The SC reads the reason when it is ours, and never Console's own words.
          */
-        it('surfaces Console\'s own reason when createProject reports a failure', async () => {
+        it('says the reason when it is ours, never Console\'s own words', async () => {
             entityServicesOf(mockContext.authManager).projectOps.createProject.mockResolvedValue({
-                error: 'Quota exceeded for this organization',
+                error: '400 - Bad Request ("quota exceeded for this organization")',
             });
+            expect((await handleCreateAdobeProject(mockContext, { name: 'My Demo' })).error).toBe(
+                'Could not create the project.',
+            );
 
-            const result = await handleCreateAdobeProject(mockContext, { name: 'My Demo' });
-
-            expect(result.success).toBe(false);
-            expect(result.error).toContain('Quota exceeded for this organization');
+            entityServicesOf(mockContext.authManager).projectOps.createProject.mockResolvedValue({
+                error: 'A project with this name already exists in the org (409).',
+                said: plain('A project with this name already exists in the organization.'),
+            });
+            expect((await handleCreateAdobeProject(mockContext, { name: 'My Demo' })).error).toBe(
+                'Could not create the project: A project with this name already exists in the organization.',
+            );
         });
 
         it('returns the refreshed list ON THE RESPONSE (the caller is unmounted, a push is lost)', async () => {

@@ -27,14 +27,15 @@ import Close from '@spectrum-icons/workflow/Close';
 import React from 'react';
 import type { CatalogPage } from '../../types';
 import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
+import { plain } from '@/core/utils/plainText';
 
 /** The words, in one place. */
 export const SOURCE_NOTICE_COPY = {
-    ownOnly: "Showing Demo Builder's datapacks",
+    ownOnly: plain("Showing Demo Builder's datapacks"),
     noAccess:
         "Your Adobe account can't use the Data Installer, so its datapacks aren't listed. An admin of your Adobe org can add you to it.",
     noAnswer: "The Data Installer isn't responding, so its datapacks aren't listed.",
-    storeMissing: "Demo Builder's datapacks aren't available",
+    storeMissing: plain("Demo Builder's datapacks aren't available"),
     storeMissingLine: "Demo Builder's datapack store didn't answer after three tries.",
     tryAgain: 'Try Again',
     showInstaller: 'Show Data Installer Datapacks',

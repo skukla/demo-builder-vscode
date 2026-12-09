@@ -41,6 +41,7 @@ jest.mock('@/core/base/baseWebviewCommand', () => ({
 jest.mock('@/core/validation/SensitiveDataRedactor', () => ({
     // Real redactor — logAiVerification sanitizes the MCP stderr tail through it.
     sanitizeErrorForLogging: jest.requireActual('@/core/validation/SensitiveDataRedactor').sanitizeErrorForLogging,
+    sanitizeLinesForLogging: jest.requireActual('@/core/validation/SensitiveDataRedactor').sanitizeLinesForLogging,
 }));
 
 jest.mock('@/core/validation/URLValidator', () => ({
@@ -83,6 +84,8 @@ jest.mock('@/features/project-creation/services/aiBundle/aiDefaultsInstaller', (
 // exports (aiDefaultsEntryApplies, gatedSkillReasons).
 
 // Mock vscode
+// Own vscode mock: the tests read vscode through jest.requireMock('vscode'); with no factory that
+//   returns an automock copy, not the module the code under test calls, so no calls are seen.
 jest.mock('vscode', () => ({
     env: {
         openExternal: jest.fn().mockResolvedValue(undefined),
@@ -145,7 +148,7 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
-import { createMockProject } from '../../../helpers/projectFake';
+import { AI_PROMPTS_KEY, readAiPrompts } from '@/core/state/aiPromptStore';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import {
     createMockExtensionContext,
@@ -182,44 +185,17 @@ export function createAiHandlerContext(overrides?: Partial<HandlerContext>): Han
 }
 
 /**
- * Build a context for handleSave/Delete/List with stateful globalState +
- * stateful saveProject. The returned `project` ref mutates in place so the
- * handler can observe its own prior writes within a single test (mirrors the
- * real StateManager behavior).
+ * A context whose extension storage holds these prompts and remembers what a handler writes.
+ *
+ * @param prompts - the list as it is stored
+ * @param project - the open project; none when left out
  */
-export function makeScopedContext(
-    opts: {
-        projectPrompts?: AiPrompt[];
-        globalPrompts?: AiPrompt[];
-    } = {}
-) {
-    /**
-     * A real `Project`, not a three-field literal.
-     *
-     * Until 2026-09-01 this was `{ name, path, aiPrompts: unknown[] }` cast to
-     * `HandlerContext['stateManager']` through the state-manager fake. The cast
-     * was doing real work: `Project.aiPrompts` is `AiPrompt[]`, and the whole
-     * fixture was `unknown[]`, so every prompt this suite fed a handler was a
-     * shape the compiler had been told not to look at. Dropping the cast is what
-     * surfaced it.
-     */
-    const project = createMockProject({
-        name: 'p',
-        path: '/projects/p',
-        aiPrompts: [...(opts.projectPrompts ?? [])],
-    });
-    const saveProject = jest.fn(async (next: Project) => {
-        project.aiPrompts = next.aiPrompts ?? [];
-    });
-    // The global-pin-store tests read what the handler wrote, so the memento
-    // REMEMBERS; `_store` is the map behind it, exposed for those assertions.
-    const { globalState, store } = createStatefulGlobalState({
-        'demoBuilder.ai.globalPrompts': [...(opts.globalPrompts ?? [])],
-    });
-    const memento = Object.assign(globalState, { _store: store });
+export function makePromptContext(prompts: AiPrompt[] = [], project?: Project) {
+    const saveProject = jest.fn().mockResolvedValue(undefined);
+    const { globalState } = createStatefulGlobalState({ [AI_PROMPTS_KEY]: [...prompts] });
     const context = createAiHandlerContext({
         context: createMockExtensionContext(
-            { globalState: memento, secrets: createMockSecretStorage().secrets },
+            { globalState, secrets: createMockSecretStorage().secrets },
             '/mock/extension/path'
         ),
         stateManager: createMockStateManager({
@@ -227,7 +203,8 @@ export function makeScopedContext(
             saveProject,
         }),
     });
-    return { context, project, saveProject, memento };
+    const stored = (): AiPrompt[] => readAiPrompts(globalState);
+    return { context, saveProject, globalState, stored };
 }
 
 /**

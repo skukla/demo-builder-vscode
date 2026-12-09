@@ -35,7 +35,6 @@ jest.mock('@/commands/refreshBlockLibrary');
 jest.mock('@/commands/repairSiteConfiguration');
 jest.mock('@/commands/ResetAiOnboardingCommand');
 jest.mock('@/commands/ResetAllCommand');
-jest.mock('@/commands/showPromptsPicker');
 jest.mock('@/core/base/baseWebviewCommand');
 jest.mock('@/features/dashboard/commands/configure');
 jest.mock('@/features/dashboard/commands/openAi');
@@ -51,11 +50,6 @@ jest.mock('@/features/mesh/commands/deployMesh');
 jest.mock('@/features/project-creation/commands/createProject');
 jest.mock('@/features/projects-dashboard/commands/showProjectsList');
 jest.mock('@/features/updates/commands/checkUpdates');
-
-const mockRegisterGlobalMcp = jest.fn();
-jest.mock('@/features/project-creation/services/aiBundle/globalMcpRegistration', () => ({
-    registerGlobalMcp: (...a: unknown[]) => mockRegisterGlobalMcp(...a),
-}));
 
 const mockOpenUrl = jest.fn();
 jest.mock('@/core/utils/browserUtils', () => ({
@@ -120,7 +114,6 @@ export {
     mockLogin,
     mockLoginAndRestore,
     mockOpenUrl,
-    mockRegisterGlobalMcp,
     mockSetShowingProjectsList,
     mockSignInToGitHub,
     mockValidateGitHubToken,

@@ -7,6 +7,8 @@
  */
 
 import { classifyTransience } from '@/core/errors';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { knownPlain, PlainError, plain } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { isTimeoutError } from '@/core/utils/timeoutError';
@@ -66,8 +68,8 @@ export async function handleGetWorkspaces(
         const code =
             classifyTransience(error).kind === 'timeout' ? ErrorCode.TIMEOUT : ErrorCode.UNKNOWN;
         const errorMessage = isTimeoutError(error)
-            ? error.userMessage
-            : 'Failed to load workspaces. Please try again.';
+            ? plain('Loading your Adobe workspaces took too long. Please try again.')
+            : plain('Failed to load workspaces. Please try again.');
 
         context.logger.error('[Workspace] Failed to get workspaces:', error);
         await context.sendMessage('get-workspaces', {
@@ -107,7 +109,10 @@ export async function handleSelectWorkspace(
         validateWorkspaceId(workspaceId);
     } catch (validationError) {
         context.logger.error('[Workspace] Invalid workspace ID', validationError as Error);
-        throw new Error(`Invalid workspace ID: ${toError(validationError).message}`);
+        throw new PlainError(
+            plain('That Adobe workspace id is not valid.'),
+            `Invalid workspace ID: ${toError(validationError).message}`,
+        );
     }
 
     try {
@@ -115,8 +120,8 @@ export async function handleSelectWorkspace(
         // Presence only — this handler runs no shell command, so the id never
         // reaches a command line (unlike the workspace id validated above).
         if (!projectId) {
-            throw new Error(
-                'No project selected - cannot select workspace without project context',
+            throw new PlainError(
+                plain('No Adobe project is selected. Choose one, then its workspace.'),
             );
         }
 
@@ -124,10 +129,6 @@ export async function handleSelectWorkspace(
         return { success: true };
     } catch (error) {
         context.logger.error('[Workspace] Failed to select workspace:', error as Error);
-        await context.sendMessage('error', {
-            message: 'Failed to select workspace',
-            details: toError(error).message,
-        });
         // Re-throw so the handler can send proper response
         throw error;
     }
@@ -156,9 +157,15 @@ export async function handleCreateAdobeWorkspace(
         const { workspaceOps } = await authManager.getEntityServices();
         const workspace = await workspaceOps.createWorkspace(name, description);
         if (isConsoleOpFailure(workspace)) {
-            // The service carries Console's own reason now — surface it instead
-            // of the old quota guess, which the measured failure never matched.
-            return { success: false, error: `Could not create the workspace: ${workspace.error}` };
+            // Console's own reason is in the service's log; `create_adobe_workspace` has its own answer.
+            return {
+                success: false,
+                error: failureSentence(
+                    plain('Could not create the workspace'),
+                    workspace.error,
+                    (raw) => workspace.said ?? knownPlain(raw),
+                ),
+            };
         }
 
         // Refresh the workspace list and return it ON THIS RESPONSE (best-effort).
@@ -184,7 +191,8 @@ export async function handleCreateAdobeWorkspace(
         context.logger.info(`[Workspace] Created workspace: ${workspace.name}`);
         return { success: true, data: workspace, workspaces };
     } catch (error) {
+        // The raw words go to the log here; the wizard reads ours.
         context.logger.error('[Workspace] Failed to create workspace:', error as Error);
-        return { success: false, error: `Failed to create workspace: ${toError(error).message}` };
+        return { success: false, error: failureSentence(plain('Failed to create workspace'), error) };
     }
 }

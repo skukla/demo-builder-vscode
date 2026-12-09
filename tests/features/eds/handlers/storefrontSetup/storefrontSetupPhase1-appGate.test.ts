@@ -6,7 +6,7 @@
  *
  * `admin.hlx.page/status` reports on the SITE, not the App. A repo that is not
  * a storefront yet has no site, so it answers `404 no such site` however the App
- * is configured. Measured on skukla/kukla-bodea 2026-08-20: GitHub listed the
+ * is configured. Measured on skukla/acme-bodea 2026-08-20: GitHub listed the
  * repo under the AEM Code Sync installation, and the status endpoint 404'd
  * anyway — 28 minutes after a code-sync trigger Helix had accepted.
  *

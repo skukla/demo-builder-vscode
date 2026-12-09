@@ -15,10 +15,13 @@
  * @module features/data-installer/services/demoBuilderEngine/packRootStep
  */
 
+import { knownFailure } from '../../plainFailure';
 import type { KeptRootStep } from '../../types';
 import type { PackRootStep } from './installRecord';
 import { type KindContext, readOrNull, segment } from './kindContext';
 import { type RootPlacement, type StoreRoot, packRootOf } from './packRoot';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { type PlainText, plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { Question } from '@/core/vscode/operationPrompt';
 import type { SetupStep } from '@/types/appBuilderComponents';
 import type { CommerceGet } from '@/types/commerceWire';
@@ -39,7 +42,7 @@ export const SKIP = 'Skip for Now';
 /** What the read-only check found. `done` undefined: it could not tell. */
 export interface RootCheck {
     done?: boolean;
-    note: string;
+    note: PlainText;
 }
 
 /** The step's id, in the guide and on the project's Finish Setup record (PL-101). */
@@ -60,8 +63,8 @@ export function packRootGuideStep(step: PackRootStep): Omit<SetupStep, 'check'> 
 }
 
 /** "In Stores > All Stores > Tailspin Test Store, set Root Category to Frescopa, then Save Store." */
-function instruction(step: PackRootStep): string {
-    return `In ${packRootGuideStep(step).where}, set Root Category to ${step.rootName}, then Save Store.`;
+function instruction(step: PackRootStep): PlainText {
+    return plainLine`In ${plainName(packRootGuideStep(step).where)}, set Root Category to ${plainName(step.rootName)}, then Save Store.`;
 }
 
 /** The store's root by name, when the category can be read (no ids: the SC reads this). */
@@ -79,13 +82,15 @@ export async function checkPackRoot(get: CommerceGet, step: PackRootStep): Promi
     try {
         groups = ((await get('store/storeGroups')) ?? []) as typeof groups;
     } catch (error) {
-        return { note: `Could not read the stores: ${error instanceof Error ? error.message : String(error)}` };
+        return { note: failureSentence(plain('Could not read the stores'), error, knownFailure) };
     }
     const group = groups.find((g) => g.code === step.storeCode);
-    if (!group) return { note: `${step.storeName} is not in Commerce any more.` };
-    if (Number(group.root_category_id) === step.rootId) return { done: true, note: `${step.storeName} now shows the categories under ${step.rootName}.` };
-    const now = await rootLabel(get, Number(group.root_category_id));
-    return { done: false, note: `${step.storeName} still uses the root category ${now}, not ${step.rootName}.` };
+    const store = plainName(step.storeName);
+    const root = plainName(step.rootName);
+    if (!group) return { note: plainLine`${store} is not in Commerce any more.` };
+    if (Number(group.root_category_id) === step.rootId) return { done: true, note: plainLine`${store} now shows the categories under ${root}.` };
+    const now = plainName(await rootLabel(get, Number(group.root_category_id)));
+    return { done: false, note: plainLine`${store} still uses the root category ${now}, not ${root}.` };
 }
 
 /**
@@ -96,19 +101,19 @@ export async function checkPackRoot(get: CommerceGet, step: PackRootStep): Promi
  * @returns the reason, for the removal's "Kept the category …" line, and the store as the Admin
  *   names it when one was read; undefined when no store shows it
  */
-export async function storeShowingRoot(get: CommerceGet, rootId: string): Promise<{ reason: string; store?: string } | undefined> {
+export async function storeShowingRoot(get: CommerceGet, rootId: string): Promise<{ reason: PlainText; store?: string } | undefined> {
     let groups: Array<{ id?: number | string; name?: string; root_category_id?: number | string }>;
     try {
         groups = ((await get('store/storeGroups')) ?? []) as typeof groups;
     } catch {
-        return { reason: 'Demo Builder could not read which store shows it as its root category' };
+        return { reason: plain('Demo Builder could not read which store shows it as its root category') };
     }
     const found = groups.find((g) => Number(g.id) !== 0 && String(g.root_category_id) === rootId);
     if (!found) return undefined;
     const store = String(found.name ?? found.id);
     return {
         store,
-        reason: `the store ${store} shows it as its root category. In the Admin, Stores > All Stores > ${store}, set Root Category back to the one it had and Save Store, then uninstall the datapack again`,
+        reason: plainLine`the store ${plainName(store)} shows it as its root category. In the Admin, Stores > All Stores > ${plainName(store)}, set Root Category back to the one it had and Save Store, then uninstall the datapack again`,
     };
 }
 
@@ -142,11 +147,11 @@ async function rootLabelOrNone(get: CommerceGet, id: number): Promise<string | u
  * named store codes and buried the step). Why the store needs it stays in the setup step's `why`.
  * After a check found it not done, what the store uses now comes first.
  */
-function question(step: PackRootStep, found?: string): Question {
-    const ask = `${instruction(step)} Demo Builder can't make this change for you.`;
+function question(step: PackRootStep, found?: PlainText): Question {
+    const ask = plainLine`${instruction(step)} Demo Builder can't make this change for you.`;
     return {
-        title: `One Step in the Admin to Show ${step.rootName}'s Categories`,
-        message: found ? `${found} ${ask}` : ask,
+        title: plainLine`One Step in the Admin to Show ${plainName(step.rootName)}'s Categories`,
+        message: found ? plainLine`${found} ${ask}` : ask,
         tone: 'info',
         dismiss: SKIP,
     };
@@ -154,7 +159,7 @@ function question(step: PackRootStep, found?: string): Question {
 
 /** Ask until the check passes or the SC skips; the step as it stands at the end. */
 async function askUntilSet(get: CommerceGet, step: PackRootStep, asker: RootStepAsker): Promise<PackRootStep> {
-    let found: string | undefined;
+    let found: PlainText | undefined;
     for (;;) {
         const answer = await asker.ask(question(step, found), OPEN_ADMIN, DONE_IT, SKIP);
         if (answer === OPEN_ADMIN) {
@@ -196,10 +201,12 @@ export async function settlePackRoot(ctx: KindContext, storeRoot: StoreRoot, ask
 }
 
 /** The one line an install ends with about the step: what is left, or that it is done. */
-export function rootStepLine(step: PackRootStep | undefined): string | undefined {
+export function rootStepLine(step: PackRootStep | undefined): PlainText | undefined {
     if (!step) return undefined;
-    if (step.state === 'done') return `${step.storeName} now shows the categories under ${step.rootName}.`;
-    return `One step is left in the Admin: ${packRootGuideStep(step).where}, Root Category: ${step.rootName}, then Save Store. Until then the storefront does not show ${step.rootName}'s categories.`;
+    const store = plainName(step.storeName);
+    const root = plainName(step.rootName);
+    if (step.state === 'done') return plainLine`${store} now shows the categories under ${root}.`;
+    return plainLine`One step is left in the Admin: ${plainName(packRootGuideStep(step).where)}, Root Category: ${root}, then Save Store. Until then the storefront does not show ${root}'s categories.`;
 }
 
 /**

@@ -15,7 +15,7 @@ matters most.
    and `loop/2026-10-04-day-b` (cleanup). Run `npm run compile` in that tree and reload the Demo
    Builder window.
 2. **Projects to use:**
-   - **Tailspin**, which has both ERPs set up fresh today: Tailspin ERP owns 43 products, Accuform
+   - **Tailspin**, which has both ERPs set up fresh today: Tailspin ERP owns 43 products, Wingtip
      ERP owns 96, there are no orders yet, and today's cut-off-button fix is deployed.
    - **A scratch project** for anything that creates or deletes. Never use Tailspin for those.
 3. **Window size:** run the ERP tests with the browser at **1280 pixels wide**. That's where the
@@ -115,7 +115,7 @@ Use the walkthrough in `commerce-erp-integration/docs/walkthrough.md` ("One orde
 
 | | Do this | Expect | Result |
 |---|---|---|---|
-| ★ | Place one order with a Tailspin product and an Accuform product (buyer: Northgate) | It splits: each ERP gets only its lines. The checkout check answers quickly [AB-16, AB-55] |  |
+| ★ | Place one order with a Tailspin product and a Wingtip product (buyer: Northgate) | It splits: each ERP gets only its lines. The checkout check answers quickly [AB-16, AB-55] |  |
 | ★ | In each ERP, confirm, ship and invoice its part | Commerce shows the shipments and invoices. Each ERP's on-hand stock drops by what it shipped [AB-26g, AB-63] |  |
 | | Ship or invoice from **Commerce Admin** instead | The change reaches the right ERP [AB-26g] |  |
 | | Order with a cart price rule | Each ERP line shows its discount, carried through the invoice, return and credit memo [AB-16l] |  |
@@ -140,7 +140,7 @@ Use the walkthrough in `commerce-erp-integration/docs/walkthrough.md` ("One orde
 | | "List this project's event setups and remove the unused one" | It lists them and asks before removing [AB-6] |  |
 | | "Add the blank starter app; call it Test App" (scratch project) | Its answer calls it Test App, not the catalog name [AB-34] |  |
 | | "Does the ERP have a record for SKU NOT-A-REAL-SKU?" | A plain answer that Commerce doesn't have that product, not a 500 error [AB-54] |  |
-| | "Show the Accuform ERP's settings, then set its sales organization for one website" (scratch project) | It reads both settings, asks before the write, and the Admin page's Settings tab shows the same value [AB-16j] |  |
+| | "Show the Wingtip ERP's settings, then set its sales organization for one website" (scratch project) | It reads both settings, asks before the write, and the Admin page's Settings tab shows the same value [AB-16j] |  |
 | | "Delete the test customer you just created" (scratch store) | A consent dialog before anything is deleted; the customer is gone afterwards [AB-29] |  |
 | | "Delete the scratch project, including its cloud resources" | It asks first, then unpublishes the pages, deletes the DA.live site and the repository, and the local files, like the dashboard's Delete [AI-9] |  |
 

@@ -14,6 +14,7 @@
  */
 
 import { DaLiveAuthError } from '../types';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /**
  * What a 401 from the Helix Admin API actually means.
@@ -30,6 +31,19 @@ export const ADMIN_API_401_MESSAGE =
     'Adobe rejected the request (401). If this site has site-access admins configured, ' +
     'it needs a signed-in DA.live session — run "Demo Builder: Manage Site Access" to ' +
     'check. Otherwise, confirm you have write access to the repository.';
+
+/**
+ * The 401 to throw: {@link ADMIN_API_401_MESSAGE} as its message, which `previewCodeAwaitingAdminRole`
+ * matches exactly to wait out a new admin role, and the same advice as the SC reads it.
+ */
+export function adminApi401(): PlainError {
+    return new PlainError(
+        plain(
+            'Adobe rejected the request. If this site has site-access admins configured, it needs a signed-in DA.live session: run "Demo Builder: Manage Site Access" to check. Otherwise, confirm you have write access to the repository.',
+        ),
+        ADMIN_API_401_MESSAGE,
+    );
+}
 
 /** Capture error response body for diagnostics (403, 401, 5xx). */
 export async function captureErrorBody(response: Response): Promise<string | null> {
@@ -86,9 +100,10 @@ export async function captureErrorDetail(response: Response): Promise<string> {
      * "while source exists" restriction — a real constraint, not a credential
      * problem, and on a different method (see `HelixAdminAuth.getDeleteAuthHeaders`).
      */
-export async function throwCredentialRefused(response: Response, what: string): Promise<never> {
+export async function throwCredentialRefused(response: Response, what: PlainText): Promise<never> {
     const detail = await captureErrorDetail(response);
     throw new DaLiveAuthError(
+        plainLine`Access denied while trying to ${what}. This may be an expired session rather than a missing role.`,
         `Access denied while trying to ${what} (403: ${detail}). ` +
             'This may be an expired session rather than a missing role.',
     );

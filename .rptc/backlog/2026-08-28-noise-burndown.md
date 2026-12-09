@@ -29,17 +29,17 @@ convergence batches plus dedicated passes for the top emitters.
 ## Shipped so far
 
 - 2026-08-28  SCOPE + FEASIBILITY MEASURED 2026-08-28 (owner asked: can the React warnings all go, and does this belong to the program?). ANSWER: yes and yes — they are already this item's scope, and they are two distinct classes with different fixes: (1) UNKNOWN-PROP warnings, 61 per react run + 11 event-handler complaints: caused by ~50 PER-SUITE Spectrum stubs spreading raw props onto DOM elements. NOT the shared stub — that one already filters correctly with a 91-name list. A one-file fix (a shared filterSpectrumProps the per-suite stubs import) was PROTOTYPED and measured: 61 -> 34 recognize warnings and 11 -> 0 event-handler warnings, whole react project still green (3,026 tests). Prototype REVERTED at the owner's direction to keep this pass single-concern; redo it here as its own pass. (2) act() warnings, 327: a different animal — each is a test asserting before a React state update settled, so they are per-test fixes, not one shared fix. Ordering ratified by the owner: this item runs AFTER the architecture + witness work, not mixed into it.
-- 2026-08-29  test(noise): the console allowlist is EMPTY — phase 4 complete (`00ea34cae`)
-- 2026-08-29  test(noise): act warnings at zero, prop warnings at zero — 14 suites left, all real errors (`2a56af2e9`)
-- 2026-08-29  test(noise): every act() warning is gone — 226 to 0, and two real bugs on the way (`0e70f76c5`)
-- 2026-08-29  test(noise): RepoSelectionInline solved — an await between render and settle (`a27c427b2`)
-- 2026-08-29  test(noise): useComponentConfig silenced (56 -> 0), and one suite that resisted (`911c44888`)
-- 2026-08-28  test(noise): three more suite families silenced — 279 act warnings to zero (`f9339a45b`)
-- 2026-08-28  test(noise): the act() fix is to settle BEFORE the query, not after (`6b07d8440`)
-- 2026-08-28  test(noise): six webviewLogger mocks deleted — the canonical form was zero (`5a81d4e92`)
-- 2026-08-28  test(noise): real-output noise 102 -> 32, and the gate's own comment was wrong (`4959dea36`)
-- 2026-08-28  test(noise): phase 4 begins — 17 suites go silent by fixing one shared filter (`86764c226`)
-- 2026-09-03  Merge fix/pl-15-webview-log-noise: run noise reaches zero, and PL-40 opens (`fbc66e61c`)
+- 2026-08-29  test(noise): the console allowlist is EMPTY — phase 4 complete (`81f13ad69`)
+- 2026-08-29  test(noise): act warnings at zero, prop warnings at zero — 14 suites left, all real errors (`9f4fdad6a`)
+- 2026-08-29  test(noise): every act() warning is gone — 226 to 0, and two real bugs on the way (`52cd16dcf`)
+- 2026-08-29  test(noise): RepoSelectionInline solved — an await between render and settle (`ec31d5b86`)
+- 2026-08-29  test(noise): useComponentConfig silenced (56 -> 0), and one suite that resisted (`7c37b5cc8`)
+- 2026-08-28  test(noise): three more suite families silenced — 279 act warnings to zero (`7b375101c`)
+- 2026-08-28  test(noise): the act() fix is to settle BEFORE the query, not after (`607cb1747`)
+- 2026-08-28  test(noise): six webviewLogger mocks deleted — the canonical form was zero (`436f6349d`)
+- 2026-08-28  test(noise): real-output noise 102 -> 32, and the gate's own comment was wrong (`e1510841d`)
+- 2026-08-28  test(noise): phase 4 begins — 17 suites go silent by fixing one shared filter (`5816fb449`)
+- 2026-09-03  Merge fix/pl-15-webview-log-noise: run noise reaches zero, and PL-40 opens (`862c8ac9f`)
 - 2026-09-03  fix(webview): the last two console.log statements in the test run (`821125055`)
 
 ## Shipped so far

@@ -13,8 +13,8 @@
  * The property that makes it safe is an ordering property, not a statistical one: the
  * fallback fires only where the mirror rule returns nothing, so for every module that
  * already HAS a baseline row the suite set is unchanged, byte for byte. That is
- * checkable in seconds. Re-measuring 629 modules to discover the same thing would take
- * the 76 hours the design rejected.
+ * checkable in seconds. Re-measuring every baselined module (629 on 2026-09-08) to
+ * discover the same thing would take the 76 hours the design rejected.
  *
  * A check that only asserted equality would pass perfectly for an implementation that
  * never called the fallback at all, so both controls below are load-bearing:
@@ -22,11 +22,12 @@
  *   NEGATIVE — a module nothing imports must still get an empty one, or the fallback is
  *              handing back the whole test tree and every score after it is inflated.
  *
- * Full reasoning: `.rptc/plans/unmeasured-fifth/attribution-design.md`.
+ * Full reasoning: `.rptc/complete/unmeasured-fifth/attribution-design.md`.
  */
 import { readFileSync } from 'fs';
 
-import { suitesFor, mirroringSuites, relatedSuites } from './focusModule.mjs';
+import { mirroringSuites } from './moduleSuites.mjs';
+import { suitesFor, relatedSuites } from './focusModule.mjs';
 
 const BASELINE = 'reports/mutation/baseline.json';
 

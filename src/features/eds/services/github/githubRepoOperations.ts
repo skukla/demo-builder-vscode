@@ -13,6 +13,7 @@
  * @module features/eds/services/github/githubRepoOperations
  */
 
+import { knownGitHubPlain } from '../errorFormatters';
 import type {
     GitHubRepo,
     GitHubApiError,
@@ -22,6 +23,7 @@ import { explainOrgRefusal } from './githubOrgRefusal';
 import { toGitHubRepo } from './githubRepoRecord';
 import type { GitHubTokenService } from './githubTokenService';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** GitHub API repository response shape (subset used by this module) */
@@ -72,11 +74,11 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             if (apiError.status === 404) {
                 // The status rides along: "GitHub says it does not exist" is an answer, where a
                 // network or sign-in failure is not one, and callers tell them apart by it.
-                throw Object.assign(new Error('Repository not found'), { status: 404 });
+                throw Object.assign(new PlainError(plain('Repository not found')), { status: 404 });
             }
 
             if (apiError.status === 403) {
-                throw new Error(explainOrgRefusal(error, owner) ?? 'Access denied to this repository');
+                throw new PlainError(explainOrgRefusal(error, owner) ?? plain('Access denied to this repository'));
             }
 
             throw error;
@@ -150,7 +152,11 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             const apiError = error as GitHubApiError;
             this.logger.error('[GitHub:ListRepos] Failed to list repositories', error as Error);
             this.logger.debug(`[GitHub:ListRepos] Error status: ${apiError.status}, message: ${(error as Error).message}`);
-            throw new Error(`Failed to list repositories: ${(error as Error).message}`);
+            // A known GitHub cause (an expired session, a rate limit) says itself, not the generic line.
+            throw new PlainError(
+                knownGitHubPlain(error) ?? plain('Failed to list repositories'),
+                `Failed to list repositories: ${(error as Error).message}`,
+            );
         }
     }
 
@@ -179,7 +185,7 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             if (!hasPushAccess) {
                 return {
                     hasAccess: false,
-                    error: 'You need write access to this repository',
+                    error: plain('You need write access to this repository'),
                 };
             }
 
@@ -190,14 +196,14 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             if (apiError.status === 404) {
                 return {
                     hasAccess: false,
-                    error: 'Repository not found',
+                    error: plain('Repository not found'),
                 };
             }
 
             if (apiError.status === 403) {
                 return {
                     hasAccess: false,
-                    error: explainOrgRefusal(error, owner) ?? 'Access denied to this repository',
+                    error: explainOrgRefusal(error, owner) ?? plain('Access denied to this repository'),
                 };
             }
 

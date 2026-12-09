@@ -20,6 +20,7 @@
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { loadOtherProjects } from '@/core/state/otherProjects';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { removeAppBuilderComponent } from '@/features/app-builder/services/appBuilderRemoveRun';
 import {
@@ -66,7 +67,7 @@ export async function replaceDeployedElsewhere(
     entry: AppBuilderComponentCatalogEntry,
     services: ReplaceServices,
     report: (message: string, subMessage?: string) => void,
-): Promise<{ error: string; blocked?: boolean } | undefined> {
+): Promise<{ error: PlainText; agentDetail?: string; blocked?: boolean } | undefined> {
     const catalog = getAppBuilderComponentCatalog();
     const others = await loadOtherProjects(context, project.path);
     const hit = project.adobe?.projectId
@@ -98,9 +99,10 @@ export async function replaceDeployedElsewhere(
     );
     const removed = await removeAppBuilderComponent(other, componentId, deps);
     if (removed.success) return undefined;
+    const why = removed.error ?? plain('Its removal did not finish.');
+    const [owner, held, added] = [plainName(otherName), plainName(name), plainName(entry.name)];
     return {
-        error:
-            `${otherName}'s ${name} is still deployed in ${title}, so ${entry.name} was not added. ` +
-            `${removed.error ?? 'Its removal did not finish.'}`,
+        error: plainLine`${owner}'s ${held} is still deployed in ${plainName(title)}, so ${added} was not added. ${why}`,
+        agentDetail: removed.agentDetail,
     };
 }

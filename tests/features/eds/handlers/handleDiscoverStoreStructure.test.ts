@@ -6,6 +6,7 @@
  */
 
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import type { HandlerContext } from '@/types/handlers';
 
 // Mock the discovery service
@@ -137,7 +138,7 @@ describe('handleDiscoverStoreStructure', () => {
             'store-discovery-result',
             expect.objectContaining({
                 success: false,
-                error: expect.stringContaining('Missing required parameters'),
+                error: 'Fill in the Commerce URL first.',
             })
         );
     });
@@ -326,7 +327,7 @@ describe('handleDiscoverStoreStructure', () => {
         const context = createMockContext();
         mockDiscoverStoreStructure.mockResolvedValue({
             success: false,
-            error: 'Connection timed out',
+            error: plain('Connection timed out'),
         });
 
         await handleDiscoverStoreStructure(context, {

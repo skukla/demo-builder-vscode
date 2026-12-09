@@ -25,9 +25,10 @@ import {
     shownStep,
     PROJECT_SCOPE,
 } from './DatapackJobWindow.testUtils';
-import { MATCHING_PREVIEW } from '../../../../../helpers/changePreviewFixtures';
+import { MATCHING_PREVIEW, kindChanges } from '../../../../../helpers/changePreviewFixtures';
 import { findResult } from '../../../../../helpers/resultQueries';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { windowRoute } from '@/features/data-installer/ui/hooks/useImportWindow';
 
@@ -113,6 +114,18 @@ describe('the summary', () => {
         expect(button('Dry Run')).toBeInTheDocument();
         expect(button('Install')).toBeInTheDocument();
         expect(button('Cancel')).toBeInTheDocument();
+    });
+
+    // DI-36: with its companies and groups told apart, a whole pack can be in the store already.
+    it('says it adds nothing new when the store already has all of it, with no empty table', async () => {
+        answer({ preview: { success: true, data: { installed: false, kinds: [kindChanges('b2b_companies', { inStore: 3 })] } } });
+        await openOnSummary();
+
+        expect(await heading('Install Bodea')).toBeInTheDocument();
+        expect(screen.getByText('Adds nothing new to the store. The demo starts using Bodea.')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Review Records' })).toBeNull();
+        expect(button('Install')).toBeInTheDocument();
     });
 
     it("offers no checkbox and no picker: the whole datapack goes to the project's store", async () => {
@@ -312,6 +325,7 @@ describe('Dry Run', () => {
             data: {
                 valid: false,
                 reason: "Bodea's products name an attribute set Commerce doesn't have.",
+                shown: plain("Bodea's products name an attribute set Commerce doesn't have."),
             },
         },
     };

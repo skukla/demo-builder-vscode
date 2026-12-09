@@ -81,12 +81,6 @@ jest.mock('@/features/dashboard/commands/openAi', () => {
         ShowAiCommand: MockShowAiCommand,
     };
 });
-jest.mock('@/commands/showPromptsPicker', () => {
-    const MockShowPromptsPickerCommand = jest.fn().mockImplementation(function (this: any) {
-        this.execute = jest.fn().mockResolvedValue(undefined);
-    });
-    return { ShowPromptsPickerCommand: MockShowPromptsPickerCommand };
-});
 jest.mock('@/commands/openInClaude', () => {
     const MockOpenInClaudeCommand = jest.fn().mockImplementation(function (this: any) {
         this.execute = jest.fn().mockResolvedValue(undefined);
@@ -160,7 +154,7 @@ describe('CommandManager', () => {
             );
         });
 
-        it('should register all 41 commands (resetAll only in dev mode)', () => {
+        it('should register all 39 commands (resetAll only in dev mode)', () => {
             commandManager.registerCommands();
 
             // 34 → 37: `signInAdobe` (PL-5), `signInDaLive` (EDS-9) and
@@ -180,7 +174,12 @@ describe('CommandManager', () => {
             // 40 since demoBuilder.clearDemoData and demoBuilder.clearCommerceInstance: the
             // Command Palette's doors to the Datapacks header's two Clear windows (step 06 C5, P6-Q5).
             // 41 since demoBuilder.signOutAdobe: Sign In's counterpart (owner, 2026-11-19).
-            expect(vscode.commands.registerCommand).toHaveBeenCalledTimes(41);
+            // 42 since demoBuilder.unregisterGlobalMcp: the undo of registerGlobalMcp (AI-84).
+            // 41 since demoBuilder.showPromptsPicker went: the sidebar's Prompts button opens
+            // the Prompt Library itself (owner, 2026-12-08).
+            // 39 since demoBuilder.registerGlobalMcp and demoBuilder.unregisterGlobalMcp went: the
+            // tools are in every window always, and uninstalling takes them out (AI-84, 2026-12-08).
+            expect(vscode.commands.registerCommand).toHaveBeenCalledTimes(39);
 
             // Verify all commands are registered (in order of registration)
             const expectedCommands = [
@@ -215,14 +214,12 @@ describe('CommandManager', () => {
                         'demoBuilder.openAiExperience',
                 'demoBuilder.newAiChat',
                 'demoBuilder.pickAiChat',
-                'demoBuilder.showPromptsPicker',
                 'demoBuilder.openModernizationAgent',
                 'demoBuilder.diagnostics',
             'demoBuilder.signInAdobe',
             'demoBuilder.signInDaLive',
             'demoBuilder.signInGitHub',
                 'demoBuilder.signOutAdobe',
-                'demoBuilder.registerGlobalMcp',
                 'demoBuilder.migrateStorefrontNames',
                 'demoBuilder.setRecommendedZoom',
                 'demoBuilder.resetZoom',
@@ -502,8 +499,7 @@ describe('CommandManager', () => {
             await navigateHandler({ target: 'ai' });
 
             // Chat-first: navigate('ai') opens the AI experience directly.
-            // The prompt manager (openAi) stays reachable via the prompt picker's
-            // "Manage prompts…" row.
+            // The Prompt Library (openAi) is the sidebar's Prompts button.
             expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
                 'demoBuilder.openAiExperience'
             );

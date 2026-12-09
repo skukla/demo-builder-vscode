@@ -4,7 +4,8 @@ kind: feature
 area: eds
 needs: []
 value: med
-status: active
+status: gated
+waiting-on: one run on a real storefront, and the owner's call on showing orphaned custom libraries
 ---
 
 # Choose block libraries on Configure, not only in Edit
@@ -49,12 +50,13 @@ install at once or leave it to the update check; the first is what an SC expects
 
 ## Shipped so far
 
-- 2026-10-12  docs(backlog): file EDS-39, choose block libraries on Configure; correct test row 3.4 (`961d972f2`)
-- 2026-10-12  feat(configure): choose block libraries on the Authoring tab (`9f2c73f26`)
-- 2026-10-12  feat(configure): Block Libraries is its own tab, and Save applies the change (`70d62496f`)
-- 2026-10-12  fix(configure): custom block libraries follow the setting while Configure is open (`c92fa06b0`)
-- 2026-10-12  docs(changelog): Edit and Configure split; the Block Libraries tab on Configure (`7b330e4de`)
-- 2026-10-12  feat(wizard): Edit leaves the name, Commerce settings and block libraries to Configure (`a74724958`)
+- 2026-10-12  docs(backlog): file EDS-39, choose block libraries on Configure; correct test row 3.4 (`b03d5e812`)
+- 2026-10-12  feat(configure): choose block libraries on the Authoring tab (`eeb02cd88`)
+- 2026-10-12  feat(configure): Block Libraries is its own tab, and Save applies the change (`c510f44e0`)
+- 2026-10-12  fix(configure): custom block libraries follow the setting while Configure is open (`5f54d4f72`)
+- 2026-10-12  docs(changelog): Edit and Configure split; the Block Libraries tab on Configure (`9e4feaf78`)
+- 2026-10-12  feat(wizard): Edit leaves the name, Commerce settings and block libraries to Configure (`b4dac1967`)
+- 2026-11-21  Reconciled 2026-11-21: the Block Libraries tab on Configure is built with removal and Edit locks (eeb02cd88, c510f44e0, 5f54d4f72, b4dac1967, in v1.0.0-beta.153). Left: one run on a real storefront, and the owner's call on showing orphaned custom libraries. Ship once those are run or waived.
 
 ## Left open by the first build (2026-10-12)
 

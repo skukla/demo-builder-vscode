@@ -14,6 +14,7 @@ import {
     detectStorefrontChanges,
     getCurrentStorefrontState,
     getStorefrontEnvVars,
+    statusAfterPublish,
     updateStorefrontState,
 } from '@/features/eds/services/storefront/storefrontStalenessDetector';
 import {
@@ -183,6 +184,28 @@ describe('updateStorefrontState records the published values, not current ones',
         updateStorefrontState(project, PUBLISHED);
 
         expect(detectStorefrontChanges(project, PUBLISHED).hasChanges).toBe(false);
+    });
+
+    // EDS-76: the mesh's settings are read back from its `.env`, which drops a URL's trailing slash.
+    it('reports no change for an address that differs only by its trailing slash', () => {
+        const project = makeAccsProject({});
+        const typed = { accs: { [ACCS_GRAPHQL_ENDPOINT]: 'https://store.example.test/graphql/' } };
+        updateStorefrontState(project, typed);
+
+        const readBack = { ...typed, 'eds-accs-mesh': { [ACCS_GRAPHQL_ENDPOINT]: 'https://store.example.test/graphql' } };
+        expect(detectStorefrontChanges(project, readBack).hasChanges).toBe(false);
+        const moved = { accs: { [ACCS_GRAPHQL_ENDPOINT]: 'https://other.example.test/graphql' } };
+        expect(detectStorefrontChanges(project, moved).hasChanges).toBe(true);
+    });
+
+    it('says a storefront whose settings changed during the publish is out of date, and else published', () => {
+        const project = makeAccsProject({});
+        updateStorefrontState(project, PUBLISHED);
+
+        project.componentConfigs = MUTATED_AFTER;
+        expect(statusAfterPublish(project)).toBe('stale');
+        project.componentConfigs = PUBLISHED;
+        expect(statusAfterPublish(project)).toBe('published');
     });
 });
 

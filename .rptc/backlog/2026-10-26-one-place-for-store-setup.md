@@ -4,7 +4,7 @@ kind: feature
 area: app-builder
 needs: []
 value: med
-status: active
+status: backlog
 ---
 
 # One place for store setup
@@ -117,7 +117,7 @@ stocks rather than codes. Apply all lands on that view and needs nothing more fr
 
 **A new warehouse takes priority 1 beside the ERP that already has it.** The same apply
 linked `test_warehouse` to Tailspin Stock at priority 1, which `tailspin` already held
-(read back the same day: tailspin 1, accuform 2, test_warehouse 1). `warehouseSetup.apply`
+(read back the same day: tailspin 1, wingtip 2, test_warehouse 1). `warehouseSetup.apply`
 numbers the links it adds from 1 (`i + 1`); it should start after the stock's highest.
 
 ## Done when
@@ -145,8 +145,10 @@ These landed first and this item builds on them:
 
 - 2026-10-26  Built uncommitted on feature/pl-80-updates-modal: Apply all under the guide's list, the old window and both menu items removed, one name (Demo setup), list marks, warehouse re-enable and priority, plain result rows. Apply all leaves out optional steps; the selected step's plain sentence is in its Apply confirm, not the pane. Visual baseline not captured: the browser tool was down.
 - 2026-10-26  Same day, owner: no confirm or progress window for the guide's runs. Will do in the step's pane, Apply runs in place (useGuideRun), the pane says Applying, Done or Stopped; a run that asks a question goes to the progress window. The confirm file was removed; PreparationStepRow keeps the add confirm's row.
-- 2026-10-27  feat(dashboard): the setup guide applies and undoes the demo setup in place (`92970b746`)
-- 2026-10-27  chore: the setup guide is AB-82; AB-81 was already the ERP invoice item (`9798e5b51`)
-- 2026-10-28  fix(setup-guide): steady layout, green Done, plain step copy, named undo refusal (`0aa3116be`)
-- 2026-11-03  fix(setup-guide): Check All Steps empties the steps it will check, then fills each in as it answers (`763d64ddf`)
-- 2026-11-03  fix(setup-guide): Check All Steps sits in the footer, under the list, where a long list cannot clip it (`ba9765a04`)
+- 2026-10-27  feat(dashboard): the setup guide applies and undoes the demo setup in place (`31b74a1c9`)
+- 2026-10-27  chore: the setup guide is AB-82; AB-81 was already the ERP invoice item (`c48fe56db`)
+- 2026-10-28  fix(setup-guide): steady layout, green Done, plain step copy, named undo refusal (`556705a31`)
+- 2026-11-03  fix(setup-guide): Check All Steps empties the steps it will check, then fills each in as it answers (`40a0007f3`)
+- 2026-11-03  fix(setup-guide): Check All Steps sits in the footer, under the list, where a long list cannot clip it (`fa36b8791`)
+- 2026-11-21  Reconciled 2026-11-21: Apply All is built and the old Prepare window is gone (31b74a1c9, 556705a31, fa36b8791). Left: re-walk release row 4.19 after its layout fix, capture the visual baseline, decide the 'Add and Prepare the Store?' title (PrepareOnAddConfirm.tsx), and fix the stale comment at ErpConfirmDialogs.tsx:11.
+- 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-03. Where it stopped is the 2026-11-21 reconcile line above.

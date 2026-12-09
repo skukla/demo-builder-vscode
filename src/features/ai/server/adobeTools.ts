@@ -25,6 +25,7 @@ import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
 import { hasErrorCode } from '@/core/errors';
 import { withOrgContext } from '@/core/shell/orgContextEnv';
+import { DIFFERENT_ORG } from '@/features/authentication/services/authenticationErrors';
 import {
     isProjectOwnedBy,
     resolveCurrentImsUserId,
@@ -32,6 +33,9 @@ import {
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext } from '@/types/handlers';
 
+
+/** The workspace tools' answer when no project is selected (AI-92: never the cached one). */
+const NO_PROJECT_SELECTED = asText({ error: 'No project selected — call select_project first.' });
 
 const NEEDS_ADOBE_AUTH = asText({
     needsAuth: 'adobe',
@@ -55,12 +59,17 @@ export interface OrgMismatchTarget {
  * Adobe-touching tool returns when it detects ORG_MISMATCH.
  */
 export function orgMismatchResult(targetOrg?: OrgMismatchTarget) {
-    return asText({
-        error_type: 'ORG_MISMATCH',
-        action_required: 'Select the correct Adobe organization (or re-login to switch account), then retry.',
-        non_retryable: true,
-        ...(targetOrg ? { target_org: targetOrg } : {}),
-    });
+    return asText(
+        {
+            // A refusal, so the window never says "done" after it (AI-89).
+            success: false,
+            error_type: 'ORG_MISMATCH',
+            action_required: 'Select the correct Adobe organization (or re-login to switch account), then retry.',
+            non_retryable: true,
+            ...(targetOrg ? { target_org: targetOrg } : {}),
+        },
+        DIFFERENT_ORG,
+    );
 }
 
 /** True when `err` is an ORG_MISMATCH-coded error (from ensureOrgContext / entity fetch). */
@@ -81,6 +90,13 @@ const lean = (e: { id: string; name: string; title?: string }) => ({
     name: e.name,
     ...(e.title ? { title: e.title } : {}),
 });
+
+/**
+ * The ids `getWorkspaces` reads from, taken from the stored selection.
+ * Undefined when nothing is selected, so the read stays untargeted.
+ */
+const workspaceTarget = (stored: ReturnType<typeof getAdobeTarget>) =>
+    stored ? { orgId: stored.orgId, projectId: stored.projectId } : undefined;
 
 /**
  * A project row: {@link lean} plus the ownership ANSWER, not the raw input to it.
@@ -205,11 +221,18 @@ export function registerAdobeTools(server: McpToolServer, ctxFactory: () => Hand
         async () => {
             const mgr = await authedManager(ctxFactory());
             if (!mgr) return NEEDS_ADOBE_AUTH;
-            // getWorkspaces has no org/project option, so run it under the stored
-            // target's env (mirrors select_workspace). Untargeted when none set.
+            // An org with no project would pair it with the cache's project, maybe another org's.
+            const selected = getAdobeTarget();
+            if (selected && !selected.projectId) {
+                return NO_PROJECT_SELECTED;
+            }
+            // Hand the stored target's ids to getWorkspaces: it runs its own inner
+            // org context from the ids it is given and otherwise falls back to the
+            // auth cache's project (the last `aio console` selection), which beat
+            // the outer env alone (AI-92). Untargeted when nothing is selected.
             try {
                 const workspaces = await runWithAdobeTarget(async () =>
-                    (await mgr.getEntityServices()).workspaceReads.getWorkspaces(),
+                    (await mgr.getEntityServices()).workspaceReads.getWorkspaces(workspaceTarget(selected)),
                 );
                 return asText(workspaces.map(lean));
             } catch (err) {
@@ -323,11 +346,11 @@ export function registerAdobeTools(server: McpToolServer, ctxFactory: () => Hand
             const mgr = await authedManager(ctxFactory());
             if (!mgr) return NEEDS_ADOBE_AUTH;
             const stored = getAdobeTarget();
-            if (!stored?.projectId) return asText({ error: 'No project selected — call select_project first.' });
-            // List workspaces within the stored org/project via env targeting
-            // (getWorkspaces has no orgId/projectId option, so wrap it).
+            if (!stored?.projectId) return NO_PROJECT_SELECTED;
+            // List workspaces within the stored org/project, by argument (AI-92;
+            // see list_workspaces).
             const workspaces = await withOrgContext(stored, async () =>
-                (await mgr.getEntityServices()).workspaceReads.getWorkspaces(),
+                (await mgr.getEntityServices()).workspaceReads.getWorkspaces(workspaceTarget(stored)),
             );
             const workspace = workspaces.find((w) => w.id === args.workspaceId);
             if (!workspace) {

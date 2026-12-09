@@ -60,16 +60,21 @@ describe('ensureAuthenticated', () => {
 
         expect(mockOctokitConstructed).toHaveBeenCalledTimes(1);
     });
+});
 
-    it('builds a fresh client after the token changes', async () => {
-        mockRequest.mockResolvedValue({ data: { commit: { sha: 'head-sha' } } });
-        const service = ops();
+describe('listCommitsTouching', () => {
+    it('asks for the commits of one path, looking back from a commit, and answers them in order', async () => {
+        mockRequest.mockResolvedValueOnce({
+            data: [{ sha: 'c3', commit: { message: 'fix\n\nwhy' } }, { sha: 'c1', commit: { message: 'feat' } }],
+        });
 
-        await service.getLatestCommitSha('me', 'shop');
-        service.invalidateOctokit();
-        await service.getLatestCommitSha('me', 'shop');
-
-        expect(mockOctokitConstructed).toHaveBeenCalledTimes(2);
+        await expect(ops().listCommitsTouching('acme', 'blocks', 'blocks/hero', 'c4', 30)).resolves.toEqual([
+            { sha: 'c3', headline: 'fix' },
+            { sha: 'c1', headline: 'feat' },
+        ]);
+        expect(mockRequest).toHaveBeenLastCalledWith('GET /repos/{owner}/{repo}/commits', {
+            owner: 'acme', repo: 'blocks', path: 'blocks/hero', sha: 'c4', per_page: 30,
+        });
     });
 });
 

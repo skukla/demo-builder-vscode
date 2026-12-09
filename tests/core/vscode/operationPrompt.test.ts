@@ -11,6 +11,7 @@
 
 import * as vscode from 'vscode';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 import { closeBackgroundNotice, openBackgroundNotice } from '@/core/vscode/operationBackgroundNotice';
 import { heldProgress, pushOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import {
@@ -20,6 +21,7 @@ import {
     handleAnswerOperationPrompt,
     isAwaitingAnswer,
     modalIsAsking,
+    questionHasWindow,
     withModalAsking,
 } from '@/core/vscode/operationPrompt';
 import { runWithCallTag } from '@/core/logging/callTagContext';
@@ -43,7 +45,7 @@ describe('an agent asks, with no modal up', () => {
         showWarning.mockResolvedValue({ title: 'Sign In' });
 
         const answer = await runWithCallTag(7, () =>
-            askDuringOperation({ title: 'Sign in', message: 'Sign in to Adobe to continue.' }, 'Sign In', 'Cancel'),
+            askDuringOperation({ title: plain('Sign in'), message: plain('Sign in to Adobe to continue.') }, 'Sign In', 'Cancel'),
         );
 
         expect(showWarning).toHaveBeenCalledWith(
@@ -59,7 +61,7 @@ describe('an agent asks, with no modal up', () => {
 
         const answer = await runWithCallTag(7, () =>
             askDuringOperation(
-                { title: 'One step in the Admin', message: 'Set it, then Save.', tone: 'info', dismiss: 'Skip for now' },
+                { title: plain('One step in the Admin'), message: plain('Set it, then Save.'), tone: 'info', dismiss: 'Skip for now' },
                 'Open the Admin',
                 "I've Done It",
                 'Skip for now',
@@ -81,7 +83,7 @@ describe('an agent asks, with no modal up', () => {
         showWarning.mockResolvedValue(undefined);
 
         await expect(
-            runWithCallTag(8, () => askDuringOperation({ title: 'Sign in', message: 'Sign in to Adobe to continue.' }, 'Sign In', 'Cancel')),
+            runWithCallTag(8, () => askDuringOperation({ title: plain('Sign in'), message: plain('Sign in to Adobe to continue.') }, 'Sign In', 'Cancel')),
         ).resolves.toBeUndefined();
     });
 });
@@ -90,7 +92,7 @@ describe('no modal is hosting the operation', () => {
     it('asks in a notification, exactly as before', async () => {
         showWarning.mockResolvedValue('Sign In');
 
-        const answer = await askDuringOperation({ title: 'Sign in', message: 'Your DA.live session has expired.' }, 'Sign In');
+        const answer = await askDuringOperation({ title: plain('Sign in'), message: plain('Your DA.live session has expired.') }, 'Sign In');
 
         expect(showWarning).toHaveBeenCalledWith('Your DA.live session has expired.', 'Sign In');
         expect(answer).toBe('Sign In');
@@ -98,12 +100,23 @@ describe('no modal is hosting the operation', () => {
 
     // An agent has no modal and no eyes on the notification. Without this its
     // narration simply stops, and the run reads as hung rather than waiting.
+    // DI-40: a notification cannot list things, and these are deleted on the answer.
+    it('asks about things by name in a dialog, never a notification', async () => {
+        showWarning.mockResolvedValue({ title: 'Remove Everything' });
+        const question = { title: plain('Remove Everything?'), message: plain('These keep part of it.'), items: [plain('Company: Acme'), plain('Product: Rack')] };
+
+        expect(questionHasWindow()).toBe(false);
+        await expect(askDuringOperation(question, 'Remove Everything', 'Keep These', 'Cancel')).resolves.toBe('Remove Everything');
+
+        expect(showWarning).toHaveBeenCalledWith('Remove Everything?', { modal: true, detail: 'These keep part of it.\n\nCompany: Acme\nProduct: Rack' }, { title: 'Remove Everything' }, { title: 'Keep These' });
+    });
+
     it('tells an agent what the run is waiting for', async () => {
         showWarning.mockResolvedValue(undefined);
         const said: string[] = [];
 
         await withPhaseSinks([(line) => said.push(line)], () =>
-            askDuringOperation({ title: 'Sign in', message: 'Your DA.live session has expired.' }, 'Sign In'),
+            askDuringOperation({ title: plain('Sign in'), message: plain('Your DA.live session has expired.') }, 'Sign In'),
         );
 
         expect(said).toEqual(['Your DA.live session has expired.']);
@@ -117,7 +130,7 @@ describe('a modal is hosting the operation', () => {
         startModalRun('op-1', send);
 
         const asking = withModalAsking('op-1', () =>
-            askDuringOperation({ title: 'Sign in', message: 'Your DA.live session has expired.' }, 'Sign In'),
+            askDuringOperation({ title: plain('Sign in'), message: plain('Your DA.live session has expired.') }, 'Sign In'),
         );
         await settle();
 
@@ -140,7 +153,7 @@ describe('a modal is hosting the operation', () => {
     it('keeps the question on screen through the stage pushes made while it waits, and drops it once answered', async () => {
         const send = jest.fn();
         startModalRun('op-poll', send);
-        const prompt = { title: 'One step', message: 'Set it, then Save.', actions: ['Done'] };
+        const prompt = { title: plain('One step'), message: plain('Set it, then Save.'), actions: ['Done'] };
 
         const asking = withModalAsking('op-poll', () => askDuringOperation({ title: prompt.title, message: prompt.message }, 'Done'));
         await settle();
@@ -165,7 +178,7 @@ describe('a modal is hosting the operation', () => {
         startModalRun('op-dismiss', send);
 
         const asking = withModalAsking('op-dismiss', () =>
-            askDuringOperation({ title: 'One step', message: 'Set it.', tone: 'info', dismiss: 'Skip for Now' }, 'Open Admin', 'Skip for Now'),
+            askDuringOperation({ title: plain('One step'), message: plain('Set it.'), tone: 'info', dismiss: 'Skip for Now' }, 'Open Admin', 'Skip for Now'),
         );
         await settle();
 
@@ -177,13 +190,50 @@ describe('a modal is hosting the operation', () => {
         await expect(asking).resolves.toBe('Skip for Now');
     });
 
+    // Owner walk, 2026-12-05: "Replace the Blocks?" took a whole tall window for two lines and hid the
+    // list. A question about the row being run goes to the window without its heading, so it is asked
+    // under that row.
+    it('hands the window a question about the row without its heading', async () => {
+        const send = jest.fn();
+        startModalRun('op-row', send);
+
+        const asking = withModalAsking('op-row', () =>
+            askDuringOperation({ title: plain('Replace the Blocks?'), message: plain('Replace them?'), underRow: true }, 'Replace', 'Keep'),
+        );
+        await settle();
+
+        expect(send).toHaveBeenCalledWith(
+            'operationProgress',
+            expect.objectContaining({ prompt: { message: 'Replace them?', actions: ['Replace', 'Keep'] } }),
+        );
+        answerOperationPrompt('op-row', 'Keep');
+        await expect(asking).resolves.toBe('Keep');
+    });
+
+    // DI-40: the things a question is about, each by name, with the red answer.
+    it('hands the window the things it is about, and that its answer deletes them', async () => {
+        const send = jest.fn();
+        startModalRun('op-items', send);
+        const question = { title: plain('Remove Everything?'), message: plain('These keep part of it.'), items: [plain('Company: Acme')], destructive: true as const };
+
+        const asking = withModalAsking('op-items', async () => {
+            expect(questionHasWindow()).toBe(true);
+            return askDuringOperation(question, 'Remove Everything', 'Keep These');
+        });
+        await settle();
+
+        expect(send).toHaveBeenCalledWith('operationProgress', expect.objectContaining({ prompt: expect.objectContaining({ items: ['Company: Acme'], destructive: true }) }));
+        answerOperationPrompt('op-items', 'Keep These');
+        await expect(asking).resolves.toBe('Keep These');
+    });
+
     it('hands the answer back, so the work carries on with it', async () => {
         startModalRun('op-2', jest.fn());
         const steps: string[] = [];
 
         const run = withModalAsking('op-2', async () => {
             steps.push('checking');
-            const chosen = await askDuringOperation({ title: 'Sign in', message: 'Sign in to continue.' }, 'Sign In', 'Cancel');
+            const chosen = await askDuringOperation({ title: plain('Sign in'), message: plain('Sign in to continue.') }, 'Sign In', 'Cancel');
             steps.push(`answered:${chosen}`);
             return chosen;
         });
@@ -200,8 +250,8 @@ describe('a modal is hosting the operation', () => {
         const send = jest.fn();
         startModalRun('op-q', send);
 
-        const first = withModalAsking('op-q', () => askDuringOperation({ title: 'One', message: 'First?' }, 'Yes'));
-        const second = withModalAsking('op-q', () => askDuringOperation({ title: 'Two', message: 'Second?' }, 'Go'));
+        const first = withModalAsking('op-q', () => askDuringOperation({ title: plain('One'), message: plain('First?') }, 'Yes'));
+        const second = withModalAsking('op-q', () => askDuringOperation({ title: plain('Two'), message: plain('Second?') }, 'Go'));
         await settle();
         const shown = () => send.mock.calls.map(([, payload]) => payload.prompt?.title).filter(Boolean);
         expect(shown()).toEqual(['One']);
@@ -219,7 +269,7 @@ describe('a modal is hosting the operation', () => {
     it('reads a dismissal as no answer', async () => {
         startModalRun('op-3', jest.fn());
 
-        const asking = withModalAsking('op-3', () => askDuringOperation({ title: 'Sign in', message: 'Sign in?' }, 'Sign In'));
+        const asking = withModalAsking('op-3', () => askDuringOperation({ title: plain('Sign in'), message: plain('Sign in?') }, 'Sign In'));
         await settle();
         answerOperationPrompt('op-3', undefined);
 
@@ -235,7 +285,7 @@ describe('a modal is hosting the operation', () => {
             step: 'Your DA.live sign-in',
         });
 
-        const asking = withModalAsking('op-4', () => askDuringOperation({ title: 'Sign in', message: 'Sign in?' }, 'Sign In'));
+        const asking = withModalAsking('op-4', () => askDuringOperation({ title: plain('Sign in'), message: plain('Sign in?') }, 'Sign In'));
         await settle();
         expect(heldProgress('op-4')?.prompt).toBeDefined();
 
@@ -260,7 +310,7 @@ describe('a modal is hosting the operation', () => {
         startModalRun('op-5', jest.fn());
 
         await withModalAsking('op-5', async () => {
-            void askDuringOperation({ title: 'Sign in', message: 'Sign in?' }, 'Sign In');
+            void askDuringOperation({ title: plain('Sign in'), message: plain('Sign in?') }, 'Sign In');
             await settle();
             expect(isAwaitingAnswer('op-5')).toBe(true);
         });
@@ -275,12 +325,12 @@ describe('a hosted operation sent to the background', () => {
     it('asks in a notification, since no window is left to ask in', async () => {
         const send = jest.fn();
         startModalRun('op-bg', send);
-        openBackgroundNotice('Installing Frescopa', { doneTitle: 'Frescopa Installed', failedTitle: "Couldn't Install Frescopa" }, { id: 'op-bg', state: 'running' }, () => true);
+        openBackgroundNotice('Installing Frescopa', { doneTitle: plain('Frescopa Installed'), failedTitle: plain("Couldn't Install Frescopa") }, { id: 'op-bg', state: 'running' }, () => true);
         await settle();
         showInfo.mockResolvedValueOnce('Skip for Now');
 
         const answer = await withModalAsking('op-bg', () =>
-            askDuringOperation({ title: 'One Step in the Admin', message: 'Set the root.', tone: 'info' }, 'Open Admin', 'Skip for Now'),
+            askDuringOperation({ title: plain('One Step in the Admin'), message: plain('Set the root.'), tone: 'info' }, 'Open Admin', 'Skip for Now'),
         );
 
         expect(answer).toBe('Skip for Now');
@@ -293,7 +343,7 @@ describe('a hosted operation sent to the background', () => {
 describe('the handler behind the modal button', () => {
     it('answers the operation it names', async () => {
         startModalRun('op-6', jest.fn());
-        const asking = withModalAsking('op-6', () => askDuringOperation({ title: 'Sign in', message: 'Sign in?' }, 'Sign In'));
+        const asking = withModalAsking('op-6', () => askDuringOperation({ title: plain('Sign in'), message: plain('Sign in?') }, 'Sign In'));
         await settle();
 
         const result = await handleAnswerOperationPrompt(createMockHandlerContext(), {

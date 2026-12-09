@@ -208,9 +208,27 @@ describe('writePackToStore', () => {
             pack: 'created',
             stored: ['categories', 'customer_groups'],
             failed: [
-                { dataType: 'products', reason: 'products: too large to send in one request' },
+                // A 413 also says why in plain words (PL-124 slice 5).
+                { dataType: 'products', reason: 'products: too large to send in one request', shown: "It's too large to send in one request." },
             ],
         });
+    });
+
+    // DI-30: a gateway's answer does not prove the type did not land; the store's own refusal does.
+    it.each([
+        [400, false],
+        [413, false],
+        [500, false],
+        [408, true],
+        [502, true],
+        [504, true],
+    ])('a type refused with HTTP %i is unsure: %s', async (status, unsure) => {
+        const w = writer();
+        w.addDataItem.mockRejectedValue(new DataInstallerApiError('refused', status, 'add-data-item'));
+
+        const outcome = await writePackToStore(w, PACK);
+
+        expect(outcome.failed.map((f) => f.unsure === true)).toEqual(PACK.items.map(() => unsure));
     });
 
     it('lets an unexpected error through rather than filing it as a refused type', async () => {

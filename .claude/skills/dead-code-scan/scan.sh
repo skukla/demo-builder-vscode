@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# scan.sh — shortlist dead / abandoned code under ROOT. Two labelled sections:
+# scan.sh — shortlist dead / abandoned code under ROOT. Labelled sections:
 #   1. Unused exports (via `npx ts-prune`, filtered to ROOT). A `(used in module)`
 #      suffix means the symbol is referenced internally but never imported elsewhere
 #      — a candidate to un-export, not necessarily to delete.
 #   2. Abandonment markers — comments/identifiers that self-declare code as obsolete
 #      (deprecated, legacy, superseded, "to be removed", …). Tests are excluded.
+#   3. Doc drift — comments and docs naming symbols that no longer exist (the
+#      comment above that section says how it decides).
 #
 # Signal only, not a verdict: ts-prune reports entry points (extension.ts,
 # mcp-server.ts), dynamic-import / DI-registered / config-registered symbols as

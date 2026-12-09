@@ -10,6 +10,7 @@ jest.mock('@/features/project-creation/services/erpRules', () => ({
     listedErpNames: (...a: unknown[]) => mockListedErps(...a),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { noteStoreWrite } from '@/core/utils/storeWrites';
 import { CACHE_TTL } from '@/core/utils/timeoutConfig';
 import {
@@ -126,7 +127,7 @@ it('reads again when the project has gained an ERP', async () => {
 
     mockListedErps.mockReturnValue([
         { listId: 'nordwind', name: 'Nordwind' },
-        { listId: 'accuform', name: 'Accuform' },
+        { listId: 'wingtip', name: 'Wingtip' },
     ]);
     void readErpOwnershipOptionsShared(p, 'erp-integration', read);
 
@@ -144,7 +145,7 @@ it('keeps each project apart', () => {
 
 it('never keeps a refusal: the next ask reads again', async () => {
     const p = project();
-    const { read, answerAll } = heldRead({ refusal: 'No Commerce credential on this project.' });
+    const { read, answerAll } = heldRead({ refusal: 'No Commerce credential on this project.', shown: plain('This project has no Commerce store address.') });
     const started = readErpOwnershipOptionsShared(p, 'erp-integration', read);
     await answerAll();
     await started;

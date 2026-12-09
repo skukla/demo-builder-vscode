@@ -30,7 +30,7 @@ const actualPhases = jest.requireActual<
 >('@/features/project-creation/ui/hooks/useProjectCreationPhases');
 
 const RESERVED_IDS = new Set<string>();
-const NEW_PROJECT = { id: 'p-new', name: 'kukla-demo', title: 'Kukla Demo' };
+const NEW_PROJECT = { id: 'p-new', name: 'acme-demo', title: 'Acme Demo' };
 const NEW_WORKSPACE = { id: 'w-new', name: 'Production', title: 'Production' };
 const FORBIDDEN = {
     success: false,
@@ -108,7 +108,7 @@ describe('New on the project list opens a window of its own', () => {
         expectDisabled('Create');
         typeName('Project Name', '   ');
         expectDisabled('Create');
-        typeName('Project Name', 'Kukla Demo');
+        typeName('Project Name', 'Acme Demo');
         expectEnabled('Create');
     });
 
@@ -137,10 +137,10 @@ describe('Create on the project window', () => {
         await click('pick-project');
         await click('new-project');
 
-        typeName('Project Name', '  Kukla Demo ');
+        typeName('Project Name', '  Acme Demo ');
         await click('Create');
 
-        expect(mockRequest).toHaveBeenCalledWith('create-adobe-project', { name: 'Kukla Demo' });
+        expect(mockRequest).toHaveBeenCalledWith('create-adobe-project', { name: 'Acme Demo' });
         expect(screen.getByTestId('project-field')).toHaveAttribute('data-shown', 'p-new');
         expect(screen.getByRole('heading', { name: 'Deployment Destination' })).toBeInTheDocument();
 
@@ -152,7 +152,7 @@ describe('Create on the project window', () => {
         answer({ 'create-adobe-project': new Promise(() => {}) });
         renderDestination();
         await click('new-project');
-        typeName('Project Name', 'Kukla Demo');
+        typeName('Project Name', 'Acme Demo');
 
         await click('Create');
 
@@ -165,13 +165,13 @@ describe('Create on the project window', () => {
         answer({ 'create-adobe-project': FORBIDDEN });
         renderDestination();
         await click('new-project');
-        typeName('Project Name', 'Kukla Demo');
+        typeName('Project Name', 'Acme Demo');
 
         await click('Create');
 
         expect(screen.getByText(FORBIDDEN.error)).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Create New Project' })).toBeInTheDocument();
-        expect(screen.getByLabelText(/Project Name/)).toHaveValue('Kukla Demo');
+        expect(screen.getByLabelText(/Project Name/)).toHaveValue('Acme Demo');
         expectEnabled('Create');
     });
 
@@ -182,7 +182,7 @@ describe('Create on the project window', () => {
         });
         renderDestination();
         await click('new-project');
-        typeName('Project Name', 'Kukla Demo');
+        typeName('Project Name', 'Acme Demo');
 
         await click('Create');
 

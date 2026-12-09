@@ -44,7 +44,7 @@ describe('ProcessCleanup - Coverage Gaps', () => {
     });
 
     // ============================================================
-    // killWithTimeout Fallback Path Tests (4 tests)
+    // killWithTimeout Fallback Path Tests
     // ============================================================
     describe('killWithTimeout Fallback Path', () => {
         beforeEach(() => {
@@ -190,7 +190,7 @@ describe('ProcessCleanup - Coverage Gaps', () => {
     });
 
     // ============================================================
-    // Error Handling Tests (2 tests)
+    // Error Handling Tests
     // ============================================================
     describe('Error Handling', () => {
         beforeEach(() => {
@@ -261,7 +261,7 @@ describe('ProcessCleanup - Coverage Gaps', () => {
     });
 
     // ============================================================
-    // Tree-Kill Force-Kill Path Tests (2 tests)
+    // Tree-Kill Force-Kill Path Tests
     // ============================================================
     describe('Tree-Kill Force-Kill Path', () => {
         beforeEach(() => {

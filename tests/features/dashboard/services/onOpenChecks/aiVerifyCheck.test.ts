@@ -71,7 +71,7 @@ it('a failed file check → error (red), with the data still attached', async ()
 it('inventory inspector failure names the failing MCP server + reason (which/why)', async () => {
     const inventory = {
         skills: [],
-        mcps: [{ id: 'playwright', status: 'error', error: 'MODULE_NOT_FOUND: @playwright/mcp' }],
+        mcps: [{ id: 'playwright', status: 'error', error: 'it did not answer', agentDetail: 'MODULE_NOT_FOUND: @playwright/mcp' }],
         sessionMcps: [],
     };
     const check = makeCheck({ status: 'ok', checks: okChecks, inventory });
@@ -79,9 +79,8 @@ it('inventory inspector failure names the failing MCP server + reason (which/why
     const outcome = await check.run(makeCtx()) as CheckResult<{ inventory: unknown }>;
 
     expect(outcome.status).toBe('warning');
-    // The which (server id) AND the why (reason) are in the message, not just logs.
-    expect(outcome.message).toMatch(/playwright/);
-    expect(outcome.message).toMatch(/MODULE_NOT_FOUND/);
+    // The message names the tool, never its own words (PL-124).
+    expect(outcome.message).toBe('The AI tool playwright did not answer.');
     // …and the inventory is still in data for the modal.
     expect(outcome.data?.inventory).toEqual(inventory);
 });
@@ -126,8 +125,7 @@ it('a skillsError → warning naming the skills inspector failure', async () => 
     const outcome = (await check.run(makeCtx())) as CheckResult;
 
     expect(outcome.status).toBe('warning');
-    expect(outcome.message).toMatch(/Skills/);
-    expect(outcome.message).toMatch(/ENOENT skills\//);
+    expect(outcome.message).toBe("The project's AI skills could not be read.");
 });
 
 it('a sessionMcpsError → warning naming the session MCP inspector failure', async () => {
@@ -142,8 +140,7 @@ it('a sessionMcpsError → warning naming the session MCP inspector failure', as
     const outcome = (await check.run(makeCtx())) as CheckResult;
 
     expect(outcome.status).toBe('warning');
-    expect(outcome.message).toMatch(/Session MCP/);
-    expect(outcome.message).toMatch(/no \.mcp\.json/);
+    expect(outcome.message).toBe("The AI's own tools could not be read.");
 });
 
 it('an mcpsError (whole inspector failed) → warning naming the inspector failure', async () => {
@@ -153,7 +150,7 @@ it('an mcpsError (whole inspector failed) → warning naming the inspector failu
     const outcome = await check.run(makeCtx()) as CheckResult;
 
     expect(outcome.status).toBe('warning');
-    expect(outcome.message).toMatch(/spawn EACCES/);
+    expect(outcome.message).toBe("The project's AI tools could not be read.");
 });
 
 it('forwards the project\'s recorded hashes to verify (drives inventory.editedFiles on open)', async () => {

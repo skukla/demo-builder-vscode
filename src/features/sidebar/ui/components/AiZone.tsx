@@ -27,7 +27,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 export interface AiZoneProps {
     /** Called when the Chat tile is pressed — opens the SC's agent (panel or terminal). */
     onOpenAiChat: () => void;
-    /** Called when the Prompts tile is pressed — shows the prompt picker. */
+    /** Called when the Prompts tile is pressed — opens the Prompt Library. */
     onShowPrompts: () => void;
     /**
      * Called to start a FRESH conversation.

@@ -390,14 +390,16 @@ describe('handleListOrgConsoleApis', () => {
             expect(mockGetServicesForOrg).toHaveBeenCalledWith('org-tok');
         });
 
-        it('returns a user-readable error when the service call fails', async () => {
+        it('says what did not happen when the service call fails, and logs Adobe\'s words (PL-124)', async () => {
             mockGetServicesForOrg.mockRejectedValue(new Error('503 from Console'));
+            const context = makeContext();
 
-            const result = await handleListOrgConsoleApis(makeContext(), { componentIds: [] });
+            const result = await handleListOrgConsoleApis(context, { componentIds: [] });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/Could not list Adobe APIs/);
-            expect(result.error).toMatch(/503 from Console/);
+            expect(result.error).toBe('Could not list Adobe APIs.');
+            const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+            expect(warned.some((line) => line.includes('503 from Console'))).toBe(true);
         });
     });
 });
@@ -466,7 +468,7 @@ describe('attribution (step 04)', () => {
 
     it('attributes ad-hoc picks passed from the draft', async () => {
         // The wizard holds in-flight picks webview-side (`selectedConsoleApis`), so
-        // unlike the dashboard this handler has to be TOLD them. Without this the two
+        // unlike the dashboard this handler has to be TOLD them. Without this the
         // surfaces disagree: the same code reads unowned here and owned there.
         const result = await handleListOrgConsoleApis(makeContext(), {
             componentIds: ['commerce-events'],

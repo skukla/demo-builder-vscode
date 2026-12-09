@@ -32,7 +32,7 @@ describe('meshHandlers', () => {
             expect(hasHandler(meshHandlers, 'ensure-mesh-api-subscribed')).toBe(true);
         });
 
-        it('should have exactly 4 handlers', () => {
+        it('should have exactly the pinned number of handlers', () => {
             // Given: meshHandlers object
             // When: Getting registered types
             const types = getRegisteredTypes(meshHandlers);

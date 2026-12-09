@@ -8,8 +8,8 @@
  * on the next edit.
  *
  * The CONSTRUCTOR is exported alongside the request mock on purpose: whether a second
- * call reuses one client is invisible from the requests alone, so the caching and
- * `invalidateOctokit` can only be asserted here.
+ * call reuses one client is invisible from the requests alone, so the caching can
+ * only be asserted here.
  */
 
 import type { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';

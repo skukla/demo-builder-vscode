@@ -8,6 +8,7 @@ import {
     type MeshCommandExecutorFake,
 } from './meshVerifier.testUtils';
 import { createSuccessResult, createFailureResult } from '../../../helpers/commandResultFake';
+import { plain } from '@/core/utils/plainText';
 
 /**
  * MeshVerifier Test Suite
@@ -138,7 +139,8 @@ describe('MeshVerifier', () => {
             const result = await verifyMeshDeployment(project, mockCommandManager);
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Mesh not found');
+            expect(result.error).toBe("Couldn't check whether the API Mesh is still deployed.");
+            expect(result.agentDetail).toContain('Mesh not found');
         });
 
         it('should detect mesh ID mismatch', async () => {
@@ -162,7 +164,8 @@ describe('MeshVerifier', () => {
             const result = await verifyMeshDeployment(project, mockCommandManager);
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('mismatch');
+            expect(result.error).toBe("The Adobe workspace holds a different API Mesh than this project's.");
+            expect(result.agentDetail).toContain('mismatch');
         });
 
         it('should handle command exception', async () => {
@@ -186,7 +189,8 @@ describe('MeshVerifier', () => {
             const result = await verifyMeshDeployment(project, mockCommandManager);
 
             expect(result.success).toBe(false);
-            expect(result.error).toContain('Network error');
+            expect(result.error).toBe("Couldn't check whether the API Mesh is still deployed.");
+            expect(result.agentDetail).toContain('Network error');
         });
 
         it('should use project meshId when regex fails', async () => {
@@ -515,7 +519,7 @@ describe('MeshVerifier', () => {
 
             const verificationResult = {
                 success: false,
-                error: 'Verification failed',
+                error: plain('Verification failed'),
             };
 
             await syncMeshStatus(project, verificationResult);

@@ -11,6 +11,7 @@
  */
 
 import { decodeJwtPayload } from '@/core/utils/jwtPayload';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /**
  * What the STRICT check answers.
@@ -21,7 +22,7 @@ import { decodeJwtPayload } from '@/core/utils/jwtPayload';
  * fallbacks were already unreachable — the compiler now says so instead of a comment.
  */
 export type StrictTokenValidation =
-    | { valid: false; error?: string }
+    | { valid: false; error?: PlainText }
     | { valid: true; expiresAt: number; email?: string };
 
 /**
@@ -31,7 +32,7 @@ export interface DaLiveTokenValidationResult {
     /** Whether the token is valid */
     valid: boolean;
     /** Error message if validation failed */
-    error?: string;
+    error?: PlainText;
     /** Email extracted from token payload */
     email?: string;
     /** Token expiration timestamp (ms since epoch) */
@@ -65,7 +66,7 @@ export function validateDaLiveToken(token: string): DaLiveTokenValidationResult 
     if (!token || !token.startsWith('eyJ')) {
         return {
             valid: false,
-            error: 'Invalid token format. Please copy the complete token.',
+            error: plain('Invalid token format. Please copy the complete token.'),
         };
     }
 
@@ -86,7 +87,7 @@ export function validateDaLiveToken(token: string): DaLiveTokenValidationResult 
             if (Date.now() > expiresAt) {
                 return {
                     valid: false,
-                    error: 'Token has expired. Please get a fresh token from DA.live.',
+                    error: plain('Token has expired. Please get a fresh token from DA.live.'),
                 };
             }
         }
@@ -95,7 +96,7 @@ export function validateDaLiveToken(token: string): DaLiveTokenValidationResult 
         if (payload.client_id && payload.client_id !== 'darkalley') {
             return {
                 valid: false,
-                error: 'This token is not from DA.live. Please use the bookmarklet on da.live.',
+                error: plain('This token is not from DA.live. Please use the bookmarklet on da.live.'),
             };
         }
 
@@ -151,13 +152,13 @@ export function validateDaLiveTokenStrict(token: string): StrictTokenValidation 
     if (decodeJwtPayload(token)?.client_id !== 'darkalley') {
         return {
             valid: false,
-            error: 'This does not look like a DA.live token. Use the bookmarklet on da.live to copy a fresh one.',
+            error: plain('This does not look like a DA.live token. Use the bookmarklet on da.live to copy a fresh one.'),
         };
     }
     if (validation.expiresAt === undefined) {
         return {
             valid: false,
-            error: 'This DA.live token carries no expiry, so it cannot be stored safely. Use the bookmarklet on da.live to copy a fresh one.',
+            error: plain('This DA.live token carries no expiry, so it cannot be stored safely. Use the bookmarklet on da.live to copy a fresh one.'),
         };
     }
     // Measured 2026-10-20: the bookmarklet handed over a token with 3 minutes left. Stored,
@@ -168,9 +169,7 @@ export function validateDaLiveTokenStrict(token: string): StrictTokenValidation 
         const minutes = Math.max(1, Math.round(left / 60_000));
         return {
             valid: false,
-            error:
-                `This DA.live token expires in ${minutes} minute${minutes === 1 ? '' : 's'}, too soon to use. ` +
-                'Reload da.live so it signs you in again, then run the bookmarklet for a fresh token.',
+            error: plainLine`This DA.live token expires in ${minutes} ${minutes === 1 ? plain('minute') : plain('minutes')}, too soon to use. Reload da.live so it signs you in again, then run the bookmarklet for a fresh token.`,
         };
     }
     return { valid: true, expiresAt: validation.expiresAt, email: validation.email };

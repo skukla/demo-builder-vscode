@@ -172,7 +172,7 @@ describe('AdobeAuthStep predicates', () => {
             const state: AuthPredicateState = {
                 isChecking: false,
                 isAuthenticated: false,
-                error: 'Some error',
+                error: 'failed',
             };
             expect(isNotAuthenticated(state, false)).toBe(false);
         });
@@ -191,7 +191,7 @@ describe('AdobeAuthStep predicates', () => {
         it('returns true when has error and no timeout', () => {
             const state: AuthPredicateState = {
                 isChecking: false,
-                error: 'Authentication failed',
+                error: 'failed',
             };
             expect(hasAuthError(state, false)).toBe(true);
         });
@@ -199,7 +199,7 @@ describe('AdobeAuthStep predicates', () => {
         it('returns false when checking', () => {
             const state: AuthPredicateState = {
                 isChecking: true,
-                error: 'Authentication failed',
+                error: 'failed',
             };
             expect(hasAuthError(state, false)).toBe(false);
         });
@@ -215,7 +215,7 @@ describe('AdobeAuthStep predicates', () => {
         it('returns false when timed out', () => {
             const state: AuthPredicateState = {
                 isChecking: false,
-                error: 'Authentication failed',
+                error: 'failed',
             };
             expect(hasAuthError(state, true)).toBe(false);
         });

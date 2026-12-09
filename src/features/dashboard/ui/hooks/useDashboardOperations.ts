@@ -26,6 +26,7 @@ import {
     REPUBLISH_OPERATION_ID,
     SYNC_OPERATION_ID,
 } from '@/core/utils/operationIds';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 
 export interface DashboardOperations {
     /** What the screen hands its `OperationProgressModal`. */
@@ -49,8 +50,8 @@ export function useDashboardOperations(projectName: string): DashboardOperations
             message: 'syncStorefront',
             title: 'Syncing the Storefront',
             thing: 'Storefront',
-            failureTitle: "Couldn't Sync the Storefront",
-            successTitle: 'Storefront Synced',
+            failureTitle: plain("Couldn't Sync the Storefront"),
+            successTitle: plain('Storefront Synced'),
         });
     }, [start, projectName]);
 
@@ -61,8 +62,8 @@ export function useDashboardOperations(projectName: string): DashboardOperations
             message: 'refreshBlockLibrary',
             title: 'Refreshing the Block Library',
             thing: 'Block Library',
-            failureTitle: "Couldn't Refresh the Block Library",
-            successTitle: 'Block Library Refreshed',
+            failureTitle: plain("Couldn't Refresh the Block Library"),
+            successTitle: plain('Block Library Refreshed'),
         });
     }, [start, projectName]);
 
@@ -73,8 +74,8 @@ export function useDashboardOperations(projectName: string): DashboardOperations
             message: 'republishContent',
             title: `Republishing ${projectName}`,
             thing: projectName,
-            failureTitle: `Couldn't Republish ${projectName}`,
-            successTitle: `${projectName} Republished`,
+            failureTitle: plainLine`Couldn't Republish ${plainName(projectName)}`,
+            successTitle: plainLine`${plainName(projectName)} Republished`,
         });
     }, [start, projectName]);
 

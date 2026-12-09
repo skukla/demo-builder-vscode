@@ -14,9 +14,7 @@
  *     provenance only; the receiver creates their own, after signing in;
  *   - the Adobe org, project and workspace: the sender's, travelling in the file;
  *     the receiver signs in and chooses their own (F280);
- *   - `commerce` and `aiPrompts`: they travel in the file, but creation takes
- *     neither as an input (no creation path writes `commerce`; saved prompts are
- *     not created with a project).
+ *   - `commerce`: it travels in the file, but no creation path writes it.
  */
 
 import { CATALOG_API_KEY } from '@/core/config/envVarKeys';
@@ -97,11 +95,9 @@ describe('export then import: the creation wire equals the original project', ()
             expect(state.edsConfig).toBeUndefined();
         });
 
-        it('commerce and saved prompts travel in the file but are not creation inputs', () => {
+        it('commerce travels in the file but is not a creation input', () => {
             expect(imported.commerce).toStrictEqual(original.commerce);
-            expect(imported.aiPrompts).toStrictEqual(original.aiPrompts);
             expect(wire).not.toHaveProperty('commerce');
-            expect(wire).not.toHaveProperty('aiPrompts');
         });
     });
 });

@@ -2,9 +2,10 @@
  * Bring an integration's clone up to its branch on GitHub, keeping what the SC
  * changed safe.
  *
- * The clone is fast-forwarded, never re-cloned: re-cloning deletes the folder,
- * and with it anything the SC edited there. So local edits refuse the update and
- * name the files; so does a clone with commits the branch does not have. Changes
+ * The clone is moved, never re-cloned: re-cloning deletes the folder, and with it
+ * anything the SC edited there. So local edits refuse the update and name the
+ * files; so do commits made in the folder. A clone that only ever held what GitHub
+ * gave it also follows a repository whose history was replaced (AB-95). Changes
  * the tooling makes on its own are not edits: `npm install` rewrites
  * `package-lock.json`, and `@adobe/aio-commerce-lib-app`'s postinstall hook
  * regenerates `.generated/` and the `ext.config.yaml` files. Those are put back
@@ -12,6 +13,8 @@
  *
  * @module features/app-builder/services/integrationSourceUpdate
  */
+
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** One git command in the clone's folder. */
 export type GitRunner = (
@@ -22,7 +25,9 @@ export type GitRunner = (
 export interface SourceUpdateResult {
     status: 'updated' | 'current' | 'refused' | 'failed';
     /** Plain-words line for the SC. */
-    detail: string;
+    detail: PlainText;
+    /** git's own words behind a failure, for the log and an agent. */
+    agentDetail?: string;
     /** The commit before and after, when known. */
     from?: string;
     to?: string;
@@ -78,13 +83,25 @@ function nameFiles(paths: string[]): string {
 const short = (sha: string): string => sha.slice(0, SHORT_SHA);
 
 /** A safe branch or tag name, or the refusal. */
-export function unsafeBranch(branch: string): string | undefined {
+export function unsafeBranch(branch: string): PlainText | undefined {
     return SAFE_BRANCH.test(branch) && !branch.includes('..')
         ? undefined
-        : `The branch name "${branch}" cannot be used.`;
+        : plainLine`The branch name "${plainName(branch)}" cannot be used.`;
 }
 
-type FetchedHeads = { from: string; to: string } | { failure: string };
+/** A git step that failed: what it was, in our words, and git's own words behind it. */
+interface GitFailure {
+    detail: PlainText;
+    agentDetail?: string;
+}
+
+/** "Could not <step>.", with what git printed beside it. */
+export function gitFailed(step: PlainText, stderr: string): GitFailure {
+    const raw = stderr.trim();
+    return { detail: plainLine`Could not ${step}.`, ...(raw ? { agentDetail: raw } : {}) };
+}
+
+type FetchedHeads = { from: string; to: string } | { failure: GitFailure };
 
 /** What git prints when it cannot reach GitHub at all. */
 const OUT_OF_REACH = /could not resolve host|unable to access|network is unreachable|connection timed out/i;
@@ -95,12 +112,10 @@ const OUT_OF_REACH = /could not resolve host|unable to access|network is unreach
  * working files and HEAD stay as they are.
  */
 async function fetchHeads(componentPath: string, branch: string, run: GitRunner): Promise<FetchedHeads> {
-    const failure = (step: string, stderr: string): FetchedHeads => ({
-        failure: `Could not ${step}: ${stderr.trim() || 'git gave no reason'}.`,
-    });
+    const failure = (step: PlainText, stderr: string): FetchedHeads => ({ failure: gitFailed(step, stderr) });
     const before = await run('git rev-parse HEAD', componentPath);
     if (before.code !== 0) {
-        return failure('read the current version', before.stderr);
+        return failure(plain('read the current version'), before.stderr);
     }
     // A shallow clone has no history to compare, so it could never read as behind:
     // a mesh installed from a tag was cloned that way.
@@ -109,26 +124,111 @@ async function fetchHeads(componentPath: string, branch: string, run: GitRunner)
     const fetched = await run(`git fetch${unshallow} origin ${branch}`, componentPath);
     if (fetched.code !== 0) {
         if (OUT_OF_REACH.test(fetched.stderr)) {
-            return { failure: 'GitHub could not be reached. Check your connection, then update again.' };
+            return {
+                failure: {
+                    detail: plain('GitHub could not be reached. Check your connection, then update again.'),
+                    agentDetail: fetched.stderr.trim(),
+                },
+            };
         }
-        return failure(`fetch ${branch.replace('refs/tags/', '')} from GitHub`, fetched.stderr);
+        return failure(plainLine`fetch ${plainName(branch.replace('refs/tags/', ''))} from GitHub`, fetched.stderr);
     }
     // Peeled to the commit: an annotated tag names a tag object, which never equals HEAD.
     const after = await run('git rev-parse "FETCH_HEAD^{commit}"', componentPath);
     if (after.code !== 0) {
-        return failure('read the fetched version', after.stderr);
+        return failure(plain('read the fetched version'), after.stderr);
     }
     return { from: before.stdout.trim(), to: after.stdout.trim() };
 }
 
-/** Whether the clone's HEAD is behind the fetched head (an ancestor of it). */
-async function isBehind(componentPath: string, run: GitRunner): Promise<boolean> {
+/**
+ * The reflog lines a clone, an update and a pull by hand leave. None of them makes a commit here:
+ * a commit made in the folder leaves "commit: ...", and a pull that had to merge one says so.
+ */
+const CAME_FROM_GITHUB = new RegExp(
+    '^(clone: from |reset: moving to FETCH_HEAD$|' +
+    '(merge ([0-9a-f]{40}|origin/\\S+)|pull( -\\S+)*( origin( \\S+)?)?): Fast-forward$)',
+);
+
+/**
+ * Whether the clone's commit is one a clone or an update put there, so nobody made it here.
+ *
+ * Read from git's own log of where HEAD has been, because nothing else the clone holds says it:
+ * an update fetches a tag by name, which moves neither `origin/main` nor the clone's tags, and
+ * the check overwrites FETCH_HEAD. Any earlier visit counts, so taking commits out again is
+ * enough. No log (git may drop lines after 90 days) reads as the SC's own.
+ */
+async function cameFromGitHub(componentPath: string, commit: string, run: GitRunner): Promise<boolean> {
+    const log = await run('git log -g --format="%H %gs" HEAD', componentPath);
+    return log.code === 0 && log.stdout.split('\n').some((line) =>
+        line.startsWith(`${commit} `) && CAME_FROM_GITHUB.test(line.slice(commit.length + 1)));
+}
+
+/** Whether the fetched commit is younger than the clone's. A rewritten history keeps its dates. */
+async function isNewer(componentPath: string, run: GitRunner): Promise<boolean> {
+    const dateOf = async (ref: string): Promise<number> =>
+        Number((await run(`git log -1 --format=%ct ${ref}`, componentPath)).stdout.trim());
+    return (await dateOf('FETCH_HEAD')) > (await dateOf('HEAD'));
+}
+
+/**
+ * Where the clone stands against what was fetched:
+ * - behind: its commit is part of the fetched history;
+ * - replaced: it is not, the SC made no commits, and the fetched commit is newer;
+ * - current: nothing newer to move to;
+ * - ownCommits: the SC committed in the folder.
+ */
+type Standing = 'behind' | 'replaced' | 'current' | 'ownCommits';
+
+async function standingOf(
+    componentPath: string,
+    heads: { from: string; to: string },
+    run: GitRunner,
+): Promise<Standing> {
+    if (heads.from === heads.to) return 'current';
     const behind = await run('git merge-base --is-ancestor HEAD FETCH_HEAD', componentPath);
-    return behind.code === 0;
+    if (behind.code === 0) return 'behind';
+    if (!(await cameFromGitHub(componentPath, heads.from, run))) return 'ownCommits';
+    return (await isNewer(componentPath, run)) ? 'replaced' : 'current';
+}
+
+/**
+ * Move the clone to the fetched commit. Both commands refuse to write over a file of the SC's
+ * that git does not track. A replaced history leaves the old commit with no branch on it, so a
+ * local ref keeps it: `git reset --keep refs/demo-builder/replaced/<commit>` goes back.
+ */
+async function moveClone(
+    componentPath: string,
+    standing: 'behind' | 'replaced',
+    from: string,
+    run: GitRunner,
+): ReturnType<GitRunner> {
+    if (standing === 'behind') return run('git merge --ff-only FETCH_HEAD', componentPath);
+    const kept = await run(`git update-ref refs/demo-builder/replaced/${from} ${from}`, componentPath);
+    return kept.code === 0 ? run('git reset --keep FETCH_HEAD', componentPath) : kept;
+}
+
+/** Files of the SC's that git does not track and the fetched version would write over. */
+async function filesInTheWay(componentPath: string, run: GitRunner): Promise<string[]> {
+    const added = await run('git diff --name-only --no-renames --diff-filter=A HEAD FETCH_HEAD', componentPath);
+    const untracked = await run('git ls-files --others --exclude-standard', componentPath);
+    const own = new Set(untracked.stdout.split('\n').filter(Boolean));
+    return added.stdout.split('\n').filter((file) => own.has(file));
+}
+
+/** Why a move did not happen. A refusal carries no git text: it names files, which read as errors. */
+async function moveStopped(componentPath: string, stderr: string, run: GitRunner): Promise<SourceUpdateResult> {
+    const inTheWay = await filesInTheWay(componentPath, run);
+    return inTheWay.length > 0
+        ? {
+            status: 'refused',
+            detail: plainLine`The new version brings files that are already in the folder (${plainName(nameFiles(inTheWay))}). Move or rename yours, then update again.`,
+        }
+        : { status: 'failed', ...gitFailed(plain('move the folder to the new version'), stderr) };
 }
 
 export interface UpdateCheckResult {
-    /** available: the branch has commits the clone does not; unknown: git could not tell. */
+    /** available: GitHub has newer code for this clone; unknown: git could not tell. */
     status: 'available' | 'current' | 'unknown';
     detail?: string;
     /** The clone's own commit (what a deploy from it ships), when known. */
@@ -150,7 +250,7 @@ export async function readCloneCommit(componentPath: string, run: GitRunner): Pr
 }
 
 /**
- * Whether `branch` on GitHub has commits the clone at `componentPath` lacks.
+ * Whether `branch` on GitHub has newer code than the clone at `componentPath`.
  * A clone with commits of its own is "current": updating it would be refused.
  * Changes nothing the SC can see.
  */
@@ -165,21 +265,20 @@ export async function checkCloneForUpdate(
     }
     const heads = await fetchHeads(componentPath, branch, run);
     if ('failure' in heads) {
-        return { status: 'unknown', detail: heads.failure };
+        return { status: 'unknown', detail: heads.failure.detail };
     }
-    if (heads.from === heads.to || !(await isBehind(componentPath, run))) {
-        return { status: 'current', ...heads };
-    }
-    return { status: 'available', ...heads };
+    const standing = await standingOf(componentPath, heads, run);
+    return { status: standing === 'behind' || standing === 'replaced' ? 'available' : 'current', ...heads };
 }
 
 /**
- * Fast-forward the clone at `componentPath` to `origin/<branch>`.
+ * Move the clone at `componentPath` to `branch` on GitHub, by fast-forward unless the
+ * history there was replaced.
  *
- * @returns updated (with the two commits), current, refused (local edits, or a
- *   clone that has moved away from the branch), or failed (git could not run)
+ * @returns updated (with the two commits), current, refused (the SC's own edits or
+ *   commits), or failed (git could not run)
  */
-export async function fastForwardClone(
+export async function updateClone(
     componentPath: string,
     branch: string,
     run: GitRunner,
@@ -188,21 +287,21 @@ export async function fastForwardClone(
     if (refusal) {
         return { status: 'failed', detail: refusal };
     }
-    const failed = (step: string, stderr: string): SourceUpdateResult => ({
+    const failed = (step: PlainText, stderr: string): SourceUpdateResult => ({
         status: 'failed',
-        detail: `Could not ${step}: ${stderr.trim() || 'git gave no reason'}.`,
+        ...gitFailed(step, stderr),
     });
 
     const status = await run('git status --porcelain --untracked-files=no', componentPath);
     if (status.code !== 0) {
-        return failed('read the integration folder', status.stderr);
+        return failed(plain('read the integration folder'), status.stderr);
     }
     const changed = changedPaths(status.stdout);
     const edited = changed.filter((file) => !TOOLING_OWNED.some((pattern) => pattern.test(file)));
     if (edited.length > 0) {
         return {
             status: 'refused',
-            detail: `The folder has changes of its own (${nameFiles(edited)}). Commit or undo them, then update again.`,
+            detail: plainLine`The folder has changes of its own (${plainName(nameFiles(edited))}). Save a copy of what you want to keep, undo the changes, then update again.`,
         };
     }
     if (changed.length > 0) {
@@ -210,36 +309,35 @@ export async function fastForwardClone(
         // run; the install that follows writes them again.
         const restore = await run('git checkout -- .', componentPath);
         if (restore.code !== 0) {
-            return failed('reset the generated files', restore.stderr);
+            return failed(plain('reset the generated files'), restore.stderr);
         }
     }
 
     const heads = await fetchHeads(componentPath, branch, run);
     if ('failure' in heads) {
-        return { status: 'failed', detail: heads.failure };
+        return { status: 'failed', ...heads.failure };
     }
     const { from, to } = heads;
-    if (from === to) {
-        return { status: 'current', detail: 'The integration is already up to date.', from, to };
+    const standing = await standingOf(componentPath, heads, run);
+    if (standing === 'current') {
+        // `to` is where the clone stays, which is not always the commit fetched.
+        return { status: 'current', detail: plain('The integration is already up to date.'), from, to: from };
     }
-
-    // Only a clone that is behind the branch moves: a clone with commits of its
-    // own (ahead, or diverged) keeps them. `merge --ff-only` alone would answer
-    // success for a clone that is ahead.
-    const merged = (await isBehind(componentPath, run))
-        ? await run('git merge --ff-only FETCH_HEAD', componentPath)
-        : { code: 1 };
-    if (merged.code !== 0) {
+    if (standing === 'ownCommits') {
         return {
             status: 'refused',
-            detail: `The folder has commits that ${branch.replace('refs/tags/', '')} on GitHub does not, so it cannot be updated in place.`,
+            detail: plain('The folder has commits of its own, so it was not updated. Save a copy of your work, take those commits out of the folder, then update again.'),
             from,
             to,
         };
     }
+    const moved = await moveClone(componentPath, standing, from, run);
+    if (moved.code !== 0) {
+        return moveStopped(componentPath, moved.stderr, run);
+    }
     return {
         status: 'updated',
-        detail: `Updated the integration from ${short(from)} to ${short(to)}.`,
+        detail: plainLine`Updated the integration from ${plainName(short(from))} to ${plainName(short(to))}.`,
         from,
         to,
     };

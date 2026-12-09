@@ -105,7 +105,7 @@ Reuse is unchanged: a resumed conversation never re-reads the file, so
 
 ### Measured — A/B, 2026-08-24
 
-Five reconstructed prompts, both arms, live server `develop@043fa0db6`, the same
+Five reconstructed prompts, both arms, live server `develop@919df7877`, the same
 43-tool read-only allowlist. `get_current_project` was called in **3 of 5** control
 runs and **0 of 5** treatment runs. Zero errors in either arm.
 
@@ -185,7 +185,7 @@ The framing that "the round trip is the unit of cost, therefore removing round
 trips is always the lever" — true for candidate 1, false here. A round trip that
 defers 300k tokens of schema is buying more than it costs. **Removing a round trip
 is only a win when what it defers is cheaper than the turn.** Measure the deferred
-payload before treating any remaining `ToolSearch` call as waste.
+payload before treating any other `ToolSearch` call as waste.
 
 ## 4. Unknown arguments silently dropped on write tools — SHIPPED 2026-08-24
 

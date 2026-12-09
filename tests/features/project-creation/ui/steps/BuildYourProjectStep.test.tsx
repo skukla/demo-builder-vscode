@@ -28,6 +28,7 @@ import type { ErpIntegrationHolder } from '@/features/project-creation/ui/hooks/
 import type { DemoPackage } from '@/types/demoPackages';
 import type { Stack } from '@/types/stacks';
 import type { WizardState } from '@/types/webview';
+import { plain } from '@/core/utils/plainText';
 
 // ---------------------------------------------------------------------------
 // Body stubs — surface which area rendered + capture its setCanProceed prop.
@@ -411,7 +412,7 @@ describe('BuildYourProjectStep — body receives a NO-OP setCanProceed', () => {
 
 describe('BuildYourProjectStep — one ERP integration per Commerce instance (AB-78)', () => {
     const HELD: ErpIntegrationHolder = {
-        message: 'tailspin already has an ERP integration on this Commerce instance. Add your ERP there instead.',
+        message: plain('tailspin already has an ERP integration on this Commerce instance. Add your ERP there instead.'),
         ids: ['erp-integration'],
     };
     const ON_INTEGRATIONS = {

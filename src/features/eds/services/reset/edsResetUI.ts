@@ -54,7 +54,7 @@ export interface EdsResetWithUIOptions {
      * context's GitHub and DA.live credentials inside the App check.
      *
      * The check reaches it through `await import(...)`, which is precisely why the
-     * six suites in this family could only supply one by mocking the module —
+     * suites in this family could only supply one by mocking the module —
      * ADR-016's wall. A dynamic import has no seam unless the caller offers one.
      */
     githubAppService?: GitHubAppService;

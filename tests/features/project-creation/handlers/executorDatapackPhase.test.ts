@@ -30,6 +30,7 @@
 
 import { executeSampleDataPhase } from '@/features/project-creation/handlers/executorDatapackPhase';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain } from '@/core/utils/plainText';
 import { PACK_NAMES_KEY } from '@/features/data-installer/services/packNames';
 import { installSampleData } from '@/features/data-installer/services/projectDatapackInstall';
 import type { Project } from '@/types/base';
@@ -52,6 +53,12 @@ import { settleArrivingPack } from '@/features/data-installer/services/arrivingP
 
 const mockedInstall = installSampleData as jest.MockedFunction<typeof installSampleData>;
 const mockedSettle = settleArrivingPack as jest.MockedFunction<typeof settleArrivingPack>;
+
+/** Commerce's own words for a refusal: a route and a status the SC must never read (DI-27). */
+const COMMERCE_RAW =
+    'Commerce answered 400 for POST /V1/products: {"message":"The SKU is not valid."}';
+/** A sentence, present and not empty, with none of Commerce's route or status in it. */
+const PLAIN_NOT_RAW = /^(?![\s\S]*(?:V1|400|POST))[\s\S]+$/;
 
 function makeContext() {
     return createMockHandlerContext({
@@ -174,12 +181,26 @@ describe('executeSampleDataPhase', () => {
 
     /** Rule 1 — the whole reason this phase is separate from the ones that throw. */
     // It resolves the failure instead, which the run pauses on (F307).
-    it('does NOT throw when the install fails: it resolves the reason', async () => {
-        mockedInstall.mockResolvedValue({ ran: false, reason: 'the service refused' });
+    // DI-27 (PL-124): the pause says it in plain words; the run's own words go to an agent only.
+    it('does NOT throw when the install fails: a plain reason, the raw words for the agent', async () => {
+        mockedInstall.mockResolvedValue({ ran: false, reason: COMMERCE_RAW });
 
         await expect(
             executeSampleDataPhase(makeContext(), makeProject(), jest.fn())
-        ).resolves.toEqual({ reason: 'the service refused', retryable: false });
+        ).resolves.toEqual({
+            reason: expect.stringMatching(PLAIN_NOT_RAW),
+            retryable: false,
+            agentDetail: COMMERCE_RAW,
+        });
+    });
+
+    it('resolves our own sentence when the install said one', async () => {
+        const said = plain('Commerce did not answer.');
+        mockedInstall.mockResolvedValue({ ran: false, reason: 'raw 503', said });
+
+        await expect(
+            executeSampleDataPhase(makeContext(), makeProject(), jest.fn())
+        ).resolves.toEqual({ reason: said, retryable: false, agentDetail: 'raw 503' });
     });
 
     it('does NOT throw even when the install itself blows up: it resolves the reason', async () => {
@@ -187,15 +208,24 @@ describe('executeSampleDataPhase', () => {
 
         await expect(
             executeSampleDataPhase(makeContext(), makeProject(), jest.fn())
-        ).resolves.toEqual({ reason: 'unexpected', retryable: false });
+        ).resolves.toEqual({
+            reason: 'The datapack could not be installed.',
+            retryable: false,
+            agentDetail: 'unexpected',
+        });
     });
 
+    // Read off the raw words, which carry the timeout even when the plain sentence does not.
     it('offers Retry first for a timeout', async () => {
         mockedInstall.mockResolvedValue({ ran: false, reason: 'The request timed out' });
 
         await expect(
             executeSampleDataPhase(makeContext(), makeProject(), jest.fn())
-        ).resolves.toEqual({ reason: 'The request timed out', retryable: true });
+        ).resolves.toEqual({
+            reason: 'No answer came in time.',
+            retryable: true,
+            agentDetail: 'The request timed out',
+        });
     });
 
     /**
@@ -212,7 +242,7 @@ describe('executeSampleDataPhase', () => {
         expect(progress).toHaveBeenLastCalledWith(
             OPERATION_STAGES.installingDatapack.label,
             96,
-            'Datapack could not be installed \u2014 unexpected'
+            'The datapack could not be installed.'
         );
     });
 
@@ -225,21 +255,22 @@ describe('executeSampleDataPhase', () => {
         expect(progress).toHaveBeenLastCalledWith(
             OPERATION_STAGES.installingDatapack.label,
             96,
-            'Datapack could not be installed \u2014 the module was not there'
+            'The datapack could not be installed.'
         );
     });
 
     /** Rule 2 — a failure the user never sees is worse than the failure. */
     it('says so when the import did not land', async () => {
-        mockedInstall.mockResolvedValue({ ran: false, reason: 'the service refused' });
+        mockedInstall.mockResolvedValue({ ran: false, reason: COMMERCE_RAW });
         const progress = jest.fn();
 
         await executeSampleDataPhase(makeContext(), makeProject(), progress);
 
+        // In plain words, never Commerce's own route and status (DI-27).
         expect(progress).toHaveBeenLastCalledWith(
             OPERATION_STAGES.installingDatapack.label,
             96,
-            'Datapack could not be installed \u2014 the service refused'
+            expect.stringMatching(PLAIN_NOT_RAW)
         );
     });
 
@@ -257,7 +288,7 @@ describe('executeSampleDataPhase', () => {
         expect(progress).toHaveBeenLastCalledWith(
             OPERATION_STAGES.installingDatapack.label,
             96,
-            'Datapack could not be installed \u2014 the import did not start'
+            'The install did not start.'
         );
     });
 
@@ -392,13 +423,20 @@ describe('executeSampleDataPhase', () => {
             jest.mocked(context.stateManager.saveProject).mock.calls.map(([saved]) => saved.datapackInstallFailure);
 
         it('records a run that never started, with its reason', async () => {
-            mockedInstall.mockResolvedValue({ ran: false, reason: 'the service refused' });
+            mockedInstall.mockResolvedValue({ ran: false, reason: COMMERCE_RAW });
             const context = makeContext();
 
             await executeSampleDataPhase(context, makeProject(), jest.fn());
 
             expect(recorded(context)).toStrictEqual([
-                { name: 'bodea', version: 'main', reason: 'the service refused', at: expect.any(String), retries: 0 },
+                {
+                    name: 'bodea',
+                    version: 'main',
+                    reason: COMMERCE_RAW,
+                    shown: expect.stringMatching(PLAIN_NOT_RAW),
+                    at: expect.any(String),
+                    retries: 0,
+                },
             ]);
         });
 
@@ -410,7 +448,15 @@ describe('executeSampleDataPhase', () => {
             await executeSampleDataPhase(context, makeProject(), jest.fn());
 
             expect(recorded(context)).toStrictEqual([
-                { name: 'bodea', version: 'main', reason: 'Products refused.', at: expect.any(String), retries: 0 },
+                {
+                    name: 'bodea',
+                    version: 'main',
+                    reason: 'Products refused.',
+                    // A reason no one here wrote: this place's own sentence since slice 5 (PL-124 decision 13), raw words kept.
+                    shown: 'The install did not finish.',
+                    at: expect.any(String),
+                    retries: 0,
+                },
             ]);
         });
 
@@ -421,7 +467,14 @@ describe('executeSampleDataPhase', () => {
             await executeSampleDataPhase(context, makeProject(), jest.fn());
 
             expect(recorded(context)).toStrictEqual([
-                { name: 'bodea', version: 'main', reason: 'unexpected', at: expect.any(String), retries: 0 },
+                {
+                    name: 'bodea',
+                    version: 'main',
+                    reason: 'unexpected',
+                    shown: 'The datapack could not be installed.',
+                    at: expect.any(String),
+                    retries: 0,
+                },
             ]);
         });
 

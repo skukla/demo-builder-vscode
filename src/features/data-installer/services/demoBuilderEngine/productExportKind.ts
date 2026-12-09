@@ -33,6 +33,7 @@ import { eachFewAtOnce, type KindContext, readOrNull, REQUESTS_AT_ONCE, segment 
 import type { PendingObject } from './pendingRecord';
 import { GIFT_CARD_KIND, PRODUCT_KIND } from './productKinds';
 import { commerceSaid, skipRow } from './refusedRows';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 
 export const PRODUCT_EXPORT_KIND = 'product_export';
@@ -80,7 +81,8 @@ export type ExportRow = z.infer<typeof rowSchema>;
 export function parseProductExport(records: unknown): ExportRow[] {
     const parsed = packSchema.safeParse(records);
     if (!parsed.success)
-        throw new Error(
+        throw new PlainError(
+            plain("The datapack's product export rows are not in the shape Commerce takes."),
             `The datapack's product_export rows are not in the shape Commerce takes: ${parsed.error.issues[0]?.message}`,
         );
     return parsed.data.source.items;
@@ -292,7 +294,7 @@ async function checkConfigurables(ctx: KindContext, rows: readonly ExportRow[], 
     for (const row of bare) {
         await ctx.send('POST', 'import/json', importBody('catalog_product', 'append', [forStore(row, ctx, root)], 'validation-stop-on-errors'));
         if ((await optionsOf(ctx, row.sku)).length > 0) continue;
-        const twice = 'Commerce made it with its children but without its options, twice';
+        const twice = plain('Commerce made it with its children but without its options, twice');
         skipRow(ctx, { kind: skipKind, key: row.sku, reason: twice, cause: commerceSaid(twice) });
     }
 }

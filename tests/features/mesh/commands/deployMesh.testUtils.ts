@@ -1,5 +1,5 @@
 /**
- * Shared harness for the `deployMesh` command suite family (5 suites).
+ * Shared harness for the `deployMesh` command suite family.
  *
  * MEASURED 2026-08-31 — every mock the five suites share, deleted from all of them
  * and the family re-run:

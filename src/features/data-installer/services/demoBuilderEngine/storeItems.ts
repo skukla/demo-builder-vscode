@@ -53,11 +53,13 @@ import { CATALOG_KIND, COMPANY_KIND, CUSTOMER_GROUP_KIND, CUSTOMER_KIND, custome
 import { PUBLIC_CATALOG_TYPE, readCatalogs } from './b2bReads';
 import { COMMERCE_GROUPS } from './captureB2b';
 import { CART_RULE_KIND } from './cartRulesKind';
+import { companyAdminRows } from './companyAdmins';
 import type { CreatedObject } from './installRecord';
 import type { KindContext } from './kindContext';
 import { keyOf } from './packForm';
 import { GIFT_CARD_KIND } from './productKinds';
 import { named } from './saveOutcome';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { absentAsEmpty, CommerceReadError, readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceCompanyRow, CommerceCustomer, CommerceCustomerGroup, CommerceProduct, CommerceProductAttribute } from '@/types/commerceWire';
@@ -81,7 +83,7 @@ const kept = (items: StoreItem[], excluded = 0): KindItems => ({ items, excluded
 /** The install target's website id; an install target with none cannot be listed. */
 export function websiteOf(ctx: KindContext): number {
     const id = ctx.session.websiteId;
-    if (id === undefined) throw new Error('The install target names no website, so its items cannot be listed.');
+    if (id === undefined) throw new PlainError(plain('The install target names no website, so its items cannot be listed.'));
     return id;
 }
 
@@ -250,7 +252,12 @@ async function countOf(ctx: KindContext, { path, filters, absentIsNone }: KindCo
     try {
         const criteria = criteriaOf(filters?.(ctx) ?? []);
         const answer = (await ctx.get(`${path}?searchCriteria[currentPage]=1&searchCriteria[pageSize]=1&fields=total_count${criteria}`)) as { total_count?: unknown };
-        if (typeof answer.total_count !== 'number') throw new Error(`${path} answered no total_count.`);
+        if (typeof answer.total_count !== 'number') {
+            throw new PlainError(
+                plain("Commerce's answer didn't say how many there are."),
+                `${path} answered no total_count.`,
+            );
+        }
         return answer.total_count;
     } catch (error) {
         if (absentIsNone && error instanceof CommerceReadError && error.status === 404) return 0;
@@ -335,13 +342,13 @@ export async function leftOutOf(ctx: KindContext, items: Record<string, unknown>
 
 /**
  * Whether the pack being saved holds an item already: the install record lists it (by id or by
- * key), or the installed version names it.
+ * key), or the installed version names it, as a company's admin included.
  *
  * @param rows - the installed version's rows, by kind
  */
 export function holdsOf(kind: PickableKind, created: readonly CreatedObject[], rows: Record<string, unknown>): (item: StoreItem) => boolean {
     const own = created.filter((o) => o.kind === kind);
     const ids = new Set(own.map((o) => comparable(kind, o.id)));
-    const keys = new Set([...own.map((o) => o.key), ...rowsOf(kind, rows[kind]).map((row) => keyOf(kind, row as Row))].filter((k): k is string => k !== undefined).map((k) => comparable(kind, k)));
+    const keys = new Set([...own.map((o) => o.key), ...rowsOf(kind, rows[kind]).map((row) => keyOf(kind, row as Row)), ...(kind === CUSTOMER_KIND ? companyAdminRows(rows).keys() : [])].filter((k): k is string => k !== undefined).map((k) => comparable(kind, k)));
     return (item) => ids.has(comparable(kind, item.id)) || keys.has(comparable(kind, item.key));
 }

@@ -47,9 +47,12 @@ export interface DashboardTileProps {
     onPress: () => void;
     /**
      * One short line under the label: where an Open-row card goes, or, on the Datapacks row,
-     * which pack is this demo's own (step 07).
+     * which pack is this demo's own (step 07). On a narrow window the card shows no second line and
+     * the hover text says it (owner, 2026-12-03, PL-123; `dashboard.css` holds the widths).
      */
     description?: string;
+    /** The line can be too long for its card (a datapack's name): the hover text says it at every width. */
+    descriptionCanBeCut?: boolean;
     /** Shown when there is no status dot. Omit for a tile with no tooltip. */
     tooltip?: string;
     /** Present only when there is something to report. */
@@ -85,6 +88,7 @@ export function DashboardTile({
     icon,
     onPress,
     description,
+    descriptionCanBeCut = false,
     tooltip,
     status,
     isDisabled,
@@ -143,7 +147,7 @@ export function DashboardTile({
     );
 
     const text = status?.tooltip ?? tooltip;
-    if (!text) return button;
+    if (!text && !description) return button;
 
     // A list tile's tooltip opens BESIDE it: above, it covered the tile you move to
     // next. A card sits in a row with nothing above it, so its tooltip stays on top
@@ -153,7 +157,21 @@ export function DashboardTile({
     return (
         <TooltipTrigger delay={300} placement={placement}>
             {button}
-            <Tooltip UNSAFE_className="dashboard-tile-tooltip">{text}</Tooltip>
+            {/* Which widths show the line, and a tooltip that is only the line, is the stylesheet's. */}
+            <Tooltip UNSAFE_className={cn('dashboard-tile-tooltip', !text && 'dashboard-tile-tooltip--line-only')}>
+                {description ? (
+                    <span
+                        className={cn(
+                            'dashboard-tile-tooltip-line',
+                            descriptionCanBeCut && 'dashboard-tile-tooltip-line--always',
+                        )}
+                    >
+                        {/* The space keeps the line and the words after it apart for a screen reader. */}
+                        {text ? `${description} ` : description}
+                    </span>
+                ) : null}
+                {text}
+            </Tooltip>
         </TooltipTrigger>
     );
 }

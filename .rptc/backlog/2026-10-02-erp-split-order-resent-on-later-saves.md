@@ -14,7 +14,7 @@ Found 2026-10-02 reading the comments of order 5000000005 on Tailspin (the order
 loop's rehearsal; two ERPs). After both ERPs confirmed and Commerce invoiced the order, the
 order gained, between 06:39:57 and 06:40:03Z, "Sent to Tailspin ERP, waiting for
 confirmation" + "Created in Tailspin ERP as sales order 0000001003" once more, and the same
-pair three more times for Accuform ERP. Each ERP answered with the number it already had (its
+pair three more times for Wingtip ERP. Each ERP answered with the number it already had (its
 create is idempotent on the Commerce order id), so no ERP holds a duplicate order; the harm is
 a Complete order whose history says "waiting for confirmation", and ERP calls that should not
 happen.
@@ -44,5 +44,5 @@ compare-before-write.
 
 ## Shipped so far
 - 2026-10-02  commerce-erp-integration 83cb0a0 (a part the ERP holds is never resent) + ce2cde4 (confirmation names the ERP); deployed; order 5000000007 history clean
-- 2026-10-02  docs(backlog): AB-56 built — a split order is no longer re-sent on later saves; proved live (`9cb558198`)
+- 2026-10-02  docs(backlog): AB-56 built — a split order is no longer re-sent on later saves; proved live (`c8412edd1`)
 - 2026-10-03  Shipped 2026-10-03 by the owner's finish line for work that lives only in the ERP and integration repositories: on their main branch and deployed (they carry no release tags). Any live proof this item still names is a check, not a reason to hold it open.

@@ -25,6 +25,8 @@ jest.mock('@/features/lifecycle/services/lifecycleService', () => ({
 }));
 
 // Mock VS Code module
+// Own vscode mock: commands.executeCommand resolves a promise because the provider chains .then
+//   on it; the shared one returns undefined.
 jest.mock('vscode', () => ({
     Uri: {
         file: jest.fn((path: string) => ({
@@ -260,11 +262,11 @@ describe('SidebarProvider', () => {
             );
         });
 
-        it('routes showPrompts to demoBuilder.showPromptsPicker', async () => {
+        it('routes showPrompts to the Prompt Library (demoBuilder.openAi)', async () => {
             await messageHandler({ type: 'showPrompts' });
 
             expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-                'demoBuilder.showPromptsPicker'
+                'demoBuilder.openAi'
             );
         });
 

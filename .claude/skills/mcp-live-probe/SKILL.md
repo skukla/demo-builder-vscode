@@ -25,6 +25,7 @@ went green. No typechecker can see it — a made-up shape is still valid JSON.
 P=.claude/skills/mcp-live-probe/probe.mjs
 
 node $P info                          # which BUILD is serving + tool count + tree provenance
+node $P wait [commit]                 # after a reload: wait until a server (or that build) answers
 node $P list [pattern]                # tool names + descriptions, optionally filtered
 node $P schema <tool>                 # the tool's inputSchema as the agent sees it
 node $P call <tool> '<json args>'     # call it; prints byte size and ~token cost
@@ -111,7 +112,7 @@ mkdir -p /tmp/db-vsc && nohup "/Applications/Visual Studio Code.app/Contents/Mac
   --user-data-dir=/tmp/db-vsc \
   --extensionDevelopmentPath="$PWD" "$HOME/.demo-builder/projects" \
   > /tmp/db-vsc/launch.log 2>&1 &
-# then poll `probe.mjs info` (~30s to bind)
+# then `probe.mjs wait` (~30s to bind)
 ```
 
 Caveat: the isolated data dir has FRESH SecretStorage and globalState — no
@@ -173,7 +174,7 @@ is the derivation the 2026-08-25 audit removed from the server, alive here: it r
 The regex survives only as the fallback for a tool that declares nothing.
 
 This guard exists because two standing rules collide badly: **never call a state-changing tool
-merely to measure it**, and **8 tools take no required arguments** — so an enumerate-and-call
+merely to measure it**, and **some tools take no required arguments** — so an enumerate-and-call
 sweep with `{}` fires them against live resources.
 
 **It began as a denylist of destructive-sounding names, and that was wrong.** A review found it
@@ -243,7 +244,7 @@ Then state in the test file *where the fixture came from*, so the next person do
 
 The probe fails loudly rather than silently: no socket directory, no sockets, or more than one
 socket all exit non-zero with the reason. If `info` prints `(unknown …)` for the build, the
-running host predates `06ffe079` and you cannot tell which build is serving — restart it before
+running host predates `cf5d7006` and you cannot tell which build is serving — restart it before
 trusting anything else.
 
 _If this skill was wrong or incomplete, fix it before closing the task._

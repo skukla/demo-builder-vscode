@@ -38,10 +38,22 @@ let calls: string[];
 
 function deps(over: Partial<StorefrontRepoDeletionDeps> = {}): StorefrontRepoDeletionDeps & {
     helix: { deleteCode: jest.Mock };
+    record: { deleteSiteConfig: jest.Mock; readSiteRegistered: jest.Mock };
 } {
     const helix = {
         deleteCode: jest.fn(async (_o: string, _r: string, path: string) => {
             calls.push(`deleteCode ${path}`);
+        }),
+    };
+    // The site's AEM Configuration Service record (EDS-73): deleted, then gone on the re-read.
+    const record = {
+        deleteSiteConfig: jest.fn(async (org: string, site: string) => {
+            calls.push(`deleteSiteConfig ${org}/${site}`);
+            return { success: true, statusCode: 204 };
+        }),
+        readSiteRegistered: jest.fn(async (org: string, site: string): Promise<boolean | undefined> => {
+            calls.push(`readSiteRegistered ${org}/${site}`);
+            return false;
         }),
     };
     return {
@@ -63,8 +75,10 @@ function deps(over: Partial<StorefrontRepoDeletionDeps> = {}): StorefrontRepoDel
             calls.push(`checkLive ${url}`);
             return 404;
         }),
+        makeConfigService: jest.fn(() => record),
         ...over,
         helix,
+        record,
     };
 }
 
@@ -84,7 +98,9 @@ describe('the order', () => {
             ['/head.html', '/scripts/aem.js', '/scripts/scripts.js', '/styles/styles.css'].map((p) => `deleteCode ${p}`),
         );
         expect(calls[6]).toMatch(/^checkLive /);
-        expect(calls).toHaveLength(7);
+        // EDS-73: the site's AEM configuration last, keyed by the repository just deleted.
+        expect(calls.slice(7)).toStrictEqual(['deleteSiteConfig acme/site', 'readSiteRegistered acme/site']);
+        expect(calls).toHaveLength(9);
     });
 
     it('lists and deletes THE repository, on main, and removes its code from the same site', async () => {
@@ -319,5 +335,203 @@ describe('a repository that is not a storefront', () => {
         expect(d.helix.deleteCode).not.toHaveBeenCalled();
         expect(d.checkLive).not.toHaveBeenCalled();
         expect(result.code).toBeUndefined();
+    });
+});
+
+// EDS-73: creation registers the site with the AEM Configuration Service, keyed by the
+// repository, and every door that deletes a storefront's repository takes it back out.
+describe("the site's AEM configuration", () => {
+    it('is deleted and confirmed gone after the code, and said to be gone', async () => {
+        const onStep = jest.fn((step: string) => calls.push(`step ${step}`));
+        const d = deps({ onStep });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(result.siteConfig).toStrictEqual({ removed: true });
+        expect(calls.indexOf(`step ${OPERATION_STAGES.removingSiteRegistration.label}`)).toBeLessThan(
+            calls.indexOf('deleteSiteConfig acme/site'),
+        );
+        expect(calls.indexOf('deleteSiteConfig acme/site')).toBeGreaterThan(calls.indexOf('deleteRepository'));
+    });
+
+    it('builds the Configuration Service on the DA.live sign-in it was handed', async () => {
+        const d = deps({ tokenProvider: { getAccessToken: async () => 'the-da-live-token' } });
+
+        await deleteStorefrontRepository(TARGET, d);
+
+        const [tokenProvider] = (d.makeConfigService as jest.Mock).mock.calls[0] as [{ getAccessToken: () => Promise<string | null> }];
+        expect(await tokenProvider.getAccessToken()).toBe('the-da-live-token');
+    });
+
+    it("carries the service's own sentence and words when it refuses the delete", async () => {
+        const d = deps();
+        d.record.deleteSiteConfig.mockResolvedValue({ success: false, statusCode: 403, error: 'Not authorized', said: 'No admin role on this site.' });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.readSiteRegistered).not.toHaveBeenCalled();
+        expect(result.siteConfig).toStrictEqual({ removed: false, summary: 'No admin role on this site.', agentDetail: 'Not authorized' });
+    });
+
+    it('says it could not be deleted when the service gives no sentence of its own', async () => {
+        const d = deps();
+        d.record.deleteSiteConfig.mockResolvedValue({ success: false, statusCode: 500, error: 'boom' });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(result.siteConfig).toStrictEqual({ removed: false, summary: "The site's AEM configuration couldn't be deleted.", agentDetail: 'boom' });
+    });
+
+    it.each([
+        [true, "The site's AEM configuration is still there after the delete."],
+        [undefined, "The site's AEM configuration couldn't be checked after the delete. It may still be there."],
+    ])('never says gone when the re-read answers %s', async (registered, summary) => {
+        const d = deps();
+        d.record.readSiteRegistered.mockResolvedValue(registered);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(result.siteConfig).toStrictEqual({ removed: false, summary });
+    });
+
+    it('is still removed when the files could not be listed, the repository being gone either way', async () => {
+        const d = deps({ files: { listRepoFiles: async () => Promise.reject(new Error('GitHub 502')), getFileContent: NO_HLXIGNORE } });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result.siteConfig).toStrictEqual({ removed: true });
+    });
+
+    it('is left alone for a repository that is not a storefront and has no site entry', async () => {
+        const d = deps({ files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE } });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.readSiteRegistered).toHaveBeenCalledWith('acme', 'site');
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+        expect(result.siteConfig).toBeUndefined();
+    });
+
+    // EDS-117: a creation stopped while the repository held no storefront code yet could
+    // leave the entry, because a listing with no scripts/aem.js skipped it.
+    it('is removed when it is there, whatever the repository held', async () => {
+        const d = deps({ files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE } });
+        d.record.readSiteRegistered.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(calls.indexOf('deleteSiteConfig acme/site')).toBeGreaterThan(calls.indexOf('deleteRepository'));
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result).toStrictEqual({ siteConfig: { removed: true } });
+    });
+
+    it("is still tried when it cannot be read, when the caller's storefront registered it", async () => {
+        const d = deps({
+            files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE },
+            siteRegisteredHere: true,
+        });
+        d.record.readSiteRegistered.mockResolvedValueOnce(undefined).mockResolvedValueOnce(false);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result).toStrictEqual({ siteConfig: { removed: true } });
+    });
+
+    it('is left alone, quietly, for a non-storefront repository when the entry cannot be read', async () => {
+        const d = deps({ files: { listRepoFiles: async () => [{ path: 'README.md' }], getFileContent: NO_HLXIGNORE } });
+        d.record.readSiteRegistered.mockResolvedValue(undefined);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+        expect(result).toStrictEqual({});
+    });
+
+    it('is left alone when the repository is kept', async () => {
+        const d = deps({ checkSignIn: async () => 'refused' as const });
+
+        await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+    });
+
+    it('is left alone when the repository delete fails', async () => {
+        const d = deps({ deleteRepository: async () => Promise.reject(new Error('403 from GitHub')) });
+
+        await expect(deleteStorefrontRepository(TARGET, d)).rejects.toThrow('403 from GitHub');
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+    });
+});
+
+// EDS-117: once the repository is gone, its entry was an orphan no door could reach, since
+// the delete's 404 was rethrown before the record step. The entry is keyed by owner/repo,
+// so the repository delete is the door that takes it out.
+describe('a repository that is already gone', () => {
+    const gone = (): Partial<StorefrontRepoDeletionDeps> => ({
+        files: { listRepoFiles: async () => Promise.reject(new Error('Not Found')), getFileContent: NO_HLXIGNORE },
+        deleteRepository: async () => Promise.reject(Object.assign(new Error('Not Found'), { status: 404 })),
+    });
+
+    it('still removes its site entry, and says the repository was already gone', async () => {
+        const d = deps(gone());
+        d.record.readSiteRegistered.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).toHaveBeenCalledWith('acme', 'site');
+        expect(result).toStrictEqual({
+            repositoryAlreadyGone: true,
+            code: { removed: 0, failed: [], stillServing: false },
+            siteConfig: { removed: true },
+        });
+    });
+
+    it('tries the delete when the entry cannot be read first, and passes on what the service says', async () => {
+        const d = deps(gone());
+        d.record.readSiteRegistered.mockResolvedValue(undefined);
+        d.record.deleteSiteConfig.mockResolvedValue({ success: false, statusCode: 403, error: 'Not authorized', said: 'No admin role on this site.' });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(result.siteConfig).toStrictEqual({
+            removed: false,
+            summary: 'No admin role on this site.',
+            agentDetail: 'Not authorized',
+        });
+    });
+
+    it('says the entry could not be checked when there is no DA.live sign-in to look with', async () => {
+        const d = deps({ ...gone(), tokenProvider: null });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.makeConfigService).not.toHaveBeenCalled();
+        expect(result.repositoryAlreadyGone).toBe(true);
+        expect(result.siteConfig).toMatchObject({ removed: false, summary: expect.stringMatching(/DA\.live sign-in/) });
+    });
+
+    it('answers with no site entry when there is none, and touches no code', async () => {
+        const d = deps(gone());
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect(d.record.deleteSiteConfig).not.toHaveBeenCalled();
+        expect(d.helix.deleteCode).not.toHaveBeenCalled();
+        expect(result).toStrictEqual({
+            repositoryAlreadyGone: true,
+            code: { removed: 0, failed: [], stillServing: false },
+        });
+    });
+
+    it('says its code could not be listed when aem.live may still serve it', async () => {
+        const d = deps({ ...gone(), checkLive: jest.fn(async () => 200) });
+
+        const result = await deleteStorefrontRepository(TARGET, d);
+
+        expect((d.checkLive as jest.Mock).mock.calls[0][0]).toMatch(/^https:\/\/main--site--acme\.aem\.live\/scripts\/aem\.js/);
+        expect(result.code).toMatchObject({ removed: 0, stillServing: true });
+        expect(result.code?.summary).toMatch(/already gone.*could not be listed/);
     });
 });

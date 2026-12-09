@@ -29,6 +29,7 @@
 
 import { HelixService } from '../helix/helixService';
 import { deriveRegisterKeyUrl } from '../pdp/pdp404Snippet';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { resolveByomOverlayUrl } from '@/features/eds/handlers/edsHelpers';
 import type { Logger } from '@/types/logger';
@@ -98,12 +99,12 @@ export async function registerPublishKey(
         const overlayUrl = resolveByomOverlayUrl();
         if (!overlayUrl) {
             // Expected on every non-BYOM storefront — not a problem to report.
-            return skip('BYOM disabled — no overlay URL', target, logger, 'debug');
+            return skip(plain('BYOM disabled — no overlay URL'), target, logger, 'debug');
         }
         const registerUrl = deriveRegisterKeyUrl(overlayUrl);
         if (!registerUrl) {
             return skip(
-                `overlay URL is not a recognizable render-pdp URL (check demoBuilder.byom.overlayUrl)`,
+                plain('overlay URL is not a recognizable render-pdp URL (check demoBuilder.byom.overlayUrl)'),
                 target,
                 logger,
             );
@@ -116,13 +117,13 @@ export async function registerPublishKey(
         logger.debug(`[PublishKey] Minting a publish key for ${target}`);
         const publishKey = await helix.createAdminApiKey(site.owner, site.repo);
         if (!publishKey) {
-            return skip('could not mint a publish key from the Config Service', target, logger);
+            return skip(plain('could not mint a publish key from the Config Service'), target, logger);
         }
 
         const daLiveToken = await tokenProvider.getAccessToken();
         if (!daLiveToken) {
             return skip(
-                'no DA.live session — sign in and run "Demo Builder: Repair Site Configuration"',
+                plain('no DA.live session — sign in and run "Demo Builder: Repair Site Configuration"'),
                 target,
                 logger,
             );

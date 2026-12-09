@@ -109,3 +109,73 @@ run "$NPX" "$TMP/idle"  'npx jest with an idle machine'               pass
 run "$NPX" "$TMP/watch" 'a --watch jest does not count as competing'  pass
 run "$NPX" "$TMP/mention" 'a shell whose text names the binary is not a run' pass
 run "$NPX" "$TMP/pathed"  'a node named by full path still counts'    BLOCK
+
+# The refusal names who holds jest and the next step (R-280). The job case needs REAL
+# processes: the rule walks the jest pid's parents with ps until it meets a job's pid.
+# A bash that waits on a sleep stands in for the job runner (parent) and its jest (child).
+named() {
+  local snap="$1" jobs="$2" label="$3"; shift 3
+  local payload out want verdict="OK"
+  payload=$(CMD="$NPX" python3 -c 'import json,os;print(json.dumps({"tool_name":"Bash","tool_input":{"command":os.environ["CMD"]},"session_id":"proof"}))')
+  out=$(printf '%s' "$payload" | DBV_JEST_PS="$snap" DBV_JEST_JOBS_DIR="$jobs" bash .claude/hooks/router.sh 2>&1)
+  for want in "$@"; do
+    case "$out" in *"$want"*) ;; *) verdict="*** WRONG *** (missing: $want)" ;; esac
+  done
+  printf '%-56s %s\n' "$label" "$verdict"
+}
+
+echo
+echo "=== the refusal names the run holding jest, and what to do next ==="
+mkdir -p "$TMP/nojobs"
+named "$TMP/live" "$TMP/nojobs" 'a run no job started: named' \
+  'pid 900001' 'belongs to no dev-pipeline job'
+
+# A run whose parent is gone (the subshell ends at once, so pid 1 adopts the sleep).
+(sleep 300 >/dev/null 2>&1 </dev/null & printf '%s' "$!" > "$TMP/orphan.pid")
+ORPHAN=$(cat "$TMP/orphan.pid")
+printf '%s\n' "$ORPHAN node /repo/node_modules/.bin/jest --ci" > "$TMP/orphan"
+named "$TMP/orphan" "$TMP/nojobs" 'a run with no parent left: how to stop a stray' \
+  "pid $ORPHAN" 'what started it is gone' "kill $ORPHAN"
+kill "$ORPHAN" 2>/dev/null
+
+# The same, started through npm from an agent's shell: pid 1 adopts the `bash -c`, which
+# still has npm below it, which still has jest below it.
+(bash -c '(exec -a npm bash -c "sleep 300 & echo \$! > \"$0\"; wait" "$0"); true' "$TMP/npm-child.pid" \
+  >/dev/null 2>&1 </dev/null & printf '%s' "$!" > "$TMP/npm.pid")
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$TMP/npm-child.pid" ] && break; sleep 0.1; done
+NPM_CHILD=$(cat "$TMP/npm-child.pid" 2>/dev/null)
+printf '%s\n' "${NPM_CHILD:-none} node /repo/node_modules/.bin/jest --ci" > "$TMP/npm-orphan"
+named "$TMP/npm-orphan" "$TMP/nojobs" 'an orphan started through npm: still a stray' \
+  "pid ${NPM_CHILD:-none}" 'what started it is gone' "kill ${NPM_CHILD:-none}"
+[ -n "$NPM_CHILD" ] && kill "$NPM_CHILD" 2>/dev/null
+kill "$(cat "$TMP/npm.pid")" 2>/dev/null
+
+# Its output goes nowhere: a sleep left holding this script's stdout keeps a reader waiting.
+bash -c 'sleep 300 & wait' >/dev/null 2>&1 </dev/null &
+RUNNER=$!
+CHILD=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  CHILD=$(ps -Ao pid=,ppid= | awk -v p="$RUNNER" '$2 == p { print $1; exit }')
+  [ -n "$CHILD" ] && break
+  sleep 0.1
+done
+if [ -z "$CHILD" ]; then
+  printf '%-56s %s\n' 'a run a checks job started' '*** WRONG *** (the stand-in job did not start)'
+else
+  printf '%s\n' "$CHILD node /repo/node_modules/.bin/jest --ci" > "$TMP/owned"
+  JOB="20261201-000000-checks"
+  mkdir -p "$TMP/jobs/$JOB"
+  printf '%s' "$RUNNER" > "$TMP/jobs/$JOB/pid"
+  printf '%s' '{"repo": "/r", "tool": "checks", "commands": []}' > "$TMP/jobs/$JOB/spec.json"
+  named "$TMP/owned" "$TMP/jobs" 'a run a checks job started: named, and how to wait' \
+    "pid $CHILD" "belongs to dev-pipeline job $JOB (checks)" "job_status with job $JOB"
+  # A finished job keeps its pid file, so it must not claim the run; and a run with a living
+  # parent may be another session's, so the refusal must not offer to kill it.
+  printf '%s' '{}' > "$TMP/jobs/$JOB/result.json"
+  named "$TMP/owned" "$TMP/jobs" 'a run of another session: wait, never kill' \
+    "pid $CHILD" 'belongs to no dev-pipeline job' 'do not kill it' "ps -p $CHILD"
+fi
+# The child first: once its parent is gone it is no longer findable by parent.
+[ -n "$CHILD" ] && kill "$CHILD" 2>/dev/null
+kill "$RUNNER" 2>/dev/null
+wait "$RUNNER" 2>/dev/null || true  # killed on purpose: its exit status is not the proof's

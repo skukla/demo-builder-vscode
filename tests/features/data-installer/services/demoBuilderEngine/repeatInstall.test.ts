@@ -10,7 +10,8 @@
  */
 
 import type { CreatedObject } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
-import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
+import { sha256 } from '@/core/utils/sha256';
+import { canonicalJson, fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import { attributePackForm } from '@/features/data-installer/services/demoBuilderEngine/packForm';
 import { keptLine, tookOutLine } from '@/features/data-installer/services/demoBuilderEngine/repeatInstall';
 import { installPack } from '@/features/data-installer/services/demoBuilderEngine/runPack';
@@ -88,6 +89,29 @@ describe('installing a pack again', () => {
 
         expect(ctx.sent).toStrictEqual([]);
         expect(outcome.kept).toStrictEqual([]);
+    });
+
+    // DI-22 (review, 2026-12-04): before a save wrote "ALL GROUPS", a row naming it was hashed by the name
+    // and the store's copy by 32000. An install over such a record sends nothing, whichever the row holds.
+    it.each<[string, string | number]>([
+        ['names every group', 'ALL GROUPS'],
+        ['has its id, from a save before', 32000],
+    ])('writes nothing for an earlier record when the tier price row %s', async (_what, group) => {
+        const tier = (id: string | number) => ({ tier_prices: [{ customer_group_id: id, qty: 5, value: 450 }] });
+        const row = { product: { ...PACK_ROW.product, ...tier(group) } };
+        /** A row's hash as it was made until 2026-12-04: its group as the row has it. */
+        const before = (product: object, id: string | number) => sha256(canonicalJson({ product: { ...product, ...tier('WAS') } }).replace('"WAS"', JSON.stringify(id)));
+        // As in a real store, its copy says more than the datapack's row.
+        const earlier = recorded({ fingerprint: before({ ...AS_INSTALLED_ROW.product, status: 1 }, 32000), wrote: before(PACK_ROW.product, group) });
+        const ctx = await store({ ...AS_INSTALLED, status: 1, ...tier(32000) } as CommerceProduct, [earlier]);
+
+        const outcome = await installPack(ctx, { products: [row] });
+
+        expect(ctx.sent).toStrictEqual([]);
+        expect(outcome.kept).toStrictEqual([]);
+        // The control: a price that changed in the datapack still goes out.
+        await installPack(ctx, { products: [{ product: { ...row.product, price: 6900 } }] });
+        expect(writes(ctx.sent)).toEqual(['PUT products/vrrack']);
     });
 
     it('takes out a product the pack no longer has, when it is as it was left', async () => {
@@ -314,6 +338,69 @@ describe('things the SC renamed or deleted in the Admin', () => {
         expect(ctx.sent).toEqual<SentCall[]>([
             { method: 'POST', path: 'products/attributes/cs_color/options', body: { option: { label: 'Blue', value: '#286785', sort_order: 0, is_default: false } } },
         ]);
+    });
+
+    // DI-32 review: skipping it must not record the attribute as brought up to the pack.
+    async function notKeepingNylon(start: string[]) {
+        const row = (...labels: string[]) => ({ attribute: { attribute_code: 'bodea_fabric', frontend_input: 'select', options: labels.map((label) => ({ label })) } });
+        const stored = { attribute_code: 'bodea_fabric', frontend_input: 'select', is_user_defined: true };
+        let options = start.map((label, i) => ({ label, value: String(50 + i) }));
+        let next = 60;
+        let keepsNylon = false;
+        const ctx = await fakeContext(
+            { 'products/attributes/bodea_fabric': () => ({ ...stored, options }), 'products/attributes/bodea_fabric/options': () => options },
+            (call) => {
+                if (call.method === 'DELETE') {
+                    options = options.filter((o) => !call.path.endsWith(`/${o.value}`));
+                    return true;
+                }
+                const { label } = (call.body as { option: { label: string } }).option;
+                if (label !== 'Nylon' || keepsNylon) options = [...options, { label, value: String((next += 1)) }];
+                return true;
+            },
+        );
+        await ctx.recorder.record({
+            kind: 'product_attributes',
+            id: 'bodea_fabric',
+            key: 'bodea_fabric',
+            fingerprint: fingerprintRow(attributePackForm({ ...stored, options })),
+            wrote: packedFingerprint('product_attributes', row(...start)),
+        });
+        /** Install the pack with these options: each option sent, or the route of one taken out. */
+        const install = async (...labels: string[]) => {
+            ctx.sent.length = 0;
+            ctx.session.skipped = undefined;
+            const outcome = await installPack(ctx, { product_attributes: [row(...labels)] });
+            return { sent: ctx.sent.map((c) => (c.method === 'DELETE' ? c.path : (c.body as { option: { label: string } }).option.label)), kept: outcome.kept };
+        };
+        return { ctx, install, keepNylon: () => void (keepsNylon = true) };
+    }
+
+    it('sends an option Commerce did not keep again on the next install, and only that one', async () => {
+        const { install, keepNylon } = await notKeepingNylon(['Canvas']);
+
+        await expect(install('Canvas', 'Wool', 'Nylon')).resolves.toEqual({ sent: ['Wool', 'Nylon'], kept: [] });
+        keepNylon();
+        await expect(install('Canvas', 'Wool', 'Nylon')).resolves.toEqual({ sent: ['Nylon'], kept: [] });
+        await expect(install('Canvas', 'Wool', 'Nylon')).resolves.toEqual({ sent: [], kept: [] });
+    });
+
+    // The install's own removal changed the attribute after it was hashed, and read as the SC's edit.
+    it('sends it again when the same install took another option out, calling nothing an edit', async () => {
+        const { ctx, install, keepNylon } = await notKeepingNylon(['Canvas', 'Wool']);
+        const wool = { attribute_code: 'bodea_fabric', label: 'Wool' };
+        await ctx.recorder.record({
+            kind: 'attribute_options',
+            id: 'bodea_fabric/51',
+            key: 'bodea_fabric/Wool',
+            fingerprint: fingerprintRow(wool),
+            wrote: packedFingerprint('attribute_options', wool),
+        });
+
+        const first = await install('Canvas', 'Nylon');
+        expect(first.sent).toEqual(['Nylon', 'products/attributes/bodea_fabric/options/51']);
+        keepNylon();
+        await expect(install('Canvas', 'Nylon')).resolves.toEqual({ sent: ['Nylon'], kept: [] });
     });
 });
 

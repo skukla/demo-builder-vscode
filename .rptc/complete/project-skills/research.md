@@ -5,8 +5,8 @@
 > `eds-dropin-vendoring` / `webview-command-handler` / `wizard-step-authoring`; the 5-skill
 > code-health scan family (`component-extraction-scan`, `code-duplication-scan`, `dead-code-scan`,
 > `circular-dependency-scan`, `architecture-duplication-scan`); rank 5 `spectrum-webview-ui`
-> (`9c4925d9`); rank 7 `worktree-setup` (`2c623187`); rank 6 `decompose-god-file` (`4e9a8ce2`).
-> Merge-items folded: whole-repo/match-CI lint → `gate` (`f6d847ff`); release cut verified covered
+> (`5d2af3df`); rank 7 `worktree-setup` (`294f8070`); rank 6 `decompose-god-file` (`a7061573`).
+> Merge-items folded: whole-repo/match-CI lint → `gate` (`a2276f5e`); release cut verified covered
 > by `cut-release`. Router entries added to root `CLAUDE.md`; `.claude/skills/` un-gitignored (now
 > shared via git). 8 migrated memories pruned. Ranks 8–10 (`add-mcp-tool`, `add-prerequisite`,
 > `jest-debugging`) stay deferred/don't-build per the §2 table. Loop candidates (§5) remain future

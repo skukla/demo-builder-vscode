@@ -13,6 +13,7 @@
 
 import { readAllPages } from './erpFillReaders';
 import { OWNER_CODE } from './erpOwnerAttributeSets';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { CommerceGet } from '@/types/commerceWire';
 import type {
     AttributeSetWithoutOwner,
@@ -238,12 +239,12 @@ export function ownedRowOfAssign(row: AssignProductRow, websiteCodeById: Readonl
 }
 
 /** A selection's own words, for a refusal or a log line. */
-export function selectionProblem(selection: ErpProductSelection | undefined): string | undefined {
-    if (!selection) return 'Select products by category, brand, SKU prefix or a list of SKUs.';
-    if (selection.by === 'category' && !Number.isInteger(selection.categoryId)) return 'Select a category.';
-    if (selection.by === 'brand' && !selection.brand?.trim()) return 'Select a brand.';
-    if (selection.by === 'skuPrefix' && !selection.prefix?.trim()) return 'Type the start of the SKUs.';
-    if (selection.by === 'skus' && !(selection.skus ?? []).some((sku) => sku.trim())) return 'Paste at least one SKU.';
+export function selectionProblem(selection: ErpProductSelection | undefined): PlainText | undefined {
+    if (!selection) return plain('Select products by category, brand, SKU prefix or a list of SKUs.');
+    if (selection.by === 'category' && !Number.isInteger(selection.categoryId)) return plain('Select a category.');
+    if (selection.by === 'brand' && !selection.brand?.trim()) return plain('Select a brand.');
+    if (selection.by === 'skuPrefix' && !selection.prefix?.trim()) return plain('Type the start of the SKUs.');
+    if (selection.by === 'skus' && !(selection.skus ?? []).some((sku) => sku.trim())) return plain('Paste at least one SKU.');
     return undefined;
 }
 

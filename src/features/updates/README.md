@@ -72,7 +72,7 @@ The extension watches project files, so its own update writes would fire change
 notifications and tell the user their project drifted the moment it finished
 updating. The updater suppresses its own writes for that window.
 
-## Three updaters
+## The updaters
 
 | | |
 |---|---|
@@ -108,6 +108,25 @@ template has none of Adobe's CI workflows, because the template's own `cleanup-o
 workflow deletes them, so an edit to one stops the update on a file the storefront does
 not have. Measured 2026-10-20: Adobe's change from 71a67e0 to the tested 48bed04 edits 14
 of them, and our own storefront repositories keep only `sync-from-upstream.yml`.
+
+## A file the template deletes (EDS-71)
+
+Adobe deleted its Universal Editor files (`component-definition.json`,
+`component-models.json`, `component-filters.json`) from its Commerce templates, and nothing in
+Demo Builder reads them any more. Before applying anything, the update sorts each file the
+template deletes (`planDeletions` in `templateMergeBase.ts`):
+
+| The storefront's copy | What happens |
+|---|---|
+| Already gone | Left out of the change |
+| As the template had it | Deleted |
+| A Universal Editor file that differs only by entries an older block library install recorded (`installedBlockLibraries[].addedEntries`), each still as the library added it, or only in its formatting | Put back as the template had it, then deleted (`authoringFileDeletion.ts`). The comparison is by JSON content, since an install rewrote the file in its own indentation (also when nothing is recorded any more) |
+| Anything else changed: the SC's edit, an entry nothing recorded, a library that cannot be read | The update stops before anything is applied, names the file and says to delete it on GitHub or put it back. Nothing is pushed (rule 2) |
+
+The local copy used by Fix with AI (`pendingClash.ts`) sorts them the same way. After a
+successful update or reset, and when a kept clash is finished, the record forgets the entries of every
+Universal Editor file the storefront no longer has, so a later uninstall has nothing left to
+edit there.
 
 ## An update never clashes with Demo Builder's own additions (2026-10-30)
 
@@ -193,10 +212,11 @@ ticked in the Updates modal, or `apply_updates` with `confirm:true` — makes
 one commit to the storefront repository through the same installer updates and
 creation use, and writes the same record creation writes.
 
-The installer only adds: a block folder the storefront already has is left as it
-is, and a block folder, authoring entry or HTML example it added before that the
-SC has since deleted is not put back (`installedBlockLibraries[].blockIds` and
-`.addedEntries`; see
+The installer only adds block folders: one the storefront already has is left as
+it is, and one it copied before that the SC has since deleted is not put back
+(`installedBlockLibraries[].blockIds`). It adds nothing to the storefront's
+Universal Editor files (EDS-71); the entries an older install added there stay
+recorded in `.addedEntries` for removal. See
 [custom block libraries](../../../docs/systems/custom-block-libraries.md)). It does not rebuild the DA.live authoring library — run "Refresh Block
 Library" (`refresh_block_library`) for that.
 
@@ -216,7 +236,9 @@ notification, for a library the storefront has and the project no longer selects
 
 A deployed integration and its ERPs are one more category of the startup check and
 Check for Updates (AB-73), with the Integrations screen's own rule
-(`checkIntegrationUpdates`: the GitHub branch is ahead of the clone, a fetched commit
+(`checkIntegrationUpdates`: a newer release than the clone for a repository the builder
+owns, or the branch ahead of it for anyone else's; a release that cannot be read is a
+check that could not run, never "up to date"; a fetched commit
 was never deployed, or the clone's app version differs from the one installed in
 Commerce). It runs for ALL projects, one row per pair ("Tailspin: ERP Integration and
 Tailspin ERP"), alongside the other project checks so the extension's own update notice

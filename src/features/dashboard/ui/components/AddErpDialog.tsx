@@ -31,6 +31,7 @@ import { SteadyHeight } from '@/core/ui/components/layout/SteadyHeight';
 import { FormDialog } from '@/core/ui/components/ui/FormDialog';
 import type { ModalWait } from '@/core/ui/components/ui/Modal';
 import { SectionLabel } from '@/core/ui/components/ui/SectionLabel';
+import type { PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import { previewAsItStands, previewErpAdd, previewLines } from '@/features/app-builder/services/erpAddPreview';
 import { erpListIdFor } from '@/features/app-builder/services/erpListId';
@@ -158,7 +159,7 @@ function AfterAdding({ store, options, added, onAssign }: {
 }
 
 /** Where the store read is, from the hook's three fields. */
-function storeStateOf(loading: boolean, error: string | null): StoreReadState {
+function storeStateOf(loading: boolean, error: PlainText | null): StoreReadState {
     if (loading) return { status: 'reading' };
     return error ? { status: 'failed', error } : { status: 'read' };
 }

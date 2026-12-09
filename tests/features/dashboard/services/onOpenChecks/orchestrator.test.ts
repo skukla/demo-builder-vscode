@@ -10,6 +10,7 @@
  *   - concurrency (all checks post)
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     _resetOnOpenChecksGuardForTests,
     armOnOpenChecks,
@@ -126,9 +127,9 @@ it('P2: a throwing check posts an error outcome and never rejects; others still 
 
     const posted = outcomes(postMessage);
     const err = posted.find((o) => o.checkId === 'org-context');
-    expect(err).toMatchObject({ status: 'error', message: 'boom' });
+    expect(err).toMatchObject({ status: 'error', message: "Demo Builder couldn't tell what went wrong." });
     expect(posted.find((o) => o.checkId === 'ai-verify')).toMatchObject({ status: 'ok' });
-    expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('org-context'));
+    expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('boom'));
 });
 
 // A disposed panel is NOT a check failure: it means the user navigated away
@@ -167,7 +168,7 @@ it('supports an intermediate pending post then the resolved outcome', async () =
         mode: 'background',
         run: async (ctx) => {
             ctx.post({ status: 'pending' });
-            return { status: 'warning', message: 'mismatch' };
+            return { status: 'warning', message: plain('mismatch') };
         },
     };
 

@@ -10,6 +10,7 @@
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
 import './appBuilderComponentRunner.runtimeMock';
+import { plain } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppDeploymentResult } from '@/features/app-builder/services/types';
 import type { AppBuilderComponentState, ComponentInstance } from '@/types/base';
@@ -35,6 +36,7 @@ const SYSTEM: AppBuilderComponentCatalogEntry = {
     description: 'the ERP',
     kind: 'system',
     boundTo: 'erp-integration',
+    systemType: 'ERP',
     listedAs: { envVar: 'ERP_ID', adapter: 'demo-erp' },
     providesEnvVars: ['ERP_BASE_URL'],
     source: { owner: 'skukla', repo: 'demo-erp', branch: 'main' },
@@ -143,7 +145,7 @@ describe('the integration is told its systems after a deploy', () => {
 
     it('a list that could not be sent is a warning on a deploy that stands', async () => {
         const project = pairProject();
-        const listSystems = jest.fn(async () => 'Adobe sign-in required.');
+        const listSystems = jest.fn(async () => plain('Adobe sign-in required.'));
         const deps = createDeps({
             deployApp: deploy(),
             catalog: [SYSTEM, INTEGRATION],
@@ -155,6 +157,26 @@ describe('the integration is told its systems after a deploy', () => {
         expect(result.success).toBe(true);
         expect(result.warnings).toEqual([
             'erp-integration was not told about its ERPs (Adobe sign-in required). Redeploy it to send the list again.',
+        ]);
+    });
+
+    // AB-85: the same list, for a system that is not an ERP.
+    it('names systems of another type as systems', async () => {
+        const said: string[] = [];
+        const deps = createDeps({
+            deployApp: deploy(),
+            catalog: [{ ...SYSTEM, systemType: 'PIM' }, INTEGRATION],
+            listSystems: jest.fn(async () => plain('Adobe sign-in required.')),
+            onProgress: (_stage: string, step?: string) => {
+                if (step) said.push(step);
+            },
+        });
+
+        const result = await deployAppBuilderComponent(pairProject(), 'demo-erp', deps);
+
+        expect(said).toContain('Telling the integration about its systems');
+        expect(result.warnings).toEqual([
+            'erp-integration was not told about its systems (Adobe sign-in required). Redeploy it to send the list again.',
         ]);
     });
 

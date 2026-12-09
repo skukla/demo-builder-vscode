@@ -20,6 +20,7 @@
 
 import { BROWSER_ORG_SWITCH_TITLE, withBrowserSignInNotice } from '@/core/auth/browserSignInNotice';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { MessageHandler } from '@/types/handlers';
 
@@ -51,7 +52,7 @@ export const handleForcedOrgSwitch: MessageHandler = async (context) => {
 
     if (!loginSuccess) {
         context.logger.warn('[Auth] Forced sign-in failed or cancelled');
-        return { success: false, error: 'Sign-in failed or cancelled' };
+        return { success: false, error: plain('Sign-in failed or cancelled') };
     }
 
     context.logger.info('[Auth] Forced sign-in complete');

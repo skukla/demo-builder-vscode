@@ -38,6 +38,7 @@ import { z } from 'zod';
 import { needsUser } from './handoff';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
+import { plainLine, plainName } from '@/core/utils/plainText';
 
 /**
  * Every `demoBuilder.*` key, as declared in `package.json` `contributes.configuration`.
@@ -199,7 +200,7 @@ export function registerSettingsTools(
             return asText(
                 needsUser({
                     reason: 'settings-edit',
-                    what: `Change ${key} in VS Code settings`,
+                    what: plainLine`Change ${plainName(key)} in VS Code settings`,
                     // The Settings UI filtered to this exact key — openable, which
                     // is what HandoffTarget requires of a `where`.
                     where: { command: 'workbench.action.openSettings' },

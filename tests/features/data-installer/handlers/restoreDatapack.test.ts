@@ -274,6 +274,7 @@ describe('a start', () => {
             dataTypes: ['categories', 'products'],
             target: { websiteCode: 'luma_site', storeCode: 'luma_en' },
             replaces: { name: NAME, version: INSTALLED },
+            sameDatapack: true,
         });
     });
 

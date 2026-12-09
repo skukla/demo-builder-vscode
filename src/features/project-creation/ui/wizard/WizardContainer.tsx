@@ -130,7 +130,7 @@ export function WizardContainer({
     }, [customBlockLibraryDefaults, state.customBlockLibraries, updateState]);
 
     // Navigation hook
-    const { goNext, goBack, handleCancel, getCurrentStepIndex } = useWizardNavigation({
+    const { goNext, goBack, handleCancel, getCurrentStepIndex, continueRefusal } = useWizardNavigation({
         state,
         setState,
         WIZARD_STEPS,
@@ -317,6 +317,7 @@ export function WizardContainer({
                             canGoBack={canGoBack}
                             canProceed={canProceed}
                             isConfirmingSelection={isConfirmingSelection}
+                            refusal={continueRefusal}
                             currentStepIndex={currentStepIndex}
                             stepCount={WIZARD_STEPS.length}
                             wizardMode={state.wizardMode}

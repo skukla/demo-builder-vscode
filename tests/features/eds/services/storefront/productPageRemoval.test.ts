@@ -19,9 +19,10 @@ import {
     type ProductPageRemovalDeps,
 } from '@/features/eds/services/storefront/productPageRemoval';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 
-const TARGET = { repoOwner: 'skukla', repoName: 'kukla-tailspin' };
+const TARGET = { repoOwner: 'skukla', repoName: 'acme-tailspin' };
 
 const PUBLISHED = [
     '/products/drum-cabinet/dc-100',
@@ -61,7 +62,7 @@ describe('removeProductPages', () => {
 
         await removeProductPages(TARGET, deps);
 
-        expect(listPublishedPaths).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'main', '/products/*');
+        expect(listPublishedPaths).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'main', '/products/*');
     });
 
     it('hands the remover only generated product pages: nothing outside /products/, no authored page', async () => {
@@ -70,12 +71,12 @@ describe('removeProductPages', () => {
         const result = await removeProductPages(TARGET, deps);
 
         expect(unpublishPages).toHaveBeenCalledTimes(1);
-        expect(unpublishPages).toHaveBeenCalledWith('skukla', 'kukla-tailspin', 'main', [
+        expect(unpublishPages).toHaveBeenCalledWith('skukla', 'acme-tailspin', 'main', [
             '/products/drum-cabinet/dc-100',
             '/products/exit-sign/es_2f20',
         ]);
         expect(result).toMatchObject({ status: 'removed', found: 2, liveRemoved: 2, previewRemoved: 2 });
-        expect(result.summary).toBe('Removed 2 product pages from skukla/kukla-tailspin, live and preview.');
+        expect(result.summary).toBe('Removed 2 product pages from skukla/acme-tailspin, live and preview.');
     });
 
     it('never hands over the product template, even when DA.live does not list it', async () => {
@@ -100,7 +101,7 @@ describe('removeProductPages', () => {
         expect(result.status).toBe('refused');
         expect(result.summary).toBe(
             'Product pages were left published: the project "Tailspin B2B" also publishes to ' +
-                'skukla/kukla-tailspin, and removing them would take its product pages down too.',
+                'skukla/acme-tailspin, and removing them would take its product pages down too.',
         );
     });
 
@@ -109,7 +110,7 @@ describe('removeProductPages', () => {
 
         const result = await removeProductPages(TARGET, deps);
 
-        expect(result.summary).toContain('the projects "A" and "B" also publish to skukla/kukla-tailspin');
+        expect(result.summary).toContain('the projects "A" and "B" also publish to skukla/acme-tailspin');
     });
 
     it('removes nothing when it cannot tell whether another project shares the repository', async () => {
@@ -133,7 +134,7 @@ describe('removeProductPages', () => {
         expect(unpublishPages).not.toHaveBeenCalled();
         expect(result.status).toBe('failed');
         expect(result.summary).toBe(
-            "Couldn't list the product pages published on skukla/kukla-tailspin (401 Unauthorized), " +
+            "Couldn't list the product pages published on skukla/acme-tailspin, " +
                 'so none were removed. They may still be live.',
         );
     });
@@ -145,7 +146,7 @@ describe('removeProductPages', () => {
         const result = await removeProductPages(TARGET, deps);
 
         expect(result.summary).toBe(
-            "Couldn't list the product pages published on skukla/kukla-tailspin (Could not connect to the " +
+            "Couldn't list the product pages published on skukla/acme-tailspin (Could not connect to the " +
                 'Helix service. Please check your internet connection), so none were removed. They may still be live.',
         );
         expect(result.summary).not.toContain('ECONNREFUSED');
@@ -170,7 +171,7 @@ describe('removeProductPages', () => {
 
         expect(unpublishPages).not.toHaveBeenCalled();
         expect(result).toMatchObject({ status: 'nothing', found: 0 });
-        expect(result.summary).toBe('Helix lists no product pages published on skukla/kukla-tailspin.');
+        expect(result.summary).toBe('Helix lists no product pages published on skukla/acme-tailspin.');
     });
 
     it('live-only fallback: says the preview copies remain when Helix refuses to remove them', async () => {
@@ -180,7 +181,7 @@ describe('removeProductPages', () => {
 
         expect(result).toMatchObject({ status: 'live-only', found: 2, liveRemoved: 2, previewRemoved: 0 });
         expect(result.summary).toBe(
-            'Removed 2 product pages from the live site of skukla/kukla-tailspin. Helix refused to remove ' +
+            'Removed 2 product pages from the live site of skukla/acme-tailspin. Helix refused to remove ' +
                 'the preview copy of 2 of them, so those preview copies remain.',
         );
     });
@@ -192,7 +193,7 @@ describe('removeProductPages', () => {
 
         expect(result.status).toBe('incomplete');
         expect(result.summary).toBe(
-            'Removed 1 of 2 product pages from the live site of skukla/kukla-tailspin; 1 could not be ' +
+            'Removed 1 of 2 product pages from the live site of skukla/acme-tailspin; 1 could not be ' +
                 'removed and may still be live. Helix refused to remove the preview copy of 1 of them, so ' +
                 'those preview copies remain.',
         );
@@ -208,7 +209,7 @@ describe('removeProductPages', () => {
     it('flags a listing AEM refused the sign-in for (401/403)', async () => {
         const { deps } = setUp();
         (deps.helix.listPublishedPaths as jest.Mock).mockRejectedValue(
-            new DaLiveAuthError('Helix refused to list the published pages (HTTP 403)'),
+            new DaLiveAuthError(plain('Helix refused to list the published pages (HTTP 403)')),
         );
 
         expect(await removeProductPages(TARGET, deps)).toMatchObject({ status: 'failed', signInRefused: true });
@@ -224,12 +225,13 @@ describe('removeProductPages', () => {
 
     it('never throws: a remover that fails comes back as a failure sentence', async () => {
         const { deps } = setUp();
-        (deps.helix.unpublishPages as jest.Mock).mockRejectedValue(new Error('Rate limited after 3 retries'));
+        (deps.helix.unpublishPages as jest.Mock).mockRejectedValue(new Error('boom 429'));
 
         const result = await removeProductPages(TARGET, deps);
 
         expect(result.status).toBe('failed');
-        expect(result.summary).toContain('Rate limited after 3 retries');
+        expect(result.summary).toContain('Removing 2 product pages from skukla/acme-tailspin failed');
+        expect(result.summary).not.toContain('429');
         expect(result.summary).toContain('may still be live');
     });
 });

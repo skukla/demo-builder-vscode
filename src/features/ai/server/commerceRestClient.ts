@@ -35,6 +35,8 @@ import {
     type RestCredential,
     saveCredential,
 } from './savedRestCredential';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { noteStoreWrite } from '@/core/utils/storeWrites';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -202,22 +204,35 @@ function restBase(commerceGraphQl: string): string | undefined {
     return commerceGraphQl.replace(/\/graphql\/?$/i, '');
 }
 
-const SIGN_IN_TEXT =
-    'Error: Adobe sign-in required. Check get_auth_status, then sign_in(provider:"adobe", confirm:true) once the user agrees.';
+/**
+ * Why no call can go: `refusal` in an agent's words (tool names, "Error: " first, as both tools
+ * answer), and `shown`, the same reason in an SC's words for a screen (PL-124 slice 5). A screen
+ * shows `shown` and hands `refusal` to an agent; an agent tool answers `refusal` as before.
+ */
+export interface RestRefusal {
+    refusal: string;
+    shown: PlainText;
+}
+
+const SIGN_IN: RestRefusal = {
+    refusal:
+        'Error: Adobe sign-in required. Check get_auth_status, then sign_in(provider:"adobe", confirm:true) once the user agrees.',
+    shown: plain("Demo Builder couldn't open this project's Commerce store. Sign in to Adobe again."),
+};
 
 /**
- * Resolve where a call goes and what signs it, or the refusal that stops it.
- * Every refusal is prose starting "Error: " so both tools answer the same way.
+ * Resolve where a call goes and what signs it, or the refusal that stops it (`RestRefusal`).
  */
 export async function resolveRestTarget(
     ctx: HandlerContext,
     storeViewArg: unknown,
     fetchImpl: typeof fetch,
-): Promise<RestTarget | { refusal: string }> {
+): Promise<RestTarget | RestRefusal> {
     const project = await ctx.stateManager.getCurrentProject();
     if (!project)
         return {
             refusal: 'Error: no current project. Use list_projects then set the current project.',
+            shown: plain('No project is open.'),
         };
     return resolveRestTargetFor(project, ctx.authManager, storeViewArg, fetchImpl, ctx.context?.secrets);
 }
@@ -232,19 +247,25 @@ export async function resolveRestTargetFor(
     storeViewArg: unknown,
     fetchImpl: typeof fetch,
     credentials?: CredentialStore,
-): Promise<RestTarget | { refusal: string }> {
+): Promise<RestTarget | RestRefusal> {
     const facts = buildCommerceEndpoints(project);
     if (facts.backend !== 'accs') {
         return {
             refusal:
                 'Error: the Commerce REST tools reach ACCS backends only for now. A PaaS backend takes an ' +
                 'admin username and password, which is not a tool parameter (AB-29).',
+            shown: plain('Demo Builder can reach this project\'s Commerce store only when it is Adobe Commerce as a Cloud Service.'),
         };
     }
     const base = facts.endpoints.commerceGraphQl && restBase(facts.endpoints.commerceGraphQl);
-    if (!base) return { refusal: 'Error: this project has no ACCS Commerce endpoint configured.' };
+    if (!base) {
+        return {
+            refusal: 'Error: this project has no ACCS Commerce endpoint configured.',
+            shown: plain("This project has no Commerce store address."),
+        };
+    }
     const signedIn = await authManager?.isAuthenticated().catch(() => false);
-    if (!authManager || !signedIn) return { refusal: SIGN_IN_TEXT };
+    if (!authManager || !signedIn) return SIGN_IN;
     const storeView =
         typeof storeViewArg === 'string' && storeViewArg ? storeViewArg : facts.headers.all?.Store;
     const { organization, projectId } = project.adobe ?? {};
@@ -257,7 +278,7 @@ export async function resolveRestTargetFor(
             .getTokenManager()
             .inspectToken()
             .catch(() => undefined);
-        if (!inspection?.token) return { refusal: SIGN_IN_TEXT };
+        if (!inspection?.token) return SIGN_IN;
         return { base, token: inspection.token, storeView };
     }
     try {
@@ -274,6 +295,7 @@ export async function resolveRestTargetFor(
     } catch (error) {
         return {
             refusal: `Error: could not sign the request — ${error instanceof Error ? error.message : String(error)}`,
+            shown: failureSentence(plain("Demo Builder couldn't sign in to this project's Commerce store"), error),
         };
     }
 }

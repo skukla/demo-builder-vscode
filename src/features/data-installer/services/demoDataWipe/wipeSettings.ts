@@ -106,12 +106,6 @@ export interface SettingsOutcome {
     refused: string[];
 }
 
-/** "path for the website: 1 → 0: why", as `configSetup` says it, without the values: a value can be a long list. */
-function refusalOf(text: string): string {
-    const why = text.slice(text.lastIndexOf(' → ') + 1);
-    return `${text.split(' ')[0]}: ${why.slice(why.indexOf(': ') + 2)}`;
-}
-
 /**
  * Set each setting to its value, through the setup guide's writer, which reads Commerce's `errors`.
  *
@@ -127,7 +121,7 @@ export async function putBackSettings(commerce: RemovalAccess, settings: readonl
             try {
                 const applied = await configSetup({ kind: 'config', items }).apply({ commerce, websiteCode, erpNames: [] });
                 outcome.count += applied.changes.length;
-                outcome.refused.push(...applied.rejected.map(refusalOf));
+                outcome.refused.push(...(applied.refusedSettings ?? []).map((setting) => `${setting.path}: ${setting.why}`));
             } catch (error) {
                 outcome.refused.push(`${nameOf(websiteCode)}: ${error instanceof Error ? error.message : String(error)}`);
             }

@@ -4,7 +4,7 @@
  *
  *   node scripts/mutationLedger.mjs add \
  *     --module src/features/x/y.ts \
- *     --anchor "if (!parsed) {" [--anchor "..."] [--line 102] \
+ *     --anchor "if (!parsed) {" [--anchor "..."] [--line 102 [--near "const parsed = parse(x);"]] \
  *     --mutants 2 --category branch \
  *     --reason "why no test can kill it" \
  *     --decision "none — ..." \
@@ -52,9 +52,25 @@ function resolves(module, anchor, line) {
     return hits === 0 ? 'anchor not found in the module' : `anchor matches ${hits} lines — pass --line`;
 }
 
+/**
+ * An anchor that repeats needs a `near`: a line unique in the module within 5 lines of
+ * `line`, so the entry cannot slide onto another copy unnoticed (PL-135). The same rule as
+ * `nearProblem` in tests/sop/mutation-equivalents-ledger.test.ts.
+ */
+function nearProblem(module, anchor, line, near) {
+    if (line === undefined) return near === undefined ? null : '--near pins a --line; pass both or neither';
+    const lines = readFileSync(module, 'utf8').split('\n');
+    const at = (text) => lines.flatMap((l, i) => (l.trim() === text ? [i + 1] : []));
+    if (at(anchor).length < 2) return null;
+    if (near === undefined) return 'the anchor repeats in the module — pass --near, a unique line beside it';
+    const hits = at(near);
+    if (hits.length !== 1) return `--near matches ${hits.length} lines, not one`;
+    return Math.abs(hits[0] - line) > 5 ? `--near is more than 5 lines from line ${line}` : null;
+}
+
 function main() {
     if (process.argv[2] !== 'add') {
-        console.error('Usage: node scripts/mutationLedger.mjs add --module <src/...> --anchor <text> [--line N] --mutants N --category <c> --reason <text> --decision <text> [--source <text>]');
+        console.error('Usage: node scripts/mutationLedger.mjs add --module <src/...> --anchor <text> [--line N [--near <text>]] --mutants N --category <c> --reason <text> --decision <text> [--source <text>]');
         process.exit(1);
     }
     const a = args();
@@ -65,7 +81,7 @@ function main() {
     }
     const line = a.line !== undefined ? Number(a.line) : undefined;
     for (const anchor of a.anchors) {
-        const problem = resolves(a.module, anchor, line);
+        const problem = resolves(a.module, anchor, line) ?? nearProblem(a.module, anchor, line, a.near);
         if (problem) {
             console.error(`REFUSED — ${problem}: "${anchor}"`);
             process.exit(2);
@@ -73,6 +89,13 @@ function main() {
     }
     if (a.reason.length < 120) {
         console.error('REFUSED — the reason must carry the argument (120+ characters), not a label.');
+        process.exit(2);
+    }
+    // The same pattern as CITED_LINE in tests/sop/mutation-equivalents-ledger.test.ts (PL-134).
+    const citedLine = /\blines?\s+\d+|\bL\d+\b|\.(?:tsx?|m?js|json|py):\d+|\bat\s+\d{2,4}\b(?![-/\d]|\.\w)/;
+    const cited = `${a.reason} ${a.decision}`.match(citedLine);
+    if (cited) {
+        console.error(`REFUSED — the reason or decision cites a line number (${cited[0]}); quote the code instead.`);
         process.exit(2);
     }
 
@@ -101,6 +124,7 @@ function main() {
         module: a.module,
         anchors: a.anchors,
         ...(line !== undefined ? { line } : {}),
+        ...(a.near !== undefined ? { near: a.near } : {}),
         mutants: Number(a.mutants),
         category: a.category,
         reason: a.reason,

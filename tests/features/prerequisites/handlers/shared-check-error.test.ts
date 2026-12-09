@@ -50,7 +50,7 @@ describe('handlePrerequisiteCheckError', () => {
         expect(context.logger.error).not.toHaveBeenCalled();
     });
 
-    it('any other failure carries its message and is required when the prerequisite is', async () => {
+    it('any other failure says the check failed in our words and is required when the prerequisite is', async () => {
         const { context, stepLogger } = contextWithStepLogger();
         const required = { ...prereq, optional: false };
 
@@ -63,7 +63,7 @@ describe('handlePrerequisiteCheckError', () => {
             description: 'Version control',
             required: true,
             installed: false,
-            message: 'Failed to check: spawn git ENOENT',
+            message: 'The check failed.',
             canInstall: false,
         });
         expect(stepLogger.log).toHaveBeenCalledTimes(1);

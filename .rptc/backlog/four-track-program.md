@@ -4,7 +4,7 @@ kind: epic
 area: platform
 needs: []
 value: high
-status: active
+status: shipped
 ---
 
 # The four-track program — enforceable conventions, in sequence
@@ -205,21 +205,22 @@ the state table above is the record until there is real work to hold.
   mock-wall claim RE-VERIFIED before the loop picks it up — 25 suites still mock
   `HelixService` against the 26 measured in August, 12 for `ConfigurationService`, and
   all 13 named files still on disk. The item is live, not stale.
-- 2026-08-30  docs(backlog): tracks 3 and 4 were never "not started" — they built the handbook (`baf02741e`)
-- 2026-08-30  docs(backlog): the four-track program existed nowhere (`acc687f94`)
-- 2026-08-30  chore(backlog): pre-loop reconciliation for track 3 (`8e48d66e6`)
+- 2026-08-30  docs(backlog): tracks 3 and 4 were never "not started" — they built the handbook (`1958ea455`)
+- 2026-08-30  docs(backlog): the four-track program existed nowhere (`ca4f5a052`)
+- 2026-08-30  chore(backlog): pre-loop reconciliation for track 3 (`03e53acb7`)
 - 2026-08-31  Track 3 (test strategy) COMPLETE, overnight 2026-08-31. All 28 module-mock walls converted; PL-14's seven artifacts done; family-extraction worklist 11/11; dead-mock-scan shipped and registered; the 63-family ledger swept. 159 dead mocks removed across the night. Tracks 1 and 2 were already complete; Track 4 (architecture programme) is the remaining one.
-- 2026-08-31  feat(tooling): one reading of codebase health, appended to a time series (`309b2e69b`)
-- 2026-08-31  Merge the Track 3 convergence loop into develop (`b5b610003`)
-- 2026-09-01  test(helpers): the logger fake ledger reaches zero and becomes a ban (`f2f9e3816`)
-- 2026-09-01  test(sop): seven rules that reached zero are banned, not ledgered (`4413bb469`)
-- 2026-09-01  chore(health): snapshot 7 — after the PL-33 merge (`bbe320dda`)
-- 2026-09-02  docs(backlog): make the programme one closed roster that can actually finish (`6c45d15c5`)
-- 2026-09-02  fix(backlog): `set` stored a list field as a string, and refused with a nonsense reason (`f907f2aac`)
-- 2026-09-08  docs(backlog): the finish list for the four-track programme, measured not remembered (`353b62b6c`)
-- 2026-09-08  fix(backlog): the glossary item was on the roster in prose only (`c191e6bf4`)
+- 2026-08-31  feat(tooling): one reading of codebase health, appended to a time series (`209425ac3`)
+- 2026-08-31  Merge the Track 3 convergence loop into develop (`e75982805`)
+- 2026-09-01  test(helpers): the logger fake ledger reaches zero and becomes a ban (`202b4b6be`)
+- 2026-09-01  test(sop): seven rules that reached zero are banned, not ledgered (`821a63eca`)
+- 2026-09-01  chore(health): snapshot 7 — after the PL-33 merge (`d1eac26c3`)
+- 2026-09-02  docs(backlog): make the programme one closed roster that can actually finish (`809a9e786`)
+- 2026-09-02  fix(backlog): `set` stored a list field as a string, and refused with a nonsense reason (`642c40982`)
+- 2026-09-08  docs(backlog): the finish list for the four-track programme, measured not remembered (`73181ad93`)
+- 2026-09-08  fix(backlog): the glossary item was on the roster in prose only (`ffb04ae22`)
 - 2026-09-10  2026-09-10  Table corrected: PL-47/48 shipped, PL-13/19/20/34 closed, conventions 88->109 all enforced
-- 2026-09-10  fix(program): three stale claims and two crying-wolf checks — sweep 3 failing gates to 1 (`1a3428adf`)
-- 2026-09-10  docs(backlog): two shipped, one demoted — "used" decided all three (`66e871331`)
-- 2026-09-10  docs(backlog): the work list, remade from the whole program (`38ddabd43`)
-- 2026-09-10  docs(backlog): the four-track table catches up with what shipped (`d959b4c21`)
+- 2026-09-10  fix(program): three stale claims and two crying-wolf checks — sweep 3 failing gates to 1 (`37ecf10ef`)
+- 2026-09-10  docs(backlog): two shipped, one demoted — "used" decided all three (`68e53eb27`)
+- 2026-09-10  docs(backlog): the work list, remade from the whole program (`b8dd19f94`)
+- 2026-09-10  docs(backlog): the four-track table catches up with what shipped (`c143a335a`)
+- 2026-11-22  Closed 2026-11-22: its last unfinished child, PL-11, closed today; all four tracks are done.

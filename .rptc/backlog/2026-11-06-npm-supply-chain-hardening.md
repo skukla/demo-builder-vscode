@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: high
-status: active
+status: backlog
 ---
 
 # Harden what we take from npm, and act on the advisories already in the tree
@@ -55,4 +55,7 @@ and the MCP SDK's server dependencies (`body-parser`, `@hono/node-server`).
 
 ## Shipped so far
 
-- 2026-11-05  chore(deps): drop crypto-js, axios, @types/uuid and uuid (`f196c2f25`)
+- 2026-11-05  chore(deps): drop crypto-js, axios, @types/uuid and uuid (`e8619cd0a`)
+- 2026-11-21  Reconciled 2026-11-21: upgrades done, adm-zip and zod (5277b8b9f) and the MCP SDK (7953b8421). Left: .npmrc with ignore-scripts, a CI gate on high/critical advisories with a ledger, a waiting period for new versions, and the remaining advisories.
+- 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-05. Where it stopped is the 2026-11-21 reconcile line above.
+- 2026-12-02  2026-12-02: cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m, critical, Windows only, a production dependency through execa and the MCP SDK) and terser 5.51.4 (GHSA-6jpm-p5cq-9q44, build only), lockfile only. tar went to 8.0.2 the same day (PL-127). npm audit then found 0 vulnerabilities. Nothing was run on Windows.

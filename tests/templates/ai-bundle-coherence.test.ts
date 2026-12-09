@@ -141,10 +141,11 @@ describe('no bundle writer writes around the hash-and-skip seam', () => {
             'there. Hash-and-skip would fight an append-only file the user owns; every ' +
             "user line is kept, and the append carries the seam's symlink guard. Its " +
             'bundle files still go through the seam (pinned above).',
-        'globalMcpRegistration.ts':
-            "Read-merge-writes ONE key (mcpServers['demo-builder']) in Claude Code's user " +
-            'config ~/.claude.json, keeping everything else and refusing a file it cannot ' +
-            "parse. Outside any project; only on the explicit 'Register Global MCP' command.",
+        'globalMcpEntries.ts':
+            "Read-merge-writes ONE key (mcpServers['demo-builder']) in each agent's user " +
+            'config (~/.claude.json, ~/.copilot/mcp-config.json), keeping everything else and ' +
+            'refusing a file it cannot parse. Outside any project: added at every start-up when ' +
+            'missing or stale, removed by the uninstall script (AI-84).',
         'aiDefaultsInstaller.ts':
             "Writes package.json in the project's .demo-builder-mcp/ tools directory: the " +
             'npm manifest for the MCP tool packages. A machine file the installer owns, ' +

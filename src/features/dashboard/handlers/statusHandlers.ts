@@ -18,6 +18,8 @@ import { ServiceLocator } from '@/core/di/serviceLocator';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { getMeshEndpoint } from '@/core/state/appBuilderComponentState';
 import { detectFrontendChanges } from '@/core/state/frontendEnvDrift';
+import { plain } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { verifyAiSetup } from '@/features/ai/aiSetupVerifier';
 import { agentCliStatus } from '@/features/ai/engine/activeEngine';
 import { detectMcpDrift } from '@/features/ai/mcpDriftDetector';
@@ -52,13 +54,13 @@ const ADOBE_SIGN_IN = 'Sign In';
 
 /** The Adobe sign-in prompt: a modal, and nothing opens until the SC says so. */
 async function askAdobeSignIn(): Promise<boolean> {
-    const choice = await vscode.window.showWarningMessage(
-        'Your Adobe sign-in has expired',
+    const choice = await showPlainWarning(
+        plain('Your Adobe sign-in has expired'),
         {
             modal: true,
-            detail:
-                "Sign in to use this project's Adobe features, such as deploys and integrations. " +
-                'The sign-in opens in your browser.',
+            detail: plain(
+                "Sign in to use this project's Adobe features, such as deploys and integrations. The sign-in opens in your browser.",
+            ),
         },
         ADOBE_SIGN_IN,
     );
@@ -152,12 +154,12 @@ export const handleRequestStatus: MessageHandler = async (context) => {
     context.logger.debug('[Dashboard] handleRequestStatus called');
 
     if (!context.panel) {
-        return { success: false, error: 'No panel available', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No panel available'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project available', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project available'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const { statusData, shouldVerifyMesh } = await postStatusUpdate(
@@ -292,7 +294,7 @@ export const handleSwitchOrg: MessageHandler = async (context) => {
 
     const project = await context.stateManager.getCurrentProject();
     if (!project) {
-        return { success: false, error: 'No project available', code: ErrorCode.PROJECT_NOT_FOUND };
+        return { success: false, error: plain('No project available'), code: ErrorCode.PROJECT_NOT_FOUND };
     }
 
     const result = await handleForcedOrgSwitch(context);

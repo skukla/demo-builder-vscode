@@ -15,14 +15,16 @@
  *                  registrar's `shape()` output, which is pre-stringified JSON.
  *
  * So an agent cannot assume every response parses as JSON — refusals are prose.
- * It CAN assume the envelope: `responseEnvelope.test.ts` checks the 46 descriptor
+ * It CAN assume the envelope: `responseEnvelope.test.ts` checks the descriptor
  * rows at runtime and every registrar module at the source, in BOTH halves — this
  * directory and `src/mcp-server.ts`. That second half is named there explicitly,
- * because the first version of the guard scanned this directory only and its ten
- * tools escaped.
+ * because the first version of the guard scanned this directory only and the tools
+ * in `src/mcp-server.ts` escaped.
  *
  * @module features/ai/server/mcpToolResult
  */
+
+import { plain, type PlainText } from '@/core/utils/plainText';
 
 /** An MCP tool response: one text content block, and whether the call FAILED. */
 export interface McpTextResult {
@@ -50,9 +52,45 @@ export interface McpTextResult {
 }
 
 /**
+ * A failed answer's sentence for the SC, beside the envelope. The envelope is the agent's, and its
+ * text can be a library's or a server's own words; the window's warning says only this (PL-124).
+ */
+const saidBeside = new WeakMap<object, PlainText>();
+
+function withSaid(result: McpTextResult, said: PlainText | undefined): McpTextResult {
+    if (said && result.isError) saidBeside.set(result, said);
+    return result;
+}
+
+/** The sentence a failed answer carries for the SC, when its tool gave one. */
+export function saidBehind(result: unknown): PlainText | undefined {
+    return typeof result === 'object' && result !== null ? saidBeside.get(result) : undefined;
+}
+
+/**
+ * How a tool says it did something. One of these `true` beside an `error` is an answer that did its
+ * work and also reports a problem: `{ reset: true, error }`.
+ */
+const DID_FIELDS = [
+    'success',
+    'created',
+    'deleted',
+    'migrated',
+    'published',
+    'renamed',
+    'reset',
+    'written',
+] as const;
+
+/**
  * Did this answer represent a FAILED call?
  *
- * ONLY the top-level `success` counts, and that is the whole subtlety. Cancellation
+ * An `error` is a failure unless the answer says it did something ({@link DID_FIELDS}) or was stopped
+ * by someone (`stopped: true`). Until AI-91 it was one only beside a field that said `false`, so the
+ * window said "done" for every tool that answered with an `error` alone. A paused creation and a page
+ * that is simply not published carry no `error`, and neither failed.
+ *
+ * ONLY the top level counts, and that is the whole subtlety. Cancellation
  * is deliberately modelled as `{ success: true, data: { success: false, error:
  * 'cancelled' } }` — the handler ran and answered correctly, and the thing it reports
  * is that the user backed out. A check that recursed would mark every cancelled
@@ -60,29 +98,44 @@ export interface McpTextResult {
  * declined.
  */
 function isFailedAnswer(value: unknown): boolean {
-    return (
-        typeof value === 'object' &&
-        value !== null &&
-        (value as { success?: unknown }).success === false
-    );
+    if (typeof value !== 'object' || value === null) return false;
+    const answer = value as Record<string, unknown>;
+    if (answer.success === false) return true;
+    if (typeof answer.error !== 'string' || answer.stopped === true) return false;
+    return !DID_FIELDS.some((field) => answer[field] === true);
 }
 
 /**
  * Wrap a JSON-serializable value as an MCP text result.
  *
- * A value whose OWN `success` is `false` is marked as a tool execution error, because
- * this repo's handlers answer by returning `{ success, … }` (Pattern B) — so that
- * field already carries the fact, and translating it into the protocol's envelope is
- * a restatement rather than a new judgement.
+ * A value that says it failed ({@link isFailedAnswer}) is marked as a tool execution error: the
+ * answer already carries the fact, and translating it into the protocol's envelope is a
+ * restatement rather than a new judgement.
  *
  * @param value - anything JSON-serializable; the tool's answer
+ * @param said - for a failed answer, the sentence the SC reads in the window
  * @returns the MCP envelope carrying it
  */
-export function asText(value: unknown): McpTextResult {
+export function asText(value: unknown, said?: PlainText): McpTextResult {
     const result: McpTextResult = {
         content: [{ type: 'text' as const, text: JSON.stringify(value) }],
     };
-    return isFailedAnswer(value) ? { ...result, isError: true } : result;
+    return isFailedAnswer(value) ? withSaid({ ...result, isError: true }, said) : result;
+}
+
+/** Why a project was not created when the agent's call was the problem, for the SC; the agent reads what to change. */
+const CALL_NEEDS_CHANGE = plain("The agent's request needs a change first.");
+
+/**
+ * A project creation refused before it started: with an `error` it reads as failed in the window,
+ * never as done (AI-89). A sign-in hand-back passes through as one.
+ *
+ * @param answer - what the agent reads
+ * @param said - why, for the SC
+ * @returns the MCP envelope carrying it
+ */
+export function notCreated(answer: object, said: PlainText = CALL_NEEDS_CHANGE): McpTextResult {
+    return asText({ created: false, ...answer }, said);
 }
 
 /**
@@ -93,13 +146,14 @@ export function asText(value: unknown): McpTextResult {
  * here would answer `[object Object]`, which is why the parameter is `string`.
  *
  * @param text - the exact text the agent receives
+ * @param options - whether the call failed, and the sentence the SC then reads in the window
  * @returns the MCP envelope carrying it
  */
-export function asRawText(text: string, options?: { isError?: true }): McpTextResult {
+export function asRawText(text: string, options?: { isError?: true; said?: PlainText }): McpTextResult {
     const result: McpTextResult = { content: [{ type: 'text' as const, text }] };
     // Explicit rather than inferred: this takes a STRING, so there is no `success`
     // field to read. The caller knows whether the call failed and has to say so.
-    return options?.isError ? { ...result, isError: true } : result;
+    return options?.isError ? withSaid({ ...result, isError: true }, options.said) : result;
 }
 
 /**

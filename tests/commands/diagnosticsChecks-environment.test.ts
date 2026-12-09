@@ -1,6 +1,6 @@
 /**
  * The parts of the diagnostics report that read the MACHINE rather than a CLI —
- * system, VS Code, environment, orphaned settings, and the two capability tests.
+ * system, VS Code, environment, orphaned settings, and the capability tests.
  *
  * `os`, `fs` and the VS Code surfaces are handed in through module mocks so the
  * assertions can be exact: a report that prints the host's real memory can only
@@ -29,6 +29,8 @@ jest.mock('fs', () => ({
         unlink: jest.fn(),
     },
 }));
+// Own vscode mock: adds extensions.getExtension, version, and
+//   env.appName/language/machineId/sessionId, none of which the shared mock has.
 jest.mock('vscode', () => ({
     ...jest.requireActual('vscode'),
     version: '1.95.3',
@@ -298,7 +300,7 @@ describe('testBrowserLaunch', () => {
 });
 
 describe('runTests', () => {
-    it('runs all three capability tests and returns each result under its own key', async () => {
+    it('runs every capability test and returns each result under its own key', async () => {
         const results = await runTests();
 
         expect(results).toEqual({

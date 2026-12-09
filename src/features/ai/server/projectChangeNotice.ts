@@ -19,6 +19,7 @@
 
 import { asRawText } from './mcpToolResult';
 import { declaredReadOnly, type McpToolServer } from './mcpToolServer';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AgentWorkingProject } from '@/types/handlers';
 
 /** The project as the notice names it. */
@@ -67,7 +68,7 @@ export function withProjectChangeNotice<T extends McpToolServer>(
             if (from && before && stopsWhenMoved) {
                 // Seen now, so calling again is the agent's confirmation (AI-76).
                 lastSeen = before;
-                return asRawText(refusalOf(name, from, before), { isError: true });
+                return asRawText(refusalOf(name, from, before), { isError: true, said: refusalSaid(from, before) });
             }
             const result = await handler(args, extra);
             lastSeen = await seenNow();
@@ -95,6 +96,11 @@ function refusalOf(tool: string, from: Seen, to: Seen): string {
         `"${to.name}", call ${tool} again. To keep working on "${from.name}", call ` +
         `set_current_project with ${from.path}.`
     );
+}
+
+/** The same for the SC, whose window warns that the call did not run. */
+function refusalSaid(from: Seen, to: Seen): PlainText {
+    return plainLine`The open project changed from "${plainName(from.name)}" to "${plainName(to.name)}", so nothing was done.`;
 }
 
 function noticeOf(from: Seen, to: Seen): string {

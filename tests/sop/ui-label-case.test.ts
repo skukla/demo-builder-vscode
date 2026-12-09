@@ -61,7 +61,7 @@ const LEDGER: Readonly<Record<string, Reason>> = {
  * ERP Products' no-list title, and the datapack job summary, records, create flow (2), dry run,
  * job result and run windows' titles); Add a Demo's and Add Integration's titles, counted before as
  * `Modal.title` and still counted, now on their Steps windows; and one new site, the projects batch
- * window's small clean result ("Kukla Luma Reset", a project name), split from the run's one
+ * window's small clean result ("Acme Luma Reset", a project name), split from the run's one
  * `Modal.title`. The batch's failed-read title was written out as a literal (`UNREAD_TITLE`).
  * 75 -> 77 on 2026-11-16 (walk F150): the datapack run window shows a question the job asks, as
  * the house progress window does, so its title and its answer buttons are the question's own
@@ -221,6 +221,16 @@ describe('the scan catches what it says it catches', () => {
             '<SectionLabel>: Start from',
         ],
         [
+            'a title marked plain',
+            '<Modal title={plain("Clear demo data")} />',
+            'Modal.title: Clear demo data',
+        ],
+        [
+            'a title built with plainLine',
+            '<Modal title={plainLine`Clear data of ${plainName(name)}`} />',
+            'Modal.title: Clear data of ${}',
+        ],
+        [
             'a plain label by class',
             '<span className="datapack-import-label">Data types</span>',
             '<datapack-import-label>: Data types',
@@ -275,7 +285,7 @@ describe('the scan catches what it says it catches', () => {
         expect(flagged(source)).toContain(expected);
     });
 
-    // A real pre-change string, read from the tree before this rule (`08f0cdc5c`,
+    // A real pre-change string, read from the tree before this rule (`511c4dabe`,
     // src/core/ui/components/feedback/OperationProgressModal.tsx).
     it('fails a string this repo actually shipped', () => {
         const replay =

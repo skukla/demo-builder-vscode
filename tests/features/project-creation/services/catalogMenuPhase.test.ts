@@ -22,11 +22,12 @@ import {
     fakeStorefront,
     type FakeCategoryHelix,
 } from '../../eds/services/catalogMenu/catalogMenuService.testUtils';
+import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 
 const NAV = '<body><header></header><main><div><ul><li>Home</li></ul></div></main><footer></footer></body>';
 
-function storefront(githubRepo = 'skukla/kukla-tailspin', extra: Record<string, unknown> = {}): Project {
+function storefront(githubRepo = 'skukla/acme-tailspin', extra: Record<string, unknown> = {}): Project {
     return createMockProject({
         selectedStack: 'eds-accs',
         componentSelections: { frontend: COMPONENT_IDS.EDS_STOREFRONT },
@@ -52,6 +53,7 @@ function siteOver(port: StorefrontPages, helix: FakeCategoryHelix = fakeCategory
         menuLine: async () => 'commerce' as const,
         overlay: true,
         categoryPages: helix.host,
+        logger: createMockLogger(),
     };
 }
 
@@ -66,7 +68,7 @@ describe('executeCatalogMenuPhase', () => {
         await executeCatalogMenuPhase(createMockHandlerContext(), project, progress, undefined, makeSite);
 
         expect(makeSite).toHaveBeenCalledWith(
-            expect.objectContaining({ repoOwner: 'skukla', repoName: 'kukla-tailspin', daLiveSite: 'kukla-tailspin' }),
+            expect.objectContaining({ repoOwner: 'skukla', repoName: 'acme-tailspin', daLiveSite: 'acme-tailspin' }),
         );
         expect(helix.published).toEqual(['/signs']);
         expect(s.pages.has('/categories/default')).toBe(true);
@@ -142,6 +144,25 @@ describe('executeCatalogMenuPhase', () => {
         expect(readCatalogMenuRecord(rebuilt).legacyPages).toStrictEqual([]);
     });
 
+    // The pause offers Retry first for a failure that passes by itself. That is read from the raw
+    // words, which the sentence no longer holds (PL-124).
+    it('a timeout is still a failure to retry, though its words are only for an agent', async () => {
+        const s = fakeSite();
+
+        const failure = await executeCatalogMenuPhase(createMockHandlerContext(), storefront(), jest.fn(), undefined, () => ({
+            ...siteOver(s.port),
+            readCategories: async () => {
+                throw new Error('request timeout after 30000ms');
+            },
+        }));
+
+        expect(failure).toMatchObject({
+            retryable: true,
+            agentDetail: expect.stringContaining('request timeout after 30000ms'),
+        });
+        expect(failure?.reason).not.toContain('30000');
+    });
+
     it('never fails creation: a site that cannot be built resolves its failure, and nothing is reported as written', async () => {
         const progress = jest.fn();
         const project = storefront();
@@ -210,7 +231,7 @@ describe('rewriteCatalogMenuPhase — after an Edit removed the old datapack (PL
 
     it('never removes a page the SC edited since', async () => {
         const old = '<body><main><div><h1>Signs</h1></div></main></body>';
-        const project = storefront('skukla/kukla-tailspin', {
+        const project = storefront('skukla/acme-tailspin', {
             catalogMenu: { pages: [{ path: '/signs', hash: hashOf(old) }], links: [], navSwitch: true },
         });
         const s = fakeSite({ '/nav': NAV, '/signs': `${old}<p>Edited by hand</p>` });

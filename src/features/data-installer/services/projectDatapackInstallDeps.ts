@@ -12,14 +12,19 @@
 
 import { resolveDataInstallerAccess, resolveDatapackAccess } from '../handlers/dataInstallerHandlers';
 import { SERVICE_REMOVAL_UNAVAILABLE, libraryReads } from '../handlers/libraryReads';
+import { INSTALL_REJECTED, refusalWords, UNINSTALL_REJECTED } from '../plainFailure';
 import { dataTypeLabel } from '../ui/dataTypeLabel';
 import { buildDatapackEngine, installedByDemoBuilder } from './buildDatapackEngine';
 import type { DatapackEngine } from './datapackEngine';
-import { nodeRecordFiles, readInstallRecord } from './demoBuilderEngine/installRecord';
+import { nodeRecordFiles } from './demoBuilderEngine/installRecord';
+import { leftoversOf, readRemovalRecord } from './demoBuilderEngine/installRecordUpdate';
+import { kindsOnRecord } from './demoBuilderEngine/packRemoval';
 import { watchImportJob } from './importJobRunner';
 import type { ImportRequest } from './importRequest';
 import type { SampleDataDeps } from './projectDatapackInstall';
+import { DATAPACKS_UNAVAILABLE } from './recordedPack';
 import { PollingService } from '@/core/shell/pollingService';
+import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
 import type { Project } from '@/types/base';
 import type { DatapackStoreName } from '@/types/datapack';
@@ -74,9 +79,15 @@ export function buildSampleDataDeps(
         // Asked of the store that holds the pack: the Data Installer unless the project
         // recorded the library.
         inventory: async ({ store, ...id }) => {
-            const held = async (from: DatapackStoreName): Promise<string[]> => {
+            const held = async (from: DatapackStoreName): Promise<string[] | { said: PlainText }> => {
                 const access = await resolveDataInstallerAccess(context, from);
-                if (!access.ok) return [];
+                if (!access.ok) {
+                    const said = access.response.error ?? DATAPACKS_UNAVAILABLE;
+                    // The guard's own line for a Data Installer that is off is debug (DI-23), and this
+                    // project needs it. The library is only the first try.
+                    if (from === 'installer') context.logger.warn(`[Data Installer] ${id.name} could not be read: ${said}`);
+                    return { said };
+                }
                 const detail = await access.client.getDatapackDetail(id);
                 if (detail.dataTypes.length === 0) return [];
                 return (await access.client.batchGetDataItems(id, detail.dataTypes)).present;
@@ -84,15 +95,17 @@ export function buildSampleDataDeps(
             if (store === 'library') return held('library');
             // The datapack store's copy first, as the install reads it (`readPackItems`).
             const fromStore = await held('library').catch(() => []);
-            return fromStore.length > 0 ? fromStore : held('installer');
+            return 'said' in fromStore || fromStore.length === 0 ? held('installer') : fromStore;
         },
 
         startImport: async (request) => startChecked(await engineOnce(), request, 'install'),
 
-        // Where the pack went, for a removal when the project names no website and store view now.
+        // Where the pack went, for a removal when the project names no website and store view now, and what goes.
         installRecordOf: async (pack) => {
-            const record = await readInstallRecord(nodeRecordFiles, project.path, pack);
-            return record ? (record.target ? { target: record.target } : {}) : undefined;
+            const record = await readRemovalRecord(nodeRecordFiles, project.path, pack, leftoversOf(project));
+            if (!record) return undefined;
+            const kinds = kindsOnRecord(record);
+            return { ...(record.target ? { target: record.target } : {}), ...(kinds.length > 0 ? { kinds } : {}) };
         },
 
         // The Reset workflow's half. Same request, same engine, different verb.
@@ -124,8 +137,11 @@ export function buildSampleDataDeps(
                 outcome: result.outcome,
                 perType: result.perType,
                 ...(result.reason ? { reason: result.reason } : {}),
+                ...(result.shown ? { shown: result.shown } : {}),
                 ...(result.leftInStore ? { leftInStore: true } : {}),
                 ...(result.note ? { note: result.note } : {}),
+                ...(result.scLines?.length ? { scLines: result.scLines } : {}),
+                ...(result.detached ? { detached: result.detached } : {}),
             };
         },
 
@@ -145,10 +161,13 @@ export function buildSampleDataDeps(
     };
 }
 
+/** When the org guard refuses without saying why. */
+const ORG_REFUSED = plain("Your Adobe sign-in isn't in the org that owns this project's Commerce store.");
+
 /** What the check's refusal says when it gives no reason: the handler path's words. */
-const REFUSED: Record<SampleDataMode, string> = {
-    install: 'The Data Installer rejected this install request.',
-    remove: 'The Data Installer rejected this uninstall request.',
+const REFUSED: Record<SampleDataMode, PlainText> = {
+    install: INSTALL_REJECTED,
+    remove: UNINSTALL_REJECTED,
 };
 
 /**
@@ -166,7 +185,10 @@ async function startChecked(
         ? await engine.validateRemoval(request)
         : await engine.validateImport(request);
     if (!verdict.valid) {
-        throw new Error(verdict.reason ?? REFUSED[mode]);
+        // The engine's own refusal as it wrote it, else Commerce's translated, else ours; the raw
+        // reason stays the error's message, for the log.
+        const shown = refusalWords(verdict, REFUSED[mode]);
+        throw new PlainError(shown, verdict.reason ?? shown);
     }
     return mode === 'remove' ? engine.startDelete(request) : engine.startImport(request);
 }
@@ -174,18 +196,21 @@ async function startChecked(
 /** The engine, built the way the import handlers build it (`buildDatapackEngine`). */
 async function engine(context: HandlerContext, project: Project, mode: SampleDataMode): Promise<DatapackEngine> {
     const access = await resolveDatapackAccess(context);
+    // Demo Builder's own refusals are thrown as plain words, so every screen says them as they are
+    // (`PlainError`; fourth review F1).
     if (!access.ok) {
-        throw new Error('Datapacks are not available for this project.');
+        throw new PlainError(DATAPACKS_UNAVAILABLE);
     }
     // A pack the Data Installer service installed has no record here: only Clear Demo Data clears it.
     if (mode === 'remove' && project.datapack && !(await installedByDemoBuilder(project.path, project.datapack))) {
-        throw new Error(SERVICE_REMOVAL_UNAVAILABLE);
+        throw new PlainError(plain(SERVICE_REMOVAL_UNAVAILABLE));
     }
     // The org that owns the store is the org the sign-in must be in, as the screen's import
-    // checks (`importHandlers`, `orgGuard`).
+    // checks (`importHandlers`, `orgGuard`). The guard's refusal is its own sentence.
     if (context.authManager) {
         const orgFailure = await orgGuard(context, project, context.authManager);
-        if (orgFailure) throw new Error(orgFailure.error);
+        // The guard answers in plain words already (`HandlerResponse.error`).
+        if (orgFailure) throw new PlainError(orgFailure.error ?? ORG_REFUSED);
     }
     return buildDatapackEngine(
         {

@@ -21,12 +21,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ChangesAnswer, DatapackRemovalChanges } from '../../removalChanges';
+import type { ChangesAnswer, DatapackRemovalChanges, RemovalHolder } from '../../removalChanges';
 import { type PackRow, changesOf, nameProblems, namesOf } from '../../saveAsName';
 import { countedRows, type TypeRow } from '../components/job/installRows';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { ProjectDatapack } from '@/types/datapack';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
@@ -36,6 +37,12 @@ export interface RemovalAnswer {
     changes: ChangesAnswer;
     /** The name of the new datapack the changes go into, when the held one is not the SC's. */
     saveAs?: { displayName: string };
+}
+
+/** The read's part about what keeps the datapack in the store (DI-40): with the datapack a switch installs next. */
+export interface HoldersAsk {
+    holders: true;
+    next?: { name: string; version: string };
 }
 
 /** The held datapack, as `get-datapack-import-target` reports it. */
@@ -49,7 +56,7 @@ export interface SwitchedFrom {
 export interface SaveAsField {
     name: string;
     /** Why the name cannot be used: the save button waits. */
-    problem?: string;
+    problem?: PlainText;
     onName: (name: string) => void;
 }
 
@@ -59,6 +66,8 @@ export interface SwitchChanges {
     /** The changes, counted by type. */
     rows: TypeRow[];
     readFailed: boolean;
+    /** What keeps part of it in the store, which Remove Everything asks about first (DI-40); none when not asked for. */
+    holders: readonly RemovalHolder[];
     /** The website the demo's pack is on, by name, once read: the Switch question names it (walk F146). */
     websiteName?: string;
     /** Where a save goes: the SC's own datapack under its own name, else a new one by this name. */
@@ -75,6 +84,7 @@ export interface SwitchChanges {
 
 const READ = { timeout: TIMEOUTS.DATAPACK_IMPORT_COMPARE };
 const NO_ROWS: TypeRow[] = [];
+const NO_HOLDERS: readonly RemovalHolder[] = [];
 /** The one row's key in the batch's rules, which key rows by project path. */
 const HELD = 'held';
 
@@ -103,36 +113,51 @@ function mustAsk(changes: DatapackRemovalChanges | null, readFailed: boolean): b
 }
 
 /** The read of the held datapack's changes, sent once the target names it. */
-function useChangesRead(active: boolean, from: SwitchedFrom | null) {
+function useChangesRead(active: boolean, from: SwitchedFrom | null, holders: HoldersAsk | null) {
     const read = useDataInstallerRequest<DatapackRemovalChanges>(
         'get-datapack-removal-changes',
         READ,
     );
     const held = from?.datapack;
     const { load } = read;
-    const reread = useCallback((): void => {
-        if (!active || !held) return;
-        load({
-            datapackName: held.name,
-            version: held.version,
-            ...(held.store === 'library' ? { source: 'library' } : {}),
-        });
-    }, [active, held, load]);
-    useEffect(() => reread(), [reread]);
-    return { read, held, reread };
+    const readWith = useCallback(
+        (asked: HoldersAsk | null): void => {
+            if (!active || !held) return;
+            load({
+                datapackName: held.name,
+                version: held.version,
+                ...(held.store === 'library' ? { source: 'library' } : {}),
+                ...(asked ?? {}),
+            });
+        },
+        [active, held, load],
+    );
+    useEffect(() => readWith(holders), [readWith, holders]);
+    // Never the holders again: the extension would take that list as shown, and Remove Everything, already
+    // answered, would agree to one nobody saw.
+    const reread = useCallback((): void => readWith(null), [readWith]);
+    // The list read first stays the one shown: reading the changes again brings none.
+    const latest = read.value?.holders ?? read.refused?.holders;
+    const [first, setFirst] = useState<readonly RemovalHolder[]>(NO_HOLDERS);
+    useEffect(() => {
+        if (latest) setFirst(latest);
+    }, [latest]);
+    return { read, held, reread, shown: latest ?? first };
 }
 
 /**
  * @param active - the job is a switch
  * @param from - the target's answer, once read
  * @param ownNames - the SC's own datapacks' names, which a new one may not take
+ * @param holders - also read what keeps part of it in the store; null when another version of it comes next. Must be stable
  */
 export function useSwitchChanges(
     active: boolean,
     from: SwitchedFrom | null,
     ownNames: readonly string[],
+    holders: HoldersAsk | null,
 ): SwitchChanges {
-    const { read, held, reread } = useChangesRead(active, from);
+    const { read, held, reread, shown } = useChangesRead(active, from, holders);
     const [typed, setTyped] = useState<string | undefined>(undefined);
     const changes = read.value;
     const readFailed = read.failure !== null;
@@ -146,6 +171,7 @@ export function useSwitchChanges(
         settled: !active || (from !== null && (!held || read.settled)),
         rows,
         readFailed,
+        holders: shown,
         ...(changes?.websiteName ? { websiteName: changes.websiteName } : {}),
         saveAs: { name, ...(problem ? { problem } : {}), onName: setTyped },
         savesInto: savesIntoOf(row, names),

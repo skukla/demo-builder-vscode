@@ -30,21 +30,18 @@ import * as path from 'path';
 import { COMPONENT_IDS } from '@/core/constants';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
+import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { readLkgSha } from '@/features/eds/services/patches/lkgReader';
 import { prepareForAdobeChange, repairInCheckout, type AdobeChangePrep } from '@/features/updates/services/adobeChangePrep';
+import { forgetEntriesOfFilesGone, recordedEntriesReader } from '@/features/updates/services/authoringFileDeletion';
 import type { BoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import { copiedDemoOf, stoppedOnClash, type CopiedDemoAt } from '@/features/updates/services/clashAttribution';
 import { checkoutLabelAccess, labelsPutBack, repairStubbedLabelFiles } from '@/features/updates/services/labelStubRepair';
 import { removeFilesNotBackedUp, restorePreservedFiles } from '@/features/updates/services/preservedFiles';
 import { blockLibraryFolders, putBackOwnPieces } from '@/features/updates/services/setAsidePieces';
 import { commitAndPush, withCheckout, type SyncDeps } from '@/features/updates/services/templateCheckout';
-import {
-    applyTemplateChangeSince,
-    mergeFailureLine,
-    readTemplateHead,
-    type GitStep,
-} from '@/features/updates/services/templateMergeBase';
+import { applyTemplateChangeSince, mergeFailure, readTemplateHead, type GitStep } from '@/features/updates/services/templateMergeBase';
 import {
     COMMIT_SHA,
     BOILERPLATE_COMMIT,
@@ -55,6 +52,8 @@ import {
     MISSING_TEMPLATE_METADATA,
     NO_RECORDED_VERSION,
     notInTemplateHistory,
+    refusal,
+    VERSION_NOT_IN_TEMPLATE,
 } from '@/features/updates/services/templateSyncMessages';
 import { anythingToCommit, recordPatchesReleaseOn, releaseCommitOf } from '@/features/updates/services/templateSyncRelease';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
@@ -65,6 +64,7 @@ import type {
     TemplateSyncOptions,
     TemplateSyncResult,
     TemplateSyncTarget,
+    UpdateNote,
 } from '@/features/updates/services/templateSyncTypes';
 import {
     lkgSourceOf,
@@ -158,26 +158,26 @@ export class TemplateSyncService {
         // fixes; resetting it to the bare template would drop the fixes (EDS-51).
         const lkgSource = lkgSourceOf(metadata);
         if (options.strategy === 'reset') {
-            const refusal = templateResetRefusal(project); // one rule with the clash question (F249)
-            if (refusal) return failure('reset', refusal);
+            const refused = templateResetRefusal(project); // one rule with the clash question (F249)
+            if (refused) return refusal('reset', refused);
             // Installed block libraries stay, as a merge leaves them (owner walk, 2026-11-19).
-            return this.resetRepository(target, [...preserveFiles, ...blockLibraryFolders(project)]);
+            return this.resetRepository(target, [...preserveFiles, ...blockLibraryFolders(project)], undefined, project);
         }
 
         // The base of the merge: the template version the storefront last matched.
         const base = metadata.lastSyncedCommit;
         if (typeof base !== 'string' || !COMMIT_SHA.test(base)) {
-            return failure('merge', NO_RECORDED_VERSION);
+            return refusal('merge', NO_RECORDED_VERSION);
         }
-        // A thin-layer storefront goes to the TESTED version, never Adobe's latest,
-        // which nothing has checked against its fixes (EDS-51).
+        // A thin-layer storefront goes to the TESTED version, never Adobe's unchecked latest (EDS-51).
         const tested = lkgSource ? await readLkgSha(lkgSource, this.logger) : undefined;
-        if (lkgSource && !tested) return failure('merge', TESTED_VERSION_UNREADABLE);
-        const release = lkgSource ? undefined : await releaseCommitOf(target, this.github.fileOperations, this.logger);
+        if (lkgSource && !tested) return refusal('merge', TESTED_VERSION_UNREADABLE);
+        const read = lkgSource ? {} : await releaseCommitOf(target, this.github.fileOperations, this.logger);
+        if ('refusal' in read) return refusal('merge', read.refusal);
         return withCheckout(this.deps, 'merge', target, preserveFiles, (checkout) =>
-            this.mergeFromBase(
-                checkout, target, { base, tested, preserveFiles, fixes: Boolean(tested), release }, project,
-            ),
+            this.mergeFromBase(checkout, target, {
+                base, tested, preserveFiles, fixes: Boolean(tested), release: read.commit,
+            }, project),
         );
     }
 
@@ -221,17 +221,18 @@ export class TemplateSyncService {
      * Replace a repository's content with its template's, keeping `preserveFiles`,
      * and force-push. Needs no project: storefront setup calls it for an existing
      * repository the SC chose to reset, a new repository started from an added demo,
-     * and `syncWithTemplate` for a project's reset.
+     * and `syncWithTemplate` for a project's reset, whose record forgets files gone.
      */
     async resetRepository(
         target: TemplateSyncTarget,
         preserveFiles: string[] = [],
         commitMessage = 'chore: sync with template (reset)',
+        project?: Project,
     ): Promise<TemplateSyncResult> {
         // Only the label files this reset was asked to preserve are kept absent.
         const keptAbsent = LABEL_SHEET_FILES.filter((file) => preserveFiles.includes(file));
         return withCheckout(this.deps, 'reset', target, preserveFiles, (checkout) =>
-            this.performReset(checkout, commitMessage, keptAbsent),
+            this.performReset(checkout, commitMessage, keptAbsent, project),
         );
     }
 
@@ -272,14 +273,15 @@ export class TemplateSyncService {
             base,
             preserveFiles: leftOut,
             patchFile: path.join(tempDir, 'template.patch'),
+            recordedEntries: recordedEntriesReader(project, this.github.fileOperations, this.logger),
             ...(mergeTarget ? { target: mergeTarget } : {}),
         });
 
         switch (outcome.kind) {
             case 'not-in-template':
-                return failure('merge', notInTemplateHistory(base, target));
+                return failure('merge', notInTemplateHistory(base, target), VERSION_NOT_IN_TEMPLATE);
             case 'failed':
-                return failure('merge', mergeFailureLine(outcome.reason, this.logger));
+                return mergeFailure(outcome, this.logger);
             case 'conflicts': {
                 // The SC's repo stays exactly as it was: nothing pushed, the files named.
                 const { conflicts, restored } = outcome;
@@ -311,9 +313,9 @@ export class TemplateSyncService {
         // A thin-layer storefront's fixes ride in the same commit as the update, and its
         // repairs run again on the updated code, as they did after the push before 2026-10-30.
         const patched = fixes ? await reapplyPatchesInCheckout(repoDir, project, this.logger) : [];
-        const pieces = fixes ? await repairInCheckout(repoDir, project, this.logger, this.resolveOverlay) : (prep?.lines ?? []);
+        const pieces = fixes ? await repairInCheckout(repoDir, project, this.logger, this.resolveOverlay) : (prep?.notes ?? []);
         await commitAndPush(this.deps, repoDir, versions.message ?? TEMPLATE_COMMIT, `git push origin ${checkout.branch}`);
-
+        await forgetEntriesOfFilesGone(project, git); // saved with the version the caller records
         this.logger.info(`[TemplateSync] Merge completed successfully`);
         const notes = [...labelsPutBack(labels), ...putBack, ...patchesNotPutBack(patched), ...pieces];
         return {
@@ -335,18 +337,18 @@ export class TemplateSyncService {
         templateHead: string,
         message = TEMPLATE_COMMIT,
         prep?: AdobeChangePrep,
-        fixNotes: string[] = [],
+        fixNotes: UpdateNote[] = [],
     ): Promise<TemplateSyncResult> {
         const putBack = prep ? await putBackOwnPieces(checkout.repoDir, prep.aside) : [];
         const labels = await repairStubbedLabelFiles(checkoutLabelAccess(checkout.repoDir, git, templateHead));
         if (labels.length === 0 && !(prep && (await anythingToCommit(git)))) {
             this.logger.info(`[TemplateSync] No template change to apply`);
-            const lines = [...putBack, ...fixNotes, ...(prep?.lines ?? [])];
-            return { success: true, strategy: 'merge', syncedCommit: templateHead, ...(lines.length ? { notes: lines } : {}) };
+            const notes = [...putBack, ...fixNotes, ...(prep?.notes ?? [])];
+            return { success: true, strategy: 'merge', syncedCommit: templateHead, ...(notes.length ? { notes } : {}) };
         }
         await commitAndPush(this.deps, checkout.repoDir, message, `git push origin ${checkout.branch}`);
         this.logger.info(`[TemplateSync] No template change to apply; pushed: ${labels.join(', ') || "Demo Builder's repairs"}`);
-        const notes = [...labelsPutBack(labels), ...putBack, ...fixNotes, ...(prep?.lines ?? [])];
+        const notes = [...labelsPutBack(labels), ...putBack, ...fixNotes, ...(prep?.notes ?? [])];
         return { success: true, strategy: 'merge', syncedCommit: templateHead, ...(notes.length ? { notes } : {}) };
     }
 
@@ -355,24 +357,23 @@ export class TemplateSyncService {
         checkout: Checkout,
         commitMessage: string,
         keptAbsent: readonly string[],
+        project?: Project,
     ): Promise<TemplateSyncResult> {
         const { repoDir, backups, branch } = checkout;
         const git: GitStep = (command, timeout) => this.git(repoDir, command, timeout);
         const templateHead = await readTemplateHead(git);
 
         this.logger.debug(`[TemplateSync] Resetting to template content`);
-        const readTreeResult = await this.git(
-            repoDir, `git read-tree --reset -u template/main`, TIMEOUTS.NORMAL,
-        );
+        const readTreeResult = await git(`git read-tree --reset -u template/main`, TIMEOUTS.NORMAL);
         if (readTreeResult.code !== 0) {
-            throw new TemplateSyncStepError("Could not read the template's files.", readTreeResult.stderr);
+            throw new TemplateSyncStepError(plain("Could not read the template's files."), readTreeResult.stderr);
         }
 
         await restorePreservedFiles(repoDir, backups, this.logger);
         await removeFilesNotBackedUp(repoDir, keptAbsent, backups, this.logger);
         // Force: a reset may rewrite history.
         await commitAndPush(this.deps, repoDir, commitMessage, `git push origin ${branch} --force`);
-
+        if (project) await forgetEntriesOfFilesGone(project, git); // saved with the recorded version
         this.logger.info(`[TemplateSync] Reset completed successfully`);
         return { success: true, strategy: 'reset', syncedCommit: templateHead };
     }
@@ -388,11 +389,9 @@ export class TemplateSyncService {
             this.logger.warn('[TemplateSync] Cannot update lastSyncedCommit - no EDS metadata');
             return;
         }
-
         const metadata = edsInstance.metadata as Record<string, unknown>;
         metadata.lastSyncedCommit = commitSha;
         await recordPatchesReleaseOn(metadata, this.logger);
-
         await stateManager.saveProject(project);
         this.logger.info(`[TemplateSync] Updated lastSyncedCommit to ${commitSha.substring(0, 7)}`);
     }

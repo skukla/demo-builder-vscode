@@ -294,12 +294,22 @@ export interface JobStanding {
      * fail without stopping it. {@link FINISHING_STOP} when it stopped after every data type was in.
      */
     stoppedAt?: string;
+    /**
+     * Why it stopped in Demo Builder's own plain words, when the failure was one of ours (a
+     * `PlainError`, PL-124 slice 2a). `reason` keeps the raw text for Debug Logs and agents.
+     */
+    shown?: PlainText;
     /** Running it again could get past what stopped it: Commerce failing, slowing down or not answering. */
     retryable?: boolean;
     /** The note's lines the SC needs to read in the window, in plain words; `note` holds every line. */
     scLines?: PlainText[];
+    /**
+     * A removal's line saying what it took out of the pack's shared catalogs, which stays in the store
+     * (DI-25). Also among `scLines`; carried apart so a door that says only this after a clean removal can.
+     */
+    detached?: PlainText;
     /** When the job wrote products: how long until storefront search shows them. */
-    searchDelay?: string;
+    searchDelay?: PlainText;
     /** A line for each data type with a problem that did not stop the job: what is wrong, what to do. */
     rowNotes?: Record<string, PlainText>;
     /**
@@ -366,6 +376,8 @@ export interface InstallCheck {
     leftOut?: number;
     /** Products the pack made that the SC deleted in the Admin, which a reinstall left deleted and the check left out. */
     leftOutDeleted?: number;
+    /** Products the store had before the install, which it left as they were and the check left out (DI-19). */
+    alreadyThere?: number;
     /**
      * How many of each the check actually compared, so a `matches` that compared nothing (a pack whose
      * values name no attribute the store has, say) reads as that rather than as a clean install.
@@ -419,8 +431,10 @@ export interface JobStatusSnapshot extends JobStanding {
  */
 export interface ValidationResult {
     valid: boolean;
-    /** The service's own wording when it refused. */
+    /** The refusal in its own words (the service's, or Demo Builder's engine's): for agents and the log. */
     reason?: string;
+    /** The refusal in plain words, when Demo Builder's engine wrote it; else a screen translates `reason`. */
+    shown?: PlainText;
 }
 
 /** What an accepted async start hands back: the id to poll. */

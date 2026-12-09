@@ -14,12 +14,15 @@
 
 import { configureDaLivePermissions, getDaLiveAuthService } from '../../handlers/edsHelpers';
 import type { TokenProvider } from '../daLive/daLiveOrgOperations';
+import { knownHelixPlain } from '../errorFormatters';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
 import type { GitHubTokenService } from '../github/githubTokenService';
 import { HelixService } from '../helix/helixService';
 import { previewCodeAwaitingAdminRole } from '../helix/previewCodeAwaitingAdminRole';
 import { type CodeServedResult, confirmStorefrontCodeServed } from '../storefront/codeServed';
 import type { EdsResetParams } from './edsResetParams';
+import { thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
@@ -107,7 +110,7 @@ export async function republishCodeIfMissed(
     codeError: string | undefined,
     clients: RepublishClients,
     report: (step: number, message: string) => void,
-): Promise<string | undefined> {
+): Promise<PlainText | undefined> {
     if (codeError === undefined) return undefined;
     const { repoOwner, repoName } = params;
     const { githubTokenService, tokenProvider, logger } = clients;
@@ -121,9 +124,8 @@ export async function republishCodeIfMissed(
     } catch (error) {
         const reason = (error as Error).message;
         logger.error(`[EdsReset] Code still not published to the CDN: ${reason}`);
-        const sentence =
-            `The storefront code could not be published, so the site serves no pages ` +
-            `(${reason}). Select Republish on the project dashboard to publish it again.`;
+        const failed = plain('The storefront code could not be published, so the site serves no pages.');
+        const sentence = plainLine`${thenKnownCause(failed, error, knownHelixPlain)} Select Republish on the project dashboard to publish it again.`;
         report(RESET_STEP.publishingCodeAndSettings, `⚠️ ${sentence}`);
         return sentence;
     }

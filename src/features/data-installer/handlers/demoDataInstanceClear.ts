@@ -12,7 +12,9 @@
  *    another's manifest read from disk right before its step, with its own answer, its manifest saved
  *    without making it the open project (`forgetRemovedPack`: re-read, only the pack cleared). A save
  *    or removal that fails stops HERE, before any wipe write, and the token is given back: Retry
- *    skips a project whose pack is already out;
+ *    skips a project whose pack is already out; then removes each pack that kept part again, handed
+ *    "drop" so nothing is asked or saved again, round by round while a round frees something, since a
+ *    container it kept for something another pack's removal took may be empty now (`takeWhatIsFree`, DI-24);
  * 4. re-plans with the records as the removals left them (a pack left in part on purpose keeps its
  *    project's records respected), held to the shown list, and wipes; notes what it could not finish
  *    (`rememberWipeUnfinished`); and, after a full clearing, has each project whose pack the service
@@ -32,15 +34,25 @@ import {
     type WipeOutcome,
     websitesInWords,
 } from '../services/demoDataWipe/wipeRun';
+import { deriveImportInstance } from '../services/importInstance';
 import {
     INSTANCE_REINSTALL,
+    clearAgainLine,
     forgottenPacks,
+    partKeptLine,
     notUninstalled,
     settingsSetBack,
     uninstalledEachFirst,
 } from '../ui/clearDemoDataWords';
-import { noteStopped, runShownWipe, slowTypes, tookItAll, warningOf } from './demoDataClear';
+import { removalSaid, noteStopped, runShownWipe, slowTypes, tookItAll, warningOf } from './demoDataClear';
 import { instanceClaimsOf } from './demoDataInstanceCheck';
+import {
+    type RemovalRun,
+    type Removals,
+    type Uninstalled,
+    removeAt,
+    takeWhatIsFree,
+} from './demoDataInstanceRounds';
 import {
     type DemoDataDeps,
     type InstanceRemoval,
@@ -50,11 +62,12 @@ import {
     type ShownPlans,
     failure,
     keep,
+    nameLeftover,
     openStore,
 } from './demoDataStore';
-import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { andList } from '@/core/utils/andList';
 import { DEMO_DATA_CLEAR_OPERATION_ID } from '@/core/utils/operationIds';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { forgetRemovedPack } from '@/features/eds/services/reset/edsResetDatapack';
@@ -62,8 +75,6 @@ import type { Project } from '@/types/base';
 import type { ClearInstanceRequest } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
-
-type Removals = NonNullable<ShownPlan['instance']>['removals'];
 
 /** The token is claimed for one run; `release` gives it back when the run stopped before any wipe write. */
 interface Claimed {
@@ -74,43 +85,39 @@ interface Claimed {
     release: () => void;
 }
 
-/** How each removal went, in the list's order: skipped when the project no longer named its pack. */
-interface Uninstalled {
-    path: string;
-    name: string;
-    leftInStore: boolean;
-    skipped?: true;
-}
-
-const FAILED = "The Commerce instance's websites could not be cleared.";
+const FAILED = plain("The Commerce instance's websites could not be cleared.");
 
 /** The refusal an unconfirmed clearing, or one of a list that must be read again, answers. */
 function instanceRefusal(
     payload: ClearInstanceRequest,
     shown: ShownPlan,
     removals: Removals,
-): string | undefined {
+): Pick<HandlerResponse, 'error' | 'agentDetail'> | undefined {
     const slow = slowTypes(shown);
     if (slow.length > 0)
-        return `Commerce didn't answer for ${andList(slow)}, so nothing was cleared. Check again before clearing.`;
+        return { error: plainLine`Commerce didn't answer for ${plainAnd(slow.map(plainName))}, so nothing was cleared. Check again before clearing.` };
     if (payload.confirm === true && payload.understood === true) return undefined;
     const first =
         removals.length > 0
             ? `It first uninstalls the datapacks ${andList(removals.map((r) => r.name))}, each project's changes saved first unless its answer is "drop". Then it removes `
             : 'This removes ';
-    return (
-        `${first}everything on ${websitesInWords(shown.plan.check)} that no kept project's datapack lists, as listed. ` +
-        'Every project whose datapack is uninstalled loses its demo data there; the others keep theirs, as the list said. ' +
-        "It can't be undone, except the datapacks: each can be installed again from the library. " +
-        'Confirm, and say the user understood, to proceed.'
-    );
+    return {
+        error: plain("Clearing the Commerce instance can't be undone, and it was not confirmed. Nothing was cleared."),
+        // What the agent tells its user before it confirms.
+        agentDetail:
+            `${first}everything on ${websitesInWords(shown.plan.check)} that no kept project's datapack lists, as listed. ` +
+            'Every project whose datapack is uninstalled loses its demo data there; the others keep theirs, as the list said. ' +
+            "It can't be undone, except the datapacks: each can be installed again from the library. " +
+            'Confirm, and say the user understood, to proceed.',
+    };
 }
 
 /** The changes with no answer: nothing ran, and how to answer. */
-const needsAnswer = (why: string): HandlerResponse => ({
+const needsAnswer = (why: PlainText): HandlerResponse => ({
     success: false,
     code: ErrorCode.CHANGES_NEED_ANSWER,
-    error: `${why} Nothing was cleared. Tell the user, then call again with that project's changes answered: a saveAs name for a new datapack, or "drop" to lose them.`,
+    error: plainLine`${why} Nothing was cleared.`,
+    agentDetail: `Tell the user, then call again with that project's changes answered: a saveAs name for a new datapack, or "drop" to lose them.`,
 });
 
 /** The open project and every other one, loaded now. */
@@ -129,7 +136,7 @@ async function askedFirst(
     removals: Removals,
     payload: ClearInstanceRequest,
 ): Promise<HandlerResponse | undefined> {
-    const unanswered = removals.filter((r) => payload.changes?.[r.path] === undefined);
+    const unanswered = removals.filter((r) => !r.leftover && payload.changes?.[r.path] === undefined);
     if (unanswered.length === 0) return undefined;
     const projects = await loadedProjects(deps, context);
     for (const removal of unanswered) {
@@ -138,8 +145,8 @@ async function askedFirst(
         if (project && changes && changes.count > 0 && changes.packName === undefined) {
             const said =
                 changes.sentence ??
-                `You changed ${changes.count} things in the datapack ${removal.pack.name} since it was installed.`;
-            return needsAnswer(`${getProjectDisplayName(project)}: ${said}`);
+                plainLine`You changed ${changes.count} things in the datapack ${plainName(removal.pack.name)} since it was installed.`;
+            return needsAnswer(plainLine`${plainName(getProjectDisplayName(project))}: ${said}`);
         }
     }
     return undefined;
@@ -164,8 +171,18 @@ function stoppedAt(
     response: HandlerResponse,
 ): { response: HandlerResponse } {
     context.logger.warn(`${LOG_PREFIX} Nothing was cleared: ${response.error}`);
-    return { response: { ...response, rows: run.stopped(response.error ?? '', at) } };
+    return { response: { ...response, rows: run.stopped(response.error ?? plain(''), at) } };
 }
+
+/** What every removal of this clearing shares (`demoDataInstanceRounds`). */
+const removalRun = (deps: DemoDataDeps, context: HandlerContext, opened: Opened, claimed: Claimed): RemovalRun => ({
+    deps,
+    context,
+    shown: claimed.shown,
+    removals: claimed.removals,
+    run: claimed.run,
+    instance: deriveImportInstance(opened.project.componentConfigs),
+});
 
 /** One removal, on its project as loaded now; a project no longer naming its pack is skipped (a Retry after part ran). */
 async function uninstallOne(
@@ -175,32 +192,28 @@ async function uninstallOne(
     claimed: Claimed,
     at: number,
 ): Promise<Uninstalled | { response: HandlerResponse }> {
-    const { removals, payload, run, shown } = claimed;
+    const { removals, payload, run } = claimed;
     const removal = removals[at];
     const project = await projectNow(context, opened, removal.path);
+    if (project) await nameLeftover(deps, context, project, removal);
     const held = project?.datapack;
     if (project && !held) return { path: removal.path, name: removal.name, leftInStore: false, skipped: true };
     if (!project || !samePack(held, removal.pack)) {
         return stoppedAt(context, run, at, {
             success: false,
-            error: `The datapack ${removal.name} uses changed since the list was made. Check again.`,
+            error: plainLine`The datapack ${plainName(removal.name)} uses changed since the list was made. Check again.`,
         });
     }
-    const runContext: HandlerContext = {
-        ...context,
-        stateManager: createNonSwitchingStateManager(context.stateManager),
-    };
-    run.uninstalling(true, at);
-    const outcome = await deps.remove(
-        project,
-        runContext,
-        run.report,
-        payload.changes?.[removal.path],
-        shown.plan.deleteSkus,
-    );
-    run.uninstalling(false, at);
+    const given = removal.leftover ? 'drop' : payload.changes?.[removal.path];
+    const outcome = await removeAt(removalRun(deps, context, opened, claimed), project, at, given);
     if (outcome.kept === undefined)
-        return { path: removal.path, name: removal.name, leftInStore: outcome.leftInStore === true };
+        return {
+            path: removal.path,
+            name: removal.name,
+            leftInStore: outcome.leftInStore === true,
+            ...removalSaid(outcome),
+            ...(outcome.detached ? { detached: outcome.detached } : {}),
+        };
     const response = outcome.unanswered
         ? needsAnswer(outcome.kept)
         : {
@@ -216,14 +229,37 @@ async function uninstallEach(
     context: HandlerContext,
     opened: Opened,
     claimed: Claimed,
-): Promise<Uninstalled[] | { response: HandlerResponse }> {
+): Promise<Uninstalled[] | { response: HandlerResponse } | Interrupted> {
     const done: Uninstalled[] = [];
     for (let at = 0; at < claimed.removals.length; at += 1) {
-        const one = await uninstallOne(deps, context, opened, claimed, at);
-        if ('response' in one) return one;
-        done.push(one);
+        try {
+            const one = await uninstallOne(deps, context, opened, claimed, at);
+            if ('response' in one) return one;
+            done.push(one);
+        } catch (error) {
+            // An install record turned unreadable between removals (`leavingFor`): what came out so far.
+            return { interrupted: error, done };
+        }
     }
     return done;
+}
+
+/** The removals stopped part way, before any wipe write: why, and what had come out. */
+interface Interrupted {
+    interrupted: unknown;
+    done: Uninstalled[];
+}
+
+/**
+ * Removals that stopped part way, before any wipe write (fifth review F7): stopped as a changed store
+ * stops the clearing, naming what came out, with Clear Again; the next clearing finishes the job, from
+ * the note left first (`noteStopped`); why goes to the logs. The token is given back: Retry skips the packs already out.
+ */
+function stoppedBetweenRemovals(context: HandlerContext, claimed: Claimed, stop: Interrupted): HandlerResponse {
+    claimed.release();
+    const out = stop.done.filter((u) => !u.skipped).map((u) => u.name);
+    context.logger.warn(`${LOG_PREFIX} The clearing stopped between removals: ${String(stop.interrupted)}`);
+    return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
 }
 
 /** The result's sentence: the datapacks first, the wipe, the settings their removals had put back, and the way back. */
@@ -241,7 +277,8 @@ function sentenceOf(
         parts.unshift(
             uninstalledEachFirst(
                 ran.map((u) => u.name),
-                ran.filter((u) => u.leftInStore).map((u) => u.name),
+                // One that took everything out still says what it took out of a shared catalog (DI-25).
+                ran.filter((u) => u.leftInStore || u.said).map((u) => ({ name: u.name, ...(u.said ? { said: u.said } : {}) })),
             ),
         );
     if (back > 0) parts.push(settingsSetBack(back));
@@ -267,7 +304,7 @@ async function wipe(
     context.logger.info(`${LOG_PREFIX} ${sentence}`);
     const rows = run.ended(
         outcome,
-        uninstalled.map((u) => u.leftInStore),
+        uninstalled.map((u) => (u.leftInStore ? partKeptLine(u.said, u.name) : undefined)),
     );
     const warning = warningOf(outcome, rows);
     const offer = needsAdmin(outcome) ? { offer: { action: 'open-commerce-admin' as const } } : {};
@@ -327,11 +364,19 @@ async function clearIn(
     const stale = await staleRemovals(deps, opened, shown, claimed.removals);
     if (stale.length > 0) {
         release();
-        return { success: false, error: `The datapacks of these projects changed since the list was made, so nothing was cleared: ${andList(stale)}. Check again.` };
+        return { success: false, error: plainLine`The datapacks of these projects changed since the list was made, so nothing was cleared: ${plainAnd(stale.map(plainName))}. Check again.` };
     }
-    const uninstalled = await uninstallEach(deps, context, opened, claimed);
-    if ('response' in uninstalled) return (release(), uninstalled.response);
-    const ran = uninstalled.some((u) => !u.skipped);
+    if (claimed.removals.length > 0) await noteStopped(deps, context, opened, shown.plan);
+    const first = await uninstallEach(deps, context, opened, claimed);
+    if ('response' in first) return (release(), first.response);
+    if ('interrupted' in first) return stoppedBetweenRemovals(context, claimed, first);
+    const load = (path: string): Promise<Project | undefined> => projectNow(context, opened, path);
+    let uninstalled: Uninstalled[];
+    try {
+        uninstalled = await takeWhatIsFree(removalRun(deps, context, opened, claimed), load, first);
+    } catch (error) {
+        return stoppedBetweenRemovals(context, claimed, { interrupted: error, done: first });
+    }
     let wiping = false;
     try {
         // The records as the removals left them: only the packs that came out whole stop being respected.
@@ -342,8 +387,12 @@ async function clearIn(
     } catch (error) {
         // Before the wipe began, only removals have run: Retry skips the packs already out.
         if (!wiping || !claimed.run.writing()) release();
-        if (ran) await noteStopped(deps, context, opened, shown.plan);
-        if (error instanceof WipeChangedError) return { success: false, error: error.message };
+        if (error instanceof WipeChangedError) {
+            // What had already come out and Clear Again, as the project's Clear says it; why goes to the logs.
+            context.logger.warn(`${LOG_PREFIX} ${error.message}`);
+            const out = uninstalled.filter((u) => !u.skipped).map((u) => u.name);
+            return { success: false, error: clearAgainLine(out), offer: { action: 'clear-again', window: 'instance' } };
+        }
         return failure(context, error, FAILED);
     }
 }
@@ -363,7 +412,7 @@ export async function clearInstance(
     if (!payload?.token)
         return {
             success: false,
-            error: 'Check what would be removed first, and hand its token back.',
+            error: plain('Check what would be removed first, and hand its token back.'),
             code: ErrorCode.INVALID_OPERATION,
         };
     const shown = plans.get(payload.token);
@@ -371,15 +420,15 @@ export async function clearInstance(
     if (!shown || !removals)
         return {
             success: false,
-            error: 'That list is no longer known here. Check what would be removed again.',
+            error: plain('That list is no longer known here. Check what would be removed again.'),
         };
     const refusal = instanceRefusal(payload, shown, removals);
-    if (refusal) return { success: false, error: refusal, code: ErrorCode.INVALID_OPERATION };
+    if (refusal) return { success: false, ...refusal, code: ErrorCode.INVALID_OPERATION };
     plans.delete(payload.token);
     const release = (): void => keep(plans, shown);
     const asked = await askedFirst(deps, context, removals, payload).catch((error: unknown) => {
         context.logger.warn(`${LOG_PREFIX} The datapacks' changes could not be read: ${String(error)}`);
-        return { success: false, error: "The datapacks' changes could not be read, so nothing was cleared. Try again." };
+        return { success: false, error: plain("The datapacks' changes could not be read, so nothing was cleared. Try again.") };
     });
     if (asked) return (release(), asked);
     const options = {

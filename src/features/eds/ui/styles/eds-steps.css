@@ -45,7 +45,7 @@
 /* The typography and colour utilities that lived here — .text-sm, .text-xs,
    .letter-spacing-05, .font-medium, .font-semibold, .text-uppercase,
    .text-gray-500/600/700, .text-green-600 — were REMOVED 2026-09-08 (PL-21 phase 2).
-   utilities.css defines every one of them and reaches all eight bundles,
+   utilities.css defines every one of them and reaches every bundle,
    where this sheet reaches only the wizard.
 
    THEY WERE INERT, and the reason is the one thing about this cascade that is

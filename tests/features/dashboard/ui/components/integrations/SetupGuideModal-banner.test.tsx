@@ -12,6 +12,7 @@ import '@testing-library/jest-dom';
 
 import type { IntegrationCardModel } from '@/features/dashboard/ui/components/integrations/integrationCardModel';
 import { DONE_COPY, APPLY_COPY, STATUS_COPY, SetupGuideModal } from './SetupGuideModal.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { applyAllIds } from '@/features/dashboard/ui/components/integrations/setupGuideFooter';
 import { statusOf } from '@/features/dashboard/ui/components/integrations/StepHeader';
 import type { GuideRun } from '@/features/dashboard/ui/components/integrations/useGuideRun';
@@ -52,11 +53,11 @@ describe('the step banner', () => {
     });
 
     it('says a refusal without the step name the run puts in front of it', () => {
-        const run = ended({ problem: 'attributes: 11 products are assigned to Accuform ERP.' });
+        const run = ended({ problem: plain('attributes: 11 products are assigned to Wingtip ERP.') });
         expect(statusOf(step('attributes', { state: 'done', setupApplied: true }), run)).toEqual({
             label: STATUS_COPY.undoFailed,
             tone: 'warning',
-            line: '11 products are assigned to Accuform ERP.',
+            line: '11 products are assigned to Wingtip ERP.',
         });
     });
 

@@ -13,7 +13,7 @@
  *     `raw.githubusercontent.com/{templateOwner}/{templateRepo}/main/{target}`,
  *     run the engine against `fileOverrides`, and the existing reset commit
  *     picks up the patched content. Matches the v1 `applyTemplatePatches`
- *     shape (`f6a7d029^:src/features/eds/services/templatePatchRegistry.ts`).
+ *     shape (`304144cd^:src/features/eds/services/templatePatchRegistry.ts`).
  *
  *   - **Block phase (post-install).** Patches against installed library
  *     blocks that arrive AFTER the reset (via

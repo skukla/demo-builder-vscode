@@ -16,7 +16,7 @@
 
 import '../../../../helpers/webviewClientMock';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntegrationsSummaryTile } from '@/features/dashboard/ui/components/IntegrationsSummaryTile';
 import type { AppBuilderComponentState } from '@/types/base';
@@ -454,8 +454,8 @@ describe('IntegrationsSummaryTile — the dot explains itself', () => {
             />
         );
 
-        expect(screen.getByText('Connected systems')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Integrations, Deploy failed' })).toBeInTheDocument();
+        const card = screen.getByRole('button', { name: 'Integrations, Deploy failed' });
+        expect(within(card).getByText('Connected systems')).toBeInTheDocument();
     });
 
     // Owner, 2026-10-06: the green dot was the one status always showing, and the

@@ -20,7 +20,8 @@ import type { JobKind } from '../components/job/datapackJob';
 import { countedRows, installRows, type TypeRow } from '../components/job/installRows';
 import { updateRows } from '../components/job/updateRows';
 import { useDataInstallerRequest } from './useDataInstallerRequest';
-import { type SwitchedFrom, useSwitchChanges } from './useSwitchChanges';
+import { type HoldersAsk, type SwitchedFrom, useSwitchChanges } from './useSwitchChanges';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import type {
@@ -67,7 +68,7 @@ const NO_CHANGES: UpdateTypeChange[] = [];
 export interface UpdateCheck {
     changes: UpdateTypeChange[];
     upToDate: boolean;
-    failure: string | null;
+    failure: PlainText | null;
     /** The version the check answered for: Update sends it, refused if the library moved on. */
     version?: string;
 }
@@ -155,6 +156,19 @@ function useTableRead(args: JobReadsArgs, pack: object) {
     return { settled: read.settled, failed: read.failure !== null, rows, update: update.answer, matches };
 }
 
+/**
+ * Whether the check also reads what keeps part of the datapack in the store: an uninstall, and a switch to a
+ * different datapack. Another version of the same one takes on what stays, so nothing is asked.
+ */
+function useHoldersAsk({ id, kind }: JobReadsArgs, target: JobTarget | null): HoldersAsk | null {
+    const held = target?.datapack?.name;
+    const switches = kind === 'switch' && held !== undefined && held !== id.name;
+    return useMemo(() => {
+        if (kind === 'uninstall') return { holders: true };
+        return switches ? { holders: true, next: { name: id.name, version: id.version } } : null;
+    }, [kind, switches, id]);
+}
+
 /** The check's reads: the target, the type table's read, and the SC's changes. */
 export function useJobReads(args: JobReadsArgs) {
     const { id, source, kind } = args;
@@ -169,7 +183,7 @@ export function useJobReads(args: JobReadsArgs) {
     const table = useTableRead(args, pack);
     const uninstalled = useUninstalled(args);
     const asks = kind === 'switch' || kind === 'uninstall';
-    const changes = useSwitchChanges(asks, uninstalled ?? target.value, args.ownNames);
+    const changes = useSwitchChanges(asks, uninstalled ?? target.value, args.ownNames, useHoldersAsk(args, target.value));
     return { target, table, pack, changes };
 }
 

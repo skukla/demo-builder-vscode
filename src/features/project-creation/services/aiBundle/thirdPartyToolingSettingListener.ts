@@ -27,26 +27,29 @@ import { resolveNodePath } from './mcpConfigWriter';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { ProjectConfigWriter } from '@/core/state/projectConfigWriter';
 import { ProjectDirectoryScanner } from '@/core/state/projectDirectoryScanner';
-import { ProjectFileLoader } from '@/core/state/projectFileLoader';
+import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 
 const SETTING = 'demoBuilder.ai.enableThirdPartyTools';
+
+/** The state manager's load, which moves prompts an old file holds before the save here drops them. */
+type LoadProject = (projectPath: string) => Promise<Project | null>;
 
 /** Apply the new answer to every project: tier 3, then tiers 1+2. */
 async function applyToAllProjects(
     extensionPath: string,
     logger: Logger,
     commandManager: CommandExecutor,
+    loadProject: LoadProject,
 ): Promise<void> {
     const scanner = new ProjectDirectoryScanner(logger);
-    const loader = new ProjectFileLoader(logger);
     const configWriter = new ProjectConfigWriter(logger);
     const nodePath = await resolveNodePath();
 
     const summaries = await scanner.getAllProjects();
     for (const summary of summaries) {
         try {
-            const project = await loader.loadProject(summary.path, () => []);
+            const project = await loadProject(summary.path);
             if (!project) continue;
             await installAiDefaultsMcpTools(summary.path, project, commandManager, undefined, logger);
             const writer = createGeneratedFileWriter(
@@ -80,6 +83,7 @@ export function registerThirdPartyToolingSettingListener(
     commandManager: CommandExecutor,
     extensionPath: string,
     logger: Logger,
+    loadProject: LoadProject,
 ): vscode.Disposable {
     return vscode.workspace.onDidChangeConfiguration(async (event) => {
         if (!event.affectsConfiguration(SETTING)) return;
@@ -107,7 +111,7 @@ export function registerThirdPartyToolingSettingListener(
                     : 'Demo Builder: removing third-party AI tooling',
                 cancellable: false,
             },
-            () => applyToAllProjects(extensionPath, logger, commandManager),
+            () => applyToAllProjects(extensionPath, logger, commandManager, loadProject),
         );
     });
 }

@@ -6,14 +6,14 @@ Surfaced 2026-06-08 during the BYOM/PDP-routing session that fixed a long-standi
 
 Two fixes shipped in that session band-aid the symptom:
 
-- [`164fd251`](https://github.com/skukla/demo-builder-vscode/commit/164fd251) — register the Helix site config under the GitHub repo name (not the DA.live site name) so preview/publish/live actually find the content source.
-- [`85a7f288`](https://github.com/skukla/demo-builder-vscode/commit/85a7f288) — clean up the legacy registration on first reset to remove the orphan that pre-`164fd251` builds left behind.
+- [`7979493b`](https://github.com/skukla/demo-builder-vscode/commit/7979493b) — register the Helix site config under the GitHub repo name (not the DA.live site name) so preview/publish/live actually find the content source.
+- [`c8d37d60`](https://github.com/skukla/demo-builder-vscode/commit/c8d37d60) — clean up the legacy registration on first reset to remove the orphan that pre-`7979493b` builds left behind.
 
 Both are correct fixes given the dual-identifier model. **This backlog item proposes eliminating the model.** If `daLiveSite == repoName` is a hard invariant, the whole bug class disappears: one name, one lookup key, one URL coord, no orphans possible, no branching logic across layers.
 
 ## Goal / Scope
 
-Make the DA.live site name always equal to the GitHub repo name for all *new* storefronts created by the extension. This is Phase 1 — covers new creates only. Existing storefronts with mismatched names continue to work via the legacy-cleanup path that already shipped ([`85a7f288`](https://github.com/skukla/demo-builder-vscode/commit/85a7f288)); see [Phase 2](2026-06-08-rename-existing-da-content-to-repo-name.md) for the migration that fully normalizes them.
+Make the DA.live site name always equal to the GitHub repo name for all *new* storefronts created by the extension. This is Phase 1 — covers new creates only. Existing storefronts with mismatched names continue to work via the legacy-cleanup path that already shipped ([`c8d37d60`](https://github.com/skukla/demo-builder-vscode/commit/c8d37d60)); see [Phase 2](2026-06-08-rename-existing-da-content-to-repo-name.md) for the migration that fully normalizes them.
 
 **In scope:**
 
@@ -70,4 +70,4 @@ Wherever `edsConfig.daLiveSite` is set today (probably `storefrontSetupHandlers.
 
 ## Kickoff prompt
 
-> Pick up the `2026-06-08-unify-da-site-and-repo-name` backlog item. The goal is to make new EDS storefronts always have `daLiveSite === repoName` by removing the separate DA.live site name input from the wizard. Existing projects are out of scope (separate backlog item handles migration). The legacy-cleanup path in `ConfigurationService.updateSiteConfig` (commit `85a7f288`) stays in place. Read the full item before starting; the execution plan section names the files to touch.
+> Pick up the `2026-06-08-unify-da-site-and-repo-name` backlog item. The goal is to make new EDS storefronts always have `daLiveSite === repoName` by removing the separate DA.live site name input from the wizard. Existing projects are out of scope (separate backlog item handles migration). The legacy-cleanup path in `ConfigurationService.updateSiteConfig` (commit `c8d37d60`) stays in place. Read the full item before starting; the execution plan section names the files to touch.

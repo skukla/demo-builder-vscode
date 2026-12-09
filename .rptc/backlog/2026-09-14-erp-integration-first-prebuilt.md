@@ -5,7 +5,9 @@ area: app-builder
 parent: AB-1
 needs: []
 value: high
-status: active
+status: gated
+plan: erp-integration
+waiting-on: the owner's live acceptance (step-06-acceptance.md), or the owner's word that the Tailspin release-walk rows count
 ---
 
 # ERP integration: the first pre-built integration in the catalog
@@ -51,25 +53,26 @@ the flyout, the agent tools · 06 live acceptance on Bodea and docs.
 
 ## Shipped so far
 
-- 2026-09-14  docs(rptc): plan the ERP integration, the first pre-built catalog entry (`2b3490a65`)
-- 2026-09-14  docs(rptc): record the ERP integration build and what its deploys taught (`c5ec66682`)
-- 2026-09-14  docs(rptc): decisions 19 to 21 and the integration step as rebuilt (`449ac0c1a`)
-- 2026-09-14  docs(rptc): step 07, how the ERP and the integration are updated (`e0f4bd2e4`)
-- 2026-09-14  feat(wizard): the ERP integration's card says what comes with it; docs for the pair (`68086fabb`)
-- 2026-09-14  feat(dashboard): the ERP rides its integration's card, with two verbs for people and agents (`edaf98784`)
-- 2026-09-14  feat(app-builder): the ERP pair in the catalog — a system kind, bound to its integration (`f4c20c83d`)
-- 2026-09-15  fix(app-builder): an app whose actions ask for the project credentials deploys (`b24918ad4`)
-- 2026-09-15  Merge develop into feature/erp-integration (`a99be82a5`)
-- 2026-09-15  fix(app-builder): a project subscribes only the APIs of what it has (`6e3d4b5b7`)
-- 2026-09-15  chore(backlog): record the commits that reached AB-9 and PL-55 (`92ec7ecb3`)
-- 2026-09-16  feat(app-builder): Open ERP opens the ERP's own screen, with a key only the extension holds (`09fd7af68`)
-- 2026-09-16  fix(app-builder): an extension app's URLs come from its own config, so its Commerce install runs (`dd504124e`)
-- 2026-09-16  fix(dashboard): the ERP flyout no longer blanks the integrations surface (`09f724928`)
-- 2026-09-15  chore(backlog): record the scoping commit on AB-9 (`412c04544`)
-- 2026-09-16  test(app-builder): the declared-actions tests join their subject's suite; the ERP doc gains Sync records (`72b7c92fe`)
-- 2026-09-16  fix(app-builder): the ERP integration's credential gets Adobe Commerce as a Cloud Service, and a skipped API is never reported as added (`17759e61f`)
-- 2026-09-17  docs(plans): systems get their own linked card; AB-15 and AB-16 for several ERPs (`b56aa29e2`)
-- 2026-09-17  fix(app-builder): removing the ERP integration undoes what it changed in Commerce (`5754b0c1d`)
-- 2026-09-17  feat(integrations): the ERP is a card of its own, and removal cleans up before it undeploys (`2365f948c`)
-- 2026-09-17  docs(plan): decision 24 — the ERP's offline switch is removed, not kept (`bc15c7a7f`)
-- 2026-09-24  docs(plan): the ERP programme — every piece of ERP research and planning in one order of work (`99c0539da`)
+- 2026-09-14  docs(rptc): plan the ERP integration, the first pre-built catalog entry (`2396dc57f`)
+- 2026-09-14  docs(rptc): record the ERP integration build and what its deploys taught (`e9d8616ba`)
+- 2026-09-14  docs(rptc): decisions 19 to 21 and the integration step as rebuilt (`123b38a65`)
+- 2026-09-14  docs(rptc): step 07, how the ERP and the integration are updated (`842eca35d`)
+- 2026-09-14  feat(wizard): the ERP integration's card says what comes with it; docs for the pair (`cdaa98396`)
+- 2026-09-14  feat(dashboard): the ERP rides its integration's card, with two verbs for people and agents (`75b50e8c6`)
+- 2026-09-14  feat(app-builder): the ERP pair in the catalog — a system kind, bound to its integration (`85a4fd3e9`)
+- 2026-09-15  fix(app-builder): an app whose actions ask for the project credentials deploys (`ecbf418da`)
+- 2026-09-15  Merge develop into feature/erp-integration (`b5dbe3e1e`)
+- 2026-09-15  fix(app-builder): a project subscribes only the APIs of what it has (`4494b2b40`)
+- 2026-09-15  chore(backlog): record the commits that reached AB-9 and PL-55 (`4f6334018`)
+- 2026-09-16  feat(app-builder): Open ERP opens the ERP's own screen, with a key only the extension holds (`cc0b686d6`)
+- 2026-09-16  fix(app-builder): an extension app's URLs come from its own config, so its Commerce install runs (`4572a505c`)
+- 2026-09-16  fix(dashboard): the ERP flyout no longer blanks the integrations surface (`797832703`)
+- 2026-09-15  chore(backlog): record the scoping commit on AB-9 (`382646f71`)
+- 2026-09-16  test(app-builder): the declared-actions tests join their subject's suite; the ERP doc gains Sync records (`b94575274`)
+- 2026-09-16  fix(app-builder): the ERP integration's credential gets Adobe Commerce as a Cloud Service, and a skipped API is never reported as added (`1b4517faf`)
+- 2026-09-17  docs(plans): systems get their own linked card; AB-15 and AB-16 for several ERPs (`c8fe99e68`)
+- 2026-09-17  fix(app-builder): removing the ERP integration undoes what it changed in Commerce (`5951ec082`)
+- 2026-09-17  feat(integrations): the ERP is a card of its own, and removal cleans up before it undeploys (`25373e892`)
+- 2026-09-17  docs(plan): decision 24 — the ERP's offline switch is removed, not kept (`e54258c82`)
+- 2026-09-24  docs(plan): the ERP programme — every piece of ERP research and planning in one order of work (`ab2d3668a`)
+- 2026-11-21  Reconciled 2026-11-21: steps 01-05 built and the ERP pair in use. Left: step 06, the live acceptance (step-06-acceptance.md), or the owner decides the Tailspin release-walk rows count instead.

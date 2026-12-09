@@ -231,7 +231,7 @@ export function resetFakes(): void {
     mockUpdateLastSyncedCommit.mockResolvedValue(undefined);
     mockUpdateComponent.mockResolvedValue(undefined);
     mockApplyAdobeMcpUpdate.mockResolvedValue(undefined);
-    mockApplyBlockLibraryUpdateResolved.mockResolvedValue([]);
+    mockApplyBlockLibraryUpdateResolved.mockResolvedValue({ removedByHand: [], replaced: [], left: [], files: [], leftFiles: [] });
     mockInstallBlockLibraryFiles.mockResolvedValue({
         success: true,
         blocksCount: 0,

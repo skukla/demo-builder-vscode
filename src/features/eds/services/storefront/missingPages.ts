@@ -27,9 +27,10 @@
  * @module features/eds/services/storefront/missingPages
  */
 
-import { EXCLUDED_FOLDERS, EXCLUDED_NAMES } from '../helix/helixPageDiscovery';
+import { isSkippedByPublish } from '../helix/helixPageDiscovery';
 import { contentSiteBaseUrl, probePaths } from '../sitePathProbe';
 import { aemLiveBaseUrl } from './storefrontProbe';
+import { plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -43,25 +44,25 @@ interface MissingPagesResult {
     /** What the source serves and the storefront does not, as a browser asks for it. */
     missing: string[];
     /** One plain sentence, for the SC and the agent. Absent when there is nothing to say. */
-    summary?: string;
+    summary?: PlainText;
 }
 
 /** How many paths the sentence names before it counts the rest. */
 const NAMED_IN_SENTENCE = 10;
 
-const NOT_CHECKED = 'Could not check whether every page the source has reached this storefront.';
+const NOT_CHECKED = plain('Could not check whether every page the source has reached this storefront.');
 
 /**
  * The sentence for a list of missing paths: "2 pages the source has are missing
  * from this storefront: /cart, /checkout".
  */
-export function missingPagesSentence(missing: readonly string[]): string {
+export function missingPagesSentence(missing: readonly string[]): PlainText {
     const count = missing.length;
-    const subject = count === 1 ? '1 page the source has is' : `${count} pages the source has are`;
-    const named = missing.slice(0, NAMED_IN_SENTENCE).join(', ');
+    const subject = count === 1 ? plain('1 page the source has is') : plainLine`${count} pages the source has are`;
+    const named = plainList(missing.slice(0, NAMED_IN_SENTENCE).map(plainName));
     const rest = count - NAMED_IN_SENTENCE;
-    const tail = rest > 0 ? `, and ${rest} more` : '';
-    return `${subject} missing from this storefront: ${named}${tail}`;
+    const tail = rest > 0 ? plainLine`, and ${rest} more` : plain('');
+    return plainLine`${subject} missing from this storefront: ${named}${tail}`;
 }
 
 /** What the storefront should serve once the copy is published, as a browser asks for it. */
@@ -77,8 +78,8 @@ export interface ExpectedPaths {
  * (`/placeholders/cart.json`), and every other document by its path (`/cart`).
  * Configuration under a dot folder (`/.da/...`) and files with an extension (an
  * image, a PDF) are not documents a storefront serves at that path, and are left out.
- * So are pages the publish never publishes: in such a folder (`EXCLUDED_FOLDERS`), or
- * with such a name (`EXCLUDED_NAMES`), as `leftoverPages` already reads them.
+ * So are pages the publish never publishes (`isSkippedByPublish`: an excluded folder
+ * or name), as `leftoverPages` already reads them.
  *
  * @param copiedFiles - the copy's `copiedFiles`, content paths
  * @param sheetPaths - the copy's `sheetPaths`, already web paths
@@ -93,12 +94,11 @@ export function carriedWebPaths(copiedFiles: readonly string[], sheetPaths: read
         if (segments.some((segment) => segment.startsWith('.'))) continue;
         if (name.includes('.') || sheets.has(`${path}.json`)) continue;
         // A folder the publish skips on purpose (`experiments`, owner 2026-10-12) is
-        // not missing when it is not on the site; it was never meant to be.
-        if (segments.slice(0, -1).some((folder) => EXCLUDED_FOLDERS.includes(folder))) continue;
-        // So is a page the publish skips by name. PersonB's Tailspin source has empty
-        // `/metadata` and `/redirects` documents, and every reset of a copy of it said
-        // they were "missing" (2026-10-23).
-        if (EXCLUDED_NAMES.includes(name)) continue;
+        // not missing when it is not on the site; it was never meant to be. So is a page
+        // the publish skips by name. PersonB's Tailspin source has empty `/metadata` and
+        // `/redirects` documents, and every reset of a copy of it said they were
+        // "missing" (2026-10-23).
+        if (isSkippedByPublish(path)) continue;
         carried.add(path);
     }
     return [...carried];

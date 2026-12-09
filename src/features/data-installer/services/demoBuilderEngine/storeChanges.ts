@@ -10,32 +10,30 @@
  */
 
 import { layerNotAskedLine } from '../settingsLayer';
+import { madeByEngine } from './adoptedObjects';
+import { type StoreHasInputs, attributeOfOption, storeHas } from './alreadyInStore';
 import { askedRows } from './askedKinds';
-import { loadStoreSets } from './attributeSetsKind';
+import { takesOptions } from './attributeInputs';
 import { ATTRIBUTE_OPTION_KIND, INSTALLS_WITH } from './attributesKind';
-import { sameText } from './b2bReads';
-import { CART_RULE_KIND, ruleByName } from './cartRulesKind';
-import { COUPON_KIND, couponByCode } from './couponsKind';
-import { type CreatedObject, type InstallRecord, nodeRecordFiles, readInstallRecord } from './installRecord';
-import { type KindContext, segment } from './kindContext';
+import { CATALOG_KIND, CUSTOMER_KIND } from './b2bKeys';
+import { underPackNames } from './catalogNames';
+import { CUSTOMERS_EXPORT_KIND, exportedCustomerKeys } from './customersExportKind';
+import { type CreatedObject, type InstallRecord, nodeRecordFiles, readInstallRecord, removalOrder } from './installRecord';
+import type { KindContext } from './kindContext';
 import { type LayerLookup, layerLeftOutLine, layerProblems, layerRowsToApply, lookUpAskedLayer } from './layerStep';
 import { placeCategories, rootPlacement } from './packRoot';
 import { rootPreview } from './packRootStep';
-import { GIFT_CARD_KIND } from './productKinds';
-import { productLookups } from './productLookups';
+import { type ProductLookups, productLookups } from './productLookups';
 import { rememberComparison } from './recentComparison';
 import { containersLine, decideRemovals } from './removers';
 import { type KindPlan, type PlannedObject, keptLine, keptOf, ownedFrom, planRepeat, rebasedRecord, removalsOf } from './repeatInstall';
 import { type Named, named } from './saveOutcome';
-import { LINK_KIND, SOURCE_KIND, STOCK_KIND } from './stockKinds';
 import { type StoreChangesDeps, StoreChangesError, openStore } from './storeAccess';
 import { STORE_CONFIG_KIND, type SettingOutcome, packSettings, planSettings } from './storeConfigKind';
-import { onceInventory, readProducts } from './storeCopies';
 import { clashLine, placedClashes } from './urlKeyClashes';
 import { andList } from '@/core/utils/andList';
+import { plainJoin } from '@/core/utils/plainText';
 import { configSetup } from '@/features/app-builder/services/storePreparation/configSetup';
-import type { Inventory } from '@/features/app-builder/services/storePreparation/warehouseSetup';
-import type { CommerceSetAttribute } from '@/types/commerceWire';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 
 /** What installing again would do to one kind. */
@@ -46,25 +44,23 @@ export interface KindChanges {
     add: Named;
     /**
      * Rows the store already has that this engine did not make: installing leaves them as they
-     * are. Told apart for products, gift cards, attributes, their options, sets and set assignments (which a save then takes into
-     * the new version, as it reads them by the pack's own names), for cart rules and coupons (by
-     * name and code, step 11) and for sources, stocks and their links
-     * (which install uses as they are, `stockKinds.ts`; a switched-off source is switched on, so it
-     * counts under `add`). For categories they count under `add`.
+     * are, matched as each kind's install matches them (`alreadyInStore.ts`). A switched-off source is
+     * switched on, so it counts under `add`.
      */
     inStore: Named;
     remove: Named;
     keep: Named;
     /**
-     * The data type this kind installs with, when it is none of its own (`INSTALLS_WITH`): an
-     * attribute's options, counted apart here, go in when an install asks for `product_attributes`.
+     * The data type this kind installs with, when the pack holds it as none of its own: an attribute's
+     * options, counted apart here, go in when an install asks for `product_attributes`
+     * (`INSTALLS_WITH`); companies' admins with `b2b_companies`, in a pack with no customers.
      */
     installsWith?: string;
 }
 
 /** What installing a pack again would change. */
 export interface ChangePreview {
-    /** False when Demo Builder never installed the pack here: every row would be new. */
+    /** False when Demo Builder never installed the pack here: each row is new, or the store's own (`inStore`). */
     installed: boolean;
     kinds: KindChanges[];
     /** The one line the install would end with, when it would keep something. */
@@ -90,94 +86,11 @@ export interface SettingsPreview {
     note?: string;
 }
 
-/**
- * Which of these inventory rows the store already has, matched the way install matches them
- * (`stockKinds.ts`): a source by code, and only while switched on; a stock by name; a link by its
- * stock's name and source code.
- */
-async function inventoryInStore(inventory: () => Promise<Inventory>, kind: string, keys: string[]): Promise<Set<string>> {
-    const { sources, stocks, links } = await inventory();
-    const present = new Set<string>();
-    if (kind === SOURCE_KIND) for (const s of sources) if (s.enabled !== false) present.add(s.source_code);
-    if (kind === STOCK_KIND) for (const s of stocks) present.add(s.name);
-    if (kind === LINK_KIND) {
-        const nameOf = new Map(stocks.map((s) => [s.stock_id, s.name]));
-        for (const l of links) present.add(`${nameOf.get(l.stock_id) ?? ''}/${l.source_code}`);
-    }
-    return new Set(keys.filter((key) => present.has(key)));
-}
-
-const INVENTORY_KINDS = new Set([SOURCE_KIND, STOCK_KIND, LINK_KIND]);
-
-/**
- * Which of these options (`<attribute code>/<label>`) their attribute already has, matched the way
- * install matches them (`addMissingOptions`). An attribute's options are made with it and are not
- * recorded on their own, so nothing else says so.
- */
-async function optionsInStore(ctx: KindContext, keys: string[]): Promise<Set<string>> {
-    const lk = productLookups(ctx);
-    const present = await Promise.all(
-        keys.map(async (key) => {
-            const slash = key.indexOf('/');
-            const attribute = await lk.attribute(key.slice(0, slash)).catch(() => undefined);
-            return attribute?.options?.some((option) => sameText(option.label, key.slice(slash + 1))) ?? false;
-        }),
-    );
-    return new Set(keys.filter((_key, i) => present[i]));
-}
-
-/**
- * Which of these assignments (`<set name>/<attribute code>`) the store already has, matched the way
- * install matches them (`installAssignments`): one read of each set's attributes. Install records
- * none of these, so nothing else says so (live, 2026-11-06: an unchanged Luma "would add" 9).
- */
-async function assignmentsInStore(ctx: KindContext, keys: string[]): Promise<Set<string>> {
-    await loadStoreSets(ctx);
-    const members = new Map<string, Promise<Set<string>>>();
-    const membersOf = (name: string): Promise<Set<string>> => {
-        const id = ctx.session.setIds.get(name);
-        if (id === undefined) return Promise.resolve(new Set());
-        if (!members.has(name)) {
-            const read = ctx.get(`products/attribute-sets/${segment(id)}/attributes`).then((a) => (a ?? []) as CommerceSetAttribute[], () => []);
-            members.set(name, read.then((attributes) => new Set(attributes.map((a) => a.attribute_code ?? ''))));
-        }
-        return members.get(name) as Promise<Set<string>>;
-    };
-    const present = await Promise.all(
-        keys.map(async (key) => {
-            const slash = key.lastIndexOf('/');
-            return (await membersOf(key.slice(0, slash))).has(key.slice(slash + 1));
-        }),
-    );
-    return new Set(keys.filter((_key, i) => present[i]));
-}
-
-/** Which of these pack rows the store already has, for the kinds told apart (see `inStore`). */
-async function alreadyInStore(ctx: KindContext, kind: string, keys: string[], inventory: () => Promise<Inventory>): Promise<Set<string>> {
-    if (keys.length === 0) return new Set();
-    if (INVENTORY_KINDS.has(kind)) return inventoryInStore(inventory, kind, keys);
-    if (kind === CART_RULE_KIND || kind === COUPON_KIND) {
-        const find = kind === CART_RULE_KIND ? (key: string) => ruleByName(ctx.get, key) : (key: string) => couponByCode(ctx.get, key);
-        const present = await Promise.all(keys.map(async (key) => (await find(key)) !== undefined));
-        return new Set(keys.filter((_key, i) => present[i]));
-    }
-    if (kind === 'products' || kind === GIFT_CARD_KIND) {
-        // Commerce matches a SKU whatever its case (install's own lookup does too).
-        const found = new Set((await readProducts(ctx, keys)).map((p) => p.sku.toLowerCase()));
-        return new Set(keys.filter((sku) => found.has(sku.toLowerCase())));
-    }
-    if (kind === 'product_attributes') {
-        const lk = productLookups(ctx);
-        const present = await Promise.all(keys.map((code) => lk.attribute(code).then(() => true, () => false)));
-        return new Set(keys.filter((_code, i) => present[i]));
-    }
-    if (kind === 'attribute_options') return optionsInStore(ctx, keys);
-    if (kind === 'attribute_sets') {
-        await loadStoreSets(ctx);
-        return new Set(keys.filter((name) => ctx.session.setIds.has(name)));
-    }
-    if (kind === 'attribute_assign_to_set') return assignmentsInStore(ctx, keys);
-    return new Set();
+/** The options an install would look at: none with no label, and none of an attribute the store holds as a yes/no (DI-32). */
+async function optionsToTake(lk: ProductLookups, keys: string[]): Promise<string[]> {
+    const named = keys.filter((key) => !isBlankOption(key));
+    const taken = await Promise.all(named.map(async (key) => takesOptions((await attributeOfOption(lk, key))?.frontend_input)));
+    return named.filter((_key, i) => taken[i]);
 }
 
 const keyOfObject = (object: CreatedObject) => object.key ?? object.id;
@@ -187,22 +100,39 @@ const keyOfObject = (object: CreatedObject) => object.key ?? object.id;
  * attribute has and a pack copied from a store carries. Install matches it to the store's and sends
  * nothing (`addMissingOptions`), so the preview neither counts nor names it (F61, 2026-11-07).
  */
-const isBlankOption = (kind: string, key: string): boolean =>
-    kind === ATTRIBUTE_OPTION_KIND && key.slice(key.indexOf('/') + 1).trim() === '';
+const isBlankOption = (key: string): boolean => key.slice(key.indexOf('/') + 1).trim() === '';
 
 /** Every name, for an update's spot check (step-07 U1), rather than the first few. */
 const allNamed = (names: string[]): Named => ({ count: names.length, names });
 
+/** Customers in the import form, which keep no plan of their own: those not on the record yet. */
+function exportedPlans({ items, scope }: StoreHasInputs): KindPlan[] {
+    if (!(CUSTOMERS_EXPORT_KIND in items)) return [];
+    const recorded = new Set(scope.created.filter((o) => o.kind === CUSTOMER_KIND).map((o) => o.key));
+    const added = exportedCustomerKeys(items[CUSTOMERS_EXPORT_KIND]).filter((key) => !recorded.has(key));
+    return [{ kind: CUSTOMERS_EXPORT_KIND, packKind: CUSTOMERS_EXPORT_KIND, objects: [], added }];
+}
+
+/** The data type a kind installs with, when the pack holds it as none of its own: an option's attribute, an admin's company. */
+const installsWith = ({ kind, packKind }: KindPlan): Pick<KindChanges, 'installsWith'> => {
+    if (kind in INSTALLS_WITH) return { installsWith: INSTALLS_WITH[kind] };
+    return kind === CUSTOMER_KIND && packKind !== kind ? { installsWith: packKind } : {};
+};
+
 /** Counted by kind; `taken` is what the removal would take out, so all else it was asked about stays. */
-async function summarize(ctx: KindContext, plans: readonly KindPlan[], taken: readonly CreatedObject[], allNames = false): Promise<KindChanges[]> {
+async function summarize(ctx: KindContext, plans: readonly KindPlan[], taken: readonly CreatedObject[], inputs: StoreHasInputs, allNames = false): Promise<KindChanges[]> {
     const name = allNames ? allNamed : named;
     const keptHere = (o: PlannedObject) => o.outcome === 'remove' && !taken.includes(o.object);
-    const inventory = onceInventory(ctx);
+    const lk = productLookups(ctx);
+    const has = storeHas(ctx, lk, inputs);
+    // A pack with companies and no customers has customers to say only when it made their admins (DI-37).
+    const said = plans.filter((p) => p.kind !== CUSTOMER_KIND || p.packKind === p.kind || p.objects.length > 0);
     return Promise.all(
-        plans.map(async ({ kind, objects, added: asked }) => {
-            const added = asked.filter((key) => !isBlankOption(kind, key));
+        [...said, ...exportedPlans(inputs)].map(async (plan) => {
+            const { kind, objects, added: asked } = plan;
+            const added = kind === ATTRIBUTE_OPTION_KIND ? await optionsToTake(lk, asked) : asked;
             const keyed = (test: (o: PlannedObject) => boolean) => objects.filter(test).map((o) => keyOfObject(o.object));
-            const there = await alreadyInStore(ctx, kind, added, inventory);
+            const there = await has(kind, added);
             return {
                 kind,
                 update: name(keyed((o) => o.outcome === 'update')),
@@ -210,7 +140,7 @@ async function summarize(ctx: KindContext, plans: readonly KindPlan[], taken: re
                 inStore: name(added.filter((key) => there.has(key))),
                 remove: name(keyed((o) => o.outcome === 'remove' && !keptHere(o))),
                 keep: name(keyed((o) => o.outcome === 'leave-edited' || o.outcome === 'create' || keptHere(o))),
-                ...(kind in INSTALLS_WITH ? { installsWith: INSTALLS_WITH[kind] } : {}),
+                ...installsWith(plan),
             };
         }),
     );
@@ -251,6 +181,19 @@ async function recordCompared(deps: StoreChangesDeps, pack: DatapackId, recordOf
     return readInstallRecord(files, deps.projectPath, recordOf);
 }
 
+/**
+ * What goes before this pack installs, when it replaces one (`PreviewOptions.replaces`): what that one
+ * made here. Another version of the same pack that made a shared catalog leaves one holding the SC's
+ * things (`removeRecordedPack`'s `next`), so there it is what the removal's own decision would take.
+ */
+async function madeByReplaced(deps: StoreChangesDeps, get: KindContext['get'], pack: DatapackId, { replaces }: PreviewOptions): Promise<readonly CreatedObject[]> {
+    const record = replaces && (await recordCompared(deps, replaces, undefined));
+    if (!record) return [];
+    if (replaces.name !== pack.name || !record.created.some((o) => o.kind === CATALOG_KIND)) return record.created;
+    const ordered = removalOrder({ ...record, created: madeByEngine(record.created) }).filter((o) => o.kind !== STORE_CONFIG_KIND);
+    return (await decideRemovals(get, ordered)).take;
+}
+
 /** How a preview reads, beyond the pack: an update's (step-07 U1). */
 export interface PreviewOptions {
     /**
@@ -260,6 +203,8 @@ export interface PreviewOptions {
     recordOf?: DatapackId;
     /** Every record's name in each count, not the first few: an update's spot check lists them. */
     allNames?: boolean;
+    /** The pack the install would replace, which goes first: what it made is not the store's own (`alreadyInStore.ts`). */
+    replaces?: DatapackId;
     /** Also the compared record's objects hashed afresh where the store matches the pack (`rebased`). */
     rebase?: boolean;
 }
@@ -281,24 +226,26 @@ export async function previewChanges(deps: StoreChangesDeps, pack: DatapackId, s
     const record = await recordCompared(deps, pack, options.recordOf);
     const lookup = await lookUpAskedLayer(deps.findLayer, pack, all, dataTypes);
     const refused = layerProblems(lookup, 'website');
-    if (refused.length > 0) throw new StoreChangesError(refused.join(' '));
+    if (refused.length > 0) throw new StoreChangesError(plainJoin(refused.map((problem) => problem.shown)), refused.map((problem) => problem.raw).join(' '));
     // The record compared is the one opened: an update reads the version installed's (`recordOf`).
     const ctx = await openStore(deps, record?.pack ?? pack, record, asked.categories);
     const placement = rootPlacement(asked.categories, record?.created ?? [], ctx.session.storeRoot);
     const items = placeCategories(asked, placement);
-    const plans = await planRepeat(ctx, items, record?.created ?? []);
-    const scope = { storeRootId: ctx.session.rootCategory.id, created: record?.created ?? [], owned: ownedFrom(plans) };
+    const created = await underPackNames(ctx, productLookups(ctx), items, record?.created ?? []);
+    const plans = await planRepeat(ctx, items, created);
+    const scope = { storeRootId: ctx.session.rootCategory.id, created, owned: ownedFrom(plans) };
     const clash = clashLine(await placedClashes(ctx.get, items, placement, scope));
     const root = [rootPreview(placement, asked.categories, ctx.session.storeRoot, record?.rootStep), clash].filter(Boolean).join(' ');
     // The containers an install would keep, decided the way it decides them, read-only.
     const { take, kept: containers } = await decideRemovals(ctx.get, removalsOf(plans));
-    const { counts: settings, preview: settingsPreview } = await layerSettings(ctx, items, lookup, record?.created ?? []);
+    const { counts: settings, preview: settingsPreview } = await layerSettings(ctx, items, lookup, created);
     const keptThings = [...keptOf(plans), ...(settings?.keep.names ?? []).map((key) => ({ kind: STORE_CONFIG_KIND, key }))];
     const kept = [keptLine(keptThings), containersLine(containers)].filter(Boolean).join(' ');
-    const kinds = [...(await summarize(ctx, plans, take, options.allNames)), ...(settings ? [settings] : [])];
+    const leaving = await madeByReplaced(deps, ctx.get, pack, options);
+    const kinds = [...(await summarize(ctx, plans, take, { items, scope, leaving }, options.allNames)), ...(settings ? [settings] : [])];
     // The run that may follow uses these plans instead of reading again (walk F74).
     const target = record?.target ?? deps.target;
-    if (target) rememberComparison({ projectPath: deps.projectPath, pack, target }, record?.created ?? [], items, plans);
+    if (target) rememberComparison({ projectPath: deps.projectPath, pack, target }, created, items, plans);
     const rebased = rebasedPart(options, record, plans);
     return { installed: record !== undefined, kinds, ...(kept ? { kept } : {}), ...(root ? { root } : {}), ...(settingsPreview ? { settings: settingsPreview } : {}), ...rebased };
 }

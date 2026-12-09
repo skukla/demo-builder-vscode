@@ -30,6 +30,7 @@
 import {
     handleRemoveAppBuilderComponent,
     mockApplyErpOwnership,
+    mockGetAppBuilderComponentCatalog,
     mockRemoveAppBuilderComponent,
     mockSendAppBuilderComponentsSnapshot,
     mockTestDeveloperPermissions,
@@ -37,6 +38,7 @@ import {
     setupMocks,
 } from './appBuilderComponentHandlers.testUtils';
 import * as vscode from 'vscode';
+import { plain } from '@/core/utils/plainText';
 import { MESH_NEEDED_NOTE } from '@/features/components/services/demoPackageLoader';
 
 // The store-setup undo that runs first (erpSetupTeardown); nothing to undo unless a test says.
@@ -45,6 +47,7 @@ jest.mock('@/features/dashboard/handlers/erpSetupTeardown', () => ({
     undoErpSetup: (...a: unknown[]) => mockUndoErpSetup(...a),
 }));
 import { ErrorCode } from '@/types/errorCodes';
+import { removeWithCleanup } from '@/features/dashboard/handlers/appBuilderComponentRemove';
 
 // The family's shared reset. Dropped on the first attempt at this split, which is
 // the playbook's own first rule — extract the shared setup FIRST — and it showed up
@@ -110,6 +113,40 @@ describe('handleRemoveAppBuilderComponent', () => {
         expect((result.data as { warning?: string }).warning).toBe(MESH_NEEDED_NOTE);
     });
 
+    // AB-87, owner 2026-12-07: a delete that keeps the storefront republishes it, and says the same.
+    function neededMeshProject() {
+        const mesh = { kind: 'mesh' as const, status: 'deployed' as const, source: { owner: 'a', repo: 'mesh' } };
+        return setupMocks({
+            selectedPackage: 'citisignal',
+            selectedStack: 'headless-paas',
+            appBuilderComponents: { 'headless-commerce-mesh': mesh },
+        });
+    }
+
+    it('during a project delete that keeps the storefront, says the demo needs the mesh and asks for the republish', async () => {
+        const { mockContext, mockProject } = neededMeshProject();
+
+        const result = await removeWithCleanup(mockContext, mockProject, 'headless-commerce-mesh', jest.fn(), { projectGoing: true });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalledWith(mockProject, 'headless-commerce-mesh', expect.anything(), { force: false });
+        expect(result.warnings).toEqual([MESH_NEEDED_NOTE]);
+    });
+
+    it('during a project delete that takes the storefront, says nothing of the mesh and asks for no republish', async () => {
+        const { mockContext, mockProject } = neededMeshProject();
+
+        const result = await removeWithCleanup(mockContext, mockProject, 'headless-commerce-mesh', jest.fn(), {
+            projectGoing: true,
+            storefrontGoing: true,
+        });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalledWith(mockProject, 'headless-commerce-mesh', expect.anything(), {
+            force: false,
+            storefrontGoing: true,
+        });
+        expect(result.warnings).toBeUndefined();
+    });
+
     it('says nothing extra for a mesh the package does not require', async () => {
         const mesh = { kind: 'mesh' as const, status: 'deployed' as const, source: { owner: 'a', repo: 'mesh' } };
         const { mockContext } = setupMocks({
@@ -128,7 +165,7 @@ describe('handleRemoveAppBuilderComponent', () => {
     /**
      * AB-7 — "remove_integration reports success while leaving deployed code running".
      *
-     * The runner's fix (2b5be4ce0) verifies the Runtime namespace after undeploy and
+     * The runner's fix (d3088f487) verifies the Runtime namespace after undeploy and
      * returns a summary. This handler DISCARDED it and answered a bare
      * `{ success: true }`, so a leftover whose delete failed, or a namespace that
      * could not be listed at all, still reached the user as clean success — the
@@ -181,6 +218,30 @@ describe('handleRemoveAppBuilderComponent', () => {
         expect(result.success).toBe(true);
         expect((result.data as { warning?: string }).warning).toContain('Could not list');
         expect(vscode.window.showWarningMessage).toHaveBeenCalled();
+    });
+
+    // Remove Anyway on an integration whose folder was gone (AB-98): the screen says its code
+    // may still be in the namespace, never a plain "removed".
+    it('says the code may be left when the folder was gone and the undeploy never ran', async () => {
+        const { mockContext } = setupMocks();
+        mockTestDeveloperPermissions(true);
+        mockRemoveAppBuilderComponent.mockResolvedValue({
+            success: true,
+            runtimeCleanup: {
+                verified: false,
+                deleted: [],
+                failed: [],
+                notUndeployed: true,
+                note: 'its folder on this computer is missing, so its code could not be undeployed from here and may still be in the Runtime namespace ns-test',
+            },
+        });
+
+        const result = await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-sync', force: true });
+
+        expect(result.success).toBe(true);
+        const { warning } = result.data as { warning?: string };
+        expect(warning).toContain('Runtime cleanup did not finish');
+        expect(warning).toContain('may still be in the Runtime namespace ns-test');
     });
 
     it('stays quiet when the cleanup verified clean — no false alarm', async () => {
@@ -242,7 +303,8 @@ describe('handleRemoveAppBuilderComponent', () => {
         mockTestDeveloperPermissions(true);
         const commerceDetach = {
             status: 'failed' as const,
-            detail: "The ERP's changes in Commerce were not undone: offline",
+            detail: plain("The ERP's changes in Commerce were not undone."),
+            reason: 'offline',
         };
         mockRemoveAppBuilderComponent.mockResolvedValue({ success: true, commerceDetach });
 
@@ -251,9 +313,11 @@ describe('handleRemoveAppBuilderComponent', () => {
         expect(result.success).toBe(true);
         const data = result.data as { warning?: string; commerceDetach?: unknown };
         expect(data.warning).toContain('not everything it changed in Commerce was undone');
-        expect(data.warning).toContain('offline');
+        expect(data.warning).toContain("The ERP's changes in Commerce were not undone.");
+        // The raw reason reaches an agent through commerceDetach, never the screen.
+        expect(data.warning).not.toContain('offline');
         expect(data.commerceDetach).toEqual(commerceDetach);
-        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('offline'));
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('not undone'));
     });
 
     it('hands back a finished undo without a warning', async () => {
@@ -284,6 +348,9 @@ describe('handleRemoveAppBuilderComponent', () => {
 });
 
 describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integration (AB-70)', () => {
+    const catalogOf = (systemType: string) => [{ id: 'demo-erp', kind: 'system', boundTo: 'erp-integration', systemType }];
+    beforeEach(() => mockGetAppBuilderComponentCatalog.mockReturnValue(catalogOf('ERP')));
+    afterEach(() => mockGetAppBuilderComponentCatalog.mockReturnValue([]));
 
     /** Two ERPs on one integration; the removal mock leaves the record as it is. */
     function twoErps() {
@@ -297,7 +364,7 @@ describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integra
                     source: { owner: 'skukla', repo: 'commerce-erp-integration' },
                 },
                 'demo-erp': { kind: 'system', status: 'deployed', name: 'Tailspin ERP', usedBy: 'erp-integration', source: { owner: 'skukla', repo: 'demo-erp' } },
-                'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Kukla ERP', usedBy: 'erp-integration', catalogId: 'demo-erp', source: { owner: 'skukla', repo: 'demo-erp' } },
+                'demo-erp-2': { kind: 'system', status: 'deployed', name: 'Acme ERP', usedBy: 'erp-integration', catalogId: 'demo-erp', source: { owner: 'skukla', repo: 'demo-erp' } },
             },
         });
     }
@@ -325,6 +392,51 @@ describe('handleRemoveAppBuilderComponent — an ERP leaving a multi-ERP integra
             success: true,
             data: { warning: "Ownership was not applied across the remaining ERPs: Adobe sign-in required. Use Fill ERPs from Commerce on the integration's card." },
         });
+    });
+
+    it('during a project delete, what is left names no project to use again and no card (AB-87)', async () => {
+        const { mockContext, mockProject } = twoErps();
+        mockRemoveAppBuilderComponent.mockResolvedValue({
+            success: true,
+            runtimeCleanup: { verified: true, deleted: [], failed: ['kit-b'] },
+        });
+        mockApplyErpOwnership.mockResolvedValue({ status: 'failed', detail: 'Adobe sign-in required.' });
+
+        const result = await removeWithCleanup(mockContext, mockProject, 'demo-erp-2', jest.fn(), {
+            projectGoing: true,
+            storefrontGoing: true,
+        });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalledWith(mockProject, 'demo-erp-2', expect.anything(), {
+            force: false,
+            storefrontGoing: true,
+        });
+        expect(result.warnings).toEqual([
+            'Acme ERP was removed, but its Runtime cleanup did not finish — 1 item(s) are still deployed: kit-b.',
+            'Ownership was not applied across the remaining ERPs: Adobe sign-in required.',
+        ]);
+    });
+
+    it('runs no pass when the systems left are not ERPs (AB-85)', async () => {
+        mockGetAppBuilderComponentCatalog.mockReturnValue(catalogOf('PIM'));
+        const { mockContext } = twoErps();
+        mockTestDeveloperPermissions(true);
+
+        await handleRemoveAppBuilderComponent(mockContext, { id: 'demo-erp-2' });
+
+        expect(mockApplyErpOwnership).not.toHaveBeenCalled();
+    });
+
+    it('runs no pass when another system leaves an integration that still serves an ERP (AB-85)', async () => {
+        mockGetAppBuilderComponentCatalog.mockReturnValue([...catalogOf('ERP'), { id: 'demo-pim', kind: 'system', boundTo: 'erp-integration', systemType: 'PIM' }]);
+        const { mockContext, mockProject } = twoErps();
+        mockProject.appBuilderComponents!['demo-erp-2'].catalogId = 'demo-pim';
+        mockTestDeveloperPermissions(true);
+
+        await handleRemoveAppBuilderComponent(mockContext, { id: 'demo-erp-2' });
+
+        expect(mockRemoveAppBuilderComponent).toHaveBeenCalled();
+        expect(mockApplyErpOwnership).not.toHaveBeenCalled();
     });
 
     it('runs no pass for a component that is not an ERP of an integration', async () => {
@@ -361,7 +473,7 @@ describe("handleRemoveAppBuilderComponent — the ERP integration's store setup"
     it('undoes it before anything is taken down', async () => {
         const { mockContext, mockProject } = integration();
         mockTestDeveloperPermissions(true);
-        mockUndoErpSetup.mockResolvedValue({ done: ['Cleared the erp_owner tag on 3 products.'], failed: [] });
+        mockUndoErpSetup.mockResolvedValue({ done: ['Cleared the erp_owner tag on 3 products.'], failed: [], reasons: [] });
 
         await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
@@ -372,12 +484,18 @@ describe("handleRemoveAppBuilderComponent — the ERP integration's store setup"
     it('not fully undone, stops with nothing removed, and the card offers Remove anyway', async () => {
         const { mockContext } = integration();
         mockTestDeveloperPermissions(true);
-        mockUndoErpSetup.mockResolvedValue({ done: [], failed: ['3 products keep their erp_owner tag.'] });
+        mockUndoErpSetup.mockResolvedValue({
+            done: [],
+            failed: ['3 products keep their erp_owner tag.'],
+            reasons: ['Commerce answered 500 for products'],
+        });
 
         const result = await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
         expect(mockRemoveAppBuilderComponent).not.toHaveBeenCalled();
-        expect(result).toMatchObject({ success: false });
+        // Our sentence on the card; Commerce's own words reach an agent.
+        expect(result).toMatchObject({ success: false, agentDetail: 'Commerce answered 500 for products' });
+        expect(result.error).not.toContain('Commerce answered');
         const saved = (mockContext.stateManager.saveProject as jest.Mock).mock.calls.at(-1)?.[0];
         expect(saved?.appBuilderComponents?.['erp-integration']?.removalStopped).toContain('3 products keep their erp_owner tag.');
     });
@@ -385,7 +503,7 @@ describe("handleRemoveAppBuilderComponent — the ERP integration's store setup"
     it('Remove anyway goes ahead, and says what was left', async () => {
         const { mockContext } = integration();
         mockTestDeveloperPermissions(true);
-        mockUndoErpSetup.mockResolvedValue({ done: [], failed: ['3 products keep their erp_owner tag.'] });
+        mockUndoErpSetup.mockResolvedValue({ done: [], failed: ['3 products keep their erp_owner tag.'], reasons: [] });
 
         const result = await handleRemoveAppBuilderComponent(mockContext, { id: 'erp-integration', force: true });
 

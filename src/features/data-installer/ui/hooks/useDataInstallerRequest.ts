@@ -25,8 +25,8 @@
 
 import { useCallback, useMemo } from 'react';
 import { plainFailure } from '../../plainFailure';
-import { type PlainText } from '@/core/utils/plainText';
 import { useVSCodeRequest } from '@/core/ui/hooks/useVSCodeRequest';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 
 /** A refusal or a transport failure, flattened into one shape. */
@@ -61,10 +61,15 @@ export interface DataInstallerRequest<T> {
     value: T | null;
     /** The reason the last attempt did not succeed, or null. */
     failure: DataInstallerFailure | null;
+    /**
+     * The `data` a refusal came back with, or null: a copy that stored nothing still says why for
+     * each data type (DI-29). Partial, because most refusals carry none of it.
+     */
+    refused: Partial<T> | null;
 }
 
 /** Fallback wording for a refusal that arrived with no message of its own. */
-const UNSTATED_FAILURE = 'The Data Installer request did not succeed.';
+const UNSTATED_FAILURE = plain('The Data Installer request did not succeed.');
 
 export function useDataInstallerRequest<T>(
     type: string,
@@ -84,11 +89,12 @@ export function useDataInstallerRequest<T>(
 
     const failure = useMemo((): DataInstallerFailure | null => {
         if (error) {
-            return { message: plainFailure(error.message), unanswered: true };
+            return { message: plainFailure(error), unanswered: true };
         }
         if (data && data.success === false) {
             return {
-                message: plainFailure(data.error ?? UNSTATED_FAILURE),
+                // The handler's answer is already plain (`HandlerResponse.error`): kept word for word.
+                message: data.error ?? UNSTATED_FAILURE,
                 ...(typeof data.code === 'string' ? { code: data.code } : {}),
                 ...(typeof data.setting === 'string' ? { setting: data.setting } : {}),
             };
@@ -101,5 +107,11 @@ export function useDataInstallerRequest<T>(
         [data],
     );
 
-    return { load, loading, value, failure, settled: data !== null || error !== null };
+    const refused = useMemo(
+        // `data` outlives a later attempt that threw, so an error means it is not this attempt's.
+        (): Partial<T> | null => (!error && data?.success === false ? ((data.data ?? null) as Partial<T> | null) : null),
+        [error, data],
+    );
+
+    return { load, loading, value, failure, refused, settled: data !== null || error !== null };
 }

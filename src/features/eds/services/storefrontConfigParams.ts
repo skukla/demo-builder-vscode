@@ -35,7 +35,9 @@ import {
 } from '@/core/state/appBuilderComponentState';
 import componentsConfig from '@/features/components/config/components.json';
 import type { ConfigGeneratorParams, EnvironmentType } from '@/features/eds/services/configGenerator';
+import { storeAnalyticsOf } from '@/features/eds/services/storeAnalytics';
 import type { Project } from '@/types/base';
+import type { CommerceStoreStructure } from '@/types/commerceStore';
 
 /**
  * Component configs type for extraction
@@ -158,7 +160,7 @@ export function extractConfigParamsFromConfigs(
         // The saved value, else the catalog default — the same order the .env
         // generator uses. Reading only saved values shipped `false` to every
         // project that never touched the setting, after the catalog default
-        // became "true" (a578893d6), while its .env and Configure said enabled.
+        // became "true" (fa69883fa), while its .env and Configure said enabled.
         aemAssetsEnabled:
             String(config.AEM_ASSETS_ENABLED ?? componentsConfig.envVars.AEM_ASSETS_ENABLED.default) ===
             'true',
@@ -212,6 +214,8 @@ export interface ConfigParamSources {
     selectedPackage: string | undefined;
     /** The project's own demo row, where an added demo keeps its flags. */
     demo: Project['demo'];
+    /** The store list store discovery saved: it names the store the codes point at (EDS-123). */
+    storeStructure: CommerceStoreStructure | undefined;
 }
 
 /** What a saved project supplies. */
@@ -225,17 +229,20 @@ function sourcesOfProject(project: Project): ConfigParamSources {
         selectedAddons: project.selectedAddons,
         selectedPackage: project.selectedPackage,
         demo: project.demo,
+        storeStructure: project.commerceStoreStructure,
     };
 }
 
 /** The Commerce half of the params: everything except the repository coordinates. */
 function commerceParamsFrom(sources: ConfigParamSources): Partial<ConfigGeneratorParams> {
+    const commerce = extractConfigParamsFromConfigs(
+        sources.componentConfigs,
+        sources.providedEndpoint,
+        sources.backendId,
+    );
     return {
-        ...extractConfigParamsFromConfigs(
-            sources.componentConfigs,
-            sources.providedEndpoint,
-            sources.backendId,
-        ),
+        ...commerce,
+        analytics: storeAnalyticsOf(sources.storeStructure, commerce),
         selectedAddons: sources.selectedAddons,
         selectedPackage: sources.selectedPackage,
         demo: sources.demo,

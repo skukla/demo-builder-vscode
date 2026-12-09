@@ -33,7 +33,6 @@ import { RefreshBlockLibraryCommand } from '@/commands/refreshBlockLibrary';
 import { RepairSiteConfigurationCommand } from '@/commands/repairSiteConfiguration';
 import { ResetAiOnboardingCommand } from '@/commands/ResetAiOnboardingCommand';
 import { ResetAllCommand } from '@/commands/ResetAllCommand';
-import { ShowPromptsPickerCommand } from '@/commands/showPromptsPicker';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import { ConfigureProjectWebviewCommand } from '@/features/dashboard/commands/configure';
 import { ShowAiCommand } from '@/features/dashboard/commands/openAi';
@@ -76,7 +75,6 @@ describe('a command id runs the command object it was built for', () => {
         ['demoBuilder.manageSiteAccess', ShowSiteAccessCommand],
         ['demoBuilder.repairSiteConfiguration', RepairSiteConfigurationCommand],
         ['demoBuilder.checkForUpdates', CheckUpdatesCommand],
-        ['demoBuilder.showPromptsPicker', ShowPromptsPickerCommand],
         ['demoBuilder.openModernizationAgent', OpenModernizationAgentCommand],
         ['demoBuilder.showDataInstaller', ShowDataInstallerCommand],
         ['demoBuilder.migrateStorefrontNames', MigrateStorefrontNamesCommand],

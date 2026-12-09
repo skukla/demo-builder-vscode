@@ -17,6 +17,7 @@ import { categoryRows, categorySlugs, metadataRows } from './acoCatalogRows';
 import { priceBookRows, dedupePrices, priceRows, storeViewFor } from './acoPriceRows';
 import { productGraph, superAttributeCodes } from './acoProductGraph';
 import type { AcoStoreReads } from './acoStoreReads';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type {
     AcoExportKind,
     AcoPriceRow,
@@ -106,8 +107,8 @@ function currencyOf(
 ): string {
     const code = (configs.get(view) ?? '').trim().toUpperCase();
     if (/^[A-Z]{3}$/u.test(code)) return code;
-    throw new Error(
-        `Could not tell the currency of the website ${website.name || website.code}: its store view ${view} names none.`,
+    throw new PlainError(
+        plainLine`Could not tell the currency of the website ${plainName(website.name || website.code)}: its store view ${plainName(view)} names none.`,
     );
 }
 

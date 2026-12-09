@@ -26,6 +26,8 @@ import { erpCredentialReader, type ErpCredentialRead } from './erpCredential';
 import type { ErpAuth } from './erpList';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import type { CachedOrgRef } from '@/core/shell/orgContextEnv';
+import { inBrackets, knownCause } from '@/core/utils/failureSentence';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { integrationUsing, isAddedSystem } from '@/features/components/services/appBuilderComponentLinks';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { Project } from '@/types/base';
@@ -46,7 +48,9 @@ const ERP_EVENTS_INPUTS = {
 /** What an added ERP's deploy gains, and a sentence for the SC when it gains nothing it needs. */
 export interface ErpEventsEnv {
     env: Record<string, string>;
-    note?: string;
+    note?: PlainText;
+    /** The raw words behind the note, for the log and an agent. */
+    reason?: string;
 }
 
 /** The integration an added ERP posts to: its id, name, workspace and ingestion address. */
@@ -136,12 +140,13 @@ export async function resolveErpEventsEnv(
 ): Promise<ErpEventsEnv> {
     const target = erpEventsTarget(project, entry, catalog);
     if (!target) return { env: {} };
-    const name = project.appBuilderComponents?.[entry.id]?.name ?? entry.name;
-    const unsent = `${name}'s events will wait in its own outbox`;
+    const name = plainName(project.appBuilderComponents?.[entry.id]?.name ?? entry.name);
+    const integration = plainName(target.integrationName);
+    const unsent = plainLine`${name}'s events will wait in its own outbox`;
     if (!target.webhookUrl) {
         return {
             env: {},
-            note: `${unsent}: ${target.integrationName} has no event address yet. Redeploy ${name} once it is deployed.`,
+            note: plainLine`${unsent}: ${integration} has no event address yet. Redeploy ${name} once it is deployed.`,
         };
     }
     try {
@@ -149,7 +154,8 @@ export async function resolveErpEventsEnv(
     } catch (error) {
         return {
             env: {},
-            note: `${unsent}: ${target.integrationName}'s credential could not be read (${toError(error).message}). Redeploy ${name} to try again.`,
+            note: plainLine`${unsent}: ${integration}'s credential could not be read${inBrackets(knownCause(error))}. Redeploy ${name} to try again.`,
+            reason: toError(error).message,
         };
     }
 }

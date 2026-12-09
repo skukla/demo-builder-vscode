@@ -11,10 +11,10 @@ import { act, renderHook } from '@testing-library/react';
 import { createProjectsDashboardProject } from '../../testUtils';
 import { useListBatch } from '@/features/projects-dashboard/ui/hooks/useListBatch';
 
-const KUKLA = createProjectsDashboardProject({
-    name: 'kukla-luma',
-    title: 'Kukla Luma',
-    path: '/p/kukla',
+const ACME = createProjectsDashboardProject({
+    name: 'acme-luma',
+    title: 'Acme Luma',
+    path: '/p/acme',
 });
 
 /** Every message type the hook sent, by either channel. */
@@ -38,16 +38,16 @@ describe('useListBatch', () => {
     ] as const)("a card's %s opens the batch window on that one project", (action, handler) => {
         const { result } = renderHook(() => useListBatch(jest.fn()));
 
-        act(() => result.current[handler](KUKLA));
+        act(() => result.current[handler](ACME));
 
         expect(mockRequest).toHaveBeenCalledWith('prepareProjectsBatch', {
             action,
-            projectPaths: ['/p/kukla'],
+            projectPaths: ['/p/acme'],
         });
         expect(result.current.batch.view).toEqual({
             phase: 'reading',
             action,
-            names: ['Kukla Luma'],
+            names: ['Acme Luma'],
         });
         expect(result.current.listBatch.isOpen).toBe(true);
     });
@@ -55,9 +55,9 @@ describe('useListBatch', () => {
     it('never sends the old one-project messages, and starts no run before the press', () => {
         const { result } = renderHook(() => useListBatch(jest.fn()));
 
-        act(() => result.current.onResetProject(KUKLA));
+        act(() => result.current.onResetProject(ACME));
         act(() => result.current.batch.close());
-        act(() => result.current.onDeleteProject(KUKLA));
+        act(() => result.current.onDeleteProject(ACME));
 
         expect(sentTypes()).toEqual(['prepareProjectsBatch', 'prepareProjectsBatch']);
     });

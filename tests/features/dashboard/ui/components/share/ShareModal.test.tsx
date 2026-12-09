@@ -35,6 +35,7 @@ import {
     SAVED,
     sent,
 } from './ShareModal.testUtils';
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 
 const LINK_LINE = 'For colleagues with access to your repository. Includes later changes.';
 const FILE_LINE = 'For colleagues without access. A single zip file, with no later changes.';
@@ -231,6 +232,28 @@ describe('ShareModal', () => {
             expect(button(SAVE_AND_COPY)).toBeInTheDocument();
         });
 
+        it('a save that gets no answer says it did not finish, not that it failed', async () => {
+            await renderShareLink();
+            mockRequest.mockRejectedValueOnce(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout: saveDemoPackage'));
+
+            await click(SAVE_AND_COPY);
+
+            expect(screen.getByTestId('share-error')).toHaveTextContent("Saving the details didn't finish: No answer came in time.");
+        });
+
+        it("a clipboard the browser refuses is said in our words, never the browser's", async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => undefined);
+            await renderShareLink();
+            mockRequest.mockResolvedValueOnce(answer(SAVED));
+            mockWriteText.mockRejectedValueOnce(new Error('NotAllowedError: Document is not focused.'));
+
+            await click(SAVE_AND_COPY);
+
+            expect(screen.getByTestId('share-error')).toHaveTextContent('The link could not be copied to the clipboard.');
+            expect(screen.getByTestId('share-error')).not.toHaveTextContent('NotAllowedError');
+            jest.mocked(console.error).mockRestore();
+        });
+
         it('a package file that is not ours is left unchanged, said so plainly, and the link is still copied', async () => {
             await renderShareLink();
             mockRequest.mockResolvedValueOnce(
@@ -406,6 +429,15 @@ describe('ShareModal', () => {
             await click('Try Again');
             expect(mockRequest).toHaveBeenLastCalledWith('exportDemoBundle', { setup: true, storefront: false });
             expect(screen.getByTestId('result-body')).toHaveTextContent('File Saved');
+        });
+
+        it('a file save that gets no answer says it did not finish', async () => {
+            await renderShareFile({ isEds: false });
+            mockRequest.mockRejectedValueOnce(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout: exportDemoBundle'));
+
+            await click('Save File');
+
+            expect(screen.getByTestId('result-body')).toHaveTextContent("Saving the file didn't finish: No answer came in time.");
         });
 
         it('says nothing when the save dialog is dismissed', async () => {

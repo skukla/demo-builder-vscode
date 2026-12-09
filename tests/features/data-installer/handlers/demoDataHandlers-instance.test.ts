@@ -10,23 +10,9 @@
  * what reaches each manifest is asserted, not assumed. The engine's removal is faked per project.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { instanceClearRequest } from '@/features/ai/server/datapackAnswerArgs';
-import {
-    createDemoDataHandlers,
-    type DemoDataDeps,
-} from '@/features/data-installer/handlers/demoDataHandlers';
-import type { DatapackRemovalChanges } from '@/features/data-installer/removalChanges';
-import {
-    type InstallRecord,
-    installRecordPath,
-} from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import { shownClearFor } from '@/features/data-installer/services/demoDataWipe/shownClears';
-import {
-    forgetRemovedPack,
-    type SaveAsAnswer,
-} from '@/features/eds/services/reset/edsResetDatapack';
-import type { DatapackRemoval } from '@/features/eds/services/reset/resetDatapackStep';
-import type { Project } from '@/types/base';
 import type {
     ClearCheck,
     ClearInstanceRequest,
@@ -34,169 +20,30 @@ import type {
     InstanceChoices,
 } from '@/types/demoDataWipe';
 import { ErrorCode } from '@/types/errorCodes';
-import type { HandlerContext } from '@/types/handlers';
+import { installRecordPath } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 import type { OperationRow } from '@/types/webviewPayloads';
-import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
-import { createMockProject } from '../../../helpers/projectFake';
-import { createMockStateManager } from '../../../helpers/stateManagerFake';
-import { PROJECT_RECORDS } from '../services/demoDataWipe/wipe.testUtils';
-import { NEIGHBOUR, PROJECT, type Files, type Store, cleanStore, setUp } from './demoDataHandlers.testUtils';
-
-const TENANT = 'https://na1-sandbox.api.commerce.adobe.com/ZzTenantOne/graphql';
-const SITE = 'tailspin_test_website';
-
-/** A project on this instance (or the tenant given), its install target on the website given. */
-function on(project: Project, websiteCode = SITE, endpoint = TENANT): Project {
-    return {
-        ...project,
-        componentSelections: { backend: 'adobe-commerce-accs' },
-        componentConfigs: {
-            'adobe-commerce-accs': {
-                ACCS_STORE_VIEW_CODE: `${websiteCode}_view`,
-                ACCS_WEBSITE_CODE: websiteCode,
-                ACCS_GRAPHQL_ENDPOINT: endpoint,
-            },
-        },
-    };
-}
-const named = (name: string, title: string, pack?: string): Project =>
-    createMockProject({
-        name,
-        title,
-        path: `/nonexistent/projects/${name}`,
-        ...(pack ? { datapack: { name: pack, version: '1' } } : {}),
-    });
-const recordOf = (pack: string, websiteCode: string, ids: string[]): InstallRecord => ({
-    ...PROJECT_RECORDS[0],
-    pack: { name: pack, version: '1' },
-    target: { websiteCode, storeCode: `${websiteCode}_view` },
-    created: ids.map((id) => ({ kind: 'products', id })),
-});
-
-const OPEN = on({ ...PROJECT, title: 'Zz Tester' });
-const NB = on({ ...NEIGHBOUR, datapack: { name: 'nb-pack', version: '1' } });
-const NB_RECORD = recordOf('nb-pack', SITE, ['ZZ-ONLY-HERE']);
-/** On this instance, on a website not chosen, with no datapack. */
-const ELSEWHERE = on(named('elsewhere', 'Elsewhere'), 'tailspin');
-/** The same website code, on ANOTHER tenant: it may be this store's website or not. */
-const FAR = on(
-    named('far', 'Far Away', 'far-pack'),
+import { WIPER_1, attributeInstance } from '../../../helpers/commerceWipeInstanceFixtures';
+import { sandbox } from '../services/demoDataWipe/wipe.testUtils';
+import { cleanStore } from './demoDataHandlers.testUtils';
+import {
+    ELSEWHERE,
+    FAR,
+    FAR_RECORD,
+    NB,
+    NB_CHANGES,
+    NB_RECORD,
+    OPEN,
     SITE,
-    'https://na1-sandbox.api.commerce.adobe.com/ZzTenantTwo/graphql'
-);
-const FAR_RECORD = recordOf('far-pack', SITE, ['ZZ-JACKET']);
-
-interface Seen {
-    paths: string[];
-    given: SaveAsAnswer[];
-    writesBefore: number[];
-    leaving: Array<readonly string[]>;
-    objects: Project[];
-}
-
-interface How {
-    fails?: Record<string, DatapackRemoval>;
-    /** Removals that leave their pack's record and data in place on purpose. */
-    leaves?: string[];
-}
-
-/** The engine's removal, per project: its pack's record lists leave the store, the record goes, and the real forget step saves the project. */
-function removal(store: Store, files: Files, seen: Seen, how: How) {
-    return async (
-        project: Project,
-        context: HandlerContext,
-        _report: unknown,
-        given: SaveAsAnswer,
-        leaving: readonly string[]
-    ): Promise<DatapackRemoval> => {
-        seen.paths.push(project.path);
-        seen.objects.push(project);
-        seen.given.push(given);
-        seen.writesBefore.push(store.sent.length);
-        seen.leaving.push(leaving);
-        const failed = how.fails?.[project.path];
-        if (failed) return failed;
-        if (how.leaves?.includes(project.path)) return { leftInStore: true };
-        const pack = project.datapack;
-        if (!pack) return { kept: 'No datapack.' };
-        const path = installRecordPath(project.path, pack);
-        const record = JSON.parse(files.data.get(path) ?? '{"created":[]}') as InstallRecord;
-        const ids = new Set(record.created.map((o) => o.id));
-        store.data.products = store.data.products.filter((p) => !ids.has(p.sku));
-        store.data.customers = store.data.customers.filter((c) => !ids.has(String(c.id)));
-        files.data.delete(path);
-        await forgetRemovedPack(project, context);
-        return {};
-    };
-}
-
-const NB_CHANGES: DatapackRemovalChanges = {
-    count: 2,
-    kinds: [],
-    alwaysSave: false,
-    sentence: 'You changed 2 products.',
-};
-
-interface Options extends How {
-    others?: Project[];
-    records?: Array<[Project, InstallRecord]>;
-    changes?: Record<string, DatapackRemovalChanges>;
-    store?: Store;
-}
-
-function instanceSetUp(options: Options = {}) {
-    const made = setUp({}, options.store, OPEN);
-    const others = options.others ?? [NB, ELSEWHERE, FAR];
-    const records = options.records ?? [
-        [NB, NB_RECORD],
-        [FAR, FAR_RECORD],
-    ];
-    for (const [project, record] of records)
-        made.files.data.set(installRecordPath(project.path, record.pack), JSON.stringify(record));
-    // The manifests on disk: every load is a fresh copy, every save replaces it.
-    const disk = new Map<string, Project>(others.map((p) => [p.path, structuredClone(p)]));
-    const read = async (path: string): Promise<Project | null> =>
-        disk.has(path) ? structuredClone(disk.get(path) as Project) : null;
-    const write = async (project: Project): Promise<void> =>
-        void disk.set(project.path, structuredClone(project));
-    const stateManager = createMockStateManager({
-        getCurrentProject: jest.fn().mockResolvedValue(made.current),
-        loadProjectFromPath: jest.fn(read),
-        saveProject: jest.fn(write),
-        saveProjectConfigOnly: jest.fn(write),
-    });
-    const context = createMockHandlerContext({ stateManager }) as HandlerContext;
-    const seen: Seen = { paths: [], given: [], writesBefore: [], leaving: [], objects: [] };
-    const deps: DemoDataDeps = {
-        ...made.deps,
-        others: async () => Promise.all(others.map(async (p) => (await read(p.path)) as Project)),
-        changes: async (_context, project) => options.changes?.[project.path],
-        ownNames: async () => ['My Luma'],
-        remove: jest.fn(removal(made.store, made.files, seen, options)),
-    };
-    return {
-        ...made,
-        context,
-        stateManager,
-        disk,
-        deps,
-        seen,
-        handlers: createDemoDataHandlers(deps),
-    };
-}
-type Made = ReturnType<typeof instanceSetUp>;
-
-async function shown(made: Made, websites = [SITE]): Promise<ClearCheck> {
-    const res = await made.handlers['check-demo-data'](made.context, { websites });
-    expect(res.success).toBe(true);
-    return res.data as ClearCheck;
-}
-
-const consent = (
-    token: string,
-    more: Partial<ClearInstanceRequest> = {}
-): ClearInstanceRequest => ({ token, confirm: true, understood: true, ...more });
-const writes = (made: Made): string[] => made.store.sent.map((w) => w.path);
+    consent,
+    createDemoDataHandlers,
+    instanceSetUp,
+    named,
+    on,
+    recordOf,
+    shown,
+    writes,
+    type DemoDataDeps,
+} from './demoDataHandlers-instance.testUtils';
 
 describe('check-demo-data, the instance (step 06 C4)', () => {
     it("lists the instance's websites, each with the projects on THIS instance using it; a website none uses has none", async () => {
@@ -258,6 +105,19 @@ describe('check-demo-data, the instance (step 06 C4)', () => {
 });
 
 describe('clear-commerce-instance (step 06 C4)', () => {
+    // DI-35: the neighbour's uninstall takes the one product that leads to a set and attribute made by hand.
+    it('removes a listed set and attribute whose last product an uninstall took', async () => {
+        const store = sandbox({ products: [WIPER_1], customers: [], orders: [], instance: attributeInstance() });
+        const made = instanceSetUp({ store, records: [[NB, recordOf('nb-pack', SITE, [WIPER_1.sku])], [FAR, FAR_RECORD]] });
+        const check = await shown(made);
+        expect(check.records.product_attributes.removed).toEqual(['wiper_size']);
+
+        const res = await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
+
+        expect(writes(made)).toEqual(['products/attribute-sets/40', 'products/attributes/wiper_size']);
+        expect(res.data).toMatchObject({ removed: { attributeSets: 1, attributes: 1 }, failed: [] });
+    });
+
     it("uninstalls each project's datapack first, each read from disk at its step with its own answer, then wipes", async () => {
         const made = instanceSetUp({ changes: { [NB.path]: NB_CHANGES } });
         const { token } = await shown(made);
@@ -283,14 +143,53 @@ describe('clear-commerce-instance (step 06 C4)', () => {
         expect(res.note).toContain('Each datapack can be installed again from the library.');
     });
 
-    it('hands each removal the products the shown list deletes', async () => {
+    // DI-24 review 4 F3: what another listed pack's record lists, its removal may keep, so this one is not told it goes.
+    it("leaves out of each removal's list what another listed pack's record lists", async () => {
+        const first = instanceSetUp();
+        await first.handlers['clear-commerce-instance'](first.context, consent((await shown(first)).token));
+        const customer = first.seen.leaving[1]?.customers?.[0];
+        expect(customer).toBeDefined();
+        const nbRecord = { ...NB_RECORD, created: [...NB_RECORD.created, { kind: 'customers', id: customer ?? '' }] };
+        const made = instanceSetUp({ records: [[NB, nbRecord], [FAR, FAR_RECORD]] });
+
+        await made.handlers['clear-commerce-instance'](made.context, consent((await shown(made)).token));
+
+        expect(made.seen.leaving[0]?.customers).not.toContain(customer);
+        expect(made.seen.leaving[1]?.customers).toContain(customer);
+    });
+
+    // Review 4 F1: a record that cannot be read never lets a removal take more. Here the clearing stops
+    // before any removal runs; one that turns unreadable later stops it before the next removal
+    // (`demoDataHandlers-instanceRounds.test.ts`).
+    it('uninstalls nothing when another listed pack\'s record cannot be read', async () => {
+        const made = instanceSetUp();
+        const { token } = await shown(made);
+        made.files.data.set(installRecordPath(NB.path, NB_RECORD.pack), '{not json');
+
+        const res = await made.handlers['clear-commerce-instance'](made.context, consent(token));
+
+        expect(res.success).toBe(false);
+        expect(made.seen.leaving).toStrictEqual([]);
+    });
+
+    // DI-24: every kind the shown list deletes, not only its products.
+    it('hands each removal everything the shown list deletes', async () => {
         const made = instanceSetUp();
         const { token } = await shown(made);
 
         await made.handlers['clear-commerce-instance'](made.context, consent(token));
 
         expect(made.seen.leaving[0]).toEqual(made.seen.leaving[1]);
-        expect(made.seen.leaving[0]).toContain('ZZ-ONLY-HERE');
+        const list = expect.any(Array);
+        expect(made.seen.leaving[0]).toEqual({
+            skus: expect.arrayContaining(['ZZ-ONLY-HERE']),
+            customers: list,
+            companies: list,
+            sharedCatalogs: list,
+            customerGroups: list,
+            categories: list,
+            cartRules: list,
+        });
     });
 
     it('never uninstalls a pack also on a website not chosen, and keeps its data on the chosen one too (review 1)', async () => {
@@ -338,10 +237,16 @@ describe('clear-commerce-instance (step 06 C4)', () => {
         const res = await made.handlers['clear-commerce-instance'](made.context, consent(token));
 
         expect(res.success).toBe(true);
+        // Kept part, so it ran once more after the others (DI-24 follow-up), and kept it again.
+        expect(made.seen.paths).toEqual([OPEN.path, NB.path, NB.path]);
         expect(writes(made)).not.toContain('products/ZZ-ONLY-HERE');
-        expect(res.note).toContain(
-            'Part of nb-pack (Neighbour Demo) was left in Commerce on purpose'
-        );
+        // Several packs uninstalled, so the line names its pack (review F2). The raw note cannot show (F1):
+        // a removal's outcome no longer carries it (`DatapackRemoval`, DI-24 follow-up).
+        expect(res.note).toContain('first. Of nb-pack (Neighbour Demo), kept the customer group Wholesale: another demo uses it.');
+        // Its Uninstall row says the same plain line, and no other row carries it (review 2 F6).
+        const rows = (res as { rows?: OperationRow[] }).rows ?? [];
+        const kept = rows.filter((r) => r.problem?.text === 'Kept the customer group Wholesale: another demo uses it.');
+        expect(kept.map((r) => r.label)).toEqual(['Uninstall nb-pack (Neighbour Demo)']);
     });
 
     it('has a project whose pack the service installed stop naming it after a full clearing (review 7)', async () => {
@@ -371,18 +276,30 @@ describe('clear-commerce-instance (step 06 C4)', () => {
         expect(res.note).not.toContain('no longer names a datapack');
     });
 
-    it("uninstalls only the project's current pack: an older pack's record on the chosen website keeps what it lists (re-review 4)", async () => {
-        const older = recordOf('nb-older', SITE, ['ZZ-LONE-VARIANT']);
+    // DI-40: an uninstall finishes what an earlier datapack left, so its record no longer keeps it for good.
+    it("clears what an earlier datapack left on the chosen website, and tells the uninstall to finish those records and no others", async () => {
+        const older = recordOf('nb-older', SITE, ['ZZ-JACKET']);
         const made = instanceSetUp({ records: [[NB, NB_RECORD], [NB, older]] });
         const check = await shown(made);
 
-        const res = await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
+        await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
 
-        const note = 'Neighbour Demo keeps what the older datapack nb-older put on these websites: only its current datapack is uninstalled.';
-        expect(check.instance?.projects.find((p) => p.path === NB.path)?.note).toBe(note);
         expect(made.seen.paths).toEqual([OPEN.path, NB.path]);
-        expect(writes(made)).not.toContain('products/ZZ-LONE-VARIANT');
-        expect(res.note).toContain(note);
+        expect(made.seen.leftoversOn).toEqual([[SITE], [SITE]]);
+        expect(check.records.products?.removed).toContain('ZZ-JACKET');
+        expect(check.records.products?.kept).not.toContain('ZZ-JACKET');
+    });
+
+    it('uninstalls what is left of a datapack the project no longer names, asking nothing about changes', async () => {
+        const made = instanceSetUp({ others: [{ ...NB, datapack: undefined }], records: [[NB, NB_RECORD]] });
+        const check = await shown(made);
+
+        expect(check.instance?.projects.find((p) => p.path === NB.path)?.datapack).toEqual({ name: 'nb-pack' });
+        await made.handlers['clear-commerce-instance'](made.context, consent(check.token));
+
+        expect(made.seen.paths).toEqual([OPEN.path, NB.path]);
+        expect(made.seen.given[1]).toBe('drop');
+        expect(made.seen.objects[1]).toMatchObject({ path: NB.path });
     });
 
     it('stops before any write, and gives the token back, when a listed pack is no longer one to uninstall (re-review 6)', async () => {
@@ -473,7 +390,7 @@ describe('clear-commerce-instance (step 06 C4)', () => {
 
     it('stops before any wipe write when a removal fails, and names the project and its datapack', async () => {
         const made = instanceSetUp({
-            fails: { [NB.path]: { kept: 'Commerce refused the product delete.' } },
+            fails: { [NB.path]: { kept: plain('Commerce refused the product delete.') } },
         });
         const { token } = await shown(made);
 
@@ -490,7 +407,7 @@ describe('clear-commerce-instance (step 06 C4)', () => {
 
     it('lets Retry run with the same token after the third removal failed, reading from disk which packs are already out (review 8)', async () => {
         const third = on(named('third', 'Third Demo', 'third-pack'));
-        const fails = { [third.path]: { kept: 'Commerce refused the product delete.' } };
+        const fails = { [third.path]: { kept: plain('Commerce refused the product delete.') } };
         const made = instanceSetUp({
             others: [NB, third],
             records: [

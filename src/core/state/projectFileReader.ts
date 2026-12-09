@@ -21,6 +21,7 @@ import { stripSecretValues } from '@/core/config/envVarKeys';
 import { UNATTRIBUTED_PICKS_KEY } from '@/core/state/componentApiPicks';
 import projectFileSchema from '@/core/state/config/project-file.schema.json';
 import sharedDemoSchema from '@/core/state/config/shared-demo.schema.json';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import {
     PROJECT_FILE_VERSION,
     SHARED_DEMO_FILE_VERSION,
@@ -39,20 +40,20 @@ export type ReadProjectFileResult =
           /** Set when the file's version is newer than this build knows. */
           newerThanSupported?: boolean;
       }
-    | { ok: false; error: string };
+    | { ok: false; error: PlainText };
 
-const NOT_JSON = "This file couldn't be read. It may have been corrupted.";
-const NOT_A_PROJECT_FILE = "This doesn't appear to be a Demo Builder project file.";
-const NOT_A_DEMO_FILE = "This doesn't appear to be a Demo Builder demo description.";
+const NOT_JSON = plain("This file couldn't be read. It may have been corrupted.");
+const NOT_A_PROJECT_FILE = plain("This doesn't appear to be a Demo Builder project file.");
+const NOT_A_DEMO_FILE = plain("This doesn't appear to be a Demo Builder demo description.");
 
 export type ReadSharedDemoResult =
     | {
           ok: true;
           description: SharedDemoDescription;
           /** Unknown fields and a newer version, in plain words: a warning, never a refusal (D10). */
-          warnings: string[];
+          warnings: PlainText[];
       }
-    | { ok: false; error: string };
+    | { ok: false; error: PlainText };
 
 /**
  * Parse text as a shared-demo description file (`demo.demo-builder.json`).
@@ -75,17 +76,17 @@ export function readSharedDemoDescription(text: string): ReadSharedDemoResult {
     if (!isSharedDemoDescription(parsed)) {
         return { ok: false, error: NOT_A_DEMO_FILE };
     }
-    const warnings: string[] = [];
+    const warnings: PlainText[] = [];
     const known = new Set(Object.keys(sharedDemoSchema.definitions.SharedDemoDescription.properties));
     const unknown = Object.keys(parsed).filter((key) => !known.has(key));
     if (unknown.length > 0) {
         warnings.push(
-            `This demo's description has settings this version of Demo Builder doesn't know: ${unknown.join(', ')}. They were ignored.`,
+            plainLine`This demo's description has settings this version of Demo Builder doesn't know: ${plainName(unknown.join(', '))}. They were ignored.`,
         );
     }
     if (parsed.version > SHARED_DEMO_FILE_VERSION) {
         warnings.push(
-            "This demo's description was written for a newer Demo Builder. What this version understands was used.",
+            plain("This demo's description was written for a newer Demo Builder. What this version understands was used."),
         );
     }
     return { ok: true, description: parsed, warnings };

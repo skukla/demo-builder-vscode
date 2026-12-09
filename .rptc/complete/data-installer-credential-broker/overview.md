@@ -57,8 +57,8 @@ fewer copies of the same power, not more power.
 | Step | Repo | Blocks release? | State |
 |---|---|---|---|
 | `step-01` — `get-commerce-credentials` action behind the existing guard chain | `accs-discovery-service` | Yes | **shipped** — `cbeb51b`, deployed to Stage, live check 11/11 |
-| `step-02` — `resolveCommerceCredentials` gains a broker fallback | this repo | Yes | **done** — `b076a751` + `70ac8a1e` (Diagnostics) |
-| `step-03` — reconcile the provisioning UI with the new path | this repo | Yes | **done** — `6b446d99` |
+| `step-02` — `resolveCommerceCredentials` gains a broker fallback | this repo | Yes | **done** — `9863958f` + `288d1980` (Diagnostics) |
+| `step-03` — reconcile the provisioning UI with the new path | this repo | Yes | **done** — `9c8995c6` |
 | `step-04` — docs + the security note this endpoint deserves | this repo | No | **done** — ADR-014 |
 | `step-05` — **after ship**: probe cross-org reach | probe | No | **answered** — the per-SC credential cannot be entitled at all |
 
@@ -69,7 +69,7 @@ not verification.
 ## Verified live — the credential path, 2026-08-16
 
 A dry run on `bodea-template-test` (ACCS, `eds-accs` stack), against the branch
-build stamped `92c26e6c`, with the log level at Debug:
+build stamped `8bcbcb96`, with the log level at Debug:
 
 ```
 shared credential: obtained from the discovery service
@@ -87,7 +87,7 @@ The channel had to be at Debug to see it — an earlier info-level dump showed n
 ## The write — proven 2026-08-16
 
 The last untested link. A real import on `bodea-template-test`, against the merged
-build `develop@4374a61d`:
+build `develop@71c74384`:
 
 ```
 shared credential: obtained from the discovery service

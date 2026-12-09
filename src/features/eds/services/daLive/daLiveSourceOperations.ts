@@ -16,6 +16,8 @@
 import { DaLiveNetworkError, type DaLiveEntry, type DaLiveSourceResult } from '../types';
 import { DaLiveApiClient } from './daLiveApiClient';
 import { DA_LIVE_BASE_URL, normalizePath } from './daLiveConstants';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -66,12 +68,12 @@ export class DaLiveSourceOperations {
             if (response.status === 429) {
                 const retryAfter = parseInt(response.headers.get('Retry-After') || '60', 10);
                 throw new DaLiveNetworkError(
-                    'Rate limited. Please wait before making more requests.',
+                    plain('Rate limited. Please wait before making more requests.'),
                     retryAfter,
                 );
             }
 
-            throw this.apiClient.createErrorFromResponse(response, 'list directory');
+            throw this.apiClient.createErrorFromResponse(response, plain('list directory'));
         }
 
         return response.json();
@@ -86,6 +88,12 @@ export class DaLiveSourceOperations {
      * @param options - Options {overwrite, contentType}: `contentType` defaults to
      *   `text/html`; a sheet goes as `application/json` to its `.json` path
      * @returns Result with success status and path
+     *
+     * DA.live ALWAYS writes: its source POST ignores the `overwrite` form field and replaces any
+     * page at the path, keeping the old content as a version; only a conditional header can refuse
+     * (adobe/da-admin `src/storage/object/put.js`, read 2026-11-23). So `overwrite` changes nothing
+     * and the 409 branch below does not occur; a caller that must not replace a page has to check
+     * for one first (`daLiveSourceProbe.ts`).
      */
     async createSource(
         org: string,
@@ -215,7 +223,14 @@ export class DaLiveSourceOperations {
         org: string,
         site: string,
         onProgress?: (info: { deleted: number; current: string }) => void,
-    ): Promise<{ success: boolean; deletedCount: number; deletedPaths: string[]; error?: string }> {
+    ): Promise<{
+        success: boolean;
+        deletedCount: number;
+        deletedPaths: string[];
+        /** The raw words, for the log; `said` is the cause in ours, when it is known. */
+        error?: string;
+        said?: PlainText;
+    }> {
         const filePaths: string[] = [];
         const dirPaths: string[] = [];
 
@@ -290,6 +305,7 @@ export class DaLiveSourceOperations {
                 deletedCount: filePaths.length,
                 deletedPaths: filePaths,
                 error: (error as Error).message,
+                said: knownCause(error),
             };
         }
     }
@@ -327,6 +343,26 @@ export class DaLiveSourceOperations {
         return bytes > maxBytes
             ? { status: response.status, body: body.slice(0, maxBytes), bytes, truncated: true }
             : { status: response.status, body, bytes, truncated: false };
+    }
+
+    /**
+     * A source document's saved versions (DA.live's `versionlist`), as DA.live
+     * answers: who saved each and when. Read-only. A 404 means the document has
+     * no history or does not exist; DA.live does not say which.
+     */
+    async readVersionList(
+        org: string,
+        site: string,
+        path: string,
+    ): Promise<{ status: number; versions: unknown }> {
+        const token = await this.apiClient.getImsToken();
+        const url = `${DA_LIVE_BASE_URL}/versionlist/${org}/${site}/${normalizePath(path)}`;
+        const response = await this.apiClient.fetchWithRetry(url, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) return { status: response.status, versions: null };
+        return { status: response.status, versions: await response.json() };
     }
 
     /**

@@ -26,11 +26,13 @@ import * as path from 'path';
 import { promisify } from 'util';
 import * as vscode from 'vscode';
 import { isManagedStorefrontFile } from './managedStorefrontFiles';
+import { NO_PROJECT_LOADED } from '@/commands/commandRefusals';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { COMPONENT_IDS } from '@/core/constants';
 import { PollingService } from '@/core/shell/pollingService';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { reportStep } from '@/core/utils/operationStepChannel';
+import { plain, plainJoin, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
     askDuringOperation,
@@ -57,7 +59,7 @@ const execFile = promisify(childProcess.execFile);
  */
 export interface SyncStorefrontOutcome {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     /** No commit message, or a refusal the command already reported. */
     cancelled?: boolean;
 }
@@ -112,14 +114,14 @@ export class SyncStorefrontCommand extends BaseCommand {
     async execute(): Promise<SyncStorefrontOutcome> {
         const project = await this.stateManager.getCurrentProject();
         if (!project) {
-            await this.showWarning('No project loaded.');
-            return { success: false, error: 'No project loaded.', cancelled: true };
+            await this.showWarning(NO_PROJECT_LOADED);
+            return { success: false, error: NO_PROJECT_LOADED, cancelled: true };
         }
 
         const storefrontPath = project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT]?.path;
         if (!storefrontPath) {
             const error =
-                'This project does not have an EDS storefront — Sync Storefront only applies to EDS projects.';
+                plain('This project does not have an EDS storefront — Sync Storefront only applies to EDS projects.');
             await this.showError(error);
             return { success: false, error };
         }
@@ -128,7 +130,7 @@ export class SyncStorefrontCommand extends BaseCommand {
             await fsPromises.stat(path.join(storefrontPath, '.git'));
         } catch {
             const error =
-                'Storefront repository not initialized. Re-create the project or run the EDS setup step.';
+                plain('Storefront repository not initialized. Re-create the project or run the EDS setup step.');
             await this.showError(error);
             return { success: false, error };
         }
@@ -186,8 +188,8 @@ export class SyncStorefrontCommand extends BaseCommand {
         });
 
         if (rulesetRejection) {
-            await this.showError(rulesetRejection.message, rulesetRejection);
-            return { success: false, error: rulesetRejection.message };
+            await this.showError(rulesetRejection.plain, rulesetRejection);
+            return { success: false, error: rulesetRejection.plain };
         }
 
         // Report the plain-sync outcome AFTER the progress notification closes.
@@ -255,7 +257,7 @@ export class SyncStorefrontCommand extends BaseCommand {
                 return;
             }
             await this.showError(
-                'Could not automatically resolve the configuration update. Your local changes are intact.',
+                plain('Could not automatically resolve the configuration update. Your local changes are intact.'),
             );
             return;
         }
@@ -263,11 +265,12 @@ export class SyncStorefrontCommand extends BaseCommand {
         // Conflict path — open Source Control, poll until clear, decide based on user action.
         const action = await askDuringOperation(
             {
-                title: 'Resolve the Conflicts',
-                message:
-                    'Demo Builder pulled the latest changes and found conflicts that need your input. ' +
-                    'Resolve each conflict in the Source Control panel (Accept Current / Incoming / Both buttons), ' +
-                    'then click Continue. Cancel undoes the pull and leaves your storefront exactly as it was.',
+                title: plain('Resolve the Conflicts'),
+                message: plainJoin([
+                    plain('Demo Builder pulled the latest changes and found conflicts that need your input.'),
+                    plain('Resolve each conflict in the Source Control panel (Accept Current / Incoming / Both buttons),'),
+                    plain('then click Continue. Cancel undoes the pull and leaves your storefront exactly as it was.'),
+                ]),
             },
             'Continue',
             'Cancel and Reset',
@@ -293,7 +296,7 @@ export class SyncStorefrontCommand extends BaseCommand {
         } catch (err) {
             await this.safeAbortRebase(storefrontPath);
             await this.showError(
-                'Timed out waiting for conflict resolution. Your local changes are intact. Try Sync Storefront again when ready.',
+                plain('Timed out waiting for conflict resolution. Your local changes are intact. Try Sync Storefront again when ready.'),
                 err instanceof Error ? err : undefined,
             );
             return;
@@ -305,7 +308,7 @@ export class SyncStorefrontCommand extends BaseCommand {
         } catch (err) {
             await this.safeAbortRebase(storefrontPath);
             await this.showError(
-                'Could not continue the rebase. Your local changes are intact.',
+                plain('Could not continue the rebase. Your local changes are intact.'),
                 err instanceof Error ? err : undefined,
             );
             return;
@@ -427,14 +430,14 @@ export class SyncStorefrontCommand extends BaseCommand {
                 // Push succeeded; Helix preview/publish failed. The repo is in
                 // a consistent state — surface the partial success as a warning.
                 await this.showWarning(
-                    'Pushed to GitHub but the Helix preview/publish step failed. Run Sync Storefront again or republish from the dashboard.',
+                    plain('Pushed to GitHub but the Helix preview/publish step failed. Run Sync Storefront again or republish from the dashboard.'),
                 );
                 this.logger.warn('[SyncStorefront] Helix step failed after successful push', err);
                 return;
             }
             // PushRejectedError or GitOperationError — push itself failed.
             await this.showError(
-                'Push failed after resolving conflicts. Your local changes are intact.',
+                plain('Push failed after resolving conflicts. Your local changes are intact.'),
                 err instanceof Error ? err : undefined,
             );
             return;

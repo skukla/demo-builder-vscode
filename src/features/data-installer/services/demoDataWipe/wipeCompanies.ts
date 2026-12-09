@@ -29,6 +29,7 @@ import { companyMembers } from '../demoBuilderEngine/companiesKind';
 import { readOrNull, segment } from '../demoBuilderEngine/kindContext';
 import { readCustomerOrderViews } from './wipeReads';
 import type { WipeScope } from './wipeScope';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import type { CommerceCompany, CommerceCustomer, CommerceGet } from '@/types/commerceWire';
 
 /** A company a wipe removes, and everyone who goes with it. */
@@ -51,14 +52,15 @@ export interface CompanyDecision {
 /** What deciding the companies is handed. */
 export interface CompanyInputs {
     scope: WipeScope;
-    /** The chosen websites' customers in a company, as read. */
-    inCompany: readonly CommerceCustomer[];
+    /** The companies to decide: those the chosen websites' customers name, or one an uninstall asks about (DI-40). */
+    companyIds: readonly number[];
     /** Every customer of a chosen website no install record lists. */
     wholeCustomerIds: ReadonlySet<number>;
     recorded: { companies: ReadonlySet<string>; customers: ReadonlySet<string> };
 }
 
-const companyIdOf = (customer: CommerceCustomer): number => Number(customer.extension_attributes?.company_attributes?.company_id ?? 0);
+/** The company a customer is in; 0 for none. */
+export const companyIdOf = (customer: CommerceCustomer): number => Number(customer.extension_attributes?.company_attributes?.company_id ?? 0);
 
 /** Whether the company stays, once who is in it is known. */
 async function stays(get: CommerceGet, everyone: readonly number[], inputs: CompanyInputs): Promise<boolean> {
@@ -74,18 +76,17 @@ async function judge(get: CommerceGet, id: number, inputs: CompanyInputs, decide
     const name = company.company_name ?? `company ${id}`;
     if (inputs.recorded.companies.has(String(id))) return void decided.kept.push(name);
     const admin = company.super_user_id;
-    if (admin === undefined) throw new Error(`Commerce did not name the admin of the company ${name}.`);
+    if (admin === undefined) throw new PlainError(plainLine`Commerce did not name the admin of the company ${plainName(name)}.`);
     const everyone = [...new Set([Number(admin), ...(await companyMembers(get, String(id)))])];
     if (await stays(get, everyone, inputs)) return void decided.kept.push(name);
     decided.remove.push({ id: String(id), name, memberIds: everyone.map(String), ...(company.customer_group_id === undefined ? {} : { groupId: Number(company.customer_group_id) }) });
 }
 
-/** Decide every company the chosen websites' customers name. Reads only; a read that fails leaves them all. */
+/** Decide each company. Reads only; a read that fails leaves them all. */
 export async function decideCompanies(get: CommerceGet, inputs: CompanyInputs): Promise<CompanyDecision> {
     const decided: CompanyDecision = { remove: [], kept: [] };
-    const ids = [...new Set(inputs.inCompany.map(companyIdOf))];
     try {
-        for (const id of ids) await judge(get, id, inputs, decided);
+        for (const id of new Set(inputs.companyIds)) await judge(get, id, inputs, decided);
     } catch (error) {
         return { remove: [], kept: [...decided.kept, ...decided.remove.map((c) => c.name)], failed: error };
     }

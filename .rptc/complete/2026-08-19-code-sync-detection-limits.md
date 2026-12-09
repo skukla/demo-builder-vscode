@@ -3,21 +3,21 @@
 > ## ARCHIVED 2026-08-23 — pure reference now; both proposals resolved, one citation dead
 >
 > The one live proposal (gate Continue on the install-link click) was BUILT
-> (`d70ef9b5`, 2026-08-20) and deliberately REVERTED the same day (`28c385b7`);
+> (`fcb39d19`, 2026-08-20) and deliberately REVERTED the same day (`5d9a0f10`);
 > the current code carries the argument against re-proposing it
 > (`repoSelectionInline.helpers.tsx`: "A forced click on top of an inference we
 > know is unreliable bought friction, not safety" — only a MEASURED missing App,
 > inner `code.status` 404, gates). Proposal A was rejected on filing day.
 > Also: `siteUnknownReason.ts`, which the kickoff prompt below cites as
-> load-bearing, was DELETED in `111fc968` (2026-08-20) when its last consumer
+> load-bearing, was DELETED in `547d159a` (2026-08-20) when its last consumer
 > went; the outer-404 containment now lives in `checkGitHubAppHandler.ts`
 > (`httpNotFound === true`). The reference half — the two-level status reading,
 > the GitHub API dead ends, the token-type limit — re-measured current and
 > survives in the docblocks of `githubAppService.ts` and
 > `appInstallationResolver.ts`.
 
-**Filed:** 2026-08-19, from the `kukla-bodea` field report.
-**Severity:** low as it now stands — the fabrication is contained (`fa7d2b4f`).
+**Filed:** 2026-08-19, from the `acme-bodea` field report.
+**Severity:** low as it now stands — the fabrication is contained (`7028c21d`).
 Filed so nobody re-derives this from scratch, and so nobody "fixes" the detector
 by reaching for an API that cannot answer.
 
@@ -49,7 +49,7 @@ area has come from.
 Measured 2026-08-19, unauthenticated, with a control:
 
 ```
-skukla/kukla-bodea      -> 404  x-error: [admin] no such site
+skukla/acme-bodea      -> 404  x-error: [admin] no such site
 skukla/team-bodea-demo  -> 401  x-error: [admin] not authenticated
 ```
 
@@ -98,7 +98,7 @@ Both measured 2026-08-19; do not re-try these hoping for a different answer:
   its private key. `aem-code-sync` is **Adobe's** App; we do not have it and
   will not get it.
 - `GET /repos/{o}/{r}/commits/{ref}/check-runs` and `/statuses` — Code Sync
-  posts neither. (On `kukla-bodea` this returned `422 No commit found for SHA:
+  posts neither. (On `acme-bodea` this returned `422 No commit found for SHA:
   main`, which is how the missing branch was found.)
 
 Scopes held: `repo`, `user`, `read:org`, `delete_repo`, `workflow`
@@ -173,7 +173,7 @@ And it buys nothing even if adopted. Concluding the site exists still leaves
 "site exists, App unknown" state that no caller can act on differently.
 Meanwhile `undetermined` already produces a credential-specific message through
 `buildUndeterminedAppCheckError`; the generic "Adobe did not answer" wording
-that prompted all of this came from the 404 path, fixed in `fa7d2b4f`.
+that prompted all of this came from the 404 path, fixed in `7028c21d`.
 
 Zero gain, and it edits the one classifier with a documented field failure
 behind it — `appInstallationResolver`'s docblock records a user told **eleven

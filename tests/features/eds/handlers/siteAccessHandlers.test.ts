@@ -238,7 +238,7 @@ describe('waitForSiteAccess', () => {
 
         const result = await siteAccessHandlers.waitForSiteAccess(makeContext(PROJECT));
 
-        expect((result.data as SiteAccessChangeResult).notice.message).toMatch(/Sign in to DA.live/);
+        expect((result.data as SiteAccessChangeResult).notice.message).toMatch(/not signed in to DA.live/);
     });
 });
 

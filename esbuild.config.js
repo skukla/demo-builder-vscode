@@ -85,7 +85,7 @@ const LAYER_ORDER = '@layer reset, vendor, theme, overrides;';
  *
  * Our rules sit in `@layer theme`. Spectrum's arrive unlayered, and an UNLAYERED
  * normal declaration beats a LAYERED one however specific the layered rule is —
- * which is why this codebase carries ~1,300 `!important`. Wrapping Spectrum in
+ * which is why this codebase carries so many `!important`. Wrapping Spectrum in
  * `@layer vendor` puts it below `theme`, so our rules win on their own merits and
  * the `!important` can eventually go.
  *
@@ -278,6 +278,27 @@ function runMcpProxyBuild() {
 }
 
 // ---------------------------------------------------------------------------
+// Uninstall script (`vscode:uninstall` in package.json): VS Code runs it with plain
+// Node after the extension is uninstalled, so it must load no vscode (AI-84)
+// ---------------------------------------------------------------------------
+function runUninstallBuild() {
+    return startContext('uninstall', {
+        entryPoints: ['src/uninstall.ts'],
+        bundle: true,
+        format: 'cjs',
+        minify: production,
+        sourcemap: !production,
+        sourcesContent: false,
+        platform: 'node',
+        outfile: 'dist/uninstall.js',
+        external: ['fs', 'path', 'os'],
+        plugins: [aliasPlugin],
+        logLevel: 'info',
+        metafile: true,
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Webview UI builds (one IIFE bundle per entry point)
 // ---------------------------------------------------------------------------
 const WEBVIEW_ENTRIES = {
@@ -324,7 +345,7 @@ function pick(entries, names) {
 /**
  * Two contexts, because the vendor wrapper is a per-BUILD plugin option and one
  * build cannot vary it per entry. Both write to the same outdir with the same
- * entryNames, so the eight bundles land exactly where they always did.
+ * entryNames, so the bundles land exactly where they always did.
  */
 function runWebviewBuild() {
     const layered = LAYERED_VENDOR_ENTRIES;
@@ -457,6 +478,7 @@ async function main() {
     if (buildExtension) {
         tasks.push(runExtensionBuild());
         tasks.push(runMcpProxyBuild());
+        tasks.push(runUninstallBuild());
     }
     if (buildWebviews) {
         tasks.push(runWebviewBuild());

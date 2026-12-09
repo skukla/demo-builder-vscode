@@ -52,8 +52,13 @@ for weeks on its own stale heading list, and the citation scan calling a
 node .rptc/plans/pattern-conformance-audit/harness/check-ledger.mjs
 ```
 
-The other four instruments in this harness — `program-metrics`, `craft-census`,
-`test-census` and `classify` — are unaffected and still registered. That is also why
-this plan directory stays in `plans/` rather than moving to `complete/`: four live
-instruments live here, so the directory is in service even though the audit is done.
+The other instruments in this harness, `program-metrics`, `craft-census` and `classify`,
+are unaffected and still registered. That is also why this plan directory stays in
+`plans/` rather than moving to `complete/`: live instruments live here, so the directory
+is in service even though the audit is done.
+
+`test-census` was removed on 2026-12-04 (PL-107). It asked whether each file waiting to be
+converted had a suite that could object; that queue is empty, and the script crashed on the
+ledger field that went with it. `craft-census.json` stopped being committed the same day:
+every run rewrites all of it, and the two readers run the census first.
 

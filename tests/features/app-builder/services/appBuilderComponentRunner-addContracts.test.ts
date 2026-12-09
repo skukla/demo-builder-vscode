@@ -13,6 +13,8 @@
  */
 
 import { mockWithOrgContext } from './appBuilderComponentRunner.orgContextMock';
+import { plain } from '@/core/utils/plainText';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { Project } from '@/types/base';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { TransformedComponentDefinition } from '@/types/components';
@@ -61,8 +63,10 @@ function persistedEntry(deps: ReturnType<typeof createDeps>, id: string) {
 // cloneAndInstall — every way an install can fail to hand back a usable path
 // =============================================================================
 
+const NOT_INSTALLED = "Couldn't download or install Commerce Mesh.";
+
 describe('addAppBuilderComponent — the install must hand back a path', () => {
-    it("surfaces the installer's OWN error, and deploys nothing", async () => {
+    it("says the install failed, hands the installer's OWN words to an agent, and deploys nothing", async () => {
         const project = createProject();
         const deps = createDeps();
         deps.componentManager.installComponent.mockResolvedValue({
@@ -72,18 +76,36 @@ describe('addAppBuilderComponent — the install must hand back a path', () => {
 
         const result = await addAppBuilderComponent(project, MESH_ENTRY, deps);
 
-        expect(result).toEqual({ success: false, error: 'npm install refused: engine-strict' });
+        expect(result).toEqual({
+            success: false,
+            error: NOT_INSTALLED,
+            agentDetail: 'npm install refused: engine-strict',
+        });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 
-    it('falls back to the standard message when the installer names no reason', async () => {
+    it("keeps the installer's own sentence when it said one", async () => {
+        const deps = createDeps();
+        deps.componentManager.installComponent.mockResolvedValue({
+            success: false,
+            error: 'Git clone failed: fatal: repository not found',
+            said: plain('Failed to download Commerce Mesh.'),
+        });
+
+        const result = await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
+
+        expect(result.error).toBe('Failed to download Commerce Mesh.');
+        expect(result.agentDetail).toContain('repository not found');
+    });
+
+    it('says the same when the installer names no reason', async () => {
         const project = createProject();
         const deps = createDeps();
         deps.componentManager.installComponent.mockResolvedValue({ success: false });
 
         const result = await addAppBuilderComponent(project, MESH_ENTRY, deps);
 
-        expect(result).toEqual({ success: false, error: 'Component installation failed.' });
+        expect(result).toEqual({ success: false, error: NOT_INSTALLED });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 
@@ -96,7 +118,7 @@ describe('addAppBuilderComponent — the install must hand back a path', () => {
 
         const result = await addAppBuilderComponent(project, MESH_ENTRY, deps);
 
-        expect(result).toEqual({ success: false, error: 'Component installation failed.' });
+        expect(result).toEqual({ success: false, error: NOT_INSTALLED });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 
@@ -118,7 +140,7 @@ describe('addAppBuilderComponent — the install must hand back a path', () => {
 
         const result = await addAppBuilderComponent(project, MESH_ENTRY, deps);
 
-        expect(result).toEqual({ success: false, error: 'Component installation failed.' });
+        expect(result).toEqual({ success: false, error: NOT_INSTALLED });
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 });
@@ -371,8 +393,23 @@ describe('addAppBuilderComponent — a collaborator that throws', () => {
 
         const result = await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
 
-        expect(result).toEqual({ success: false, error: 'org services timed out' });
+        expect(result).toEqual({
+            success: false,
+            error: "Couldn't finish adding Commerce Mesh.",
+            agentDetail: 'org services timed out',
+        });
         expect(deps.deployMesh).not.toHaveBeenCalled();
+    });
+
+    it("a deploy that fails hands its own words to an agent, beside the sentence (PL-124)", async () => {
+        const error = plain("Couldn't deploy the API Mesh.");
+        const deps = createDeps({
+            deployMesh: jest.fn().mockResolvedValue({ success: false, error, agentDetail: 'aio exited 1' }),
+        });
+
+        const result = await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
+
+        expect(result).toEqual({ success: false, error, agentDetail: 'aio exited 1' });
     });
 });
 
@@ -387,8 +424,13 @@ describe('addAppBuilderComponent — an Adobe permission refusal', () => {
 
     it('returns and records the plain sentence', async () => {
         const project = createProject();
+        // As the app deploy answers it: the refusal in plain words, the CLI's beside them.
         const deps = createDeps({
-            deployApp: jest.fn().mockResolvedValue({ success: false, error: REFUSAL }),
+            deployApp: jest.fn().mockResolvedValue({
+                success: false,
+                error: explainAdobeAccessFailure(REFUSAL),
+                agentDetail: REFUSAL,
+            }),
         });
 
         const result = await addAppBuilderComponent(project, INTEGRATION_ENTRY, deps);

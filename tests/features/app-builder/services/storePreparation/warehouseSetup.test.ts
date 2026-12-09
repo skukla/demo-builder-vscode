@@ -9,7 +9,7 @@ import { MOVE_STOCK_MANUAL, warehouseSetup, warehouseFor } from '@/features/app-
 import { fingerprintRow } from '@/features/data-installer/services/demoBuilderEngine/fingerprint';
 import type { CommerceInventorySource, CommerceInventorySourceList, CommerceInventoryStockList, CommerceStockSourceLinkList } from '@/types/commerceWire';
 
-const DEPS = { websiteCode: 'acme', erpNames: ['Tailspin ERP', 'Accuform ERP'] };
+const DEPS = { websiteCode: 'acme', erpNames: ['Tailspin ERP', 'Wingtip ERP'] };
 
 function store(sources: CommerceInventorySourceList = SOURCES_DEFAULT_ONLY, stocks: CommerceInventoryStockList = STOCKS_DEFAULT_ONLY, links: CommerceStockSourceLinkList = LINKS_DEFAULT_ONLY) {
     return commerceFake(
@@ -62,13 +62,13 @@ describe('preview', () => {
         expect(await warehouseSetup.preview({ commerce, ...DEPS })).toEqual({
             changes: [
                 'Create Tailspin Warehouse',
-                'Create Accuform Warehouse',
+                'Create Wingtip Warehouse',
                 'Create acme Stock, a stock the website sells from',
                 'Add Tailspin Warehouse to acme Stock',
-                'Add Accuform Warehouse to acme Stock',
+                'Add Wingtip Warehouse to acme Stock',
             ],
             // The preview's one plain sentence: the screen shows it, not the lines above.
-            summary: 'Add Tailspin Warehouse and Accuform Warehouse to a new stock, acme Stock',
+            summary: 'Add Tailspin Warehouse and Wingtip Warehouse to a new stock, acme Stock',
             manual: MOVE_STOCK_MANUAL,
         });
     });
@@ -80,8 +80,8 @@ describe('preview', () => {
             { items: [...(LINKS_DEFAULT_ONLY.items ?? []), { stock_id: 3, source_code: 'tailspin_warehouse', priority: 1 }] },
         );
         expect((await warehouseSetup.preview({ commerce, ...DEPS })).changes).toEqual([
-            'Create Accuform Warehouse',
-            'Add Accuform Warehouse to Acme Stock',
+            'Create Wingtip Warehouse',
+            'Add Wingtip Warehouse to Acme Stock',
         ]);
     });
 
@@ -117,7 +117,8 @@ describe('apply', () => {
             return null;
         });
         const applied = await warehouseSetup.apply({ commerce, websiteCode: 'acme', erpNames: ['Tailspin ERP'] });
-        expect(applied.rejected).toEqual(['Create acme Stock: Commerce answered 400 for inventory/stocks: no']);
+        expect(applied.rejected).toEqual(["Couldn't create acme Stock."]);
+        expect(applied.reasons).toEqual(["Couldn't create acme Stock: Commerce answered 400 for inventory/stocks: no"]);
         expect(applied.record).toEqual({ kind: 'warehouse', createdSources: ['tailspin_warehouse'], links: [] });
     });
 });
@@ -292,6 +293,10 @@ describe('undo', () => {
         commerce.get.mockRejectedValue(new Error('Commerce answered 503 for inventory/sources'));
         const undone = await warehouseSetup.undo({ commerce, ...DEPS }, MADE_RECORD);
         expect(commerce.send).not.toHaveBeenCalled();
-        expect(undone).toEqual({ changes: [], rejected: ["Read the store's warehouses: Commerce answered 503 for inventory/sources"] });
+        expect(undone).toEqual({
+            changes: [],
+            rejected: ["Couldn't read the store's warehouses."],
+            reasons: ["Couldn't read the store's warehouses: Commerce answered 503 for inventory/sources"],
+        });
     });
 });

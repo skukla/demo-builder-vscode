@@ -32,6 +32,7 @@ import { createMockHandlerContext } from '../../../helpers/handlerContextTestHel
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
 import { memoryFiles } from '../services/demoBuilderEngine/demoBuilderEngine.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { PROJECT_RECORDS, sandbox } from '../services/demoDataWipe/wipe.testUtils';
 
 const mockedSettle = settleChangesBeforeRemoval as jest.MockedFunction<
@@ -115,7 +116,7 @@ it('keeps the project naming its datapack, and writes nothing, when the changes 
     const { handlers, context, stateManager, store, current } = setUp();
     const token = ((await handlers['check-demo-data'](context)).data as ClearCheck).token;
     mockedSettle.mockResolvedValueOnce({
-        response: { success: false, error: 'The library is not answering.' },
+        response: { success: false, error: plain('The library is not answering.') },
     });
 
     const res = await handlers['clear-demo-data'](context, { token, confirm: true });
@@ -140,7 +141,8 @@ describe('Clear Commerce Instance through the real removal (step 06 C4)', () => 
     const OTHER = withUrl(createMockProject({ ...PROJECT, name: 'neighbour', path: '/nonexistent/projects/neighbour', datapack: { name: 'nb-pack', version: '1' } }));
     const OTHER_RECORD = { ...PROJECT_RECORDS[0], pack: { name: 'nb-pack', version: '1' }, created: [{ kind: 'products', id: 'ZZ-ONLY-HERE' }] };
 
-    it("saves the other project's manifest naming no datapack without making it the open project", async () => {
+    /** Both projects' packs uninstalled through the real removal; `meanwhile` changes the store as they go. */
+    async function instanceRun(meanwhile: (store: ReturnType<typeof sandbox>) => void = () => undefined) {
         const store = sandbox();
         const files = memoryFiles({
             [installRecordPath(OPEN.path, PROJECT_RECORDS[0].pack)]: JSON.stringify(PROJECT_RECORDS[0]),
@@ -171,17 +173,36 @@ describe('Clear Commerce Instance through the real removal (step 06 C4)', () => 
             const pack = { name: project.datapack?.name ?? '', version: '1' };
             removed.push(pack.name);
             files.data.delete(installRecordPath(pathOf[pack.name] ?? '', pack));
+            meanwhile(store);
             return { ran: true, outcome: 'success' };
         });
         const handlers = createDemoDataHandlers(deps);
         const token = ((await handlers['check-demo-data'](context, { websites: ['tailspin_test_website'] })).data as ClearCheck).token;
-
         const res = await handlers['clear-commerce-instance'](context, { token, confirm: true, understood: true });
+        return { res, removed, stateManager };
+    }
+
+    it("saves the other project's manifest naming no datapack without making it the open project", async () => {
+        const { res, removed, stateManager } = await instanceRun();
 
         expect(res.success).toBe(true);
         expect(removed).toEqual(['zz-test', 'nb-pack']);
         // The open project through the ordinary save; the other written to disk only, the pointer unmoved.
         expect(stateManager.saveProject.mock.calls.map(([p]) => p.path)).toEqual([OPEN.path]);
         expect(stateManager.saveProjectConfigOnly.mock.calls.map(([p]) => [p.path, p.datapack])).toEqual([[OTHER.path, undefined]]);
+    });
+
+    // A refusal after the uninstalls ran says what already came out, then what to do (owner, 2026-11-29).
+    it('says which datapacks were uninstalled but that the rest was not cleared, when the store changed meanwhile', async () => {
+        const appears = (store: ReturnType<typeof sandbox>): void =>
+            void store.data.customers.push({ id: 99, email: 'new@example.com', firstname: 'N', lastname: 'W', website_id: 5 });
+
+        const { res } = await instanceRun(appears);
+
+        expect(res.success).toBe(false);
+        expect(res.error).toBe(
+            "zz-test (zz-tester) and nb-pack (neighbour) were uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.",
+        );
+        expect(res.offer).toStrictEqual({ action: 'clear-again', window: 'instance' });
     });
 });

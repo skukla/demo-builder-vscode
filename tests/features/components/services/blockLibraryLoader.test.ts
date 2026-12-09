@@ -20,7 +20,7 @@ import {
     getBlockLibraryContentSource,
     getBlockLibraryName,
     isBlockLibraryAvailableForPackage,
-    withAlwaysIncludedBlockLibraries,
+    projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
 import type { Stack } from '@/types/stacks';
 
@@ -160,26 +160,42 @@ describe('blockLibraryLoader', () => {
         });
     });
 
-    describe('withAlwaysIncludedBlockLibraries (owner, 2026-10-15)', () => {
+    describe('projectBlockLibraries (owner, 2026-10-15)', () => {
         // Demo Builder Blocks carries catalog-menu, the nav built from the Commerce
         // category tree that category pages rely on: every storefront gets it,
         // whatever was ticked, and it is never offered as a choice.
         it('adds the always-included library to what was ticked', () => {
-            expect(withAlwaysIncludedBlockLibraries(['demo-team-blocks'], 'citisignal')).toEqual([
+            expect(projectBlockLibraries(['demo-team-blocks'], 'citisignal')).toEqual([
                 'demo-team-blocks',
                 'demo-builder-blocks',
             ]);
         });
 
         it('adds it when nothing was ticked, and to a project that never recorded a choice', () => {
-            expect(withAlwaysIncludedBlockLibraries([], 'bodea')).toEqual(['demo-builder-blocks']);
-            expect(withAlwaysIncludedBlockLibraries(undefined, 'starter')).toEqual(['demo-builder-blocks']);
+            expect(projectBlockLibraries([], 'starter')).toEqual(['demo-builder-blocks']);
+            expect(projectBlockLibraries(undefined, 'starter')).toEqual(['demo-builder-blocks']);
         });
 
         it('never lists it twice', () => {
-            expect(withAlwaysIncludedBlockLibraries(['demo-builder-blocks'], 'starter')).toEqual([
+            expect(projectBlockLibraries(['demo-builder-blocks'], 'starter')).toEqual([
                 'demo-builder-blocks',
             ]);
+        });
+
+        // EDS-119 (GitHub issue #4, part 2): an agent's create_project records no choice, and
+        // this answered only Demo Builder Blocks for Bodea, so the storefront got none of the
+        // package's own blocks. The wizard got them only because it ticks natives itself.
+        it("adds the package's native library when nothing was ticked: the agent's create", () => {
+            expect(projectBlockLibraries([], 'bodea')).toEqual(['bodea-blocks', 'demo-builder-blocks']);
+            expect(projectBlockLibraries(undefined, 'bodea')).toEqual(['bodea-blocks', 'demo-builder-blocks']);
+        });
+
+        it("answers the wizard's selection, which already names the native, the same way", () => {
+            expect(projectBlockLibraries(['bodea-blocks'], 'bodea')).toEqual(['bodea-blocks', 'demo-builder-blocks']);
+        });
+
+        it('CONTROL: a library native to another package is not added', () => {
+            expect(projectBlockLibraries([], 'citisignal')).not.toContain('bodea-blocks');
         });
     });
 

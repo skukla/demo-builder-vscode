@@ -16,6 +16,7 @@ import { repairSiteConfig } from '@/features/eds/services/configService/repairSi
 import type { RepairSiteConfigParams } from '@/features/eds/services/configService/repairSiteConfigHeadless';
 import type { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import { DaLiveAuthError } from '@/features/eds/services/types';
+import { plain } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
@@ -159,27 +160,42 @@ describe('repairSiteConfig', () => {
         expect(result.lostGrants).toEqual(['a****@x.test']);
     });
 
-    it("prefers the service's own words over a synthesized message", async () => {
+    it('says the sentence the write gave, over one of its own', async () => {
         // The capture-refusal text ("Could not read the current site
         // administrators…") never reached anyone while this synthesized over it.
         mockRegisterSiteConfig.mockResolvedValue({
             registered: false,
             statusCode: 500,
             error: 'Could not read the current site administrators',
+            said: plain('Could not read the current site administrators'),
         });
 
         const result = await run();
 
         expect(result.error).toBe('Could not read the current site administrators');
+        expect(result).not.toHaveProperty('agentDetail');
+    });
+
+    it("keeps the service's raw answer for an agent and says ours", async () => {
+        const raw = 'Configuration Service error (500): <html>upstream</html>';
+        mockRegisterSiteConfig.mockResolvedValue({ registered: false, statusCode: 500, error: raw });
+
+        expect(await run()).toMatchObject({
+            error: "The Configuration Service didn't accept the change.",
+            agentDetail: raw,
+        });
     });
 
     it('maps a dead DA.live session to failed, not not_authorized', async () => {
-        mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError('session expired'));
+        mockRegisterSiteConfig.mockRejectedValue(
+            new DaLiveAuthError(plain('session expired'), 'session expired: 401'),
+        );
 
         const result = await run();
 
         expect(result.status).toBe('failed');
-        expect(result.error).toContain('session expired');
+        expect(result.error).toBe('Your DA.live sign-in has ended. Sign in to DA.live, then repair it again.');
+        expect(result.agentDetail).toBe('session expired: 401');
     });
 
     it('refuses a project with no EDS storefront', async () => {
@@ -202,7 +218,7 @@ describe('repairSiteConfig', () => {
      */
     describe('lost grants ride out on every exit that can carry them', () => {
         it('carries them out on a dead DA.live session', async () => {
-            const authError = new DaLiveAuthError('session expired');
+            const authError = new DaLiveAuthError(plain('session expired'));
             authError.lostGrants = ['a****@x.test'];
             mockRegisterSiteConfig.mockRejectedValue(authError);
 
@@ -213,7 +229,7 @@ describe('repairSiteConfig', () => {
         });
 
         it('omits the key entirely when a dead session lost none', async () => {
-            mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError('session expired'));
+            mockRegisterSiteConfig.mockRejectedValue(new DaLiveAuthError(plain('session expired')));
 
             const result = await run();
 
@@ -254,14 +270,14 @@ describe('repairSiteConfig', () => {
         await expect(run()).rejects.toThrow('socket hang up');
     });
 
-    it('synthesizes a message naming the status when the service gave none', async () => {
+    it('names the status for an agent when the service gave no words', async () => {
         // The fallback is the only thing a caller has to go on when the service
         // answers with a bare status, so the status has to reach it.
         mockRegisterSiteConfig.mockResolvedValue({ registered: false, statusCode: 500 });
 
         const result = await run();
 
-        expect(result.error).toBe('Configuration Service refused the write (500)');
+        expect(result.agentDetail).toBe('Configuration Service refused the write (500)');
     });
 
     it('says "unknown" rather than nothing when there is no status either', async () => {
@@ -269,7 +285,9 @@ describe('repairSiteConfig', () => {
 
         const result = await run();
 
-        expect(result.error).toBe('Configuration Service refused the write (unknown)');
+        expect(result.agentDetail).toBe('Configuration Service refused the write (unknown)');
+        // No status, so nothing was refused: a timeout or a dropped connection.
+        expect(result.error).toBe('The Configuration Service did not answer.');
     });
 
     /**

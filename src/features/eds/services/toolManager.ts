@@ -26,6 +26,7 @@ import {
 import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
+import { NO_ANSWER_IN_TIME, plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
 
@@ -319,8 +320,10 @@ export class ToolManager {
 
             if (result.code !== 0) {
                 throw new ToolManagerError(
-                    `Failed to clone tool: ${result.stderr}`,
+                    plain("Couldn't download the sample-data tool."),
                     'clone',
+                    undefined,
+                    `Failed to clone tool: ${result.stderr}`,
                 );
             }
 
@@ -330,11 +333,7 @@ export class ToolManager {
             const lowerMessage = err.message.toLowerCase();
             // Handle timeout errors (matches "timeout", "timed out", etc.)
             if (lowerMessage.includes('timeout') || lowerMessage.includes('timed out')) {
-                throw new ToolManagerError(
-                    `Clone timeout: ${err.message}`,
-                    'clone',
-                    err,
-                );
+                throw new ToolManagerError(NO_ANSWER_IN_TIME, 'clone', err, `Clone timeout: ${err.message}`);
             }
             // Re-throw ToolManagerError as-is
             if (err instanceof ToolManagerError) {
@@ -342,9 +341,10 @@ export class ToolManager {
             }
             // Wrap other errors
             throw new ToolManagerError(
-                `Failed to clone tool: ${err.message}`,
+                plain("Couldn't download the sample-data tool."),
                 'clone',
                 err,
+                `Failed to clone tool: ${err.message}`,
             );
         }
     }
@@ -363,8 +363,10 @@ export class ToolManager {
 
         if (result.code !== 0) {
             throw new ToolManagerError(
-                `Failed to clone data repository: ${result.stderr}`,
+                plain("Couldn't download the sample data."),
                 'clone',
+                undefined,
+                `Failed to clone data repository: ${result.stderr}`,
             );
         }
 
@@ -385,8 +387,10 @@ export class ToolManager {
 
         if (result.code !== 0) {
             throw new ToolManagerError(
-                `npm install failed: ${result.stderr}`,
+                plain("Couldn't finish setting up the sample-data tool."),
                 'install',
+                undefined,
+                `npm install failed: ${result.stderr}`,
             );
         }
 
@@ -402,16 +406,16 @@ export class ToolManager {
      */
     private validateAcoConfig(config: ACOConfig): void {
         if (!config.apiUrl || config.apiUrl.trim() === '') {
-            throw new ToolManagerError('Missing required ACO API URL', 'configure');
+            throw new ToolManagerError(plain('Missing required ACO API URL'), 'configure');
         }
         if (!config.apiKey || config.apiKey.trim() === '') {
-            throw new ToolManagerError('Missing required ACO API Key', 'configure');
+            throw new ToolManagerError(plain('Missing required ACO API Key'), 'configure');
         }
         if (!config.tenantId || config.tenantId.trim() === '') {
-            throw new ToolManagerError('Missing required ACO Tenant ID', 'configure');
+            throw new ToolManagerError(plain('Missing required ACO Tenant ID'), 'configure');
         }
         if (!config.environmentId || config.environmentId.trim() === '') {
-            throw new ToolManagerError('Missing required ACO Environment ID', 'configure');
+            throw new ToolManagerError(plain('Missing required ACO Environment ID'), 'configure');
         }
     }
 

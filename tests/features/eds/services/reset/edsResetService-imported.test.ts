@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('executeEdsReset — an imported project', () => {
     it("resets from the project's own repository, with the import's pages and none of the brand's patches", async () => {
-        const pages = { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' };
+        const pages = { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' };
         const project = createMockProject({
             name: 'p',
             path: '/p',

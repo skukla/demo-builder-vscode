@@ -10,7 +10,7 @@
 
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { executeProjectCreation } from '@/features/project-creation/handlers/executor';
-import { runCreation } from '@/features/project-creation/handlers/creationRun';
+import { CREATION_TIMED_OUT, creationTimedOutSentence, runCreation } from '@/features/project-creation/handlers/creationRun';
 import { stopCreation } from '@/features/project-creation/handlers/creationStop';
 import { creationPath } from '@/features/project-creation/handlers/executorPreflight';
 import type { HandlerContext } from '@/types/handlers';
@@ -197,6 +197,19 @@ describe('runCreation: stopping waits for the running step', () => {
 
         finishStep();
         expect(await failure).toMatchObject({ code: ErrorCode.TIMEOUT });
+    });
+
+    it('tells the SC about the limit in our own words, and about a step it left running', async () => {
+        hangingCreation();
+        const { failure } = tracked(runCreation(freshContext(), config));
+
+        await jest.advanceTimersByTimeAsync(TIMEOUTS.PROJECT_CREATION_OVERALL);
+        await jest.advanceTimersByTimeAsync(TIMEOUTS.PROJECT_CREATION_STOP_GRACE);
+
+        expect(creationTimedOutSentence(await failure)).toBe(
+            `${CREATION_TIMED_OUT} A step was still running when the cleanup started, so it may have left something behind.`
+        );
+        expect(creationTimedOutSentence(new Error('The request timed out'))).toBeUndefined();
     });
 
     it('waits only so long for a step that never ends, and says one was still running', async () => {

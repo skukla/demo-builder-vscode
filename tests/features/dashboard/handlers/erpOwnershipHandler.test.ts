@@ -70,22 +70,29 @@ describe('getErpOwnershipOptions', () => {
         expect(mockShared.mock.calls[0][1]).toBe('erp-integration');
     });
 
+    // PL-124 slice 5: the SC sentence on the screen, the agent's words in agentDetail.
     it('answers the refusal when the project has no Commerce credential', async () => {
-        mockRead.mockResolvedValue({ refusal: 'No Commerce credential on this project.' });
+        mockRead.mockResolvedValue({ refusal: 'No Commerce credential on this project.', shown: 'This project has no Commerce store address.' });
         const { mockContext } = setupMocks(pairProject());
 
         const result = await handleGetErpOwnershipOptions(mockContext, { id: 'erp-integration' });
 
-        expect(result).toEqual({ success: false, error: 'No Commerce credential on this project.' });
+        expect(result).toEqual({
+            success: false,
+            error: 'This project has no Commerce store address.',
+            agentDetail: 'No Commerce credential on this project.',
+        });
     });
 
-    it("answers the reader's words when a read fails", async () => {
+    it('answers in plain words when a read fails, and logs the reader\'s words', async () => {
         mockRead.mockRejectedValue(new Error('Commerce answered 401 for products'));
         const { mockContext } = setupMocks(pairProject());
 
         const result = await handleGetErpOwnershipOptions(mockContext, { id: 'erp-integration' });
 
-        expect(result).toEqual({ success: false, error: 'Could not read what the ERPs own: Commerce answered 401 for products' });
+        expect(result).toEqual({ success: false, error: 'Could not read what the ERPs own.' });
+        const warned = (mockContext.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('Commerce answered 401 for products'))).toBe(true);
     });
 
     it('is a typed AUTH_REQUIRED without a sign-in, never a dialog', async () => {

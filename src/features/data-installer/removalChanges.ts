@@ -8,7 +8,8 @@
 
 import { KIND_NOUNS } from './pickableKinds';
 import type { ChangePreview } from './services/demoBuilderEngine/storeChanges';
-import { dataTypeLabel } from './ui/dataTypeLabel';
+import { dataTypeWords } from './ui/dataTypeLabel';
+import { plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** How a removal answers for the changes it found: save them first, or lose them. */
 export type ChangesAnswer = 'keep' | 'drop';
@@ -20,12 +21,28 @@ export interface ChangedKind {
     names: string[];
 }
 
+/**
+ * One thing that keeps part of the datapack in the store, as the question names it (DI-40): its kind and
+ * name, how many more go with it, and where it was found.
+ */
+export interface RemovalHolder {
+    kind: string;
+    name: string;
+    /** A company's customers, a product's variants. */
+    others?: number;
+    /** The datapack's container it is in, by the store's name. */
+    where?: { kind: string; name: string };
+}
+
+/** The SC's answer about them: everything goes, or they stay and so does what they hold. */
+export type AddedAnswer = 'remove' | 'keep';
+
 /** What a removal would lose, as the confirm is told it (`get-datapack-removal-changes`). */
 export interface DatapackRemovalChanges {
     count: number;
     kinds: ChangedKind[];
     /** "You changed 3 things since it was installed: …"; none with nothing changed. */
-    sentence?: string;
+    sentence?: PlainText;
     /** The demo's pack by the name the SC knows it, when it is theirs: saving goes there (Save). */
     packName?: string;
     /** `demoBuilder.dataInstaller.changesOnRemoval` is `save`, so nobody needs asking. */
@@ -35,6 +52,8 @@ export interface DatapackRemovalChanges {
      * not hold (`addedSinceInstall`, step-07 E1). Only when asked for (`added: true`): Save Changes.
      */
     added?: ChangedKind[];
+    /** What keeps part of the datapack in the store (DI-40). Only when asked for (`holders: true`): an uninstall, and a switch to a different datapack. */
+    holders?: RemovalHolder[];
     /** The website the demo's pack is on, by its name in the store: the Switch question names it (walk F146). */
     websiteName?: string;
 }
@@ -64,6 +83,9 @@ const OTHER_NOUNS: Readonly<Record<string, readonly [string, string]>> = {
     stock_source_links: ['stock link', 'stock links'],
     coupons: ['coupon', 'coupons'],
     store_config: ['setting', 'settings'],
+    b2b_shared_catalog_company_assignments: ['B2B shared catalog company assignment', 'B2B shared catalog company assignments'],
+    b2b_shared_catalog_categories: ['B2B shared catalog category', 'B2B shared catalog categories'],
+    b2b_shared_catalog_products: ['B2B shared catalog product', 'B2B shared catalog products'],
 };
 
 /** The most kinds a sentence names in full, and how many it names past that (dialog design rules). */
@@ -73,7 +95,7 @@ const KINDS_PAST_THAT = 3;
 function nouns(kind: string): readonly [string, string] {
     const known = (KIND_NOUNS as Readonly<Record<string, readonly [string, string]>>)[kind] ?? OTHER_NOUNS[kind];
     if (known) return known;
-    const label = dataTypeLabel(kind).toLowerCase();
+    const label = dataTypeWords(kind);
     return [label, label];
 }
 
@@ -83,15 +105,16 @@ function shownName(kind: string, name: string): string {
 }
 
 /** "the category Critical Power", or "2 products". */
-function phrase({ kind, count, names }: ChangedKind): string {
+function phrase({ kind, count, names }: ChangedKind): PlainText {
     const [one, many] = nouns(kind);
-    return count === 1 && names[0] !== undefined ? `the ${one} ${shownName(kind, names[0])}` : `${count} ${count === 1 ? one : many}`;
+    if (count === 1 && names[0] !== undefined) return plainLine`the ${plainName(one)} ${plainName(shownName(kind, names[0]))}`;
+    return plainLine`${count} ${plainName(count === 1 ? one : many)}`;
 }
 
 /** "a, b, and c", as the owner writes it; "a, and b" for two. */
-function listed(parts: string[]): string {
-    if (parts.length < 2) return parts.join('');
-    return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
+function listed(parts: PlainText[]): PlainText {
+    if (parts.length < 2) return plainJoin(parts);
+    return plainLine`${plainList(parts.slice(0, -1))}, and ${parts[parts.length - 1]}`;
 }
 
 /** The SC's changes, from what installing again would keep (`previewChanges`). */
@@ -104,9 +127,11 @@ export function changesFromPreview(preview: ChangePreview): { count: number; kin
  * The sentence the confirm and the agent read, by the dialog design rules: up to seven kinds in
  * full; past that, three and how many more.
  */
-export function changesSentence(kinds: readonly ChangedKind[]): string {
+export function changesSentence(kinds: readonly ChangedKind[]): PlainText {
     const total = kinds.reduce((sum, k) => sum + k.count, 0);
     const parts = kinds.map(phrase);
-    const shown = parts.length > KINDS_IN_FULL ? [...parts.slice(0, KINDS_PAST_THAT), `${parts.length - KINDS_PAST_THAT} more data types`] : parts;
-    return `${total} ${total === 1 ? 'item' : 'items'} changed since install: ${listed(shown)}.`;
+    const shown = parts.length > KINDS_IN_FULL ? [...parts.slice(0, KINDS_PAST_THAT), plainLine`${parts.length - KINDS_PAST_THAT} more data types`] : parts;
+    return total === 1
+        ? plainLine`${total} item changed since install: ${listed(shown)}.`
+        : plainLine`${total} items changed since install: ${listed(shown)}.`;
 }

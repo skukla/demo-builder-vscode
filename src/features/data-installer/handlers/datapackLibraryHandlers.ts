@@ -5,7 +5,8 @@
  * - `delete-library-datapack` — remove one of the caller's own library packs; the
  *   undo of loading a file into the library. Never a Demo Builder datapack (step-07 A1). Library only, by construction: the
  *   library lets only a pack's owner delete it, and the Data Installer has no such
- *   check, so deleting there is offered nowhere in the extension. A pack this SC shared
+ *   check, so deleting there is offered nowhere in the extension (the empty datapack
+ *   a copy or a file load just created is the only exception, `emptyInstallerCopy.ts`). A pack this SC shared
  *   in a project file says so, without confirm and with it (`sharedInFiles.ts`). A version takes
  *   its settings layer of the same version with it (step 09): a save writes the two together, and
  *   is undone by deleting the version.
@@ -24,15 +25,17 @@
  *   name sent back, and an existing pack is never overwritten.
  *
  * A copy into the Data Installer cannot be undone from the extension — deleting there
- * is withheld for the reason above.
+ * is withheld for the reason above. A copy where nothing landed takes the empty datapack it
+ * created away again (DI-30).
  *
  * @module features/data-installer/handlers/datapackLibraryHandlers
  */
 
 import { settingsLayerName } from '../services/datapackCatalog';
 import { DatapackStoreWriter } from '../services/datapackStoreWriter';
-import { readPackFromStore, writePackToStore } from '../services/datapackTransfer';
+import { packMayBeLeft, readPackFromStore, writePackToStore } from '../services/datapackTransfer';
 import { myVersions } from '../services/demoPack';
+import { removeEmptyInstallerCopy } from '../services/emptyInstallerCopy';
 import { toInstallerForm } from '../services/installerForm';
 import { rememberPackName } from '../services/packNames';
 import { myLayerVersions } from '../services/settingsLayer';
@@ -42,11 +45,22 @@ import { resolveDataInstallerAccess } from './dataInstallerHandlers';
 import { datapackUsers, inUseRefusal } from './datapackInUse';
 import { failure, installerEchoRefusal, installerWriteRefusal } from './datapackZipHandlers';
 import { packReadsFor } from './recordedPackHandlers';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 const LOG_PREFIX = '[Data Installer]';
+
+/** A copy where nothing landed; `left` when its datapack could not be shown to be empty, or not removed. */
+function nothingCopied(left: boolean): Pick<HandlerResponse, 'error'> {
+    if (!left) return { error: plain('No data type could be copied.') };
+    return {
+        error: plain(
+            'No data type could be copied. The datapack may still be in the Data Installer, and then copying it again is refused.',
+        ),
+    };
+}
 
 export interface DeleteLibraryDatapackPayload {
     datapackName?: string;
@@ -104,15 +118,19 @@ function sharedWarning(context: HandlerContext, id: DatapackId): Promise<string 
     return sharedInFileWarningFor(context.context.globalState, id, packReadsFor(context));
 }
 
+/** What an agent sends to go ahead with a write the SC confirms in a dialog. */
+export const CONFIRM = 'Send confirm:true to proceed.';
+
 /** Check the payload: a name, a non-blank new name, and confirm. */
 function readRename(payload?: RenameLibraryDatapackPayload): { name: string; displayName: string } | HandlerResponse {
     const name = payload?.datapackName;
     const displayName = payload?.displayName?.trim();
-    if (!name || !displayName) return { success: false, error: 'Name the datapack and the name to give it.' };
+    if (!name || !displayName) return { success: false, error: plain('Name the datapack and the name to give it.') };
     if (payload?.confirm !== true) {
         return {
             success: false,
-            error: 'Renaming changes the name everyone sees for this datapack. Send confirm:true to proceed.',
+            error: plain('Renaming changes the name everyone sees for this datapack, and it was not confirmed.'),
+            agentDetail: CONFIRM,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -122,10 +140,10 @@ function readRename(payload?: RenameLibraryDatapackPayload): { name: string; dis
 /** Check the payload: a name, whether to share, and confirm. */
 function readShare(payload?: ShareLibraryDatapackPayload): { name: string; shared: boolean } | HandlerResponse {
     const name = payload?.datapackName;
-    if (!name || typeof payload?.shared !== 'boolean') return { success: false, error: 'Name the datapack, and whether to share it.' };
+    if (!name || typeof payload?.shared !== 'boolean') return { success: false, error: plain('Name the datapack, and whether to share it.') };
     if (payload.confirm !== true) {
-        const why = payload.shared ? SHARE_CONSENT : 'Stopping sharing takes this datapack out of everyone else\'s list.';
-        return { success: false, error: `${why} Send confirm:true to proceed.`, code: ErrorCode.INVALID_OPERATION };
+        const why = payload.shared ? SHARE_CONSENT : plain("Stopping sharing takes this datapack out of everyone else's list.");
+        return { success: false, error: plainLine`${why} It was not confirmed.`, agentDetail: CONFIRM, code: ErrorCode.INVALID_OPERATION };
     }
     return { name, shared: payload.shared };
 }
@@ -180,7 +198,7 @@ export async function deleteVersionWithLayer(
     return 'deleted';
 }
 
-const DEMO_BUILDER_DELETE_REFUSAL = "Demo Builder datapacks can't be deleted.";
+const DEMO_BUILDER_DELETE_REFUSAL = plain("Demo Builder datapacks can't be deleted.");
 
 /**
  * The guard before both delete paths (step-07 A1, owner P4-Q8): a Demo Builder datapack is never
@@ -216,7 +234,7 @@ async function inUseAnswer(
 /** Delete every version of the SC's own pack, and each one's settings layer (`everyVersion`). */
 async function deleteEveryVersion(context: HandlerContext, payload: DeleteLibraryDatapackPayload): Promise<HandlerResponse> {
     const name = payload.datapackName;
-    if (!name) return { success: false, error: 'Name the datapack to delete.' };
+    if (!name) return { success: false, error: plain('Name the datapack to delete.') };
     // A datapack a project uses is never deleted: that project would be stranded (Phase 2). Said
     // before the confirm, so the screen's check can say it before it asks (owner, 2026-11-20).
     const inUse = await inUseAnswer(context, name, undefined, 'datapack');
@@ -224,7 +242,8 @@ async function deleteEveryVersion(context: HandlerContext, payload: DeleteLibrar
     if (payload.confirm !== true) {
         return {
             success: false,
-            error: 'Deleting a library datapack and every version of it cannot be undone. Send confirm:true to proceed.',
+            error: plain('Deleting a library datapack and every version of it cannot be undone, and it was not confirmed.'),
+            agentDetail: CONFIRM,
             code: ErrorCode.INVALID_OPERATION,
         };
     }
@@ -233,7 +252,7 @@ async function deleteEveryVersion(context: HandlerContext, payload: DeleteLibrar
     try {
         const versions = await myVersions(access.client, name);
         if (versions.length === 0) {
-            return { success: false, error: `My Datapacks has no datapack named ${name}.`, code: ErrorCode.INVALID_OPERATION };
+            return { success: false, error: plainLine`My Datapacks has no datapack named ${plainName(name)}.`, code: ErrorCode.INVALID_OPERATION };
         }
         const writer = writerFor(context, access, 'library');
         const layersLeft: string[] = [];
@@ -248,7 +267,7 @@ async function deleteEveryVersion(context: HandlerContext, payload: DeleteLibrar
             data: { datapackName: name, deleted: true, versions: versions.length, ...(layersLeft.length > 0 ? { settingsLayerLeft: layersLeft.join(' ') } : {}) },
         };
     } catch (error) {
-        return failure(context, error, 'The datapack could not be deleted.');
+        return failure(context, error, plain('The datapack could not be deleted.'));
     }
 }
 
@@ -265,7 +284,7 @@ export const datapackLibraryHandlers = defineHandlers({
         if (!id) {
             return {
                 success: false,
-                error: 'Name the datapack and its version to delete.',
+                error: plain('Name the datapack and its version to delete.'),
             };
         }
         // The save a project uses is never deleted: that project would be stranded (Phase 2). Said
@@ -276,7 +295,8 @@ export const datapackLibraryHandlers = defineHandlers({
         if (payload?.confirm !== true) {
             return {
                 success: false,
-                error: 'Deleting a library datapack cannot be undone. Send confirm:true to proceed.',
+                error: plain('Deleting a library datapack cannot be undone, and it was not confirmed.'),
+                agentDetail: CONFIRM,
                 code: ErrorCode.INVALID_OPERATION,
                 ...(warning ? { data: { sharedInFile: warning } } : {}),
             };
@@ -288,7 +308,7 @@ export const datapackLibraryHandlers = defineHandlers({
             if (result === 'not-found') {
                 return {
                     success: false,
-                    error: `My Datapacks has no datapack named ${id.name}@${id.version}.`,
+                    error: plainLine`My Datapacks has no datapack named ${plainName(id.name)}@${plainName(id.version)}.`,
                     code: ErrorCode.INVALID_OPERATION,
                 };
             }
@@ -307,7 +327,7 @@ export const datapackLibraryHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return failure(context, error, 'The datapack could not be deleted.');
+            return failure(context, error, plain('The datapack could not be deleted.'));
         }
     },
 
@@ -324,7 +344,7 @@ export const datapackLibraryHandlers = defineHandlers({
             if (versions.length === 0) {
                 return {
                     success: false,
-                    error: `My Datapacks has no datapack named ${input.name}.`,
+                    error: plainLine`My Datapacks has no datapack named ${plainName(input.name)}.`,
                     code: ErrorCode.INVALID_OPERATION,
                 };
             }
@@ -334,7 +354,7 @@ export const datapackLibraryHandlers = defineHandlers({
             context.logger.info(`${LOG_PREFIX} Renamed ${input.name} (${versions.length} versions) in the datapack library`);
             return { success: true, data: { datapackName: input.name, displayName: input.displayName, versions: versions.length } };
         } catch (error) {
-            return failure(context, error, 'The datapack could not be renamed.');
+            return failure(context, error, plain('The datapack could not be renamed.'));
         }
     },
 
@@ -349,7 +369,7 @@ export const datapackLibraryHandlers = defineHandlers({
         try {
             const versions = await myVersions(access.client, input.name);
             if (versions.length === 0) {
-                return { success: false, error: `My Datapacks has no datapack named ${input.name}.`, code: ErrorCode.INVALID_OPERATION };
+                return { success: false, error: plainLine`My Datapacks has no datapack named ${plainName(input.name)}.`, code: ErrorCode.INVALID_OPERATION };
             }
             const writer = writerFor(context, access, 'library');
             for (const version of versions) await writer.updateShared(version, input.shared);
@@ -358,7 +378,7 @@ export const datapackLibraryHandlers = defineHandlers({
             context.logger.info(`${LOG_PREFIX} ${input.shared ? 'Shared' : 'Stopped sharing'} ${input.name} (${versions.length} versions) in the datapack library`);
             return { success: true, data: { datapackName: input.name, shared: input.shared, versions: versions.length, ...(layers.length > 0 ? { settingsLayerVersions: layers.length } : {}) } };
         } catch (error) {
-            return failure(context, error, input.shared ? 'The datapack could not be shared.' : 'The datapack could not stop being shared.');
+            return failure(context, error, input.shared ? plain('The datapack could not be shared.') : plain('The datapack could not stop being shared.'));
         }
     },
 
@@ -372,14 +392,14 @@ export const datapackLibraryHandlers = defineHandlers({
     ): Promise<HandlerResponse> => {
         const name = payload?.datapackName;
         if (!name || typeof payload?.demoBuilder !== 'boolean') {
-            return { success: false, error: 'Name the datapack, and say whether it is a Demo Builder datapack.' };
+            return { success: false, error: plain('Name the datapack, and say whether it is a Demo Builder datapack.') };
         }
         const access = await resolveDataInstallerAccess(context, 'library');
         if (!access.ok) return access.response;
         try {
             const versions = await myVersions(access.client, name);
             if (versions.length === 0) {
-                return { success: false, error: `Demo Builder's datapack store has no datapack of yours named ${name}.`, code: ErrorCode.INVALID_OPERATION };
+                return { success: false, error: plainLine`Demo Builder's datapack store has no datapack of yours named ${plainName(name)}.`, code: ErrorCode.INVALID_OPERATION };
             }
             const writer = writerFor(context, access, 'library');
             for (const version of versions) await writer.updateTeam(version, payload.demoBuilder);
@@ -387,7 +407,7 @@ export const datapackLibraryHandlers = defineHandlers({
             context.logger.info(`${LOG_PREFIX} ${did} ${name} (${versions.length} versions).`);
             return { success: true, data: { datapackName: name, demoBuilder: payload.demoBuilder, versions: versions.length } };
         } catch (error) {
-            return failure(context, error, 'The Demo Builder datapack mark could not be changed.');
+            return failure(context, error, plain('The Demo Builder datapack mark could not be changed.'));
         }
     },
 
@@ -397,12 +417,12 @@ export const datapackLibraryHandlers = defineHandlers({
     ): Promise<HandlerResponse> => {
         const id = idOf(payload);
         if (!id) {
-            return { success: false, error: 'Name the datapack and its version to copy.' };
+            return { success: false, error: plain('Name the datapack and its version to copy.') };
         }
         if (payload?.confirmName !== id.name) {
             return {
                 success: false,
-                error: installerEchoRefusal(id.name),
+                ...installerEchoRefusal(id.name),
                 code: ErrorCode.INVALID_OPERATION,
                 data: { sharedCatalog: true },
             };
@@ -411,11 +431,18 @@ export const datapackLibraryHandlers = defineHandlers({
         if (!library.ok) return library.response;
         const installer = await resolveDataInstallerAccess(context, 'installer');
         if (!installer.ok) return installer.response;
+        const notCopied = plain('The datapack could not be copied.');
+        let fallback = notCopied;
         try {
             // In the Data Installer's form, or refused, before anything is sent (`installerForm.ts`).
             const { pack, changes } = toInstallerForm(await readPackFromStore(library.client, id, 'library'));
             // No `update`: an existing pack in the shared catalog is refused, never replaced.
-            const outcome = await writePackToStore(writerFor(context, installer, 'installer'), pack);
+            const writer = writerFor(context, installer, 'installer');
+            // From here a dropped connection can leave the datapack there, in whatever state (DI-30).
+            fallback = plain(
+                'The copy did not finish. The datapack may be in the Data Installer, and then copying it again is refused.',
+            );
+            const outcome = await writePackToStore(writer, pack);
             const label = `${id.name}@${id.version}`;
             context.logger.info(
                 `${LOG_PREFIX} Copied ${label} from the datapack library into the Data Installer: ${outcome.stored.length} of ${pack.items.length} data types`,
@@ -423,9 +450,14 @@ export const datapackLibraryHandlers = defineHandlers({
             outcome.failed.forEach((f) =>
                 context.logger.warn(`${LOG_PREFIX} ${label}: ${f.reason}`),
             );
+            const empty = await removeEmptyInstallerCopy(
+                { client: installer.client, writer, log: (line) => context.logger.info(`${LOG_PREFIX} ${line}`) },
+                pack.id,
+                outcome,
+            );
             return {
                 success: outcome.stored.length > 0,
-                ...(outcome.stored.length === 0 ? { error: 'No data type could be copied.' } : {}),
+                ...(outcome.stored.length === 0 ? nothingCopied(empty === 'left') : {}),
                 data: {
                     datapackName: id.name,
                     version: id.version,
@@ -435,7 +467,7 @@ export const datapackLibraryHandlers = defineHandlers({
                 },
             };
         } catch (error) {
-            return installerWriteRefusal(error) ?? failure(context, error, 'The datapack could not be copied.');
+            return installerWriteRefusal(error) ?? failure(context, error, packMayBeLeft(error) ? fallback : notCopied);
         }
     },
 });

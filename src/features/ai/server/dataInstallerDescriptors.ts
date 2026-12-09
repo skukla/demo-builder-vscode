@@ -35,16 +35,17 @@
  */
 
 import { z } from 'zod';
-import { CLEAR_CHANGES_DESCRIPTION, type InstanceAnswerArgs, instanceClearRequest } from './datapackAnswerArgs';
+import { ADDED_ARG, CLEAR_CHANGES_DESCRIPTION, type InstanceAnswerArgs, instanceClearRequest } from './datapackAnswerArgs';
 import { AGENT_PAGE_SIZE } from './projectors';
 import type { ToolDescriptor } from './toolDescriptors';
+import { plain } from '@/core/utils/plainText';
 import { importHandlers } from '@/features/data-installer/handlers/importHandlers';
 import { PICKABLE_KINDS, PICK_FIELDS } from '@/features/data-installer/pickableKinds';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 
 /** Agents cannot take the Demo Builder mark off (owner, 2026-11-14); the screen can. */
-const DEMO_BUILDER_UNMARK_REFUSAL = "Demo Builder datapacks can't be unmarked by an agent.";
+const DEMO_BUILDER_UNMARK_REFUSAL = plain("Demo Builder datapacks can't be unmarked by an agent.");
 
 /**
  * The datapack an import/reset/export names.
@@ -215,7 +216,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         description:
             'Which Commerce instance an install would land on, derived from the current project, ' +
             'plus the datapack the project was created to hold and the website/store-view scope ' +
-            'it recorded. installFailed (reason, retries) when the install of that datapack at creation ' +
+            'it recorded. installFailed (shown, retries, and agentDetail with the run\'s own words) when ' +
+            'the install of that datapack at creation ' +
             'did not succeed: install it again with install_datapack. Answers; does not decide.',
         map: importHandlers,
         type: 'get-datapack-import-target',
@@ -316,10 +318,10 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         description:
             'What installing a datapack again would change in this project\'s store: by data kind, how many ' +
             'things Demo Builder made would be updated to the pack, added, removed, or kept because they were ' +
-            'changed in the Admin, with a few names each. A kind with installsWith is no data type of its own ' +
+            'changed in the Admin, and how many the store already has and an install leaves as they are (inStore), with a few names each. A kind with installsWith is no data type of its own ' +
             '(attribute_options go in with product_attributes): an install asks for that one instead. ' +
             'Writes nothing. installed:false means Demo Builder ' +
-            'never installed the pack here, so every row would be new. root (a pack with a root category of its ' +
+            'never installed the pack here. root (a pack with a root category of its ' +
             "own) says where it would go: under the store's own root, or a root of its own with one Admin step. " +
             'settings names what an install would change in the store configuration, by path with old and new value, and ' +
             'settings.layer the settings layer they come from (a library pack named <pack>-settings). ' +
@@ -341,8 +343,10 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         // Reads the pack and the project's store; opens the store with no recorder, so writes nothing.
         readOnly: true,
         description:
-            'Check that the store holds what a datapack says, after installing it: for each product the pack ' +
-            'made (all it holds when Demo Builder has no record of installing it), that it is in the store, that a ' +
+            'Check that the store holds what a datapack says, after installing it: for each product the install ' +
+            'record lists (all the pack holds when Demo Builder has no record of installing it), but those the store ' +
+            'already had before the install (left as they were and counted in alreadyThere, never a difference), ' +
+            'that it is in the store (the check at the end of an install also counts a row it skipped as missing), that a ' +
             'configurable has its options and children, that each select value is the option the pack names, and ' +
             'that its price matches. Answers verdict (matches or differs), checked, compared (how many values, prices ' +
             'and configurables it actually compared: a match that compared nothing is no proof), and per finding a count and up ' +
@@ -440,8 +444,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             "returns, those an ERP integration sends to an ERP included; then that integration's ERP is brought in line with Commerce and " +
             "filled again, in the same call. When that step fails or is held, data.erp.broughtInLine is false and data.erp.problem says why; " +
             "the orders stay closed. Cannot be undone, except the datapack, which installing it again puts back. Show the user check_demo_data's list and ask first. Needs the token from that check; " +
-            'refused while that check named a type Commerce was too slow to answer (check again). If the store would now clear anything the list did not hold, nothing more is written and the ' +
-            "new list comes back as data. Never touches what another project's install records list, what this project's datapack uninstall left in Commerce on purpose (the note says so), " +
+            'refused while that check named a type Commerce was too slow to answer (check again). If the store would now clear anything the list did not hold, nothing more is written, the ' +
+            "new list comes back as data and the error says to clear it again: call check_demo_data again, show the user the new list, and clear with its token, never the old one. Never touches what another project's install records list, what this project's datapack uninstall left in Commerce on purpose (the note says so), " +
             "anything a website not chosen also uses, Commerce's own customer groups and attributes, the public catalog, the Default attribute set, stocks, the default settings or another website's. " +
             "The note starts with what became of the datapack. Answers data.leftOpen (orders left open " +
             'with a note, to finish in the Commerce Admin) and data.listSettings (list settings only the Admin can set back). A partial failure says what finished; running it again picks up what is left.',
@@ -468,7 +472,8 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             'there, before anything is cleared; running it again with the same token skips the packs already out. Then it clears as clear_demo_data does, ' +
             "held to the list: what a kept project's datapack lists stays, and the projects that keep their data are named in the note. Cannot be undone, except " +
             'the datapacks: each can be installed again from the library. Needs the token from that instance check; refused while that check named a type ' +
-            'Commerce was too slow to answer (check again).',
+            'Commerce was too slow to answer (check again). If the store would now clear anything the list did not hold, nothing more is written and the error ' +
+            'says to clear it again: run the instance check again, show the user the new list, and clear with its token, never the old one.',
         map: INSTANCE_CLEAR_TOOL,
         type: 'clear-commerce-instance',
         confirm: true, // gated twice: the row, then the handler's own confirm and understood
@@ -518,7 +523,10 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             "Installing another pack over the one the project uses (Demo Builder installed it) is a switch (the screen's " +
             'Switch), and installing another version of that pack works the same way: the pack in use is uninstalled first, ' +
             'in the same job, as uninstall_datapack uninstalls it, then this one installs; an uninstall that fails installs ' +
-            'nothing (stoppedAt replacing) and the project keeps naming the old pack, else it names the new one. Changes ' +
+            'nothing (stoppedAt replacing) and the project keeps naming the old pack, else it names the new one. ' +
+            "A different pack's switch clears the old pack's shared catalogs away and keeps the user's own products and categories " +
+            'in the store, saying what it took out; when other things the user added keep part of the old pack in Commerce, this answers code ADDED_NEED_ANSWER ' +
+            'and installs nothing until added answers, as uninstall_datapack does; another version of the same pack leaves a shared catalog holding them as it is, with them in it. Changes ' +
             "the user made since it was installed are saved into the user's own pack first; when the old pack is not " +
             'theirs, this names the changes and installs nothing until changes answers: keep saves them as a new pack ' +
             'named by saveAs, drop loses them. Ask the user. Installing the same version again uninstalls nothing.',
@@ -534,18 +542,31 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
                 .optional()
                 .describe("Only when this uninstalls the project's pack first (a switch, or another version of it): the user's changes to it since install, keep saves them first (into their own pack, or as saveAs), drop loses them"),
             saveAs: SAVE_AS,
+            ...ADDED_ARG,
         },
     },
     {
         tool: 'uninstall_datapack',
         needsAuth: ['adobe'],
         readOnly: false,
+        // rejected-words: not on screen (only an agent reads it)
         description:
             "Uninstall a datapack: take its data out of the Commerce instance so the project can be reused (the screen's Uninstall). " +
             'Cannot be undone. Returns an activationId; with waitSeconds (up to 45) it waits for the uninstall to end, ' +
             'showing its progress, and carries the outcome as job; else follow with get_datapack_import_status. ' +
-            'It takes everything the install record lists, whatever dataTypes names (it may be omitted). A category, set, company, shared catalog or customer group the pack made ' +
-            "that holds things it did not make is kept (a kept company with its admin and its catalog), and " +
+            'It takes everything the install record lists, whatever dataTypes names (it may be omitted), with whatever an earlier datapack ' +
+            'left in this Commerce instance, and never deletes anything the pack did not make unless the user agreed to it by name: when ' +
+            "things the user added keep part of it in Commerce (a company in its shared catalog, a product in its category), this answers " +
+            'code ADDED_NEED_ANSWER naming each in data.added and uninstalls nothing. Show the user every line and ask, since Commerce does not ' +
+            "record who made a thing and one may be a colleague's; then call again with added: remove deletes all of them and the whole pack " +
+            '(one added since is kept, and the note says so), keep leaves them and what they hold. Never offered, so always kept: what another ' +
+            "project's datapack lists, what other websites also use, and Commerce's own groups and catalog. " +
+            "A shared catalog of the pack's that would go once emptied first has the products and " +
+            "categories the pack did not make taken out of it (they stay in the store; the note says \"Took 1 product out of the shared " +
+            'catalog Gold; it stays in the store."), then goes; a catalog kept for any other reason is left exactly as it was. If ' +
+            'taking things out of a catalog fails part way, what was taken out is assigned back to that catalog, and the note says ' +
+            'whatever could not be. A category, set, company, shared catalog or customer group the pack made ' +
+            "that still holds things it did not make (kept by the user, or never offered) is kept (a kept company with its admin and its catalog), and " +
             "the outcome's note says which; store configuration it set, its settings layer's included, is put back " +
             "first, unless changed since, and the note names each by path. The project stops naming the pack only once an uninstall " +
             'finishes having taken everything out; what Commerce will not take back stays, named in the note with its reason, and uninstalling again tries it again. A pack Demo Builder has no install record of ' +
@@ -570,6 +591,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
             dataTypes: z.array(z.string()).min(1).optional().describe('May be omitted: an uninstall takes everything the install record lists'),
             changes: z.enum(['keep', 'drop']).optional().describe("The user's changes since install: keep saves them first (into their own pack, or as saveAs), drop loses them"),
             saveAs: SAVE_AS,
+            ...ADDED_ARG,
         },
     },
     {
@@ -907,7 +929,7 @@ export const DATA_INSTALLER_DESCRIPTORS: ToolDescriptor[] = [
         // "Close it"). No screen reaches the handler since walk F226; the refusal is here, before dispatch.
         preflight: (args) =>
             args.demoBuilder === false
-                ? { success: false, error: DEMO_BUILDER_UNMARK_REFUSAL, code: ErrorCode.INVALID_OPERATION }
+                ? { refused: DEMO_BUILDER_UNMARK_REFUSAL, code: ErrorCode.INVALID_OPERATION }
                 : undefined,
     },
 ];

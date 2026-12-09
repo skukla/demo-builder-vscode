@@ -24,6 +24,8 @@
  * @module features/project-creation/services/erpListSync
  */
 
+import { failureSentence } from '@/core/utils/failureSentence';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import type { ErpCredentialRead } from '@/features/app-builder/services/erpCredential';
 import { ErpIntegrationClient } from '@/features/app-builder/services/erpIntegrationClient';
@@ -33,9 +35,10 @@ import { getAppBuilderComponentCatalog } from '@/features/components/services/ap
 import type { Project } from '@/types/base';
 import { toError } from '@/types/typeGuards';
 
+/** Each sentence in an SC's words; `reason` the raw words behind a failure, for an agent and the log. */
 export type ErpListSyncOutcome =
-    | { status: 'registered'; ids: string[]; warnings: string[] }
-    | { status: 'failed'; detail: string };
+    | { status: 'registered'; ids: string[]; warnings: PlainText[] }
+    | { status: 'failed'; detail: PlainText; reason?: string };
 
 /** What a sync may be given beyond the project, the integration and the identity. */
 interface ErpListSyncOptions {
@@ -55,18 +58,18 @@ async function readCredentials(
     project: Project,
     integrationId: string,
     options: ErpListSyncOptions,
-): Promise<{ auths: Record<string, ErpAuth>; warnings: string[] }> {
+): Promise<{ auths: Record<string, ErpAuth>; warnings: PlainText[] }> {
     const auths: Record<string, ErpAuth> = {};
-    const warnings: string[] = [];
+    const warnings: PlainText[] = [];
     const read = options.readCredential;
     if (!read) return { auths, warnings };
     for (const erp of erpsWithOwnCredential(project, integrationId, getAppBuilderComponentCatalog(), options.leaving)) {
         try {
-            if (!erp.workspace) throw new Error('it records no workspace of its own');
+            if (!erp.workspace) throw new PlainError(plain('It records no workspace of its own.'));
             auths[erp.componentId] = await read(erp.workspace);
         } catch (error) {
-            const reason = toError(error).message.replace(/[.\s]*$/u, '');
-            warnings.push(`${erp.name}'s credential could not be read; the integration cannot reach it: ${reason}.`);
+            const stem = plainLine`${plainName(erp.name)}'s credential could not be read; the integration cannot reach it`;
+            warnings.push(failureSentence(stem, error));
         }
     }
     return { auths, warnings };
@@ -114,12 +117,12 @@ export async function syncErpList(
     options: ErpListSyncOptions = {},
 ): Promise<ErpListSyncOutcome> {
     const integration = project.appBuilderComponents?.[integrationId];
-    if (!integration) return { status: 'failed', detail: `"${integrationId}" is not in this project.` };
-    if (!auth) return { status: 'failed', detail: 'Adobe sign-in required.' };
+    if (!integration) return { status: 'failed', detail: plainLine`"${plainName(integrationId)}" is not in this project.` };
+    if (!auth) return { status: 'failed', detail: plain('Adobe sign-in required.') };
     const client = new ErpIntegrationClient(integration.deployedUrls, auth, options.fetchImpl);
     if (!client.keepsErpList()) {
-        const name = integration.name ?? integrationId;
-        return { status: 'failed', detail: `${name} serves one ERP only. Update it to serve several.` };
+        const name = plainName(integration.name ?? integrationId);
+        return { status: 'failed', detail: plainLine`${name} serves one ERP only. Update it to serve several.` };
     }
     try {
         const { auths, warnings } = await readCredentials(project, integrationId, options);
@@ -130,7 +133,8 @@ export async function syncErpList(
         await client.replaceErps(entries);
         return { status: 'registered', ids: entries.map((entry) => entry.id), warnings };
     } catch (error) {
-        return { status: 'failed', detail: error instanceof Error ? error.message : String(error) };
+        const detail = failureSentence(plain("Demo Builder couldn't send the integration its list of ERPs"), error);
+        return { status: 'failed', detail, reason: toError(error).message };
     }
 }
 
@@ -142,14 +146,14 @@ export async function syncErpList(
  * @param integrationId - the ERP integration
  * @param erpId - the ERP being removed, by its component id
  * @param auth - the signed-in identity
- * @returns the reason, when the list was not replaced
+ * @returns why the list was not replaced (our words, and the raw words behind them), else undefined
  */
 export async function unlistErp(
     project: Project,
     integrationId: string,
     erpId: string,
     auth: AppManagementAuth | undefined,
-): Promise<string | undefined> {
+): Promise<{ detail: PlainText; reason?: string } | undefined> {
     const outcome = await syncErpList(project, integrationId, auth, { leaving: erpId });
-    return outcome.status === 'failed' ? outcome.detail : undefined;
+    return outcome.status === 'failed' ? outcome : undefined;
 }

@@ -21,7 +21,9 @@
  * @module features/data-installer/services/installerForm
  */
 
+import { nounsOf } from '../plainFailure';
 import type { DatapackFile } from './datapackZip';
+import { PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 
 /** The data types the Data Installer takes: one schema each (its `config/schemas`, read 2026-11-06). */
 const INSTALLER_KINDS = new Set([
@@ -59,9 +61,9 @@ const INSTALLER_KINDS = new Set([
 export const DEFAULT_ATTRIBUTE_SET_ID = 4;
 
 /** Why a pack cannot go to the Data Installer: nothing was sent. */
-export class InstallerFormError extends Error {
-    constructor(message: string) {
-        super(message);
+export class InstallerFormError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'InstallerFormError';
     }
 }
@@ -113,8 +115,8 @@ export function toInstallerForm(pack: DatapackFile): InstallerForm {
         .filter((kind) => !INSTALLER_KINDS.has(kind));
     if (unknown.length > 0) {
         throw new InstallerFormError(
-            `The Data Installer takes no ${unknown.join(', ')} data, so nothing was sent. ` +
-                "Store configuration travels in a settings layer, kept in Demo Builder's datapack store.",
+            plainLine`The Data Installer takes no ${nounsOf(unknown)} data, so nothing was sent. Store configuration travels in a settings layer, kept in Demo Builder's datapack store.`,
+            `The Data Installer takes no ${unknown.join(', ')} data, so nothing was sent.`,
         );
     }
     const changes: string[] = [];

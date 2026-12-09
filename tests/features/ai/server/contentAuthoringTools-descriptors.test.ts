@@ -45,6 +45,7 @@ describe('every content tool declares the DA.live session it needs', () => {
         'list_content',
         'delete_page',
         'read_published_page',
+        'read_page_history',
     ])('%s declares needsAuth dalive', (tool) => {
         expect(server().definition(tool).needsAuth).toEqual(['dalive']);
     });
@@ -62,6 +63,7 @@ describe('the read/write split each tool advertises', () => {
         ['list_content', true, false],
         ['delete_page', false, true],
         ['read_published_page', true, false],
+        ['read_page_history', true, false],
     ])('%s is readOnly=%s destructive=%s', (tool, readOnlyHint, destructiveHint) => {
         expect(server().definition(tool).annotations).toEqual({ readOnlyHint, destructiveHint });
     });
@@ -69,15 +71,18 @@ describe('the read/write split each tool advertises', () => {
 
 describe('the arguments each tool accepts', () => {
     it.each([
-        ['read_page', ['path']],
-        ['write_page', ['path', 'content', 'publish', 'confirm']],
-        ['publish_page', ['path', 'confirm']],
+        ['read_page', ['path', 'demoPackage']],
+        ['write_page', ['path', 'demoPackage', 'content', 'publish', 'confirm']],
+        ['publish_page', ['path', 'demoPackage', 'confirm']],
         ['list_content', ['path', 'limit', 'skip']],
         ['delete_page', ['path', 'confirm']],
         ['read_published_page', ['path']],
+        ['read_page_history', ['path', 'demoPackage']],
     ])('%s takes %s — and no org or site', (tool, fields) => {
         // No org/site argument is the containment control the whole module rests
         // on: an override would reach any DA.live site the user's token can.
+        // `demoPackage` is not one: it names a package, and reaches only the content
+        // source that package declares (contentAuthoringTools-sourceSite.test.ts).
         expect(Object.keys(server().definition(tool).inputSchema ?? {})).toEqual(fields);
     });
 

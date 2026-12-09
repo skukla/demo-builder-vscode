@@ -8,7 +8,7 @@
  */
 
 import { erpListIdFor } from './erpListId';
-import { andList } from '@/core/utils/andList';
+import { plain, plainAnd, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 /** The ERP an erp_owner value names, by the name it was slugged from; the value itself when none matches (a rename). */
 function erpNamed(owner: string, erpNames: readonly string[]): string {
@@ -17,18 +17,18 @@ function erpNamed(owner: string, erpNames: readonly string[]): string {
 
 /**
  * Why the undo will not run, naming the ERPs (release test row 4.14, 2026-10-28: "their ERP"
- * left the SC to guess which). "11 products are assigned to Accuform ERP. Undo Accuform ERP's
+ * left the SC to guess which). "11 products are assigned to Wingtip ERP. Undo Wingtip ERP's
  * last product assignment first, or the undo would clear them."
  */
-export function taggedRefusal(owners: string[], erpNames: readonly string[]): string {
+export function taggedRefusal(owners: string[], erpNames: readonly string[]): PlainText {
     const counts = new Map<string, number>();
     for (const owner of owners) counts.set(owner, (counts.get(owner) ?? 0) + 1);
-    const named = [...counts].map(([owner, count]) => ({ name: erpNamed(owner, erpNames), count }));
-    const products = owners.length === 1 ? '1 product is' : `${owners.length} products are`;
+    const named = [...counts].map(([owner, count]) => ({ name: plainName(erpNamed(owner, erpNames)), count }));
+    const products = owners.length === 1 ? plain('1 product is') : plainLine`${owners.length} products are`;
     if (named.length === 1) {
         const [{ name }] = named;
-        return `${products} assigned to ${name}. Undo ${name}'s last product assignment first, or the undo would clear them.`;
+        return plainLine`${products} assigned to ${name}. Undo ${name}'s last product assignment first, or the undo would clear them.`;
     }
-    const list = andList(named.map(({ name, count }) => `${name} (${count})`));
-    return `${products} assigned to ${list}. Undo each ERP's last product assignment first, or the undo would clear them.`;
+    const list = plainAnd(named.map(({ name, count }) => plainLine`${name} (${count})`));
+    return plainLine`${products} assigned to ${list}. Undo each ERP's last product assignment first, or the undo would clear them.`;
 }

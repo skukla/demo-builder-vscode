@@ -10,6 +10,7 @@
  */
 
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, PlainError } from '@/core/utils/plainText';
 import {
     applyCatalogMenuStep,
     replaceCatalogMenuStep,
@@ -18,6 +19,7 @@ import {
 import type { CatalogCategory } from '@/features/eds/services/catalogMenu/categoryPagePlan';
 import { hashOf } from '@/features/eds/services/catalogMenu/ownedPages';
 import type { Project } from '@/types/base';
+import { createMockLogger } from '../../../../helpers/loggerFake';
 import { createMockProject } from '../../../../helpers/projectFake';
 import {
     fakeCategoryHelix,
@@ -65,6 +67,7 @@ function site(
         menuLine: async () => 'commerce' as const,
         overlay: true,
         categoryPages: helix.host,
+        logger: createMockLogger(),
         ...over,
     };
 }
@@ -131,14 +134,14 @@ describe('replaceCatalogMenuStep', () => {
         const { project, s, helix } = await setUpOnOldStore();
         const failing = site(s, helix, NEW_STORE, {
             readCategories: async () => {
-                throw new Error('Catalog Service returned HTTP 503');
+                throw new PlainError(plain('Catalog Service returned an error'), 'Catalog Service returned HTTP 503');
             },
         });
 
         const result = await replaceCatalogMenuStep(project, failing);
 
         expect(result.written).toBe(0);
-        expect(result.problem).toBe('Category pages not published (Catalog Service returned HTTP 503). Republish to try again.');
+        expect(result.problem).toBe('Category pages not published (Catalog Service returned an error). Republish to try again.');
     });
 
     it('a page that could not be published is the problem too', async () => {

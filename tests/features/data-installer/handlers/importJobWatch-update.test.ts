@@ -9,6 +9,7 @@
 import { PAYLOAD, happyEngine, makeImportHarness, mockedWatch, resetImportHandlerMocks } from './importHandlers.testUtils';
 import { runAndWatch } from '@/features/data-installer/handlers/importJobWatch';
 import { addUpdateBehind } from '@/features/data-installer/services/demoBuilderEngine/installRecordUpdate';
+import { plain } from '@/core/utils/plainText';
 import type { ImportRequest } from '@/features/data-installer/services/importRequest';
 import type { JobPurpose } from '@/features/data-installer/types';
 import type { HandlerContext } from '@/types/handlers';
@@ -34,8 +35,8 @@ async function run(context: HandlerContext, purpose: JobPurpose): Promise<void> 
         purpose,
         validate: async () => ({ valid: true }),
         begin: async () => ({ activationId: 'act-1' }),
-        rejected: 'rejected',
-        failed: 'failed',
+        rejected: plain('rejected'),
+        failed: plain('failed'),
     });
     await flush();
 }

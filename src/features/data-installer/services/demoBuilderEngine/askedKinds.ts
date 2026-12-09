@@ -12,11 +12,13 @@
  * @module features/data-installer/services/demoBuilderEngine/askedKinds
  */
 
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { nounsOf } from '../../plainFailure';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { withDependencies } from '../../ui/importDependencies';
 import { STORE_CONFIG_KIND } from '../datapackCatalog';
 import type { ImportRequest } from '../importRequest';
 import { andList } from '@/core/utils/andList';
+import { type PlainText, plainLine } from '@/core/utils/plainText';
 
 type Rows = Record<string, unknown>;
 
@@ -39,13 +41,13 @@ export function settingsAsked(all: Rows, dataTypes: readonly string[] | undefine
 }
 
 /** Why the pack cannot answer the request, when it lacks a kind the request asks for. */
-export function missingKinds(request: Pick<ImportRequest, 'dataTypes'>, items: Rows): string | undefined {
+export function missingKinds(request: Pick<ImportRequest, 'dataTypes'>, items: Rows): PlainText | undefined {
     const missing = request.dataTypes.filter((kind) => !(kind in items));
-    return missing.length > 0 ? `The datapack holds no ${missing.join(', ')}.` : undefined;
+    return missing.length > 0 ? plainLine`The datapack holds no ${nounsOf(missing)}.` : undefined;
 }
 
 /** The note's line for what an install added because the kinds asked for need it; the form ticks these itself. */
 export function addedKindsLine(all: Rows, dataTypes: readonly string[]): string | undefined {
     const added = kindsAddedFor(all, dataTypes);
-    return added.length > 0 ? `Also installed ${andList(added.map((kind) => dataTypeLabel(kind).toLowerCase()))}: the data types asked for need them.` : undefined;
+    return added.length > 0 ? `Also installed ${andList(added.map((kind) => dataTypeWords(kind)))}: the data types asked for need them.` : undefined;
 }

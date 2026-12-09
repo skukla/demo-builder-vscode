@@ -12,8 +12,10 @@ jest.mock('@/features/eds/services/reset/edsResetDatapack', () => ({
     removeProjectSampleDataOutcome: (...args: unknown[]) => mockRemove(...args),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import * as vscode from 'vscode';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
+import { DETACHED_LINE, LEFT_LINE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 import { createMockProject } from '../../../helpers/projectFake';
 import {
     answerConnectionChange,
@@ -76,7 +78,7 @@ describe('answerConnectionChange', () => {
     });
 
     it('Uninstall First: changes nothing, saying why, when the datapack was not uninstalled', async () => {
-        const { given } = deps({ kept: 'Commerce could not be reached.' });
+        const { given } = deps({ kept: plain('Commerce could not be reached.') });
 
         await expect(answerConnectionChange(project(), MOVE, 'uninstall', given)).rejects.toThrow(
             'Luma was not uninstalled, so the Commerce connection was not changed: Commerce could not be reached.'
@@ -84,13 +86,11 @@ describe('answerConnectionChange', () => {
     });
 
     it('Uninstall First: changes nothing when part of it was left in Commerce on purpose', async () => {
-        const { given } = deps({
-            leftInStore: true,
-            note: 'Kept 2 categories with products of their own.',
-        });
+        // The removal's plain line, never its raw note (DI-24 follow-up).
+        const { given } = deps(REMOVAL_LEFT_IN_STORE);
 
         await expect(answerConnectionChange(project(), MOVE, 'uninstall', given)).rejects.toThrow(
-            'Part of Luma was left in Commerce, so the Commerce connection was not changed: Kept 2 categories with products of their own.'
+            `Part of Luma was left in Commerce, so the Commerce connection was not changed: ${LEFT_LINE}`
         );
     });
 
@@ -122,6 +122,18 @@ describe('answerConnectionChange', () => {
 // D6 review O3: the live uninstall runs behind a progress notification that only narrates; a failure
 // is said once, by the save's own error (`answerConnectionChange` throws it).
 describe('connectionAnswerDeps', () => {
+    // DI-25: the save goes on, and what came out of a shared catalog and stays in the store is said.
+    it('says what stays in the store once it all came out, and nothing when there is nothing to say', async () => {
+        jest.clearAllMocks();
+        const { uninstall } = connectionAnswerDeps(createMockHandlerContext());
+        mockRemove.mockResolvedValueOnce({ detached: DETACHED_LINE });
+        await uninstall(createMockProject(), 'Luma');
+        mockRemove.mockResolvedValueOnce({});
+        await uninstall(createMockProject(), 'Luma');
+
+        expect((vscode.window.showInformationMessage as jest.Mock).mock.calls).toEqual([[DETACHED_LINE]]);
+    });
+
     it('says nothing itself when the uninstall stops: the save reports it once', async () => {
         jest.clearAllMocks();
         mockRemove.mockResolvedValue({ kept: 'Commerce could not be reached.' });

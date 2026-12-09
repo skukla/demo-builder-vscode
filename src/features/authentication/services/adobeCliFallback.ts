@@ -15,11 +15,20 @@
  * @module features/authentication/services/adobeCliFallback
  */
 
-import { AdobeOrgMismatchError } from './authenticationErrors';
+import { AdobeOrgMismatchError, ORG_OUT_OF_REACH, SIGN_IN_EXPIRED } from './authenticationErrors';
 import { getLogger } from '@/core/logging/debugLogger';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
+import { plain, PlainError, plainLine } from '@/core/utils/plainText';
 import { formatDuration } from '@/core/utils/timeFormatting';
 import { parseJSON } from '@/types/typeGuards';
+
+/** What a CLI listing lists: our own noun, read in our sentences. */
+export type CliEntityName = 'organizations' | 'projects' | 'workspaces';
+
+/** A listing the CLI did not finish: our sentence, with the CLI's own words as the raw message. */
+function failedToGet(entityName: CliEntityName, cliWords: string): PlainError {
+    return new PlainError(plainLine`Failed to get ${plain(entityName)}.`, `Failed to get ${entityName}: ${cliWords}`);
+}
 
 /** The slice of the fetcher config the CLI fallback consults. */
 export interface CliFallbackConfig {
@@ -73,7 +82,7 @@ export class AdobeCliFallback {
     async executeCLIFallback<TRaw, TMapped>(
         command: string,
         mapper: (raw: TRaw[]) => TMapped[],
-        entityName: string,
+        entityName: CliEntityName,
         startTime: number,
     ): Promise<TMapped[]> {
         const result = await this.commandManager.execute(command, { encoding: 'utf8' });
@@ -103,11 +112,11 @@ export class AdobeCliFallback {
      */
     private validateCLIResult(
         result: { code: number | null; stderr: string },
-        entityName: string,
+        entityName: CliEntityName,
     ): boolean {
         if (result.code === 0 || result.code === 2) return true;
         if (result.stderr?.includes('does not have any projects')) return false;
-        throw new Error(`Failed to get ${entityName}: ${result.stderr}`);
+        throw failedToGet(entityName, result.stderr);
     }
 
     /**
@@ -118,7 +127,7 @@ export class AdobeCliFallback {
     private async parseCLIResponse<TRaw>(
         stdout: string,
         stderr: string,
-        entityName: string,
+        entityName: CliEntityName,
         exitCode?: number | null,
     ): Promise<TRaw[]> {
         const parsed = parseJSON<TRaw[]>(stdout);
@@ -134,7 +143,8 @@ export class AdobeCliFallback {
             const stderrParsed = parseJSON<TRaw[]>(jsonLookingLines(stderr));
             if (stderrParsed && Array.isArray(stderrParsed)) return stderrParsed;
 
-            if (stderr.includes('401') || stderr.toLowerCase().includes('unauthorized')) {
+            // A whole number only: a request id holding "401" is not a status (rule from PL-124 2c F3).
+            if (/\b401\b/u.test(stderr) || stderr.toLowerCase().includes('unauthorized')) {
                 // The raw output goes down BEFORE this throws. It used to be logged
                 // only at the bottom of this function, which the 401 and 403 paths
                 // never reach — so the two failures most worth diagnosing were the
@@ -148,17 +158,16 @@ export class AdobeCliFallback {
                 // while his token had 23 hours left.
                 const tokenValid = (await this.config.isTokenValid?.()) ?? false;
                 if (!tokenValid) {
-                    throw new Error(
-                        'AUTH_EXPIRED: Your Adobe sign-in has expired. Sign in again.',
-                    );
+                    throw new PlainError(SIGN_IN_EXPIRED, `AUTH_EXPIRED: ${SIGN_IN_EXPIRED}`);
                 }
-                throw new Error(
+                throw new PlainError(
+                    ORG_OUT_OF_REACH,
                     `Adobe refused this request for ${entityName} (401), but your session is ` +
                         'still valid. This usually means the account cannot access the targeted ' +
                         'organization. Check the org selection rather than signing in again.',
                 );
             }
-            if (stderr.includes('403') || stderr.toLowerCase().includes('forbidden')) {
+            if (/\b403\b/u.test(stderr) || stderr.toLowerCase().includes('forbidden')) {
                 this.logRawCLIOutput(stdout, stderr, entityName);
                 // Typed, in-app-recoverable error. NO terminal instruction — the UI
                 // routes ORG_MISMATCH through ensureOrgContext + a forced sign-in
@@ -183,10 +192,10 @@ export class AdobeCliFallback {
         // bytes of stdout, and the real 403 on stderr.
         const cliError = this.firstMeaningfulLine(stderr);
         if (exitCode !== 0 && cliError) {
-            throw new Error(`Failed to get ${entityName}: ${cliError}`);
+            throw failedToGet(entityName, cliError);
         }
 
-        throw new Error(`Invalid ${entityName} response format`);
+        throw new PlainError(plainLine`Invalid ${plain(entityName)} response format`);
     }
 
     /**

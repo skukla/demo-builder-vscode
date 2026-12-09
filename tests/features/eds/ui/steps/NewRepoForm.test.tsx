@@ -20,6 +20,7 @@ import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import { NewRepoForm } from '@/features/eds/ui/steps/NewRepoForm';
 import type { RepoCreationState } from '@/features/eds/ui/steps/repoSelectionInline.helpers';
+import { plain } from '@/core/utils/plainText';
 
 // A stand-in that exposes the two things this behaviour lives in: the validation
 // state Spectrum turns into a checkmark, and the description text.
@@ -67,6 +68,7 @@ const baseProps = {
     onRepoNameBlur: jest.fn(),
     onUseExisting: jest.fn(),
     onCreateRepository: jest.fn(),
+    onSwitchAccount: jest.fn(),
 };
 
 const renderForm = (repoCreationState: RepoCreationState, extra = {}) =>
@@ -142,7 +144,7 @@ describe('errors still win', () => {
     });
 
     it('shows invalid when creation itself failed', () => {
-        renderForm({ isCreated: false, isCreating: false, error: 'GitHub rejected the request' });
+        renderForm({ isCreated: false, isCreating: false, error: plain('GitHub rejected the request') });
 
         expect(screen.getByLabelText('Repository Name')).toHaveAttribute(
             'data-validation',
@@ -212,12 +214,12 @@ describe('what the field shows', () => {
     it('shows what was typed over the derived GitHub name', () => {
         renderForm(
             { isCreated: false, isCreating: false },
-            { repoName: 'kukla-tailspin', repoNameInput: 'Kukla Tailspin' },
+            { repoName: 'acme-blue-door', repoNameInput: 'Acme Blue Door' },
         );
 
-        expect(screen.getByLabelText('Repository Name')).toHaveValue('Kukla Tailspin');
+        expect(screen.getByLabelText('Repository Name')).toHaveValue('Acme Blue Door');
         expect(screen.getByTestId('description')).toHaveTextContent(
-            'Will be created as skukla/kukla-tailspin',
+            'Will be created as skukla/acme-blue-door',
         );
     });
 
@@ -248,9 +250,23 @@ describe('what the field shows', () => {
     });
 
     it('shows the creation error under the field', () => {
-        renderForm({ isCreated: false, isCreating: false, error: 'GitHub rejected the request' });
+        renderForm({ isCreated: false, isCreating: false, error: plain('GitHub rejected the request') });
 
         expect(screen.getByTestId('error')).toHaveTextContent('GitHub rejected the request');
+    });
+
+    it('offers the account switch in Create\'s place when a company manages the account (AI-87)', async () => {
+        const onSwitchAccount = jest.fn();
+        renderForm(
+            { isCreated: false, isCreating: false, error: plain('A company account.'), accountManaged: true },
+            { onSwitchAccount },
+        );
+
+        expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument();
+        await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).click(
+            screen.getByRole('button', { name: 'Switch GitHub Account' }),
+        );
+        expect(onSwitchAccount).toHaveBeenCalledTimes(1);
     });
 
     it('shows no error when there is none', () => {

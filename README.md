@@ -62,7 +62,6 @@ Available from the Command Palette (all prefixed **Demo Builder:**):
 - `Demo Builder: Diagnostics` - Run comprehensive system diagnostics
 - `Demo Builder: Manage Site Access` - View, add or remove the Configuration Service admins on the project's storefront
 - `Demo Builder: Repair Site Configuration` - Re-run a refused Configuration Service registration, then republish
-- `Demo Builder: Register Global MCP` - Register the Demo Builder MCP server for agents outside a project
 - `Demo Builder: Migrate Storefront Names` - One-shot fix for projects whose DA.live site name differs from the GitHub repo
 - `Demo Builder: Sync Storefront` - Push local storefront changes and publish them
 - `Demo Builder: Open in Claude Code` - Launch Claude Code on the current project
@@ -96,7 +95,7 @@ Clicking it launches Claude Code based on these settings:
 Clicking launches `claude --continue` in a VS Code integrated terminal rooted at the project. The "Claude Code" terminal is reused across launches (one per project per window), and a prompt click pastes the prompt straight into the live session.
 
 > **The `demoBuilder.ai.surface` and `demoBuilder.ai.dockToRight` settings were REMOVED**
-> in `7bbe1bd9e`, along with the Claude Code extension surface itself. The wand entry
+> in `954e016f1`, along with the Claude Code extension surface itself. The wand entry
 > point has to insert a prompt into the LIVE conversation; the extension's URI handler
 > opens a NEW chat every time with no public API to reach the running one, so every
 > prompt click on that surface lost the conversation it was meant to extend. The
@@ -133,7 +132,7 @@ The **AI Overview** screen (the dashboard's "View Skills" link, or `Demo Builder
 
 - **Status strip** — the same health signal as the dashboard's "AI Ready" badge, with detail on what's missing when it isn't ready
 - **Installed skills** — every file in `.claude/skills/`, classified as Demo Builder, Adobe bundle, or custom, with a drill-down per skill
-- **Prompt cards** — saved prompts (per-project, or pinned to appear in every project) that launch straight into the chat
+- **Prompt cards** — your saved prompts, the same in every project, the pinned ones first, that launch straight into the chat
 - **Edited files** — generated files you've customized are kept, not overwritten, and listed as "Edited — kept your version"
 
 **Regenerate AI Files** rewrites the generated bundle (AGENTS.md, skills, MCP configs) through a hash-and-skip refresh: files you've edited are skipped and reported, never clobbered.

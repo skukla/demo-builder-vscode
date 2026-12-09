@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Storefronts stopped receiving Adobe's boilerplate updates after 2026-08-28
@@ -46,14 +46,15 @@ workflow only runs inside `adobe-commerce/boilerplate-b2b-template` and skipped 
 - 2026-10-16  `skukla/eds-demo-patches@1fa2046`: the gate publishes the release after a
   green run, and moves only when canonical's files change (`canonical_moved`); both
   proven against the live repos with a positive control
-- 2026-10-16  docs(adr-006): re-anchoring, per-ledger exact retirement, and the PR permission (`e63f8edb9`)
-- 2026-10-16  feat(patches): a watchdog for the patches release, and the docs for automatic releases (`e7967a5da`)
-- 2026-10-16  fix(updates): a template compare that fails is "could not check", not "up to date" (`b95bb50e7`)
-- 2026-10-16  feat(patches): the watchdog runs daily and catches a switched-off drift gate (`c716ef379`)
-- 2026-10-16  docs(adr-006): Claude drafts rewrites of patches upstream broke (`df4d52519`)
-- 2026-10-16  docs(adr-006): the end-to-end test of automatic patch upkeep, and what it fixed (`fda7e7457`)
-- 2026-10-16  docs(adr-006): the patches repo now lets its workflow open PRs (`9d346d164`)
+- 2026-10-16  docs(adr-006): re-anchoring, per-ledger exact retirement, and the PR permission (`a934fe194`)
+- 2026-10-16  feat(patches): a watchdog for the patches release, and the docs for automatic releases (`484a2afd1`)
+- 2026-10-16  fix(updates): a template compare that fails is "could not check", not "up to date" (`3008af8da`)
+- 2026-10-16  feat(patches): the watchdog runs daily and catches a switched-off drift gate (`4eae18ef0`)
+- 2026-10-16  docs(adr-006): Claude drafts rewrites of patches upstream broke (`1f56885c2`)
+- 2026-10-16  docs(adr-006): the end-to-end test of automatic patch upkeep, and what it fixed (`1f83fa3d0`)
+- 2026-10-16  docs(adr-006): the patches repo now lets its workflow open PRs (`7af711ea0`)
 - 2026-10-19  Reassessed 2026-10-19 (loop): release v1.1.1 is published with the fix; one live observation remains
+- 2026-11-20  Last open check closed at the beta.153 cut: npm run patches:released reads 'released as v1.1.10', so the daily gate publishes releases
 
 ## Still open
 

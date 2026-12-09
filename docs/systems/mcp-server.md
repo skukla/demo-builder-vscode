@@ -144,7 +144,7 @@ What survived the retirement, and why it matters when reading the code:
 
 - **`src/mcp-server.ts` still exists**, but only as a **shared, `vscode`-free
   tool-registration module.** Its `registerProjectTools(server, projectsDir)`
-  registers the file-based tools (ten today), and the in-extension server
+  registers the file-based tools, and the in-extension server
   calls it (see §6). The standalone *bootstrap* (the `StdioServerTransport`
   process entry) is gone.
 - Only **`dist/mcp-proxy.js`** is built as a standalone artifact now (see
@@ -168,8 +168,7 @@ When Claude Code starts a session in a Demo Builder project:
    catalog over it.
 
 When the entry carries **no** `DEMO_BUILDER_MCP_SOCKET` — the global
-`~/.claude.json` entry written by the **Demo Builder: Register Global MCP**
-command — the proxy resolves its own target
+`~/.claude.json` entry Demo Builder keeps at every start-up (AI-84) — the proxy resolves its own target
 (`src/features/ai/server/mcpSocketDiscovery.ts`): the cwd-derived socket if its
 file exists, else a newest-mtime-first liveness sweep of the socket directory
 that connects to a running extension window (several open windows tiebreak to
@@ -217,8 +216,9 @@ Wiring lives in `src/extension.ts`:
 
 Tool registration on each connection happens in two layers:
 
-1. `registerProjectTools(server, projectsDir)` — the ten shared file-based
-   tools from `src/mcp-server.ts`.
+1. `registerProjectTools(server, projectsDir)` — the shared file-based
+   tools from `src/mcp-server.ts` (the name-by-name pin
+   is `inExtensionMcpServer.test.ts`).
 2. A `registerExtraTools` callback (injected by `extension.ts` so the server
    module stays free of `vscode`/handler imports) that calls every other
    `register…` function: descriptor tools, discovery, auth, Adobe, create/open/
@@ -361,16 +361,21 @@ model so it can self-correct and retry with different arguments.
 
 `asText` sets it from the answer's own top-level `success`, because handlers already
 answer `{ success, … }` (Pattern B) — so the fact is present and this only restates it
-in the protocol's vocabulary. `asRawText` takes a string and therefore has to be TOLD:
+in the protocol's vocabulary. An answer with an `error` has failed too, unless it says it did
+something (`{ reset: true, error }`, and the same with `created`, `deleted`, `migrated`, `published`,
+`renamed` and `written`) or that someone stopped it (`stopped: true`). What the window then shows is
+`agentOutcome.ts`'s reading: done, failed, waiting on the user, or nothing, as for a call that is not
+confirmed yet. `writeToolRefusals.test.ts` asks every write tool where nothing can be done, and fails
+when one reads as done (AI-91). `asRawText` takes a string and therefore has to be TOLD:
 `asRawText(text, { isError: true })`. The descriptor registrar does both — the handler's
 failure branch and the confirm refusal, which is an input-validation error an agent
 corrects by calling again with `confirm: true`.
 
-**Only the top-level `success` counts.** Cancellation is
+**Only the top level counts.** Cancellation is
 `{ success: true, data: { success: false, error: 'cancelled' } }` — a handler that ran
 correctly and is reporting that the user backed out. Marking that as a tool failure
 would tell an agent to retry something a person just declined.
-`tests/features/ai/server/toolFailureEnvelope.test.ts` (the builders) and
+`tests/features/ai/server/mcpToolResult-failureFlag.test.ts` (the builders) and
 `tests/features/ai/server/toolDescriptors-failureFlag.test.ts` (descriptor rows) pin all
 of this, including that case. Added 2026-09-11; before that the flag was set nowhere and every failure returned
 as a success whose text happened to say otherwise.
@@ -386,7 +391,7 @@ confirm-refusal and preflight early returns), bespoke tools at the source level
 (a registrar module must import a builder and must not hand-roll the envelope).
 The source scan covers `src/features/ai/server/` **and** `src/mcp-server.ts` —
 the second is listed by name, because the first version of the guard scanned the
-directory alone and the ten file-based project tools escaped it.
+directory alone and the file-based project tools escaped it.
 
 **Confirmation gating for destructive ops.** A tool requires an explicit
 `confirm: true` when its effect is hard to walk back: it deletes something, or it
@@ -508,6 +513,22 @@ refusal). A write WITHOUT `publish` is gated too: it replaces the DA.live source
 live site is built from, and the page's next publish, by anyone, ships it. The dialog
 shows the page and, for `write_page`, the `publish` flag; neither is session-grantable.
 
+`read_page`, `write_page` and `publish_page` also reach a demo package's shared DA.live
+content source, the site new projects of that package copy their pages from (owner,
+2026-12-08). The optional `demoPackage` argument takes a package id and is resolved by
+`packageSourceSite.ts` to the one `contentSource` the package's storefronts declare; an
+unknown id, a package with no source, or one whose storefronts name different sources is
+refused, so no other site can be named. Same calls and gates; the refusal and the answer
+carry `site`, and the dialog adds a line naming the site and saying new projects copy it.
+
+`read_page_history` takes the same `path` and `demoPackage` and answers a page's saved
+versions in DA.live (its `versionlist`): when each was saved and by whom, newest first,
+at most 50 with a `total`. It exists to find when and by whom a change entered a page
+(EDS-126). Every save made through Demo Builder carries the SC's own DA.live sign-in, so
+the list cannot say whether a save came from Demo Builder, an agent or the SC in the
+editor. To tell them apart, match each save's time against other records, such as the
+session that made it.
+
 Note the shape of the refusal differs by tool. Most return an error and do
 nothing. `apply_updates` is the one that reports what *would* happen: no
 `confirm` = a read-only "here's what's available". Don't assume the dry-run
@@ -528,7 +549,9 @@ the cause of a failure in Demo Builder itself, instead of changing Demo Builder'
 GitHub issue draft on the public repository's new-issue page, every text value from the SC's project
 manifests taken out unless it is Demo Builder's own public word (`demoBuilderIssue.ts`), and posts
 nothing; the SC reads it and submits. Requires `confirm:true`. Fix with AI's prompt points the agent at
-it.
+it. Every paragraph, list and code block of each field arrives. A report too long for the link opens
+cut, with a note at its top saying so, and the whole report is put on the SC's clipboard first to
+paste over it (the response says `cut: true`); nothing is dropped silently.
 
 `finish_storefront_update` (EDS-57) previews the same way: without `confirm` it returns the
 kept clash's files, the ones still carrying conflict markers, and the diff that would go
@@ -544,10 +567,11 @@ storefront) and, when the Updates window that kept the clash is still showing th
 by flipping its row (`fixEndedNotice.ts`, EDS-56). The answer's `scNotified` is the
 sentence the user was shown, so the agent need not send them to look.
 
-**Extra-strict gating for irreversible ops.** Three tools require a `confirmName`
+**Extra-strict gating for irreversible ops.** Some tools require a `confirmName`
 that exactly echoes the resource, so an agent can't destroy the wrong one on a
-fuzzy match: `delete_project` (project name), `delete_github_repo` (`owner/repo`),
-and `cleanup_dalive_site` (`org/site`).
+fuzzy match — `delete_project`, `delete_github_repo`, `delete_adobe_project` and
+`delete_adobe_workspace` among them. Each tool's description says what it echoes; the generated
+[`mcp-tools.md`](mcp-tools.md) lists them (search it for `confirmName`).
 
 **Whether a deleted storefront is really down.** `cleanup_dalive_site` and
 `delete_project` (with `deleteDaLiveSite`) run the storefront teardown. It unpublishes
@@ -570,6 +594,42 @@ one IMS refuses or cannot be asked about, the repository is kept (`kept: true` /
 `stopped` with the sentence to sign in to DA.live and delete again), and `delete_project`
 keeps the project too.
 
+**The site's AEM configuration goes with its repository.** Once a storefront's repository
+is deleted, its AEM Configuration Service record (`/config/{owner}/sites/{repo}.json`, with
+the site's access grants and publish keys) is deleted too, and a re-read confirms it is gone
+(EDS-73). `delete_github_repo` answers it as `siteConfiguration`, and `delete_project` under
+`githubRepo.siteConfiguration`: `{ removed: true }`, or `removed: false` with `summary`, the
+sentence for the user, and `agentDetail` when the service said why. A kept repository keeps
+its record. The Delete window lists anything left this way under the project's row.
+
+**A record outlives nothing it should (EDS-117).** A repository with no `scripts/aem.js`
+still loses its record when it has one: a creation stopped before its code landed may have
+registered the site. And a repository GitHub already answers 404 for is not an error: the
+delete answers `repositoryAlreadyGone: true` and removes the orphaned record if there is one,
+so `delete_github_repo` with the gone repository's `owner/repo` is how an agent clears a site
+entry left behind. It answers `deleted: false`; `siteCode` says whether aem.live still serves
+the code, which can no longer be listed for removal; `siteConfiguration` is there when a record
+was found, and also when it could not be checked (no DA.live sign-in, or a read that failed).
+A project's delete and a stopped setup remove the record even when it cannot be read first,
+since their storefront registered it.
+
+**A project's API Mesh and integrations go with it unless the call says not to.** `delete_project`
+takes `removeAdobe`, the Delete window's "Remove the API Mesh and Integrations" box (AB-87, owner
+2026-12-07), which starts ticked: left out, it is `true`; `localOnly` refuses it with a `note`. Each
+one is removed through the Integrations screen's own Remove (`removeWithCleanup`, handed in as
+`projectDeleteAdobeDoor`), AFTER the storefront, because a forced Adobe sign-in cancels the DA.live
+sign-in the storefront part needs. With nobody to ask, Adobe must already be signed in; the org and
+the App Builder permission are checked too, and a refusal from any of them is known before anything
+runs, so the call answers `deleted: false` and deletes nothing. Each one in an Adobe workspace
+another local project uses is kept: `adobe.kept` says which project, and `adobe.left` lists what
+stayed (a mesh or integration in a workspace of its own still goes). A removal that stops keeps
+the project (`deleted: false`), and `adobe.left` names what is still in Adobe. The answer's `adobe`
+carries `removed`, `left`, and `warnings` for what a removal that went through could not clean up.
+An Edge Delivery storefront the same call did not take down (its repository and DA.live site kept,
+or their deletion did not go through) is republished without what was removed, as Remove does (owner,
+2026-12-07); when the demo needs the API Mesh, `warnings` then says the storefront won't work
+without it.
+
 **A project's datapack data comes out only when asked.** `delete_project` takes `removeData`, the
 button's "Uninstall Datapack" box (walk F96, 2026-11-09): the data the project's datapack put in
 its Commerce instance, removed FIRST, through the reset's own removal, so a removal that does not
@@ -578,9 +638,12 @@ left behind, "Part of its datapack was left in Commerce, so the project was kept
 note; step-07 D1). The user's changes in it are settled as
 `uninstall_datapack` settles them: saved into their own pack without asking; when the pack is not
 theirs, the call answers `code: CHANGES_NEED_ANSWER` and deletes nothing until `changes` is `keep`
-with `saveAs`, or `drop`. `changes: drop` loses the user's changes in any pack, their own included, as the window's Without Saving answer does (step-05 S1). It is off unless the call asks, `deleteAll` never turns it on (it writes to
+with `saveAs`, or `drop`. What the user added that keeps part of it in Commerce is settled first, by
+`added` (`ADDED_NEED_ANSWER`, under `uninstall_datapack` below). `changes: drop` loses the user's changes in any pack, their own included, as the window's Without Saving answer does (step-05 S1). It is off unless the call asks, `deleteAll` never turns it on (it writes to
 a store), and `localOnly` refuses it with a `note`. `datapackData.removed` in the answer says whether
-it went; a project with no datapack Demo Builder installed answers `removed: false` with a `note`.
+it went; a project with no datapack Demo Builder installed answers `removed: false` with a `note`. A
+`removed: true` answer can carry a `note` too: the user's own datapack the changes were saved into
+first, and what was taken out of the datapack's shared catalog and stays in the store (DI-25).
 Deleting a datapack itself is the library's job (`delete_library_datapack`); a project delete never
 does it (the `deletePack` argument, which deleted every version of the project's pack, was removed
 the same day).
@@ -646,7 +709,7 @@ the code, and `note` says "Content kept: the demo's pages can't be reached." (a 
 agent's reset cleared the content and left the site empty.
 
 **Uninstall Datapack on a reset (step-05 S7, 2026-11-13).** `reset_project` takes `removeData`,
-`changes` and `saveAs`, the same arguments `delete_project` takes, and both kinds of reset run the
+`changes`, `saveAs` and `added`, the same arguments `delete_project` takes, and both kinds of reset run the
 Reset window's own datapack step with them (`removeAnsweredDatapack`, the answer passed as given):
 a headless reset removes the data once the components are read and before anything is removed, a
 storefront reset before the storefront reset runs, as the window's does. With no answer, the user's
@@ -658,6 +721,12 @@ that stops does not stop the reset. The
 consent dialog shows the Uninstall Datapack choice under the open project's name.
 
 ### A creation's name, and a creation that fails (2026-10-16)
+
+The `projectName` a creating tool takes is the name as the user says it, spaces included. It
+becomes the title and the folder name is made from it (`projectNaming`, which the rename uses
+too); the answer has both, as `title` and `name`. A tool that takes an existing project takes
+either, in any letter case (`projectByName`). A title two projects have is refused, with both
+folder names (AI-86).
 
 `runProjectCreation` — which `create_project`, `create_project_from_file` and
 `copy_project` all end in — first runs the wizard's own name check
@@ -697,13 +766,23 @@ creation step, not storefront setup before it, which has its own 30-minute wait 
 AEM Code Sync GitHub App; Stop ends that wait.
 
 A step that fails pauses the creation rather than ending it (F307), as the wizard's
-creation screen does. The call answers `paused: true` with the step, the reason and the
+creation screen does. The call answers `paused: true` with the step, the reason (plain words), the
+run's own words behind it as `agentDetail` when there are any (PL-124), and the
 answers it can give (`Retry` or `Check Again`, and `Skip This Step` once a fix attempt
 has failed too and the project's code is on disk), every step before it done, while the run waits. The agent fixes the
 cause with its tools and answers with `continue_project_creation`, which hands the answer
 to the run (`creationAgentPause.ts`) and waits for the next pause or the end, answering as
 `create_project` would. The run's 30-minute limit does not count while it waits.
 `cancel_project_creation` stops a paused run like a running one.
+
+The AEM Code Sync wait answers the same way (AI-94). Storefront setup and the creation step
+are one run the call waits on, so when setup waits for the app on a new repository the call
+answers `paused: true` at once, with a reason naming the repository and the install page, a
+`hint` saying only the SC can install it, and `Check Again` as the answer
+(`githubAppAgentPause.ts`). The wait goes on meanwhile and the run resumes by itself once
+the app is there; `Check Again` checks once at once and answers paused again while the app
+is still missing. Until 2026-12-07 setup ran before that wait, so the call answered nothing
+for the whole wait and the agent's request timed out first. The wizard keeps its install dialog.
 
 ### Creating from an exported file (2026-10-03)
 
@@ -878,7 +957,8 @@ datapack"), and since step-07 A3 (owner answer Q5) so do the tool names: `instal
 `mark_demo_builder_datapack`, whose argument is `demoBuilder`. There are no aliases for the old names.
 A creation install that does not end in success, a partly installed one included, is recorded on
 the project (step-04 S7, `installFailure.ts`), and `get_datapack_import_target` answers
-`installFailed: {reason, retries}` while the project names that datapack. A later
+`installFailed: {shown, retries, agentDetail?}` while the project names that datapack (`shown` in plain
+words; `agentDetail` the run's own words, when they differ from it, PL-124 DI-27). A later
 `install_datapack` of it clears the record on success and adds one to `retries` on failure;
 the project naming another datapack, or none, drops it. A project file never carries it.
 A project's datapack records the store that holds it (`installer` or `library`): creation, a copy
@@ -890,7 +970,47 @@ what they need, and leaves the rest of the pack alone; `validate_datapack_import
 lists, whichever `dataTypes` it is sent (it may be omitted), and its job reports the kinds on the
 record; a pack the service installed has no record, and is answered with Clear Demo Data. Every removal path, `uninstall_datapack`
 included, keeps a category or set the pack made that holds something it did not, and the
-outcome's `note` says so ("Kept the set Racks: it holds 2 products you added."). A `uninstall_datapack`
+outcome's `note` says so ("Kept the set Racks: it holds 2 products you added.").
+
+**An uninstall offers to remove everything (DI-40, 2026-12-04).** No removal deletes anything the pack
+did not make unless the user agreed to it by name. Before anything is saved or removed, `uninstall_datapack`,
+`install_datapack` when it switches to a different pack, `reset_project` and `delete_project` with
+`removeData` look for what the user added that would keep part of the pack in Commerce: a company in its
+shared catalog, a product or category in its category, a customer or cart rule on its customer group, a
+product with its attribute set or attribute, a coupon on its cart rule, a buyer in its company
+(`removalHolders.ts`, which asks the uninstall's own keep decision). Found any, the call answers
+`code: ADDED_NEED_ANSWER` with each by kind and name in `data.added` (`added` on the project tools) and
+removes nothing. Show the user every line: Commerce does not record who made a thing, so on a shared store one
+may be a colleague's. Then call again with `added`:
+
+- `remove`: exactly the list the agent was handed goes, then the whole pack. `added: "remove"` with no list
+  handed to an agent is no answer, and answers the list. The list is checked against the store again before
+  anything is deleted: what was added since is kept and said in the note, and a thing that no longer holds
+  anything is left alone. What Commerce refuses to delete is said; uninstalling again finishes the job. The
+  consent dialog names them.
+- `keep`: nothing of theirs is deleted, and what they hold stays and is said, as before.
+
+What goes is judged as Clear Demo Data judges it for the pack's websites (`holderFamilies.ts`): a company
+with everyone in it, a product with the variants only it sells. Never offered, so always kept: what another
+project's install record lists, what the store had before the pack, a company or customer of another
+website or with an order there, a product or cart rule other websites also use, and Commerce's own groups and
+public catalog. Nothing is asked before another version of the same pack, which takes on what stays.
+
+**What an earlier pack left goes too.** A switch that kept something leaves it on the old pack's install
+record, which the project no longer names. The next uninstall in that project takes that record in
+(`takeInLeftovers`), with what holds it in the same question, and so do both Clears; a record from another
+Commerce instance is left alone.
+
+Products and categories that are only in the pack's shared catalog are never in the question (DI-25): a shared catalog of the pack's that the removal's own decision
+says would go once emptied first has the products and categories the pack did not make taken out of
+it through the catalog's unassign route, then goes, and the note says "Took 1 product out of the
+shared catalog Gold; it stays in the store." (`catalogDetach.ts`). A catalog kept for any other reason
+is left exactly as it was; an unassign Commerce refuses part of is put back, and only when that is
+refused too does the note say what is no longer in the kept catalog. Review Records decides the same
+way, writing nothing. Reset and Delete show the line too; Clear Demo Data and Clear Commerce Instance
+show it without "it stays in the store", since the rest of a clearing may delete it. A
+company assigned to the catalog is not unassigned (that moves it and its customers to General), and the pack's companies, customer groups and categories are still kept while
+they hold anything it did not make and the user kept. A clearing takes out nothing its wipe deletes next. A `uninstall_datapack`
 clears the project's datapack only when the removal finishes having taken everything out: one that
 stops, or keeps a container holding the SC's things, leaves the project naming the pack, so the
 next removal can finish the job (live, 2026-10-30). If the SC changed anything the pack made,
@@ -902,7 +1022,7 @@ removed; a failed save, code
 with `CHANGES_NEED_ANSWER`. A pack the service installed has no record of changes, and is removed as
 before. Both read the store with the project's own
 credential, behind the same org guard as the import. Plan:
-`.rptc/plans/datapack-engine/step-05-capture-and-repeat-installs.md`.
+`.rptc/complete/datapack-engine/step-05-capture-and-repeat-installs.md`.
 
 ### Switching to another pack, or another version (walk F97, 2026-11-09)
 
@@ -914,7 +1034,8 @@ installs. Before anything is removed the user's changes to the old pack are sett
 a project reset settles them (`settleChangesBeforeRemoval`, in `datapackSwitch.ts`): with no
 answer they are saved into the user's own pack first; when the pack is not theirs the call answers
 `code: CHANGES_NEED_ANSWER` with the sentence, removing and installing nothing, until `changes` is
-`"keep"` with `saveAs` (a new pack of theirs) or `"drop"` (lost). A save moves the record onto the version it made, so that version is
+`"keep"` with `saveAs` (a new pack of theirs) or `"drop"` (lost). Before that, a switch to a different
+pack answers `ADDED_NEED_ANSWER` as `uninstall_datapack` does, until `added` answers. A save moves the record onto the version it made, so that version is
 what is removed. The job record carries `replaces` (the pack replaced as the user knows it, "My Luma, Nov 9,
 11:01 AM" or "Luma, eds-compatible"), `replacing` (where removing it stands) and, when the changes
 were saved first, `savedAs` (where they went, "Nov 9, 1:56 PM"); a removal that fails installs
@@ -954,7 +1075,7 @@ assigned to a kept catalog is unassigned: decided read-only before any write (li
 when unassigning first moved the SC's customer to group 1 and deleting the admin was refused). A customer row's
 `password` is sent when the customer is made and nowhere else: never logged, never in the install
 record, and never written into a saved pack, a copy between stores or a zip. Plan:
-`.rptc/plans/datapack-engine/step-08-customers-b2b.md`.
+`.rptc/complete/datapack-engine/step-08-customers-b2b.md`.
 
 ### Cart rules, coupons and gift cards through Demo Builder's engine (datapack-engine step 11, 2026-10-30)
 
@@ -966,7 +1087,7 @@ gift card is a product (`POST products`), its amounts sent once on every website
 the store already has by that exact name is left alone and not recorded. Removal, reinstall and
 the preview keep a rule the pack made while it holds a code the pack did not ("Kept the cart rule
 … : it holds 1 coupon you added."). `customers_export` and the ACO kinds are still refused before
-anything is written. Plan: `.rptc/plans/datapack-engine/step-11-later.md`.
+anything is written. Plan: `.rptc/complete/datapack-engine/step-11-later.md`.
 
 `product_export` installs since 2026-11-06 (`productExportKind.ts`): the service's own import-form
 kind, sent to Commerce's Import API with the service's substitutions (the target's website, store
@@ -1007,7 +1128,7 @@ written. The outcome's `note` names each setting set ("Set catalog/frontend/grid
 24."). `uninstall_datapack` puts each back first, keeping one the SC changed since ("Kept
 catalog/frontend/grid_per_page as it is: it was changed after Demo Builder set it."), and the
 `note` says which. `preview_datapack_changes` counts settings like any kind. Plan:
-`.rptc/plans/datapack-engine/step-09-store-settings.md`.
+`.rptc/complete/datapack-engine/step-09-store-settings.md`.
 
 The install record now keeps the website and store view the pack went to (`target`), and the
 preview and "save store changes" read the store there, not at the project's website: a pack
@@ -1050,7 +1171,7 @@ done once set; the Data Installer's pack flyout shows the step with its own Chec
 `preview_datapack_changes` answers `root`, the same sentence beforehand. Removal keeps the pack's
 root while a store shows it as its root, saying to point that store back first. "Save store changes"
 writes the pack's root back either way, so the saved version still installs as its own root
-elsewhere. Plan: `.rptc/plans/datapack-engine/step-12-pack-categories-on-storefront.md`.
+elsewhere. Plan: `.rptc/complete/datapack-engine/step-12-pack-categories-on-storefront.md`.
 
 ### Clearing a demo's websites (datapack-engine step 10, 2026-10-30; whole websites since 2026-11-13)
 
@@ -1069,7 +1190,8 @@ uninstalled first, or why it keeps its data).
 set back to the default value"); `data.records`, every record of each type by name, `removed` and
 `kept` (with a `tree` for categories); `data.total`; and a `token`. The list is made as if this
 project's datapack were already uninstalled (step 06 C3): `clear_demo_data` uninstalls it first, so
-what it installed counts as removed, and `data.datapack` names it. Only a pack Demo Builder installed
+what it installed counts as removed, and `data.datapack` names it. What earlier packs left in this project
+(a switch that kept something) counts as removed too (DI-40). Only a pack Demo Builder installed
 (its install record is beside the project) is dropped this way and uninstalled; a pack the service
 installed has no record, and what it put in is cleared with the rest; once a clearing ends with nothing
 refused, every type read (by the list and again at run time) and nothing kept or only taken off a
@@ -1116,7 +1238,7 @@ which installing it again puts back. From the screen it runs in one progress win
 <Datapack>", then a row per data type; payment-review orders and list settings end it amber with
 Open Commerce Admin. The Data Installer's "Clear Demo Data" is the human surface; no reset offers it
 (owner, 2026-11-12), neither the buttons nor `reset_project`. Plans:
-`.rptc/plans/datapack-engine/step-10-wipe.md`, `.rptc/plans/datapack-simplification/step-06.md`.
+`.rptc/complete/datapack-engine/step-10-wipe.md`, `.rptc/complete/datapack-simplification/step-06.md`.
 
 `clear_commerce_instance` (confirm-gated, step 06 C6) needs an instance check's token and
 `understood: true` (the window's "I understand"; the handler requires it too). It takes each
@@ -1208,8 +1330,11 @@ service installs it too; a reinstall leaves the products already there as they a
 ### Checking an install against its pack (owner, 2026-11-06)
 
 `verify_datapack_install` (a read) checks the project's store against a pack, for the products the
-pack made: the install record's, or every product the pack holds when Demo Builder's engine has no
-record of installing it (`installed: false`). Each product must be in the store; a configurable must
+install record lists, or every product the pack holds when Demo Builder's engine has no record of
+installing it (`installed: false`). Products the store had before the install (the record marks them
+adopted) are left out and counted in `alreadyThere`, never as a difference (DI-19): the install left
+them as they were. Records written before beta.153 do not list such products at all, which is why a
+later check keeps to the record. Each product must be in the store; a configurable must
 have options, on the attributes the pack names, and the children it names; each select or
 multi-select value must be the option the pack names (by label, or the stored option's own id); and
 the price must match when the pack gives one. Either pack form is read (`products` records or
@@ -1223,11 +1348,13 @@ installs reported success with nothing skipped while about 500 Luma products had
 so not even the install record is touched.
 
 Demo Builder's engine also runs the check at the end of every install that wrote products, with the
-pack already in memory (about 16 s on Luma), and leaves out products a reinstall kept because the SC
+pack already in memory (about 16 s on Luma). It checks every product in the rows the install was
+asked for, so a row the install skipped counts as `missing` (DI-19: two skipped Bodea products once
+passed a check of the recorded 54), and leaves out products a reinstall kept because the SC
 changed them, counting them as `leftOut`, and those the SC deleted, as `leftOutDeleted`, saying each
 in its sentence: on 2026-11-06 "all match" over
 1,948 products hid 100 whose values the install itself had blanked, which reads the same as an SC's
-edit, so only the standalone tool, which checks every product, showed them. The last data type stays
+edit, so only the standalone tool, which checks those too, showed them. The last data type stays
 in progress while it runs, so anything waiting on the install waits for it, though its seconds in
 `timings` stop when its rows are in. Its answer is the outcome's `check`, which `get_datapack_import_status` returns, and the
 note gains one sentence ("Checked 2,048 products against the datapack: all match."). A check that
@@ -1341,7 +1468,7 @@ it went out in a file, on this machine; `delete_library_datapack` then carries o
 `sharedInFile` without confirm and as `warning` with it: "You shared this pack in a project file
 on 27 October. Anyone who hasn't created that project yet will get Bodea instead." The pack it was
 made from is named as the store lists it, never by its id. Plan:
-`.rptc/plans/datapack-engine/step-07-demo-packs.md`.
+`.rptc/complete/datapack-engine/step-07-demo-packs.md`.
 
 ### What a creation or reset left to finish (PL-101, 2026-11-17)
 
@@ -1423,20 +1550,40 @@ The agent surface is powerful, so it's deliberately constrained:
   written — defense-in-depth against injecting executable content.
 - **Bounded responses.** `read_page` caps its reads at 30 KB, since
   the output is paid for as context tokens. `get_block_authoring_shape` splits
-  index from detail for the same reason: the index carries ids, titles and which
-  authoring convention each block uses, but never the markup, selectors or field
-  lists. Measured on a real 78-block storefront: whole index 5,577 bytes, one
-  block's detail 92–432 bytes. It exists because deriving those shapes from block
-  JS instead measured ~121,000 tokens for eight blocks.
+  index from detail for the same reason: the index carries the storefront's block
+  folders the DA.live block list takes (block names only, `listableBlockIds`) and
+  their titles (100 at most), never tables or markup. It exists because
+  deriving block shapes from block JS by hand measured ~121,000 tokens for eight
+  blocks.
 
-  Three authoring conventions coexist in `plugins.da` and the tool reports which
-  one applies: positional (`rows`/`columns`, 36 of 78), key-value
-  (`name`/`type`/`fields`, 35), and literal `unsafeHTML` (4 — what
-  `promote_block_to_library` writes, and the rarest form in a real storefront).
-  `component-filters.json` supplies nested children, without which `cards` reads
-  as two flat columns rather than a list of `card`s; `component-models.json`
-  supplies field labels. Both are best-effort — 38 of 78 components resolve no
-  model fields (27 name a model id with no entry, 11 name none at all).
+  One block's detail comes from sources every storefront has (EDS-71 step 5; it
+  read `component-definition.json` until Adobe deleted that file from its
+  templates): the tables on the block's example page in the site's DA.live block
+  list, one per style variant (4 at most, each clipped at 1,500 characters), with
+  rows and columns counted; else, when the page is missing, unreadable, or one
+  Demo Builder generated, the rows, columns and variants the block's code reads
+  (`analyzeBlockCode`, as DA.live's Import Blocks reads them), with `examplePage`
+  saying why. The block's `README.md` is added, clipped at 1,200 characters.
+
+  The block list follows the storefront's code. `promote_block_to_library` gives a
+  block its example page and title; `remove_block_from_library` removes its page
+  and row (a DA.live failure throws here, before anything has changed), then deletes
+  the block's code (`blocks/<id>/`) and pushes the deletion; a failure from then on
+  is reported per step, never thrown. Restoring the code and running Refresh Blocks
+  undoes a removal.
+
+  Drafting examples (EDS-71 step 4c): `list_blocks_needing_examples` lists the blocks
+  whose example page is Demo Builder's placeholder or old stub, or missing (never one the
+  palette leaves out, `commerce-pages.json`, step 4d; promote refuses those), each with
+  its title, code shape and a README excerpt clipped at 400 characters, 10 per call by
+  default and 25 at most. Signed in to DA.live it reads each page; signed out it
+  answers the list the last block list build recorded on the project
+  (`metadata.blocksNeedingExamples`, the dashboard's Draft Examples count) and says
+  so in `note`. `promote_block_to_library` takes a whole example page (several named
+  examples, each a heading over the block's table) and an optional `description`,
+  written after each example as the `library-metadata` table DA.live shows behind an
+  info button; a written page takes the block off that record. The generated
+  `draft-block-examples` skill carries the loop.
 - **No secret leakage to child processes.** Where the extension spawns other MCP
   servers to introspect them, it uses an env allowlist.
 
@@ -1493,6 +1640,15 @@ extension-side in `agentOperationNotifier.ts`:
   function a screen's Sign In button and the palette's Sign In command run in person
   mode; it never forces. `tests/templates/spine-chokepoints.test.ts` pins that only it,
   the in-flow guard (`ensureAdobeIOAuth`) and the org switch start an Adobe sign-in.
+- **`sign_in(provider:"github")` signs in, or switches the account.** It answers the
+  account it ended on (`login`, and whether it `changed`). `switchAccount: true` runs the
+  same change-account flow as the GitHub card's Change. github.com signs in whoever the
+  browser is signed in as, so the SC signs in there as the right account first.
+- **A company-managed GitHub account can't create a storefront.** GitHub refuses to let one
+  generate from a public template. `get_auth_status` shows `github.enterpriseManaged: true`,
+  and `create_project` answers `{ needsAuth: 'github', enterpriseManaged: true, login,
+  needsUser, next }` before it creates anything (`companyManagedAccount.ts`). Signing in again
+  without `switchAccount` brings the same account back.
 - **A forced Adobe sign-in signs out of DA.live** (measured 2026-10-28). When an agent's
   `sign_in(provider:"adobe")` falls back to the forced sign-in and that ends a working
   DA.live sign-in, the result carries `notices` and `next` instead of a dialog; any other
@@ -1602,7 +1758,7 @@ config when a project is created (and on "Regenerate AI files"):
   (AI_CONTEXT_VERSION 21) for every project that gets the App Builder tooling
   (`projectNeedsAppBuilderTooling`) and unconditionally for the home Chat. It
   blocks the commerce-extensibility MCP's `aio-configure-global`, `aio-app-use`
-  and `aio-where` — the three tools that write/read the `aio` CLI's
+  and `aio-where` — the tools that write/read the `aio` CLI's
   process-global org selection, which the extension deliberately stopped using
   in favour of per-operation `withOrgContext` (`orgContextEnv.ts`). An unwrapped
   path once deployed a mesh into a DELETED project for two days. The command is
@@ -1613,13 +1769,18 @@ config when a project is created (and on "Regenerate AI files"):
 - All three are added to the project's **`.gitignore`** — they contain
   machine-specific absolute paths and must not be committed.
 
-Additionally, the **Demo Builder: Register Global MCP** palette command
-(`src/features/project-creation/services/aiBundle/globalMcpRegistration.ts`) upserts a
-`demo-builder` entry into the user-scope config of every agent that keeps one
-(`GLOBAL_MCP_CONFIGS`: `~/.claude.json` and `~/.copilot/mcp-config.json`) — same
+Additionally, every activation keeps a `demo-builder` entry in the user-scope config of
+every agent that keeps one (`GLOBAL_MCP_CONFIGS`: `~/.claude.json` and
+`~/.copilot/mcp-config.json`), through `keepToolsInEveryWindow`
+(`src/commands/toolsInEveryWindow.ts`) and `ensureGlobalMcp`
+(`src/features/project-creation/services/aiBundle/globalMcpRegistration.ts`) — same
 command/args but **no** socket env, so the proxy discovers a running window at
-launch (see §5). Explicit opt-in only; it merge-preserves everything else in the
-file and refuses to overwrite a malformed one.
+launch (see §5). Always on, with no question and no command (AI-84, owner 2026-12-08):
+an entry already pointing at this build is left alone, a failure is logged and shown
+once. Uninstalling removes it: the `vscode:uninstall` script runs `dist/uninstall.js`
+(`src/uninstall.ts`), a vscode-free bundle calling `unregisterGlobalMcp` in
+`globalMcpEntries.ts`. Both directions merge-preserve everything else in the file and
+refuse to overwrite a malformed one.
 
 **Which agent reads what** (ADR-025). The window is homed at the projects root,
 so its `.mcp.json` is the one every agent meets: VS Code's chat discovers it as a

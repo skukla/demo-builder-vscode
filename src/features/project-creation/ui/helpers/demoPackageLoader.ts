@@ -19,7 +19,6 @@ export type { StorefrontWithContext } from '@/features/components/services/demoP
 
 export {
     getAvailableBlockLibraries,
-    getNativeBlockLibraries,
     getDefaultBlockLibraryIds,
     getBlockLibrarySource,
     getBlockLibraryName,

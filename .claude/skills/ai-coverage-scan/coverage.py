@@ -58,6 +58,16 @@ def read_human(tsv):
     return human
 
 
+def dispatched_keys(source):
+    """Handler keys a directly-registered tool calls itself, such as
+    `dispatchHandler(edsHandlers, ctx, 'github-oauth', {})` inside sign_in. The key may be a
+    choice of two: `switchAccount ? 'github-change-account' : 'github-oauth'`."""
+    keys = set()
+    for arg in re.findall(r"dispatchHandler\(\s*\w+\s*,\s*\w+\s*,\s*([^,]+),", source):
+        keys |= set(re.findall(r"'([a-zA-Z][a-zA-Z0-9-]*)'", arg))
+    return keys
+
+
 def read_agent(sources):
     """(tool names and dispatched types, handler keys a tool dispatches by hand)."""
     agent, dispatched = set(), set()
@@ -70,10 +80,7 @@ def read_agent(sources):
         agent |= set(re.findall(r"registerTool\(\s*['\"]([a-z0-9_]+)", s))
         agent |= set(re.findall(r"tool:\s*['\"]([a-z0-9_]+)['\"]", s))
         agent |= set(re.findall(r"server\.tool\(\s*['\"]([a-z0-9_]+)", s))
-        # A directly-registered tool that calls a handler map itself, e.g.
-        # `dispatchHandler(edsHandlers, ctx, 'github-oauth', {})` inside sign_in.
-        dispatched |= set(re.findall(
-            r"dispatchHandler\(\s*\w+\s*,\s*\w+\s*,\s*'([a-zA-Z][a-zA-Z0-9-]*)'", s))
+        dispatched |= dispatched_keys(s)
     return agent, dispatched
 
 
@@ -192,6 +199,9 @@ def self_test():
     r = classify(human, agent, dispatched, good)
     check('a name match is covered', r['covered'] == ['startDemo'])
     check('a handler a tool dispatches by hand is covered', r['dispatched'] == ['github-oauth'])
+    check('a key written as a choice of two covers both',
+          dispatched_keys("dispatchHandler(\n  maps, ctx,\n  sw ? 'github-change-account' : 'github-oauth',\n  {},\n)")
+          == {'github-change-account', 'github-oauth'})
     check('an alias counts as reachable', r['aliased'] == ['getProjects'])
     check('an exclusion is not a gap', r['excluded'] == ['log'])
     check('a judged gap stays a gap', r['gaps'] == ['resetProject'])
@@ -219,7 +229,7 @@ def self_test():
     check('a handler in two lists is stale',
           any('in 2 lists' in s for s in stale_with(exclusions={'resetProject': {'reason': 'x'}})))
 
-    print(f'\n  {13 - len(failures)} passed, {len(failures)} failed')
+    print(f'\n  {14 - len(failures)} passed, {len(failures)} failed')
     return 1 if failures else 0
 
 

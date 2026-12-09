@@ -34,8 +34,10 @@ import { ResultWindow } from '@/core/ui/components/ui/ResultDialog';
 import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { expectationFor } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { CloudGrouping } from '@/types/adobeApis';
 import { ErrorCode } from '@/types/errorCodes';
@@ -58,14 +60,14 @@ interface ListConsoleApisResponse {
     success?: boolean;
     /** `added` = the project's current OPTIONAL extras (checked + removable). */
     data?: { apis: ConsoleApiEntry[]; added?: string[] };
-    error?: string;
+    error?: PlainText;
     /** AUTH_REQUIRED distinguishes "signed out" from a retryable failure. */
     code?: ErrorCode;
 }
 
 interface SetConsoleApisResponse {
     success?: boolean;
-    error?: string;
+    error?: PlainText;
 }
 
 export interface ManageApisModalProps {
@@ -89,18 +91,14 @@ export interface ManageApisModalProps {
 /** Every string the dialog shows that it does not take from the extension, in one place. */
 export const MANAGE_APIS_COPY = {
     title: (name: string) => `Manage APIs for ${name}`,
-    loadFailedTitle: "Couldn't Load Adobe APIs",
+    loadFailedTitle: plain("Couldn't Load Adobe APIs"),
     retry: 'Retry',
-    signInTitle: 'Sign In to Adobe',
+    signInTitle: plain('Sign In to Adobe'),
     signIn: 'Sign In with Adobe',
     // Says the browser is coming before it does: an unannounced jump reads as a glitch.
     signInBody: "Your Adobe session has ended. Sign in to manage this app's API access. Adobe sign-in will open in your browser.",
     applyFailedTitle: "Couldn't Update API Access",
 };
-
-function toMessage(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
-}
 
 /** The API rows as the shared picker takes them. */
 function toOptions(apis: ConsoleApiEntry[]): ApiAccessOption[] {
@@ -121,7 +119,7 @@ interface ApiList {
     initial: string[];
     selected: string[];
     /** A failed read, retryable. */
-    loadError: string | null;
+    loadError: PlainText | null;
     /** The read failed for want of a sign-in: signing in is the way on, never a Retry. */
     needsSignIn: boolean;
     isLoading: boolean;
@@ -138,7 +136,7 @@ function useApiList(componentId: string | undefined): ApiList {
     const [apis, setApis] = useState<ApiAccessOption[]>([]);
     const [initial, setInitial] = useState<string[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<PlainText | null>(null);
     const [needsSignIn, setNeedsSignIn] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     /** Bumped by Retry to re-fire the fetch. */
@@ -157,11 +155,11 @@ function useApiList(componentId: string | undefined): ApiList {
                     setInitial(added);
                 } else {
                     setNeedsSignIn(res?.code === ErrorCode.AUTH_REQUIRED);
-                    setLoadError(res?.error ?? 'Could not load Adobe APIs.');
+                    setLoadError(res?.error ?? plain('Could not load Adobe APIs.'));
                 }
             })
             .catch((err) => {
-                if (!cancelled) setLoadError(toMessage(err));
+                if (!cancelled) setLoadError(failureSentence(plain('The Adobe APIs could not be listed'), err));
             })
             .finally(() => {
                 if (!cancelled) setIsLoading(false);
@@ -230,7 +228,7 @@ function NoListWindow({ list, title, onClose }: { list: ApiList; title: string; 
 function useApply(componentId: string | undefined, list: ApiList, onClose: () => void) {
     const { selected, initial } = list;
     const [isApplying, setIsApplying] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<PlainText | null>(null);
     // The shared progress channel, which the apply handler reports on.
     const progress = useOperationProgress(
         isApplying ? CONSOLE_APIS_OPERATION_ID : null,
@@ -252,9 +250,9 @@ function useApply(componentId: string | undefined, list: ApiList, onClose: () =>
                 ...(componentId ? { componentId } : {}),
             });
             if (res?.success) onClose();
-            else setError(res?.error ?? 'Could not update API access.');
+            else setError(res?.error ?? plain('Could not update API access.'));
         } catch (err) {
-            setError(toMessage(err));
+            setError(failureSentence(plain("Updating API access didn't finish"), err));
         } finally {
             setIsApplying(false);
         }

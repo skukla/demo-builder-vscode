@@ -55,7 +55,7 @@ This item adds the language standard and the two concrete seams found on 2026-07
 - "Integration" is the umbrella (mesh, pre-built, custom) — already the modal's word.
 - "App Builder" may appear only in internal identifiers and genuinely technical diagnostics.
 
-### 2. Persist deployed custom-integration state — ✅ SHIPPED 2026-07-15 (`f91669cb`)
+### 2. Persist deployed custom-integration state — ✅ SHIPPED 2026-07-15 (`76b576a6`)
 **Was:** `deployAppHeadless.ts:137` set `project.appState` then called `saveProject`, but
 `ProjectConfigWriter.writeManifest` never serialized `appState` — while `projectFileLoader.ts:117`
 *reads* `manifest.appState`. A deployed custom integration's URL/status was dropped on write and

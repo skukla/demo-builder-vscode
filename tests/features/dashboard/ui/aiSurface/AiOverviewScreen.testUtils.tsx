@@ -18,7 +18,7 @@ import React from 'react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { AiOverviewScreen } from '@/features/dashboard/ui/aiSurface/AiOverviewScreen';
 import '@testing-library/jest-dom';
-import type { Project } from '@/types/base';
+import type { AiPrompt, Project } from '@/types/base';
 import type { AiInventory, SkillInventoryEntry } from '@/types/ai';
 import { createMockProject as createMockProjectBase } from '../../../../helpers/projectFake';
 
@@ -114,20 +114,20 @@ export function makeFullInventory(): AiInventory {
     };
 }
 
-export function makeProjectWithUserPrompts(): Project {
-    return makeAiOverviewProject({
-        aiPrompts: [
-            { id: 'u1', title: 'My first user prompt', prompt: 'Do thing one' },
-            { id: 'u2', title: 'My second user prompt', prompt: 'Do thing two' },
-        ],
-    });
-}
+export const USER_PROMPTS: AiPrompt[] = [
+    { id: 'u1', title: 'My first user prompt', prompt: 'Do thing one' },
+    { id: 'u2', title: 'My second user prompt', prompt: 'Do thing two' },
+];
 
 // ─── Render helpers ──────────────────────────────────────────────────────────
 
 export async function renderScreen(
     opts: {
         projectOverrides?: Partial<Project>;
+        /** No project is open. */
+        noProject?: boolean;
+        /** What `list-ai-prompts` answers: the one way prompts reach the screen. */
+        prompts?: AiPrompt[];
         inventory?: AiInventory;
         status?: 'ok' | 'warning' | 'error';
         /**
@@ -139,7 +139,7 @@ export async function renderScreen(
     } = {}
 ) {
     const { webviewClient } = jest.requireMock('@/core/ui/utils/WebviewClient');
-    const project = makeAiOverviewProject(opts.projectOverrides);
+    const project = opts.noProject ? undefined : makeAiOverviewProject(opts.projectOverrides);
     const defaultVerifyResponse = {
         success: true,
         status: opts.status ?? 'ok',
@@ -150,14 +150,8 @@ export async function renderScreen(
         if (opts.requestOverrides && type in opts.requestOverrides) {
             return Promise.resolve(opts.requestOverrides[type]);
         }
-        // The screen now fetches the merged prompt list (pinned-from-globalState
-        // + per-project) on mount via `list-ai-prompts`. Default to mirroring
-        // `project.aiPrompts` so existing tests that drive the seed via the
-        // project prop still see the same initial render. Override via
-        // `requestOverrides['list-ai-prompts']` for tests that need to assert
-        // pinned-vs-project routing.
         if (type === 'list-ai-prompts') {
-            return Promise.resolve({ success: true, aiPrompts: project.aiPrompts ?? [] });
+            return Promise.resolve({ success: true, aiPrompts: opts.prompts ?? [] });
         }
         return Promise.resolve(defaultVerifyResponse);
     });

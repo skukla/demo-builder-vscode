@@ -47,6 +47,7 @@
  */
 
 import { z } from 'zod';
+import { DATAPACK_NEEDS_ANSWER } from './agentOutcome';
 import { needsUser } from './handoff';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
@@ -57,8 +58,11 @@ import {
     storeScopeSchema,
     type StoreScope,
 } from './storeScope';
+import { plainLine, plainList, plainName } from '@/core/utils/plainText';
 import componentsConfig from '@/features/components/config/components.json';
+import { getBlockLibraryName, getSelectableBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { componentRegistryFrom } from '@/features/components/services/componentRegistryAccess';
+import { getStackById } from '@/features/components/services/demoPackageLoader';
 import { datapackLeftByChange, datapackLeftLine } from '@/features/dashboard/services/connectionChange';
 import { stageSettingsChange } from '@/features/dashboard/services/projectSettingsChange';
 import { recordedInstanceOf } from '@/features/data-installer/handlers/installedElsewhere';
@@ -152,6 +156,26 @@ function recordChoices(project: Project, input: Record<string, unknown>): Applie
         applied.blockLibraries = project.selectedBlockLibraries;
     }
     return applied;
+}
+
+/**
+ * Why the block libraries asked for cannot be recorded, or undefined when they can (EDS-116).
+ * Each one the project does not record yet must be one its picker offers: the installer
+ * skips any other without a word, and the update check then says "up to date".
+ */
+function blockLibraryRefusal(project: Project, asked: string[]): Record<string, unknown> | undefined {
+    const selectable = getSelectableBlockLibraries(
+        getStackById(project.selectedStack ?? ''),
+        project.selectedPackage ?? '',
+    );
+    const recorded = new Set(project.selectedBlockLibraries ?? []);
+    const refused = asked.filter((id) => !recorded.has(id) && !selectable.some((lib) => lib.id === id));
+    if (refused.length === 0) return undefined;
+    const names = plainList(refused.map((id) => plainName(`${getBlockLibraryName(id)} (${id})`)));
+    return {
+        error: plainLine`This project's storefront can't take ${names}: the library is unknown, comes with another demo package, or is already part of this storefront. Nothing was applied.`,
+        availableBlockLibraries: selectable.map(({ id, name }) => ({ id, name })),
+    };
 }
 
 /** A settings change built from the payload, before anything is applied. */
@@ -320,7 +344,7 @@ export function registerConfigureProjectTool(
                         .array(z.string())
                         .optional()
                         .describe(
-                            'Block library ids to enable. This records the choice; on an existing storefront, apply_updates then installs the blocks',
+                            'Block library ids to enable, the whole list. Only libraries this project\'s storefront can take are accepted; a refusal lists them. This records the choice; on an existing storefront, apply_updates then installs the blocks of a library added and removes those of a library left out',
                         ),
                     storeScope: storeScopeSchema.optional(),
                     env: z
@@ -389,7 +413,7 @@ export function registerConfigureProjectTool(
                 return asText(
                     needsUser({
                         reason: 'secret-entry',
-                        what: `Enter ${offered.join(', ')} in Demo Builder`,
+                        what: plainLine`Enter ${plainList(offered.map(plainName))} in Demo Builder`,
                         where: { command: 'demoBuilder.configureProject' },
                         tellUser:
                             `${offered.join(', ')} ${offered.length === 1 ? 'is a secret' : 'are secrets'} and must not be sent through the agent. ` +
@@ -399,12 +423,16 @@ export function registerConfigureProjectTool(
                 );
             }
 
+            const libraries = input.blockLibraries
+                ? blockLibraryRefusal(project, input.blockLibraries as string[])
+                : undefined;
+            if (libraries) return asText(libraries);
             const change = settingsChangeFrom(project, input);
             if ('error' in change) return asText(change);
             // Another Commerce instance would leave the datapack where nothing could uninstall it
             // (step-07 D6): nothing is applied until the agent answers, as Configure asks the SC.
             const left = input.installedDatapack === 'keep' ? undefined : datapackLeftByChange(project, change.changes, await recordedInstanceOf(project));
-            if (left) return asText({ error: datapackLeftLine(await heldDisplayName(ctx, left)) });
+            if (left) return asText({ error: datapackLeftLine(await heldDisplayName(ctx, left)), code: DATAPACK_NEEDS_ANSWER });
             const applied = { ...recordChoices(project, input), ...change.applied };
 
             // Only a call that changes settings is staged: one that records a

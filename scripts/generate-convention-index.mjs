@@ -4,6 +4,10 @@
  *
  *   node scripts/generate-convention-index.mjs           # write the index
  *   node scripts/generate-convention-index.mjs --check   # fail if it is stale
+ *   node scripts/generate-convention-index.mjs --check write   # write after all
+ *
+ * The toolbox tool `convention_index` runs the `--check` form and appends its
+ * arguments, so `write` wins over `--check` (reflect proposal R-279).
  *
  * WHY THIS EXISTS. This repo has 15 mechanisms that can state or enforce a rule,
  * across 131 documents. Measured 2026-08-30: nothing is unreachable — every
@@ -98,7 +102,7 @@ const rows = parse();
  * `tests/sop/` is listed separately because it is the set the gap report reasons about
  * — a suite there with no convention naming it is a finding. Enforcers elsewhere are
  * only ever RESOLVED (does the path a convention names exist?), never gap-reported,
- * since `tests/` at large is 1,200 files of ordinary coverage.
+ * since `tests/` at large is ordinary coverage.
  */
 const sopSuites = readdirSync(join(ROOT, 'tests/sop'))
     .filter((f) => f.endsWith('.test.ts'))
@@ -197,7 +201,29 @@ function render() {
 }
 
 const body = render();
-const check = process.argv.includes('--check');
+const check = process.argv.includes('--check') && !process.argv.includes('write');
+
+/**
+ * The lines one text has and the other lacks, so a stale index says what moved. When both
+ * hold the same lines (only their order or a repeat differs), the first line that differs.
+ */
+function staleLines(existing, wanted, limit = 20) {
+    const had = new Set(existing.split('\n'));
+    const want = new Set(wanted.split('\n'));
+    const out = [
+        ...[...want].filter((l) => !had.has(l)).map((l) => `+ ${l}`),
+        ...[...had].filter((l) => !want.has(l)).map((l) => `- ${l}`),
+    ];
+    if (out.length === 0) {
+        const a = existing.split('\n');
+        const b = wanted.split('\n');
+        let i = 0;
+        while (i < a.length && a[i] === b[i]) i++;
+        return [`(same lines, different order or count; first difference at line ${i + 1})`];
+    }
+    const more = out.length > limit ? [`(${out.length - limit} more)`] : [];
+    return [...out.slice(0, limit), ...more];
+}
 
 const problems = [];
 if (enforcerWithNoConvention.length) {
@@ -215,7 +241,13 @@ if (conventionNamingMissingEnforcer.length) {
 
 if (check) {
     const existing = existsSync(join(ROOT, OUT)) ? readFileSync(join(ROOT, OUT), 'utf8') : '';
-    if (existing !== body) problems.push(`${OUT} is out of date — run \`npm run docs:conventions\``);
+    if (existing !== body) {
+        problems.push(
+            `${OUT} is out of date — run \`npm run docs:conventions\` (toolbox: convention_index write). ` +
+                `+ is a line it should have, - one it should not:\n` +
+                staleLines(existing, body).map((l) => `    ${l}`).join('\n')
+        );
+    }
     if (problems.length) {
         console.error('Convention index check failed:\n');
         for (const p of problems) console.error(`  - ${p}\n`);

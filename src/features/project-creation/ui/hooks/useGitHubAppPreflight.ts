@@ -18,6 +18,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { buildProjectConfig } from '../wizard/wizardHelpers';
 import type { StepPhase } from './useCreationProgressPhase';
 import { vscode, webviewClient } from '@/core/ui/utils/vscode-api';
+import type { PlainText } from '@/core/utils/plainText';
 import { DemoPackage } from '@/types/demoPackages';
 import { WizardState } from '@/types/webview';
 import type { CreationFailedPayload } from '@/types/webviewPayloads';
@@ -137,9 +138,9 @@ export function useGitHubAppPreflight({
                 success: boolean;
                 isInstalled: boolean;
                 undetermined?: boolean;
-                reason?: string;
+                reason?: PlainText;
                 installUrl?: string;
-                error?: string;
+                error?: PlainText;
             }>('check-github-app', { owner, repo });
 
             // An undetermined check means AEM never answered — installing the App

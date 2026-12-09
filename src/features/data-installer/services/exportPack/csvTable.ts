@@ -14,10 +14,12 @@
  * @module features/data-installer/services/exportPack/csvTable
  */
 
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
+
 /** A file that cannot be read as CSV, in words an SC can act on. */
-export class CsvError extends Error {
-    constructor(message: string) {
-        super(message);
+export class CsvError extends PlainError {
+    constructor(said: PlainText, raw?: string) {
+        super(said, raw);
         this.name = 'CsvError';
     }
 }
@@ -72,7 +74,7 @@ export function parseCsv(text: string): string[][] {
     }
     if (quoted)
         throw new CsvError(
-            'The file ends inside a quoted field, so it was cut short or is not a CSV file.',
+            plain('The file ends inside a quoted field, so it was cut short or is not a CSV file.'),
         );
     if (field !== '' || row.length > 0) rows.push([...row, field]);
     return rows;

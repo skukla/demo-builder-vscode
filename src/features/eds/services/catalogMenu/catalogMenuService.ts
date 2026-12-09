@@ -62,7 +62,8 @@ import {
     type CategoryLink,
     type RemoveSwitchStatus,
 } from './navSwitch';
-import { hashOf, messageOf, removeOwnedPage, type StorefrontPages } from './ownedPages';
+import { hashOf, problemOf, removeOwnedPage, type PageProblem, type StorefrontPages } from './ownedPages';
+import { plain, PlainError } from '@/core/utils/plainText';
 import type { CategoryPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
 
 export type { CategoryPageHost, PageFailure } from './categoryPagePublish';
@@ -111,7 +112,7 @@ export interface ApplyReport extends Omit<CategoryPublishOutcome, 'categoryPaths
     unsafe: Array<{ name: string; urlPath: string }>;
     template: TemplateOutcome;
     nav: AddSwitchStatus | 'missing' | 'failed';
-    navError?: string;
+    navError?: PageProblem;
     record: CatalogMenuRecord;
 }
 
@@ -125,9 +126,9 @@ export interface RemoveReport {
     /** The overlay's category pages, when the caller asked for them to go too. */
     categoryPages?: CategoryPageRemovalResult;
     /** The authored-pages sheet: taken out, not this service's, or why it stayed. */
-    sheet: 'removed' | 'not-recorded' | { error: string };
+    sheet: 'removed' | 'not-recorded' | PageProblem;
     nav: RemoveSwitchStatus | 'not-recorded' | 'missing' | 'failed';
-    navError?: string;
+    navError?: PageProblem;
     /** What is still claimed afterwards. */
     record: CatalogMenuRecord;
 }
@@ -135,14 +136,15 @@ export interface RemoveReport {
 const NAV_PATH = '/nav';
 
 /** Why nothing is changed: a menu switched on over an empty tree would only hide the SC's items. */
-const NO_MENU_CATEGORIES =
-    'Catalog Service returned no categories marked "Include in Menu" for this store view';
+const NO_MENU_CATEGORIES = plain(
+    'Catalog Service returned no categories marked "Include in Menu" for this store view',
+);
 
 /**
  * The store view has no menu categories, so there is nothing to page: an empty store, as a reset
  * that uninstalled the datapack leaves, or a demo with none. Not a failure (live run 6, 2026-11-15).
  */
-export class NoMenuCategoriesError extends Error {
+export class NoMenuCategoriesError extends PlainError {
     constructor() {
         super(NO_MENU_CATEGORIES);
         this.name = 'NoMenuCategoriesError';
@@ -155,13 +157,13 @@ const IN_NAV: Array<ApplyReport['nav']> = ['added', 'line-updated', 'links-updat
 const EMPTY_RECORD: CatalogMenuRecord = { legacyPages: [], links: [], navSwitch: false };
 
 /** The nav as it stands before the run: its source, or why it could not be read. */
-type NavRead = { html: string | null } | { error: string };
+type NavRead = { html: string | null } | PageProblem;
 
 async function readNav(pages: StorefrontPages): Promise<NavRead> {
     try {
         return { html: await pages.read(NAV_PATH) };
     } catch (error) {
-        return { error: messageOf(error) };
+        return problemOf(error);
     }
 }
 
@@ -195,14 +197,14 @@ async function switchNavOn(
     previous: CatalogMenuRecord,
     menuLine: MenuLine,
 ): Promise<Pick<ApplyReport, 'nav' | 'navError'> & { links: CategoryLink[] }> {
-    if ('error' in nav) return { nav: 'failed', navError: nav.error, links: previous.links };
+    if ('error' in nav) return { nav: 'failed', navError: nav, links: previous.links };
     if (nav.html === null) return { nav: 'missing', links: [] };
     try {
         const result = addCatalogMenuSwitch(nav.html, links, previous.links, menuLine);
         if (result.html !== nav.html) await pages.write(NAV_PATH, result.html);
         return { nav: result.status, links: result.links };
     } catch (error) {
-        return { nav: 'failed', navError: messageOf(error), links: previous.links };
+        return { nav: 'failed', navError: problemOf(error), links: previous.links };
     }
 }
 
@@ -219,7 +221,7 @@ async function removeLegacyPages(
         else if (result === 'gone') outcome.alreadyGone.push(path);
         else if (result === 'edited') outcome.skipped.push({ path, reason: 'edited' });
         else {
-            outcome.failed.push({ path, error: result.error });
+            outcome.failed.push({ path, ...result });
             kept.push({ path, hash });
         }
     }
@@ -316,14 +318,14 @@ async function removeSheet(
         await host.removeAuthoredSheet();
         return 'removed';
     } catch (error) {
-        return { error: messageOf(error) };
+        return problemOf(error);
     }
 }
 
 async function switchNavOff(
     pages: StorefrontPages,
     record: CatalogMenuRecord,
-): Promise<{ nav: RemoveReport['nav']; navError?: string }> {
+): Promise<{ nav: RemoveReport['nav']; navError?: PageProblem }> {
     if (!record.navSwitch) return { nav: 'not-recorded' };
     try {
         const nav = await pages.read(NAV_PATH);
@@ -332,7 +334,7 @@ async function switchNavOff(
         if (result.html !== nav) await pages.write(NAV_PATH, result.html);
         return { nav: result.status };
     } catch (error) {
-        return { nav: 'failed', navError: messageOf(error) };
+        return { nav: 'failed', navError: problemOf(error) };
     }
 }
 
@@ -366,7 +368,7 @@ export async function removeCatalogMenu(
         skipped: legacy.skipped,
         failed: [
             ...legacy.failed,
-            ...(templateFailed ? [{ path: '/categories/default', error: template.error }] : []),
+            ...(templateFailed ? [{ path: '/categories/default', ...template }] : []),
         ],
         template,
         ...(unpublished.result ? { categoryPages: unpublished.result } : {}),

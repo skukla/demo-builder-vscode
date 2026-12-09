@@ -22,6 +22,7 @@
  * @module features/data-installer/handlers/importHandlers
  */
 
+import { knownFailure, UNINSTALL_REJECTED } from '../plainFailure';
 import { announcingChanges } from '../services/datapackChanges';
 import type { DatapackEngine } from '../services/datapackEngine';
 import type { ImportRequest } from '../services/importRequest';
@@ -29,7 +30,7 @@ import { rememberedPackName } from '../services/packNames';
 import type { ValidationResult } from '../types';
 import { datapackLibraryHandlers } from './datapackLibraryHandlers';
 import { datapackRecordsHandlers } from './datapackRecordsHandlers';
-import { withSavedNote } from './datapackSwitch';
+import { CHANGES_ANSWER_UNREAD, withSavedNote } from './datapackSwitch';
 import { datapackZipHandlers } from './datapackZipHandlers';
 import { demoDataHandlers } from './demoDataHandlers';
 import { exportHandlers } from './exportHandlers';
@@ -40,6 +41,7 @@ import { runAndWatch } from './importJobWatch';
 import { type StartImportPayload, afterWait, prepareImport, readInput, startDatapackImport } from './importStart';
 import { importTargetHandlers } from './importTargetHandlers';
 import { readJobRecord } from './jobRecordRead';
+import { settleAdded } from './removalAdded';
 import { startingRemovalStage, type SavedFirst, removalChangesHandlers, removalStageReporter, settleChangesBeforeRemoval } from './removalChanges';
 import { restoreDatapackHandlers } from './restoreDatapack';
 import { saveQuestionTipHandlers } from './saveQuestionTip';
@@ -48,7 +50,7 @@ import { undoLastSaveHandlers } from './undoLastSave';
 import { updateDatapackHandlers } from './updateDatapack';
 import { TransientStateManager } from '@/core/state/transientStateManager';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
-import { notYetPlain, plain } from '@/core/utils/plainText';
+import { plain } from '@/core/utils/plainText';
 import { handleBackgroundOperation, pushOperationProgress } from '@/core/vscode/operationProgress';
 import { handleAnswerOperationPrompt } from '@/core/vscode/operationPrompt';
 import { ErrorCode } from '@/types/errorCodes';
@@ -153,7 +155,8 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
             await recordDryRun(context, null);
             return {
                 success: false,
-                error: error instanceof Error ? error.message : 'The request could not be validated.',
+                error: knownFailure(error) ?? plain('The request could not be validated.'),
+                ...(error instanceof Error ? { agentDetail: error.message } : {}),
                 code: ErrorCode.UNKNOWN,
             };
         }
@@ -181,11 +184,17 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
         if (payload?.confirm !== true) {
             return {
                 success: false,
-                error: 'This removes the datapack\'s data from the Commerce instance and cannot be undone. Confirm to proceed.',
+                error: plain('This removes the datapack\'s data from the Commerce instance and cannot be undone. Confirm to proceed.'),
                 code: ErrorCode.INVALID_OPERATION,
             };
         }
 
+        // What of the SC's keeps part of it in the store, before their changes are saved: a save must not
+        // land for an uninstall that still waits on an answer (DI-40).
+        const added = await settleAddedBeforeReset(context, payload);
+        if ('response' in added) {
+            return added.response;
+        }
         const settled = await settleBeforeReset(context, payload);
         if ('response' in settled) {
             return settled.response;
@@ -197,15 +206,16 @@ export const importHandlers = announcingChanges(announcingChanges(defineHandlers
         if ('response' in prepared) {
             return withSavedNote(prepared.response, saved);
         }
-        const { engine, request } = prepared;
+        const { engine } = prepared;
+        const request = { ...prepared.request, ...(added.agreed ? { agreed: added.agreed } : {}) };
 
         const started = await runAndWatch(context, engine, request, {
             operation: 'reset',
             purpose: 'uninstall',
             validate: () => engine.validateRemoval(request),
             begin: () => engine.startDelete(request),
-            rejected: 'The Data Installer rejected this uninstall request.',
-            failed: 'The uninstall could not be started.',
+            rejected: UNINSTALL_REJECTED,
+            failed: plain('The uninstall could not be started.'),
         });
         return withSavedNote(await afterWait(context, started, payload?.waitSeconds), saved);
     },
@@ -232,10 +242,19 @@ async function dryRunVerdict(engine: DatapackEngine, request: ImportRequest): Pr
     if (!access.usable) {
         return {
             valid: false,
-            reason: access.reason ?? 'The Data Installer could not sign in to that Commerce instance.',
+            reason: access.reason ?? plain('The Data Installer could not sign in to that Commerce instance.'),
         };
     }
     return engine.validateImport(request);
+}
+
+/** What keeps part of the datapack in the store: agreed to, or asked about, once the request itself can be read. */
+async function settleAddedBeforeReset(context: HandlerContext, payload: StartImportPayload | undefined): ReturnType<typeof settleAdded> {
+    const input = readInput(payload, 'remove');
+    // A request that cannot be read is refused by `settleBeforeReset`, next.
+    if ('error' in input) return {};
+    const pack = { name: input.datapackName, version: input.version };
+    return settleAdded(context, await context.stateManager.getCurrentProject(), { pack, answer: payload?.added });
 }
 
 /**
@@ -252,7 +271,7 @@ async function settleBeforeReset(
     }
     const answer = payload?.changes;
     if (answer !== undefined && answer !== 'keep' && answer !== 'drop') {
-        return { response: { success: false, error: `changes is keep or drop, not ${answer}.` } };
+        return { response: { success: false, error: CHANGES_ANSWER_UNREAD, agentDetail: `changes is keep or drop, not ${answer}.` } };
     }
     const stage = removalStageReporter(context);
     const settled = await settleChangesBeforeRemoval(
@@ -276,7 +295,7 @@ async function settleBeforeReset(
         void pushOperationProgress({
             id: DATAPACK_OPERATION_ID,
             state: 'failed',
-            error: settled.response.error ? notYetPlain(settled.response.error) : plain('Your changes could not be saved.'),
+            error: settled.response.error ?? plain('Your changes could not be saved.'),
         });
     }
     return settled;

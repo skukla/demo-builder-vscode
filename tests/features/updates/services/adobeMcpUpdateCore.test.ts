@@ -15,9 +15,9 @@ import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
 
 import { createMockProject } from '../../../helpers/projectFake';
+import { plainFailure } from '@/core/utils/plainText';
 const executeMock = jest.fn();
 
-jest.mock('vscode', () => ({ workspace: { getConfiguration: jest.fn() } }), { virtual: true });
 /**
  * CONVERTED 2026-08-28 (ADR-015): the executor arrives in the context, so this
  * suite no longer mocks the service registry.
@@ -97,12 +97,13 @@ describe('applyAdobeMcpUpdate', () => {
         expect(executeMock).not.toHaveBeenCalled();
     });
 
-    it('throws with the npm output when the update exits non-zero (no regenerate)', async () => {
+    it('throws a plain sentence, npm output as its raw message, when the update exits non-zero (no regenerate)', async () => {
         executeMock.mockResolvedValue({ code: 1, stdout: '', stderr: 'E404 not found' });
 
-        await expect(applyAdobeMcpUpdate(project, PKG, '2.0.0', ctx)).rejects.toThrow(
-            /npm update failed: E404 not found/
-        );
+        const thrown = await applyAdobeMcpUpdate(project, PKG, '2.0.0', ctx).catch((e: unknown) => e);
+
+        expect(plainFailure(thrown)).toBe("Couldn't update Adobe MCP.");
+        expect((thrown as Error).message).toMatch(/npm update failed: E404 not found/);
         expect(generateMock).not.toHaveBeenCalled();
         expect(ctx.stateManager.saveProjectConfigOnly).not.toHaveBeenCalled();
     });

@@ -71,7 +71,7 @@ Original: **ENFORCE**
 
 Proven bug class, twice: `demoBuilder.daLive.aemAuthorUrl` (a Feb 2026 rename
 orphaned user overrides for six months — memory) and `demoBuilder.ai.surface`
-(found during THIS audit: setting retired in `7bbe1bd9` but a config-change
+(found during THIS audit: setting retired in `954e016f` but a config-change
 listener for it survived, watching a key that can never change; deleted
 2026-08-21). A derived test joining manifest properties against read sites is
 cheap but needs the real read-pattern table: section handles

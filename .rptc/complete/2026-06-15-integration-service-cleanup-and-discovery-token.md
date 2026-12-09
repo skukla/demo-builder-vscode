@@ -8,7 +8,7 @@
 > stayed active — is **fully shipped** by the ADR-011 track, verified against
 > `src/features/app-builder/` on 2026-08-23: every "build new" gap it lists exists
 > on develop. `aio app deploy` → `deployAppComponent` (`appDeployment.ts`); the
-> per-app ARRAY → the keyed `project.appBuilderComponents` map (D3, `5d6f4956`);
+> per-app ARRAY → the keyed `project.appBuilderComponents` map (D3, `10931d04`);
 > the dashboard add/redeploy surface → the integrations card grid with per-id
 > deploy/redeploy/remove/rename; namespace coexistence → per-integration
 > OpenWhisk package renaming; per-app env → `getProvidedEnvVars`. The open
@@ -39,12 +39,12 @@ on the `adobe-commerce-paas` backend and written to the project `.env`. Who actu
 | Headless storefront | No | URL + store codes + `ADOBE_CATALOG_API_KEY` + `MESH_ENDPOINT` only |
 | `commerce-demo-ingestion` (via ToolManager) | No (in practice) | builder configures it with `ACO_*` creds; ingestion methods have no live callers (only cleanup is wired) |
 | **Store discovery** | **Yes** | mints an ephemeral admin token via `POST /rest/V1/integration/admin/token` |
-| **`integration-service`** (kukla-integration-service) | **Yes** | `lib/commerce/auth.js` hard-requires `COMMERCE_ADMIN_USERNAME/PASSWORD`; `app.config.yaml` injects them into deployed actions |
+| **`integration-service`** (acme-integration-service) | **Yes** | `lib/commerce/auth.js` hard-requires `COMMERCE_ADMIN_USERNAME/PASSWORD`; `app.config.yaml` injects them into deployed actions |
 
 **Key nuance:** `integration-service` is **dormant** — the wizard's App Builder selection
 section was removed (`ComponentSelectionStep.tsx`: "sections were removed"), it's in no demo
 package, and `defaults.json` has `appBuilderApps: []`. But it is **not deleted**: the
-`components.json` entry, the `kukla-integration-service` repo, the deployment predicate, and
+`components.json` entry, the `acme-integration-service` repo, the deployment predicate, and
 the `useComponentSelection` hook capability all still exist. So today discovery is the only
 *live* consumer, but a token swap is unsafe until integration-service's fate is decided.
 
@@ -70,7 +70,7 @@ whole mechanism dead (same shape as the retired b2b feature-pack).
 - `ADOBE_COMMERCE_ADMIN_USERNAME/PASSWORD` env-var **definitions** — still used by store discovery
 - `projectAppBuilderPredicate.ts` — also serves **mesh** (keep; its `appBuilder` category just empties)
 
-(Decide separately whether to also archive/retire the `kukla-integration-service` repo.)
+(Decide separately whether to also archive/retire the `acme-integration-service` repo.)
 
 ## Effort 1b — SUPERSEDED (do not execute as a standalone cleanup)
 

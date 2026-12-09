@@ -52,6 +52,7 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
     runWithAdobeTarget: jest.fn(async (fn: () => Promise<unknown>) => fn()),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import { extractResetParams } from '@/features/eds/services/reset/edsResetParams';
 import { removeProjectSampleDataOutcome } from '@/features/eds/services/reset/edsResetDatapack';
 import { executeEdsReset } from '@/features/eds/services/reset/edsResetService';
@@ -87,7 +88,7 @@ const project = (overrides: Partial<Project> = {}): Project =>
 const storefront = (overrides: Partial<Project> = {}): Project =>
     project({ selectedStack: 'eds-paas', ...overrides });
 
-const UNANSWERED = 'You changed 2 things since it was installed. They were not answered.';
+const UNANSWERED = plain('You changed 2 things since it was installed. They were not answered.');
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -122,7 +123,16 @@ describe('reset_project on a headless project, with removeData', () => {
         expect(mockedHeadless.mock.calls[0][2]).toStrictEqual({
             removeDatapack: true,
             changes: { saveAs: 'My Bodea' },
+            added: 'refuse',
         });
+    });
+
+    it.each(['remove', 'keep'] as const)('hands it the answer about what the user added: %s (DI-40)', async (added) => {
+        getCurrentProject.mockResolvedValue(project());
+
+        await call({ removeData: true, added });
+
+        expect(mockedHeadless.mock.calls[0][2]).toMatchObject({ added });
     });
 
     it('hands it no answer about the changes when the call gave none', async () => {
@@ -133,6 +143,7 @@ describe('reset_project on a headless project, with removeData', () => {
         expect(mockedHeadless.mock.calls[0][2]).toStrictEqual({
             removeDatapack: true,
             changes: undefined,
+            added: 'refuse',
         });
     });
 
@@ -154,7 +165,7 @@ describe('reset_project on a headless project, with removeData', () => {
         mockedHeadless.mockResolvedValueOnce({
             success: true,
             meshRedeployed: false,
-            datapackRemoval: { savedInto: 'My WeCafe' },
+            datapackRemoval: { savedInto: plain('My WeCafe') },
         });
 
         expect(await call({ removeData: true })).toMatchObject({
@@ -178,7 +189,7 @@ describe('reset_project on a headless project, with removeData', () => {
         mockedHeadless.mockResolvedValueOnce({
             success: true,
             meshRedeployed: false,
-            datapackRemoval: { kept: 'Categories could not be removed.', partly: true },
+            datapackRemoval: { kept: plain('Categories could not be removed.'), partly: true },
         });
         expect(await call({ removeData: true, changes: 'drop' })).toMatchObject({
             reset: true,
@@ -270,7 +281,7 @@ describe('reset_project on a storefront, with removeData', () => {
 
     it('goes on when the data stayed for another reason, saying why', async () => {
         getCurrentProject.mockResolvedValue(storefront());
-        mockedRemove.mockResolvedValueOnce({ kept: 'The Data Installer is down.' });
+        mockedRemove.mockResolvedValueOnce({ kept: plain('The Data Installer is down.') });
 
         expect(await call({ removeData: true, changes: 'drop' })).toMatchObject({
             reset: true,
@@ -282,7 +293,7 @@ describe('reset_project on a storefront, with removeData', () => {
         getCurrentProject.mockResolvedValue(storefront());
         mockedEds.mockResolvedValueOnce({
             success: false,
-            error: 'Push refused',
+            error: plain('Push refused'),
             errorType: 'GITHUB',
         });
 

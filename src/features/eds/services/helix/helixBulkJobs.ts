@@ -24,6 +24,7 @@
  */
 
 import { HELIX_ADMIN_URL } from './helixApiClient';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { Logger } from '@/types/logger';
@@ -160,7 +161,8 @@ function assertBulkResourcesSucceeded(
         logger.error(
             `[Helix] Bulk ${topic} job finished but ${failed.length}/${resources.length} paths failed: ${sample}${truncated}`,
         );
-        throw new Error(
+        throw new PlainError(
+            plainLine`${failed.length} of ${resources.length} pages couldn't be published. The first is ${plainName(failed[0].path)}.`,
             `Bulk ${topic}: ${failed.length}/${resources.length} paths failed (first: ${failed[0].path} → ${failed[0].status})`,
         );
     }
@@ -218,7 +220,8 @@ export async function pollJobCompletion(
     while (true) {
         // Check timeout
         if (Date.now() - startTime > JOB_TIMEOUT_MS) {
-            throw new Error(
+            throw new PlainError(
+                plain("The pages didn't finish publishing in time."),
                 `Bulk ${job.topic} job timed out after ${JOB_TIMEOUT_MS / 1000} seconds`,
             );
         }
@@ -237,7 +240,8 @@ export async function pollJobCompletion(
                     await sleep(JOB_POLL_INTERVAL_MS);
                     continue;
                 }
-                throw new Error(
+                throw new PlainError(
+                    plain("Couldn't find out whether the pages finished publishing."),
                     `Job status check failed: ${response.status} ${response.statusText}`,
                 );
             }
@@ -257,7 +261,10 @@ export async function pollJobCompletion(
             ) {
                 // Job-level failure (e.g. job machinery never dispatched)
                 if (status.error) {
-                    throw new Error(`Bulk ${job.topic} job failed: ${status.error}`);
+                    throw new PlainError(
+                        plain("Adobe couldn't publish the pages."),
+                        `Bulk ${job.topic} job failed: ${status.error}`,
+                    );
                 }
                 assertBulkResourcesSucceeded(logger, status, job.topic);
                 return;

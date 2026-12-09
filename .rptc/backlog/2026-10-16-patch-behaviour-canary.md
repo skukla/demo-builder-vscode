@@ -4,7 +4,7 @@ kind: feature
 area: eds
 needs: [EDS-48]
 value: high
-status: active
+status: shipped
 ---
 
 # A storefront canary: check that the patched boilerplate still WORKS, not just that patches fit
@@ -21,7 +21,7 @@ the day after Adobe ships it, with nothing between. The 2026-10-16 audit (every 
 against Adobe's diff, a storefront rebuilt on the new boilerplate, each patch confirmed in
 the served code) is the check this item automates.
 
-High value because it is what makes the next step safe: merging a rewritten patch
+High value because it makes a later step safe: merging a rewritten patch
 automatically (see "What it unlocks").
 
 ## How it works (built 2026-10-17)
@@ -51,7 +51,7 @@ operating manual):
 5. **Report** per patch: works / broken / could not check; anything but "works" fails the run.
 
 The account-page checks were never needed: the canary showed both account patches act on
-no shipped storefront, and they were removed (`d68880054`, ADR-006 amendment 2026-10-17).
+no shipped storefront, and they were removed (`4dcff8898`, ADR-006 amendment 2026-10-17).
 So there is no test shopper, and nothing in SecretStorage.
 
 **What it needs, and when it breaks:**
@@ -81,11 +81,12 @@ not on a patch PR yet.
 ## Shipped so far
 
 - 2026-10-17  Step A live in skukla/eds-demo-patches (2ff6b1b, 20ef37d): canary.yml checks the three B2B patches by behaviour on patch-canary-b2b after each green gate run and daily, and its self-test proves every check fails with its patch removed. The canary's first runs found two patches that never act on a shipped storefront (sidebar selector race, account column layout); both removed from the ledgers and packages, with the two product-link ids ADR-024 had already removed. Step B (bring the canary to each new tested version inside GitHub) not started.
-- 2026-10-17  fix(eds): drop four code patches no shipped storefront runs (`d68880054`)
-- 2026-10-17  feat(updates): the patch canary takes updates through the extension's own update code (`b15496d54`)
-- 2026-10-17  docs(backlog): record the canary's progress and the proven write with the SC's sign-in (`00a3b2810`)
-- 2026-10-17  Step B live: canary.yml (eds-demo-patches 4ed6389) runs the extension's update code (b15496d54) before the checks; first run 39003260461 green, nothing to update (canary already at 48bed04)
-- 2026-10-17  docs(updates): record how the patch canary takes updates, and what it needs (`c5fbdc7da`)
-- 2026-10-17  docs(eds): the root LKG pointer is still read by older projects (`b4fcfb316`)
-- 2026-10-17  test(eds): point the patch-registry fixture at a ledger that exists (`e838e9543`)
-- 2026-10-17  docs(walk): record row 2.4, and log the canary commits on EDS-49 (`815b46b3a`)
+- 2026-10-17  fix(eds): drop four code patches no shipped storefront runs (`4dcff8898`)
+- 2026-10-17  feat(updates): the patch canary takes updates through the extension's own update code (`ef8fb2d86`)
+- 2026-10-17  docs(backlog): record the canary's progress and the proven write with the SC's sign-in (`0e69a6458`)
+- 2026-10-17  Step B live: canary.yml (eds-demo-patches 4ed6389) runs the extension's update code (ef8fb2d86) before the checks; first run 39003260461 green, nothing to update (canary already at 48bed04)
+- 2026-10-17  docs(updates): record how the patch canary takes updates, and what it needs (`ecfcf72c9`)
+- 2026-10-17  docs(eds): the root LKG pointer is still read by older projects (`3835dfd5c`)
+- 2026-10-17  test(eds): point the patch-registry fixture at a ledger that exists (`a939e8698`)
+- 2026-10-17  docs(walk): record row 2.4, and log the canary commits on EDS-49 (`2d931ee58`)
+- 2026-11-21  Reconciled 2026-11-21: done. The extension side (src/features/updates/canary/, ef8fb2d86, 4dcff8898) is in v1.0.0-beta.153, and a real update has since been observed: eds-demo-patches has three 'the canary now matches' commits (2c77951b6, 63f81f760, fb95b00b5) with green canary runs after them.

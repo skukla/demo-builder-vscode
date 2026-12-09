@@ -3,7 +3,7 @@
  * ERP's rule through the integration, the preview, the bulk write of `erp_owner` and its undo.
  *
  * Before 2026-10-09 the SC tagged products by hand in the Commerce Admin, or an agent tagged
- * them one `PUT` at a time; at 13–23 s a product on ACCS, Accuform's 96 and Tailspin's 43
+ * them one `PUT` at a time; at 13–23 s a product on ACCS, Wingtip's 96 and Tailspin's 43
  * took about 35 minutes. One bulk call writes them all.
  *
  * What is written: on each product, the `erp_owner` value in the ERP's own rule, nothing
@@ -21,6 +21,8 @@
 
 import { commerceClientForProject } from './erpFillForProject';
 import { listedErpNames, readErpRules } from './erpRules';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import type { RestRefusal } from '@/features/ai/server/commerceRestClient';
 import type { CredentialStore } from '@/features/ai/server/savedRestCredential';
 import type { AppManagementAuth } from '@/features/app-builder/services/appManagementClient';
 import { followBulk, startBulk, type BulkFollowDeps } from '@/features/app-builder/services/commerceBulk';
@@ -82,7 +84,7 @@ export async function openCommerce(
     authManager: AuthenticationService,
     credentials: CredentialStore | undefined,
     fetchImpl?: typeof fetch,
-): Promise<CommerceClient | { refusal: string }> {
+): Promise<CommerceClient | RestRefusal> {
     return commerceClientForProject(project, authManager, credentials, fetchImpl);
 }
 
@@ -94,7 +96,7 @@ interface AssignState {
      * other ERP claims (clearing the tag gives a product to it); absent with `refusal`.
      */
     value?: string;
-    refusal?: string;
+    refusal?: PlainText;
     rows: AssignProductRow[];
     owners: Map<string, string[]>;
     names: Map<string, string>;
@@ -107,16 +109,14 @@ interface AssignState {
  * so a product moves to it by having its tag cleared (owner, 2026-10-19: products move between
  * ERPs both ways). An ERP on websites owns whole websites, and takes no product one by one.
  */
-function valueOfRule(name: string, rule: ErpOwnsEntry['owns'] | undefined): { value: string } | { refusal: string } {
+function valueOfRule(name: string, rule: ErpOwnsEntry['owns'] | undefined): { value: string } | { refusal: PlainText } {
     if (rule?.mode === 'all') return { value: '' };
     const [code, value] = (rule?.attribute ?? '').split('=');
     if (rule?.mode === 'attribute' && code === OWNER_CODE && value) return { value };
-    const owns = rule ? describeOwnsAcross(rule) : 'nothing it can be read for';
+    const owns = plainName((rule ? describeOwnsAcross(rule) : 'nothing it can be read for').replace(/^products /u, 'the products '));
     return {
-        refusal:
-            // In the SC's words, not the attribute code (owner, 2026-10-18), and the picker's.
-            `${name} owns ${owns.replace(/^products /u, 'the products ')}, not the products assigned to it. ` +
-            `To assign products to it, first change which products it owns to "Products You Assign to It" in its Settings.`,
+        // In the SC's words, not the attribute code (owner, 2026-10-18), and the picker's.
+        refusal: plainLine`${plainName(name)} owns ${owns}, not the products assigned to it. To assign products to it, first change which products it owns to "Products You Assign to It" in its Settings.`,
     };
 }
 
@@ -185,7 +185,7 @@ export async function readErpAssignOptions(target: ErpAssignTarget, deps: ErpAss
 /** A preview, with the rows the write would take and the value; or why nothing can be written. */
 export type AssignPlan =
     | { preview: ErpAssignPreview; toWrite: AssignProductRow[]; value: string }
-    | { refusal: string };
+    | { refusal: PlainText };
 
 /** Work out what assigning the selection would do. Reads; writes nothing. */
 export async function planErpAssignment(
@@ -196,7 +196,9 @@ export async function planErpAssignment(
     // Picked by SKU (the modal always is): only those are read, not the whole store. A pick by
     // category, brand or prefix is the agent's, and needs every product to match against.
     const state = await readAssignState(target, deps, selection.by === 'skus' ? { skus: selection.skus.map((sku) => sku.trim()).filter(Boolean) } : {});
-    if (state.value === undefined) return { refusal: state.refusal ?? `${state.erp.name} has no ${OWNER_CODE} value.` };
+    if (state.value === undefined) {
+        return { refusal: state.refusal ?? plainLine`${plainName(state.erp.name)} has no ${plainName(OWNER_CODE)} value.` };
+    }
     const { preview, toWrite } = previewAssignment({ ...state, selection, value: state.value });
     return { preview, toWrite, value: state.value };
 }

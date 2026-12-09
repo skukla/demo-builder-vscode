@@ -33,6 +33,7 @@
 import { handleListOrgConsoleApis } from './consoleApiHandlers';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
+import { plain } from '@/core/utils/plainText';
 import { handleAuthenticate, handleCheckAuth } from '@/features/authentication/handlers/authenticationHandlers';
 import { handleDeleteAdobeProject } from '@/features/authentication/handlers/deleteAdobeProjectHandler';
 import { handleForcedOrgSwitch } from '@/features/authentication/handlers/orgSwitchHandler';
@@ -96,11 +97,11 @@ function requireAdobeAuth<H extends (context: HandlerContext, payload: never) =>
             authManager: ServiceLocator.getAuthenticationService(),
             logger: context.logger,
             logPrefix: '[Add Integration]',
-            warningMessage: 'Adobe sign-in required to choose a destination.',
+            warningMessage: plain('Adobe sign-in required to choose a destination.'),
         });
 
         if (!authResult.authenticated) {
-            const refusal = { error: 'Adobe sign-in required.', code: ErrorCode.AUTH_REQUIRED };
+            const refusal = { error: plain('Adobe sign-in required.'), code: ErrorCode.AUTH_REQUIRED };
             await context.sendMessage(messageType, refusal);
             return { success: false, ...refusal };
         }

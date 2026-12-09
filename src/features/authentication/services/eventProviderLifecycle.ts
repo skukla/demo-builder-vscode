@@ -20,7 +20,7 @@
  *   refused before the first DELETE. Registrations go first, then the provider —
  *   the safe order while Adobe leaves delete-with-live-registrations undocumented.
  *
- * Creation was removed with the rest of the pulled surface (`4a3889049`) and is not
+ * Creation was removed with the rest of the pulled surface (`282dd884b`) and is not
  * back: providers in this lane come from an app's own install
  * (`appManagementInstaller.ts`), which is also what recreates them.
  *

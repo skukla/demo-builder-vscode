@@ -145,7 +145,7 @@ export interface StateManager {
     /**
      * Get all projects from projects directory
      */
-    getAllProjects(): Promise<{ name: string; path: string; lastModified: Date }[]>;
+    getAllProjects(): Promise<{ name: string; title?: string; path: string; lastModified: Date }[]>;
 
     /**
      * Event fired when current project changes

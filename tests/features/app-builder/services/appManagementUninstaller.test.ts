@@ -34,7 +34,7 @@ jest.mock('@/features/app-builder/services/appManagementClient', () => ({
     AppManagementClient: jest.fn(),
 }));
 
-const NS_BASE = 'https://285361-kuklabodeamesh5ngv-stage.adobeioruntime.net/api/v1/web';
+const NS_BASE = 'https://285361-acmebodeamesh5ngv-stage.adobeioruntime.net/api/v1/web';
 
 /** The uninstaller's own budget arithmetic: TIMEOUTS.LONG over a 5s poll interval. */
 const POLL_ROUNDS = Math.ceil(TIMEOUTS.LONG / 5000);
@@ -50,10 +50,10 @@ function paasProject(): Project {
         path: '/tmp/demo',
         adobe: {
             organization: '285361',
-            organizationName: 'Kukla Org',
+            organizationName: 'Acme Org',
             projectId: 'p-1',
-            projectName: 'KuklaBodeaMesh5NgV',
-            projectTitle: 'Kukla Bodea Mesh',
+            projectName: 'AcmeBodeaMesh5NgV',
+            projectTitle: 'Acme Bodea Mesh',
             workspace: 'w-1',
             workspaceName: 'Stage',
             workspaceTitle: 'Stage',
@@ -105,10 +105,10 @@ describe('uninstallAppManagementApp', () => {
         expect(client.startUninstallation).toHaveBeenCalledWith({
             appData: {
                 consumerOrgId: '285361',
-                orgName: 'Kukla Org',
+                orgName: 'Acme Org',
                 projectId: 'p-1',
-                projectName: 'KuklaBodeaMesh5NgV',
-                projectTitle: 'Kukla Bodea Mesh',
+                projectName: 'AcmeBodeaMesh5NgV',
+                projectTitle: 'Acme Bodea Mesh',
                 workspaceId: 'w-1',
                 workspaceName: 'Stage',
                 workspaceTitle: 'Stage',
@@ -245,7 +245,7 @@ describe('uninstallAppManagementApp', () => {
         const result = await uninstallAppManagementApp(paasProject(), 'app', DEPLOYED_URLS, deps);
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('No Adobe sign-in');
+        expect(result.detail).toContain('Sign in to Adobe');
         expect(client.startUninstallation).not.toHaveBeenCalled();
     });
 
@@ -255,7 +255,7 @@ describe('uninstallAppManagementApp', () => {
         const result = await uninstallAppManagementApp(paasProject(), 'app', DEPLOYED_URLS, deps);
 
         expect(result.detail).toBe(
-            'No Adobe sign-in is available to authenticate the uninstall call. ' +
+            'Sign in to Adobe to uninstall the app. ' +
                 APP_MANAGEMENT_HANDS_BACK
         );
     });
@@ -300,7 +300,7 @@ describe('uninstallAppManagementApp', () => {
         const result = await uninstallAppManagementApp(project, 'app', DEPLOYED_URLS, makeDeps(client));
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('Adobe context is missing');
+        expect(result.detail).toContain("This project doesn't record its Adobe ");
         expect(client.startUninstallation).not.toHaveBeenCalled();
     });
 
@@ -387,7 +387,8 @@ describe('uninstallAppManagementApp', () => {
         );
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('gateway said 409');
+        expect(result.detail).toMatch(/^The uninstall call failed\. /);
+        expect(result.reason).toBe('gateway said 409');
     });
 
     it('an App Management error that is not a 409 is a failure, not a skip', async () => {
@@ -406,6 +407,7 @@ describe('uninstallAppManagementApp', () => {
         );
 
         expect(result.status).toBe('failed');
-        expect(result.detail).toContain('HTTP 500');
+        expect(result.detail).toMatch(/^The uninstall call failed\. /);
+        expect(result.reason).toContain('HTTP 500');
     });
 });

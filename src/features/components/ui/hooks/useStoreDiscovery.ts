@@ -14,6 +14,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { useVSCodeMessage } from '@/core/ui/hooks/useVSCodeMessage';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { STORE_GROUP_IDS } from '@/features/components/config/storeFieldHelpers';
 import type { CommerceStoreStructure } from '@/types/commerceStore';
 // ==========================================================
@@ -22,7 +23,7 @@ import type { CommerceStoreStructure } from '@/types/commerceStore';
 
 interface StoreDiscoveryState {
     isFetching: boolean;
-    fetchError: string | null;
+    fetchError: PlainText | null;
     storeData: CommerceStoreStructure | null;
 }
 
@@ -44,7 +45,7 @@ interface UseStoreDiscoveryReturn {
     /** Whether a fetch is in progress */
     isFetching: boolean;
     /** Error message from last fetch attempt */
-    fetchError: string | null;
+    fetchError: PlainText | null;
     /** Whether store data has been fetched */
     hasStoreData: boolean;
     /** Trigger store discovery */
@@ -88,7 +89,7 @@ export function useStoreDiscovery(config: UseStoreDiscoveryConfig = {}): UseStor
     onStoreDataChangeRef.current = onStoreDataChange;
 
     // Listen for discovery results from the backend
-    useVSCodeMessage<{ success: boolean; data?: CommerceStoreStructure; error?: string }>(
+    useVSCodeMessage<{ success: boolean; data?: CommerceStoreStructure; error?: PlainText }>(
         'store-discovery-result',
         (result) => {
             if (result.success && result.data) {
@@ -101,7 +102,7 @@ export function useStoreDiscovery(config: UseStoreDiscoveryConfig = {}): UseStor
             } else {
                 setState({
                     isFetching: false,
-                    fetchError: result.error || 'Unknown error',
+                    fetchError: result.error ?? plain('The stores could not be read.'),
                     storeData: null,
                 });
                 onStoreDataChangeRef.current?.(null);

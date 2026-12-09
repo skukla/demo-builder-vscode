@@ -309,7 +309,7 @@
                     "verdict": "same-policy",
                     "reason": "Configure's restart, through `demoBuilder.restartDemo` (PL-104 fix 12)."
                 },
-                "features/dashboard/handlers/dashboardHandlers.ts": {
+                "features/dashboard/handlers/demoLifecycleHandlers.ts": {
                     "verdict": "same-policy",
                     "reason": "The dashboard's Restart, through `demoBuilder.restartDemo`."
                 }

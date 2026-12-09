@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { descriptorFor, shapeOf, shaped } from './readDescriptors.testUtils';
 
+import { plain } from '@/core/utils/plainText';
 import { READ_DESCRIPTORS } from '@/features/ai/server/readDescriptors';
 import { dashboardHandlers } from '@/features/dashboard/handlers/dashboardHandlers';
 import { edsHandlers } from '@/features/eds/handlers/edsHandlers';
@@ -150,7 +151,7 @@ describe('datapack list rows drop dashboard-only fields', () => {
     );
 
     it('passes an error response straight through rather than shaping it', () => {
-        const out = shapeOf('find_datapacks')({ success: false, error: 'service down' }, {});
+        const out = shapeOf('find_datapacks')({ success: false, error: plain('service down') }, {});
         expect(out).toMatch(/service down/);
     });
 
@@ -187,7 +188,7 @@ describe('verify_ai_setup returns the verdict, not the whole inventory', () => {
 
     // The full listing is the runtime source of truth for which MCP servers a
     // project actually loads — that is how the audit established Playwright
-    // exposes 23 tools, not the 66 its README lists. It must stay reachable.
+    // exposes far fewer tools than its README lists. It must stay reachable.
     it('returns the complete inventory when asked for full', () => {
         const out = JSON.parse(row('verify_ai_setup')!.shape!(RESPONSE, { inventory: 'full' }));
 
@@ -379,7 +380,7 @@ describe('probe_shared_demo', () => {
     });
 
     it('answers a refusal as the default error line', () => {
-        expect(shapeOf('probe_shared_demo')({ success: false, error: 'owner and repo are required' }, {})).toBe(
+        expect(shapeOf('probe_shared_demo')({ success: false, error: plain('owner and repo are required') }, {})).toBe(
             'Error: owner and repo are required',
         );
     });

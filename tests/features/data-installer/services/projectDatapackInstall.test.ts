@@ -34,7 +34,9 @@ import {
     installSampleData,
     removeSampleData,
 } from '@/features/data-installer/services/projectDatapackInstall';
-import { RESULT_LEFT_IN_STORE, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
+import type { AlsoLeaving } from '@/features/data-installer/services/importRequest';
+import { plain } from '@/core/utils/plainText';
+import { RESULT_DETACHED, RESULT_LEFT_IN_STORE, WATCHED_DETACHED, WATCHED_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 
 const ACCS = 'adobe-commerce-accs';
 
@@ -207,6 +209,18 @@ describe('installSampleData', () => {
         expect(result).toStrictEqual({ ran: true, outcome: 'partial', perType: { products: 'error' }, reason: 'Products refused.' });
     });
 
+    // PL-124 slice 2a: the engine's own stop in its plain words travels as `said`, every door's field.
+    it("carries the engine's own plain words for a stop as said, beside the raw reason", async () => {
+        const shown = plain('Choose the website and store view to install into first.');
+        const d = deps({
+            watch: jest.fn().mockResolvedValue({ outcome: 'error', perType: { products: 'error' }, reason: 'raw', shown }),
+        });
+
+        const result = await installSampleData(project(), d);
+
+        expect(result).toStrictEqual({ ran: true, outcome: 'error', perType: { products: 'error' }, reason: 'raw', said: shown });
+    });
+
     describe('the cases where it does nothing at all', () => {
         it('skips a project that chose no pack', async () => {
             const d = deps();
@@ -320,6 +334,19 @@ describe('removeSampleData', () => {
         expect(d.startImport).not.toHaveBeenCalled();
     });
 
+    // DI-34: both said "The service holds no data for this datapack." about a service never asked.
+    it.each([
+        ['removal', removeSampleData],
+        ['install', installSampleData],
+    ])("a %s says the Data Installer's own reason when it could not be asked", async (_, job) => {
+        const said = plain('The Data Installer is turned off. Turn it on in Settings.');
+        const d = deps({ inventory: jest.fn().mockResolvedValue({ said }) });
+
+        expect(await job(project(), d)).toEqual({ ran: false, skipped: true, reason: said, said });
+        expect(d.startDelete).not.toHaveBeenCalled();
+        expect(d.startImport).not.toHaveBeenCalled();
+    });
+
     it('removes from the same scope the pack was installed into', async () => {
         const d = deps();
 
@@ -334,15 +361,16 @@ describe('removeSampleData', () => {
         );
     });
 
-    // Step-06 C3 re-review: Clear's removal names the products its wipe deletes next.
-    it('hands the delete the products a clearing deletes next, and nothing of the kind otherwise', async () => {
+    // Step-06 C3 re-review, DI-24: Clear's removal names what its wipe deletes next.
+    it('hands the delete what a clearing deletes next, and nothing of the kind otherwise', async () => {
         const told = deps();
         const plain = deps();
+        const leaving: AlsoLeaving = { skus: ['SC-OWN-1'], customers: ['77'], companies: ['30'] };
 
-        await removeSampleData(project(), told, { alsoLeaving: ['SC-OWN-1'] });
+        await removeSampleData(project(), told, { alsoLeaving: leaving });
         await removeSampleData(project(), plain);
 
-        expect(told.startDelete).toHaveBeenCalledWith(expect.objectContaining({ alsoLeaving: ['SC-OWN-1'] }));
+        expect(told.startDelete).toHaveBeenCalledWith(expect.objectContaining({ alsoLeaving: leaving }));
         expect(plain.startDelete.mock.calls[0][0]).not.toHaveProperty('alsoLeaving');
     });
 
@@ -385,13 +413,26 @@ describe('removeSampleData', () => {
         expect(result).not.toHaveProperty('noTarget');
     });
 
+    // DI-40: what goes is the record's, so a datapack no longer in any library can be taken out too.
+    it("asks no library what to take out when the record says, and hands on what was agreed to", async () => {
+        const d = deps({ installRecordOf: jest.fn().mockResolvedValue({ target: { websiteCode: 'acme', storeCode: 'acme_en' }, kinds: ['categories', 'b2b_shared_catalogs'] }) });
+        const agreed = [{ kind: 'b2b_companies', id: '9' }];
+
+        await removeSampleData(project(), d, { agreed, leftoversOn: ['acme'] });
+
+        expect(d.inventory).not.toHaveBeenCalled();
+        expect(d.startDelete.mock.calls[0][0]).toMatchObject({ dataTypes: ['categories', 'b2b_shared_catalogs'], agreed, leftoversOn: ['acme'] });
+    });
+
     it('keeps the data, saying why, when the record names no target and the project names none now', async () => {
         const d = deps({ installRecordOf: jest.fn().mockResolvedValue({}) });
 
         const result = await removeSampleData(project({ componentConfigs: { [ACCS]: { ACCS_GRAPHQL_ENDPOINT: 'https://na1-sandbox.api.commerce.adobe.com/TENANT123/graphql' } } }), d);
 
         expect(d.startDelete).not.toHaveBeenCalled();
-        expect(result).toStrictEqual({ ran: false, skipped: true, reason: 'No website and store view are set for this project, and its install record names none, so its datapack cannot be uninstalled.' });
+        // Demo Builder's own sentence, so it carries the same as plain words a screen may show (third review F1).
+        const why = 'No website and store view are set for this project, and its install record names none, so its datapack cannot be uninstalled.';
+        expect(result).toStrictEqual({ ran: false, skipped: true, reason: why, said: why });
     });
 
     // Nothing can have been installed with no record and no target: nothing to remove (owner, 2026-11-14).
@@ -430,6 +471,13 @@ describe('removeSampleData', () => {
         const result = await removeSampleData(project(), deps({ watch }));
 
         expect(result).toStrictEqual(RESULT_LEFT_IN_STORE);
+    });
+
+    // DI-25: what Reset, Delete and Clear say after a clean removal.
+    it("carries what it took out of the datapack's shared catalog", async () => {
+        const watch = jest.fn().mockResolvedValue(WATCHED_DETACHED);
+
+        expect(await removeSampleData(project(), deps({ watch }))).toStrictEqual(RESULT_DETACHED);
     });
 
     it('CONTROL: says nothing of it when the removal took everything', async () => {

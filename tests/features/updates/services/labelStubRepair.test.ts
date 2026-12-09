@@ -89,12 +89,12 @@ describe('labelsPutBack', () => {
     // Under the project's own heading, in the SC's words: no project name, no file path
     // (owner, 2026-10-22).
     it('says which pages had their labels fixed, in one line, in the SC\'s words', () => {
-        expect(labelsPutBack([CHECKOUT])).toStrictEqual(["Fixed the checkout page's labels."]);
+        expect(labelsPutBack([CHECKOUT])).toStrictEqual([{ line: "Fixed the checkout page's labels." }]);
     });
 
     it('names each page when several were fixed', () => {
         expect(labelsPutBack([CHECKOUT, 'placeholders/payment-services.json'])).toStrictEqual([
-            'Fixed the labels of the checkout and payment services pages.',
+            { line: 'Fixed the labels of the checkout and payment services pages.' },
         ]);
     });
 

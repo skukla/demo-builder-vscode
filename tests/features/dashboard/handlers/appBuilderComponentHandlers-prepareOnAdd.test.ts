@@ -59,13 +59,17 @@ describe('adding the ERP integration', () => {
     });
 
     it('still previews when the store cannot be read now, saying why, so the add stays possible', async () => {
-        mockPreviewStoreForAdd.mockResolvedValue({ refusal: 'Sign in to Adobe first.' });
+        mockPreviewStoreForAdd.mockResolvedValue({ refusal: 'Error: Adobe sign-in required.', shown: 'Sign in to Adobe first.' });
         const { mockContext } = setupMocks();
 
         const result = await handleAddAppBuilderComponent(mockContext, { id: 'erp-integration' });
 
         expect(mockAddAppBuilderComponent).not.toHaveBeenCalled();
-        expect(result).toMatchObject({ success: true, data: { confirmed: false, preparation: { unread: 'Sign in to Adobe first.' } } });
+        expect(result).toMatchObject({
+            success: true,
+            data: { confirmed: false, preparation: { unread: 'Sign in to Adobe first.' } },
+            agentDetail: 'Error: Adobe sign-in required.',
+        });
     });
 
     it('with confirm, adds', async () => {

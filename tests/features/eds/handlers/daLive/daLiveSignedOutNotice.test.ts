@@ -5,6 +5,8 @@
  */
 const mockShowWarningMessage = jest.fn();
 const mockExecuteCommand = jest.fn();
+// Own vscode mock: showWarningMessage and executeCommand forward to the suite's
+//   mockShowWarningMessage/mockExecuteCommand, which the tests assert on.
 jest.mock(
     'vscode',
     () => ({
@@ -22,6 +24,7 @@ jest.mock('@/features/eds/handlers/edsServiceCache', () => ({
 import { collectSignInNotices } from '@/core/auth/signInNotices';
 import { runWithCallTag } from '@/core/logging/callTagContext';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 import {
     registerDaLiveForcedSignInWatch,
     SIGN_IN_TO_DA_LIVE,
@@ -30,7 +33,7 @@ import {
 import type { ForcedSignInWatch } from '@/features/authentication/services/adobeSignIn';
 import { createMockExtensionContext } from '../../../../helpers/extensionContextFake';
 
-const MESSAGE = 'Signing in to Adobe again also signed you out of DA.live.';
+const MESSAGE = plain('Signing in to Adobe again also signed you out of DA.live.');
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('tellDaLiveSignedOut', () => {

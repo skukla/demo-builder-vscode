@@ -180,6 +180,11 @@ which lists every object the install made. It never removes by name.
   project naming the old pack; the project names the new pack once the old one is gone, so a reset
   then removes the new one. Agents get the same through `install_datapack` (`changes`,
   `saveAs`, `CHANGES_NEED_ANSWER`). Installing the same version again replaces nothing.
+  **The old pack's shared catalog** (owner, 2026-12-04, DI-25): a different pack clears it away, the SC's
+  own products and categories taken out of it first and left in the store. Another version of the same
+  pack leaves one that holds them alone, with them in it, and what stayed moves onto the new version's
+  install record (`installRecordUpdate.ts`, `carryWhatStayed`), so it is still the pack's to bring up to
+  date and to remove. An Edit in the wizard does the same (`ImportRequest.next`).
 - **What a removal keeps is decided several reads at a time** (2026-11-09, `removers.ts`,
   `fewReadsAtOnce.ts`). Before anything is taken out, `decideRemovals` asks of each container the
   record lists whether something not being removed sits in it (a category's products and child
@@ -211,13 +216,38 @@ which lists every object the install made. It never removes by name.
   and the engine's runs open it to `reuse`: a GET the check made is answered from what it read,
   anything else reads Commerce. Any write through the project's client throws the kept reads away,
   and they last `CACHE_TTL.MEDIUM`. The check never reuses, so an Admin edit is always seen by the
-  next check. Debug Logs say "reusing what the changes check read from Commerce N s ago".
+  next check. Debug Logs say "reusing what the changes check read from Commerce N s ago". What keeps part of
+  the datapack in the store (DI-40) is read straight after with `reuse`, so the
+  uninstall reads afresh whatever that question had to read itself. Before anything of the SC's is deleted the engine reads Commerce itself (`freshCommerce`).
 - **An uninstall counts in one bare count** ("2,062 of 2,197", walk F131): each run's objects, and
   products as each Import API call deletes them (`bulkRemoval.ts` `deleted`).
 - **The check after an install reuses the read-back's products** (`verifyInstall.ts`). The read-back
   that records what an install wrote reads the products it wrote; the check, ten seconds later,
   reused to read all 2,048 again (14.8 s). A first install's check now reads no products. A
   reinstall that wrote nothing still reads them, since its read-back read none.
+- **An uninstall offers to remove everything** (DI-40, owner 2026-12-04). When things the SC added keep part
+  of the datapack in Commerce, the check reads them (`get-datapack-removal-changes` with `holders`) and
+  Uninstall, or a Switch to a different datapack, asks **"Remove Everything?"** first: "These keep part of
+  Bodea in Commerce. Remove Everything deletes them too, for good." over each by kind and name ("Company: Acme
+  Industrial (3 customers)", "Product: Acme Test Rack, in the category Racks"), with **Keep These** at the
+  footer's start, **Cancel**, and a red **Remove Everything**. The list scrolls inside the window. Then the
+  save question below, when there are changes. Nothing found, nothing asked. Reset, Delete, the wizard's Edit and
+  Configure's Uninstall First ask the same question in their progress window, or in VS Code's dialog when
+  they have none; a dialog cannot scroll, so past 15 things it offers only Keep These and says to use the
+  Datapacks screen. Cancel there stops the reset, delete or edit too, before it touches anything. With nobody
+  to ask they are kept. An agent's answer agrees only to the list it was handed last, whichever project that
+  was of: it is the one its consent dialog names (`shownHolders.ts`).
+  - **What is asked about** is the uninstall's own keep decision (`decideRemovals`, `KeptContainer.heldBy`),
+    asked again as if each thing found were gone until nothing new comes up (`removalHolders.ts`). What would
+    free nothing is left out. What may go with each is Clear's own decision for the datapack's websites
+    (`holderFamilies.ts`). Clears ask nothing more: their window lists everything they delete.
+  - **What is deleted** is that list and nothing else, checked again on the store as it then is, through the
+    clearing's own run (`runWipe`); then the uninstall runs as always. A thing added since, or one Commerce
+    refuses to delete, keeps its part, and the result says so; what was agreed to goes all the same.
+    Uninstalling again finishes the job.
+  - **What an earlier datapack left** (a switch that kept something) joins the record the next uninstall goes
+    by (`takeInLeftovers`, `installRecordUpdate.ts`), so it goes with it, or is in the same question. Both
+    Clears finish those records too (`packOnRecord`), also when the project names no datapack any more.
 - **Anything the SC changed since the install is settled first** (step 05,
   `handlers/removalChanges.ts`). The job window's check reads it (`get-datapack-removal-changes`,
   the preview's own read) and, when there is something to lose, Uninstall or Switch asks **"Save
@@ -274,7 +304,7 @@ which lists every object the install made. It never removes by name.
   cannot make a value inherited again, so "Use Default Value" in the Admin stays the
   one way to do that). Orders are closed, never deleted. What another demo also uses
   stays, listed as kept. Rules, write order and live proof:
-  `.rptc/plans/datapack-engine/step-10-wipe.md`, `.rptc/plans/datapack-simplification/step-06.md`.
+  `.rptc/complete/datapack-engine/step-10-wipe.md`, `.rptc/complete/datapack-simplification/step-06.md`.
 
 When an install hits trouble (step 14 items 1 to 3):
 
@@ -337,11 +367,11 @@ Luma's 2,046 would have taken hours. Now:
 
 ## What agents are not given
 
-Six read tools. Three groups are held back deliberately — the most reviewable
+Three groups are held back deliberately — the most reviewable
 judgement in this feature:
 
-- **Changing or deleting a pack.** The catalog is shared infrastructure with 23
-  entries other teams depend on, `delete-datapack` cascades, there is no undo and no
+- **Changing or deleting a pack.** The catalog is shared infrastructure (23
+  entries other teams depended on, 2026-10-01), `delete-datapack` cascades, there is no undo and no
   ownership guard. One agent typo removes a colleague's demo. Writing into it at all is not
   offered to agents (D7, datapack-simplification Phase 8): our accounts cannot write there, and the
   screen hides it too (`INSTALLER_WRITES_SHOWN`). `create_datapack` saves into the SC's own
@@ -355,7 +385,7 @@ judgement in this feature:
 
 ## Saving a store into a pack, with Demo Builder's engine (datapack-engine step 14)
 
-**Create Datapack and Save Changes** (owner, 2026-11-03 and 2026-11-04, `.rptc/plans/datapack-save-as/`).
+**Create Datapack and Save Changes** (owner, 2026-11-03 and 2026-11-04, `.rptc/complete/datapack-save-as/`).
 There is no automatic pack per demo. The demo's pack (`project.datapack`, the pack it installs from
 and resets to) is one of the library's cards, wearing the check wherever it lives, the SC's library
 included, and opening on the version the demo uses (`DatapackCatalogGrid`):
@@ -473,8 +503,8 @@ per kind (products, gift cards, categories, cart rules, customers, companies, cu
 catalogs, attributes, attribute sets), and clicking one opens that kind's checklist. Each kind is listed when first opened,
 from the project's store with its own credential (`list-datapack-export-items`, `storeItems.ts`),
 scoped to its website where Commerce scopes the thing, Commerce's own left out. The cards show at
-once, and a kind with none is greyed out without a click: `count-datapack-export-items` reads all ten
-kinds' `total_count` at once (`pageSize=1`, `storeItems.ts`), reads only, with no agent tool since
+once, and a kind with none is greyed out without a click: `count-datapack-export-items` reads every
+kind's `total_count` at once (`pageSize=1`, `storeItems.ts`), reads only, with no agent tool since
 `list_datapack_export_items` answers per kind. Only a count of none is shown or acted on. Cart rules
 and companies are scoped in code after their read, so theirs count the whole store and grey only when
 the whole store has none; a failed count says nothing. Any other card stays clickable until its list
@@ -544,10 +574,19 @@ three things differed:
 
 A data type the service has no schema for, store configuration, is refused before any write too.
 
+**A copy or a file load where nothing landed takes its empty datapack away again** (DI-30 and DI-31;
+owner, 2026-12-03: yes for the copy, in that case only, and yes for the file load, under the same
+rules). It is the one thing Demo Builder deletes from the Data Installer, in
+`removeEmptyInstallerCopy` (`emptyInstallerCopy.ts`), and only when this run created the datapack, the
+store itself refused every data type, and the store, asked again, says it holds nothing. A gateway's
+timeout, an answer that does not say, or a read that fails leaves the datapack there, and the SC reads
+that it may still be in the Data Installer. The service cannot delete on a condition, so data someone
+else adds between that read and the delete would go with it.
+
 **Not offered on screen yet** (owner, 2026-11-06): the Data Installer does not let our accounts write
-to it, so Copy to the Data Installer would fail every time. The button is off
-(`COPY_TO_INSTALLER_SHOWN` in `PackActions.tsx`, one line to turn on once access exists). The agent
-tools stay, and a refusal for who we are (401 or 403) answers in plain words
+to it, so writing there would fail every time. Copy to the Data Installer, and the Data Installer as Add
+from File's destination, are off (`INSTALLER_WRITES_SHOWN` in `installerWrites.ts`, one line to turn on
+once access exists), and agents have neither. A refusal for who we are (401 or 403) answers in plain words
 (`INSTALLER_WRITE_REFUSED`) rather than the service's.
 
 ### An ACO pack from a Commerce store
@@ -754,6 +793,9 @@ store yet; the step 14 plan's live-test script covers them.
 | Rows | What happens |
 |---|---|
 | Swatch attributes (`swatch_visual`, `swatch_text`) | made in the service's two steps: the attribute, then each option with its swatch as its value |
+| Options of a yes/no attribute, or of any but a dropdown, multi-select or swatch, in the pack or in the store | never sent, counted or compared: Commerce has Yes and No of its own and lists no other (DI-32) |
+| An option Commerce does not list back | skipped with the products that need it, and the install goes on; nothing of it is recorded, and the next install tries it again |
+| An attribute's flag that says "string" (an API reference's sample text) | left out, so Commerce uses its own default |
 | A company region named by `region_code` or by name | turned into its region id from the country's regions; a region the country lacks stops the install, naming it, before anything is made for that company |
 | Shared-catalog product SKUs | the spaces around them are trimmed; their case is kept |
 | A product's `additional_attributes` object | turned into custom attributes; the row's own custom attribute of the same code wins |

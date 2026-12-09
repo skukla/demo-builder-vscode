@@ -1,7 +1,7 @@
 /**
  * Tests for Code Patch Registry (v2 — externalized).
  *
- * Recovered from v1 `templatePatchRegistry` (`git show 'f6a7d029^:…'`) and adapted
+ * Recovered from v1 `templatePatchRegistry` (`git show '304144cd^:…'`) and adapted
  * per ADR-006:
  *   - `filePath` → `target` (matches content-patch naming family)
  *   - Definitions externalized to `eds-demo-patches` (no bundled fallback per D3)

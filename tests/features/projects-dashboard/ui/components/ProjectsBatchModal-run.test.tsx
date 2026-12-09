@@ -419,25 +419,25 @@ describe('ProjectsBatchModal: the run', () => {
 
 /**
  * One project, from a card's Reset or Delete: the same window with one row, its words naming the
- * project (decisions J7-1; step-05 P5-Q1's recommendation): "Reset Kukla Luma?", the button the bare
- * verb, the run "Resetting Kukla Luma", the end "Kukla Luma Reset" (the thing first).
+ * project (decisions J7-1; step-05 P5-Q1's recommendation): "Reset Acme Luma?", the button the bare
+ * verb, the run "Resetting Acme Luma", the end "Acme Luma Reset" (the thing first).
  */
 describe('ProjectsBatchModal: one project, its words by name', () => {
     // The slug differs from the title, so a window that read the slug would fail here.
-    const KUKLA = createProjectsDashboardProject({ name: 'kukla-luma', title: 'Kukla Luma', path: '/p/kukla' });
-    const ONE_ROW = { path: '/p/kukla', name: asDisplayName('Kukla Luma') };
+    const ACME = createProjectsDashboardProject({ name: 'acme-luma', title: 'Acme Luma', path: '/p/acme' });
+    const ONE_ROW = { path: '/p/acme', name: asDisplayName('Acme Luma') };
     const ONE: Record<'reset' | 'delete', PrepareEnvelope> = {
         reset: { success: true, data: resetQuestions([ONE_ROW]) },
         delete: { success: true, data: deleteQuestions([ONE_ROW]) },
     };
     const WORDS = {
-        reset: { verb: 'Reset', running: 'Resetting Kukla Luma', done: 'Kukla Luma Reset', failed: "Couldn't Reset Kukla Luma", doneOutcome: 'Reset', failedOutcome: "Couldn't Reset" },
-        delete: { verb: 'Delete', running: 'Deleting Kukla Luma', done: 'Kukla Luma Deleted', failed: "Couldn't Delete Kukla Luma", doneOutcome: 'Deleted', failedOutcome: "Couldn't Delete" },
+        reset: { verb: 'Reset', running: 'Resetting Acme Luma', done: 'Acme Luma Reset', failed: "Couldn't Reset Acme Luma", doneOutcome: 'Reset', failedOutcome: "Couldn't Reset" },
+        delete: { verb: 'Delete', running: 'Deleting Acme Luma', done: 'Acme Luma Deleted', failed: "Couldn't Delete Acme Luma", doneOutcome: 'Deleted', failedOutcome: "Couldn't Delete" },
     } as const;
 
     /** The one-row window on its questions, then its red button pressed. */
     async function runningOne(action: 'reset' | 'delete') {
-        const opened = await openOn(action, ONE[action], [KUKLA]);
+        const opened = await openOn(action, ONE[action], [ACME]);
         await opened.user.click(await screen.findByRole('button', { name: WORDS[action].verb }));
         await push('operationProgress', { id: ID, state: 'running' });
         return opened;
@@ -447,15 +447,15 @@ describe('ProjectsBatchModal: one project, its words by name', () => {
         const words = WORDS[action];
 
         it('titles the read wait by the project\'s name', async () => {
-            await openOn(action, null, [KUKLA]);
+            await openOn(action, null, [ACME]);
 
-            expect(screen.getByRole('dialog', { name: `${words.verb} Kukla Luma?` })).toBeInTheDocument();
+            expect(screen.getByRole('dialog', { name: `${words.verb} Acme Luma?` })).toBeInTheDocument();
         });
 
         it('asks by name, the red button the bare verb, and nothing runs before it is pressed', async () => {
-            await openOn(action, ONE[action], [KUKLA]);
+            await openOn(action, ONE[action], [ACME]);
 
-            const dialog = await screen.findByRole('dialog', { name: `${words.verb} Kukla Luma?` });
+            const dialog = await screen.findByRole('dialog', { name: `${words.verb} Acme Luma?` });
             expect(dialog).toHaveAttribute('data-status', 'warning');
             expect(screen.getByRole('button', { name: words.verb })).toHaveAttribute('data-variant', 'negative');
             expect(screen.queryByRole('button', { name: /1 Project/u })).toBeNull();
@@ -472,10 +472,10 @@ describe('ProjectsBatchModal: one project, its words by name', () => {
         // Walk F222: the project is the title, what happened to it is under the mark.
         it('ends with the project as the title, then what happened to it under the mark', async () => {
             await runningOne(action);
-            await push('projectsBatchRow', { path: '/p/kukla', state: 'done' });
+            await push('projectsBatchRow', { path: '/p/acme', state: 'done' });
             await push('operationProgress', { id: ID, state: 'succeeded' });
 
-            const dialog = screen.getByRole('dialog', { name: 'Kukla Luma' });
+            const dialog = screen.getByRole('dialog', { name: 'Acme Luma' });
             expect(within(dialog).getByText(words.doneOutcome)).toHaveClass('result-outcome');
             expect(dialog.querySelector('.result-mark')).toHaveAttribute('data-status', 'success');
         });
@@ -484,7 +484,7 @@ describe('ProjectsBatchModal: one project, its words by name', () => {
             await runningOne(action);
             await push('operationProgress', { id: ID, state: 'failed', error: plain('GitHub refused.') });
 
-            const dialog = screen.getByRole('dialog', { name: 'Kukla Luma' });
+            const dialog = screen.getByRole('dialog', { name: 'Acme Luma' });
             expect(within(dialog).getByText(words.failedOutcome)).toHaveClass('result-outcome');
             expect(dialog.querySelector('.result-mark')).toHaveAttribute('data-status', 'error');
         });

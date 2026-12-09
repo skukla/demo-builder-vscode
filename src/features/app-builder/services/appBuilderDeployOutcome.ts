@@ -14,6 +14,7 @@
 import { deriveProvidedValues } from './deployInputs';
 import { deriveScreenUrl } from './systemScreen';
 import type { AppDeploymentResult } from './types';
+import type { PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentKind, AppBuilderComponentState, Project } from '@/types/base';
 
@@ -111,7 +112,7 @@ function refreshProvidedEnvVars(
 function resolveErrorReason(
     existing: AppBuilderComponentState | undefined,
     outcome: DeployOutcome,
-): string | undefined {
+): PlainText | undefined {
     if (outcome.status !== 'error') return undefined;
     return outcome.error ?? existing?.error;
 }

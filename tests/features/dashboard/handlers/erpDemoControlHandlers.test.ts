@@ -132,6 +132,17 @@ describe('getErpDemoControls', () => {
         expect(result).toMatchObject({ success: false, code: ErrorCode.AUTH_REQUIRED });
         expect(mockFetch).not.toHaveBeenCalled();
     });
+
+    it('an ERP that cannot be reached is said in plain words, the reason in the log (PL-124)', async () => {
+        mockCallErpApi.mockRejectedValue(new Error('getaddrinfo ENOTFOUND ns.adobeioruntime.net'));
+        const { mockContext } = setupMocks(project());
+
+        const result = await handleGetErpDemoControls(mockContext, { id: 'erp-integration' });
+
+        expect(result).toEqual({ success: false, error: 'Could not reach the ERP.', agentDetail: 'getaddrinfo ENOTFOUND ns.adobeioruntime.net' });
+        const warned = (mockContext.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('getaddrinfo ENOTFOUND ns.adobeioruntime.net'))).toBe(true);
+    });
 });
 
 describe('setErpAppearance', () => {
@@ -191,17 +202,16 @@ describe('setErpAppearance', () => {
         expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('an ERP that refuses is answered in its own words, not thrown', async () => {
-        erpAnswers(503, { error: 'Nordwind is in maintenance until 15:00 UTC.' });
+    // PL-124 slice 5: the ERP's own answer is for an agent; the screen says our sentence.
+    it('an ERP that refuses is answered in our words, its own for an agent, not thrown', async () => {
+        erpAnswers(500, { status: 'ERROR', errorCode: 'INTERNAL', errorMessage: 'salesStatus must be sellable or blocked' });
         const { mockContext } = setupMocks(project());
 
-        const result = await handleSetErpAppearance(mockContext, {
-            id: 'erp-integration',
-            theme: 'granite',
-        });
+        const result = await handleSetErpAppearance(mockContext, { id: 'erp-integration', theme: 'granite' });
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('Nordwind is in maintenance until 15:00 UTC.');
+        expect(result.error).toBe("The ERP didn't accept the request.");
+        expect(result.agentDetail).toContain('salesStatus must be sellable or blocked');
     });
 });
 
@@ -248,7 +258,7 @@ describe('startErpDowntime', () => {
                 minutes,
             });
             expect(result).toMatchObject({ success: false, code: ErrorCode.CONFIG_INVALID });
-            expect(result.error).toContain('1 to 1440 minutes');
+            expect(result.error).toContain('1 to 1,440 minutes');
         }
         expect(mockFetch).not.toHaveBeenCalled();
     });

@@ -7,6 +7,8 @@
 
 import { createMockProject } from '../../../helpers/projectFake';
 import { getCurrentProject, saveProject, serve } from './configureProjectTool.testUtils';
+import { outcomeOf } from '@/features/ai/server/agentOutcome';
+import { asText } from '@/features/ai/server/mcpToolResult';
 
 const ACCS = 'adobe-commerce-accs';
 const endpoint = (tenant: string) => `https://na1-sandbox.api.commerce.adobe.com/${tenant}/graphql`;
@@ -32,6 +34,8 @@ describe('configure_project, changing the Commerce connection with a datapack in
         expect(out.error).toMatch(/^luma is installed in the current Commerce instance/u);
         expect(out.error).toMatch(/uninstall_datapack/u);
         expect(out.error).toMatch(/installedDatapack:"keep"/u);
+        // Read by the window as a question to the agent, not a failure (AI-91).
+        expect(outcomeOf(asText(out), { confirmed: true })).toEqual({ kind: 'askedAgent' });
         expect(saveProject).not.toHaveBeenCalled();
     });
 

@@ -1,0 +1,14 @@
+# Resolution of review yes-no-attribute-options
+
+Date: 2026-12-03
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: src/features/data-installer/plainFailure.ts, src/features/data-installer/plainRows.ts, src/features/data-installer/services/demoBuilderEngine/attributeInputs.ts, src/features/data-installer/services/demoBuilderEngine/attributesKind.ts, src/features/data-installer/services/demoBuilderEngine/capture.ts, src/features/data-installer/services/demoBuilderEngine/packForm.ts, src/features/data-installer/services/demoBuilderEngine/productImportRows.ts, src/features/data-installer/services/demoBuilderEngine/productLookups.ts, src/features/data-installer/services/demoBuilderEngine/productsKind.ts, src/features/data-installer/services/demoBuilderEngine/refusedRows.ts, src/features/data-installer/services/demoBuilderEngine/repeatInstall.ts, src/features/data-installer/services/demoBuilderEngine/ruleConditions.ts, src/features/data-installer/services/demoBuilderEngine/storeChanges.ts, src/features/data-installer/services/demoBuilderEngine/storeCopies.ts, tests/features/data-installer/plainFailure.test.ts, tests/features/data-installer/services/demoBuilderEngine/attributesKind-sampleText.test.ts, tests/features/data-installer/services/demoBuilderEngine/attributesKind.test.ts, tests/features/data-installer/services/demoBuilderEngine/memoryStore.attributes.testUtils.ts, tests/features/data-installer/services/demoBuilderEngine/productImportRows.test.ts, tests/features/data-installer/services/demoBuilderEngine/productsKind-options.test.ts, tests/helpers/commerceSampleTextFixtures.ts
+
+3 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| F1 | medium | Correctness: an option Commerce did not keep during a repeat-install update is recorded as done, so it is never sent again, and the next install can give a product naming it by number a different option. | PROPOSE FIX | Fixed: addMissingOptions answers whether all went in; a partial update keeps the old pack hash and takes the store's copy afresh, so the next install sends the rest. Tested by installing three times. |
+| F2 | medium | Correctness: the pending entry kept after a finished install lets a later run take an option the SC added by hand as the pack's, and uninstall then deletes it unless a product that stays carries it. | PROPOSE FIX | Fixed: the pending entry is forgotten once Commerce has answered the write and then not listed the option. |
+| F3 | low | Correctness: a cart rule whose condition names a skipped option by a numeric label is not skipped and is created testing whichever option has that number as its id. | DECLINE | Not left open: an old defect, recorded in DI-32 and fixed in this same change (cart rules read a number through optionOf, as products do; tested). DECLINE is only the verdict the filing takes for a defect that was there before. |

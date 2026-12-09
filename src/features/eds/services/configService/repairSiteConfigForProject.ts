@@ -33,6 +33,8 @@
  */
 
 import type * as vscode from 'vscode';
+import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { getDaLiveAuthService, resolveByomOverlayConfig } from '@/features/eds/handlers/edsHelpers';
 import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import {
@@ -55,7 +57,7 @@ import type { Logger } from '@/types/logger';
  * @param context - extension context, for the DA.live credential
  * @param logger - where the registrar writes its protocol trace
  * @param onProgress - optional; receives the registrar's own step messages
- * @returns the headless service's result, unchanged
+ * @returns the headless service's result, with any admins the migration lost added
  */
 export async function repairSiteConfigForProject(
     project: Project,
@@ -72,6 +74,8 @@ export async function repairSiteConfigForProject(
     // broken name is not a repair. This can rename the DA site and delete the
     // old site root — the repair surfaces' copy says so.
     const mismatch = findStorefrontNameMismatch(project);
+    // Admins the migration could not hand back: nothing in the app can restore them.
+    let lostGrants: string[] = [];
     if (mismatch) {
         const migration = await migrateStorefrontNameForProject(
             mismatch,
@@ -80,15 +84,44 @@ export async function repairSiteConfigForProject(
             persist,
             onProgress,
         );
-        if (!migration.migrated) {
+        lostGrants = migration.lostGrants ?? [];
+        if (!migration.migrated || migration.error) {
             return {
                 status: 'failed',
                 verified: false,
-                error: `storefront name migration failed before repair: ${migration.error ?? 'unknown'}`,
+                error: migration.error ?? plain("The storefront couldn't be moved to its new name."),
+                ...(migration.agentDetail ? { agentDetail: migration.agentDetail } : {}),
+                ...(lostGrants.length ? { lostGrants } : {}),
             };
         }
     }
 
+    let repaired: RepairSiteConfigResult;
+    try {
+        repaired = await registerAgain(project, context, logger, onProgress);
+    } catch (error) {
+        // Answered, not thrown: the names above are the only record of who must be added
+        // again, and they would go with the throw (EDS-86).
+        logger.error('[Repair Site Configuration] Stopped on an unexpected error', error as Error);
+        repaired = {
+            status: 'failed',
+            verified: false,
+            error: knownCause(error) ?? plain('Something unexpected went wrong.'),
+            ...agentDetailOf(error),
+        };
+    }
+    // A list: two people can have the same masked address.
+    const lost = [...lostGrants, ...(repaired.lostGrants ?? [])];
+    return lost.length ? { ...repaired, lostGrants: lost } : repaired;
+}
+
+/** The registration itself, once the names match: the parts `repairSiteConfig` needs, and the call. */
+async function registerAgain(
+    project: Project,
+    context: vscode.ExtensionContext,
+    logger: Logger,
+    onProgress?: (message: string) => void | Promise<void>,
+): Promise<RepairSiteConfigResult> {
     const { byomOverlayUrl } = resolveStorefrontConfig(project);
     const daLiveAuth = getDaLiveAuthService(context);
     const tokenProvider = createDaLiveServiceTokenProvider(daLiveAuth);

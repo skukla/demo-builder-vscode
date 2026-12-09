@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Storefront setup recorded its block libraries on the wrong project
@@ -43,4 +43,5 @@ Projects made before the fix have no record. Their next update check offers each
 selected library once; applying it records it. No migration needed.
 
 ## Shipped so far
-- 2026-10-09  fix(eds): record installed block libraries on the project being set up (`343d26516`)
+- 2026-10-09  fix(eds): record installed block libraries on the project being set up (`ecf793b5b`)
+- 2026-11-20  Released in v1.0.0-beta.153

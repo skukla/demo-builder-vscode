@@ -20,7 +20,7 @@
  *   `removeProductPages` and its shared-repository refusal (EDS-26). Taking them here
  *   would skip that refusal.
  * - Anything that is not a page (a sheet, an image), and pages the whole-site publish
- *   never publishes (`EXCLUDED_NAMES` / `EXCLUDED_FOLDERS`). The republish only publishes
+ *   never publishes (`isSkippedByPublish`). The republish only publishes
  *   pages, so "not republished" says nothing about those.
  * - The block library pages, published by the step after the content publish.
  *
@@ -35,9 +35,11 @@
  * @module features/eds/services/storefront/leftoverPages
  */
 
-import { EXCLUDED_FOLDERS, EXCLUDED_NAMES } from '../helix/helixPageDiscovery';
+import { isSkippedByPublish } from '../helix/helixPageDiscovery';
 import { aemLiveBaseUrl } from './storefrontProbe';
 import { WHOLE_SITE, type UnpublishHelix } from './storefrontUnpublish';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { helixCauseInBrackets } from '@/features/eds/services/errorFormatters';
 import type { Logger } from '@/types/logger';
 
 /**
@@ -52,7 +54,7 @@ export interface LeftoverPagesResult {
     /** Pages taken off live or preview. */
     removed: number;
     /** One or two plain sentences, for the SC and the agent. */
-    summary: string;
+    summary: PlainText;
     /**
      * Pages the leftover check listed that DA.live still has (or could not say it does
      * not): left on, for the caller to publish. Absent when there were none.
@@ -123,17 +125,23 @@ export const LEFTOVERS_MAY_REMAIN: ReadonlySet<LeftoverPagesStatus> = new Set([
 
 const BRANCH = 'main';
 const PRODUCT_PAGES = '/products/';
-const AGAIN = 'Reset again to remove them.';
+const AGAIN = plain('Reset again to remove them.');
 
 const rawOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-const pagesWord = (n: number): string => `${n} ${n === 1 ? 'page' : 'pages'}`;
+/** A failure as a sentence's middle says it, its raw words in the log. */
+function whyNot(error: unknown, logger: Logger): PlainText {
+    logger.warn(`[EdsPipeline] Pages from before the reset: ${rawOf(error)}`);
+    return helixCauseInBrackets(error);
+}
+const pagesWord = (n: number): PlainText => plainLine`${n} ${plain(n === 1 ? 'page' : 'pages')}`;
 
 /**
  * Lower case, a leading slash, no trailing slash, and a folder `index` as the folder
- * itself. The trailing slash matters: Helix can list a page as `/customer/account/`
- * while the republish names it `/customer/account`, and Helix serves both as one page
- * (the slash form redirects). Compared as text, the page read as left over, and its
- * unpublish took the real page down (2026-10-16 release walk, three account pages).
+ * itself. The trailing slash matters: Helix and the republish can spell one page
+ * differently. Helix listed `/customer/account/` for the document the republish names
+ * `/customer/account`; compared as text, the page read as left over, and its unpublish
+ * took the real page down (2026-10-16 release walk, three account pages). A folder's
+ * index is the other way round: the republish names it `/x/` (`helixPageDiscovery`).
  */
 function comparable(path: string): string {
     const slashed = (path.startsWith('/') ? path : `/${path}`).toLowerCase();
@@ -144,11 +152,9 @@ function comparable(path: string): string {
 
 /** A page the whole-site publish would have republished, had DA.live still held it. */
 function isRepublishablePage(path: string): boolean {
-    const segments = comparable(path).split('/').filter(Boolean);
-    const name = segments[segments.length - 1] ?? '';
-    if (name.includes('.')) return false;
-    if (EXCLUDED_NAMES.includes(name)) return false;
-    return !segments.slice(0, -1).some((folder) => EXCLUDED_FOLDERS.includes(folder));
+    const key = comparable(path);
+    const name = key.split('/').filter(Boolean).pop() ?? '';
+    return !name.includes('.') && !isSkippedByPublish(key);
 }
 
 /** What Helix lists that the reset did not publish, and may be removed. */
@@ -162,8 +168,8 @@ function leftovers(listed: string[], kept: ReadonlySet<string>): string[] {
 async function unpublish(
     site: { owner: string; repo: string },
     paths: string[],
-    host: string,
-    helix: UnpublishHelix,
+    host: PlainText,
+    { helix, logger }: { helix: UnpublishHelix; logger: Logger },
 ): Promise<LeftoverPagesResult> {
     try {
         const done = await helix.unpublishPages(site.owner, site.repo, BRANCH, paths);
@@ -171,23 +177,23 @@ async function unpublish(
             return {
                 status: 'some-left',
                 removed: done.count,
-                summary:
-                    `${done.liveFailed} of ${pagesWord(paths.length)} from before the reset could not be taken ` +
-                    `off ${host} and are still live. ${AGAIN}`,
+                summary: plainLine`${done.liveFailed} of ${pagesWord(paths.length)} from before the reset could not be taken off ${host} and are still live. ${AGAIN}`,
             };
         }
         const preview =
-            done.previewFailed > 0 ? ` ${done.previewFailed} preview copies stayed on the .aem.page host.` : '';
+            done.previewFailed > 0
+                ? plainLine` ${done.previewFailed} preview copies stayed on the .aem.page host.`
+                : plain('');
         return {
             status: 'removed',
             removed: done.count,
-            summary: `Took ${pagesWord(paths.length)} from before the reset off ${host}.${preview}`,
+            summary: plainLine`Took ${pagesWord(paths.length)} from before the reset off ${host}.${preview}`,
         };
     } catch (error) {
         return {
             status: 'some-left',
             removed: 0,
-            summary: `Couldn't take ${pagesWord(paths.length)} from before the reset off ${host} (${rawOf(error)}). ${AGAIN}`,
+            summary: plainLine`Couldn't take ${pagesWord(paths.length)} from before the reset off ${host}${whyNot(error, logger)}. ${AGAIN}`,
         };
     }
 }
@@ -207,7 +213,7 @@ export async function unpublishLeftoverPages(
     kept: { republished: readonly string[] | undefined; alsoPublished: readonly string[] },
     deps: { helix: UnpublishHelix; logger: Logger; inSource?: PageInSource },
 ): Promise<LeftoverPagesResult> {
-    const host = aemLiveBaseUrl(site.owner, site.repo).replace(/^https:\/\//, '');
+    const host = plainName(aemLiveBaseUrl(site.owner, site.repo).replace(/^https:\/\//, ''));
     const result = await findAndUnpublish(site, kept, host, deps);
     const log = LEFTOVERS_MAY_REMAIN.has(result.status) ? deps.logger.warn : deps.logger.info;
     log.call(deps.logger, `[EdsPipeline] ${result.summary}`);
@@ -217,16 +223,14 @@ export async function unpublishLeftoverPages(
 async function findAndUnpublish(
     site: { owner: string; repo: string },
     kept: { republished: readonly string[] | undefined; alsoPublished: readonly string[] },
-    host: string,
-    { helix, inSource }: { helix: UnpublishHelix; inSource?: PageInSource },
+    host: PlainText,
+    { helix, logger, inSource }: { helix: UnpublishHelix; logger: Logger; inSource?: PageInSource },
 ): Promise<LeftoverPagesResult> {
     if (!kept.republished) {
         return {
             status: 'not-compared',
             removed: 0,
-            summary:
-                `Pages from before the reset may still be live on ${host}: the republish did not say ` +
-                `which pages it published. ${AGAIN}`,
+            summary: plainLine`Pages from before the reset may still be live on ${host}: the republish did not say which pages it published. ${AGAIN}`,
         };
     }
     let listed: string[];
@@ -236,9 +240,7 @@ async function findAndUnpublish(
         return {
             status: 'not-listed',
             removed: 0,
-            summary:
-                `Pages from before the reset may still be live on ${host}: Helix could not list what is ` +
-                `published (${rawOf(error)}). ${AGAIN}`,
+            summary: plainLine`Pages from before the reset may still be live on ${host}: Helix could not list what is published${whyNot(error, logger)}. ${AGAIN}`,
         };
     }
     const keep = new Set([...kept.republished, ...kept.alsoPublished].map(comparable));
@@ -248,9 +250,9 @@ async function findAndUnpublish(
         return {
             status: 'none',
             removed: 0,
-            summary: `No pages from before the reset were left on ${host}.`,
+            summary: plainLine`No pages from before the reset were left on ${host}.`,
             ...handBack,
         };
     }
-    return { ...(await unpublish(site, gone, host, helix)), ...handBack };
+    return { ...(await unpublish(site, gone, host, { helix, logger })), ...handBack };
 }

@@ -16,6 +16,7 @@ import {
     mergeComponentConfigs,
     type ConfigParamSources,
 } from '@/features/eds/services/storefrontConfigParams';
+import type { CommerceStoreStructure } from '@/types/commerceStore';
 import type { AddedDemo } from '@/types/projectFile';
 import { createMockProject, edsStorefrontInstance } from '../../../helpers/projectFake';
 
@@ -390,7 +391,50 @@ describe('configGeneratorParamsFrom — the one assembly creation, reset and rep
         selectedAddons: ['b2b'],
         selectedPackage: 'added:acme/demo',
         demo: undefined,
+        storeStructure: undefined,
     };
+
+    // The shape a saved manifest carries (read from a real bodea one, 2026-12-07).
+    const storeStructure: CommerceStoreStructure = {
+        websites: [
+            { id: 1, code: 'base', name: 'Main Website' },
+            { id: 3, code: 'web', name: 'Bodea Website' },
+        ],
+        storeGroups: [
+            { id: 1, code: 'main_website_store', name: 'Main Website Store', website_id: 1, root_category_id: 2 },
+            { id: 3, code: 'store', name: 'Bodea Store', website_id: 3, root_category_id: 9 },
+        ],
+        storeViews: [
+            { id: 1, code: 'default', name: 'Default Store View', store_group_id: 1, website_id: 1, is_active: 1 },
+            { id: 4, code: 'view', name: 'Bodea US', store_group_id: 3, website_id: 3, is_active: 1 },
+        ],
+    };
+
+    it('names the store the codes point at for analytics, from the saved store list (EDS-123)', () => {
+        expect(configGeneratorParamsFrom({ ...sources, storeStructure }).analytics).toEqual({
+            websiteId: 3,
+            websiteName: 'Bodea Website',
+            storeId: 3,
+            storeName: 'Bodea Store',
+            storeViewId: 4,
+            storeViewName: 'Bodea US',
+        });
+    });
+
+    it('names no analytics store without a saved store list', () => {
+        expect(configGeneratorParamsFrom(sources).analytics).toBeUndefined();
+    });
+
+    it('names no analytics store when the saved list lacks part of the scope', () => {
+        const views = storeStructure.storeViews.filter((view) => view.code !== 'view');
+        const analytics = configGeneratorParamsFrom({
+            ...sources,
+            storeStructure: { ...storeStructure, storeViews: views },
+        }).analytics;
+
+        // Half a section would name two stores: the template stays whole instead.
+        expect(analytics).toBeUndefined();
+    });
 
     it('carries the repository, the Commerce scope, the addons, the package and the demo row', () => {
 
@@ -436,11 +480,14 @@ describe('configGeneratorParamsFrom — the one assembly creation, reset and rep
             componentSelections: { backend: sources.backendId },
             componentConfigs: sources.componentConfigs,
             demo,
+            commerceStoreStructure: storeStructure,
             componentInstances: {
                 'eds-storefront': { ...edsStorefrontInstance(), metadata: sources.metadata },
             },
         });
 
-        expect(buildConfigGeneratorParams(project)).toEqual(configGeneratorParamsFrom({ ...sources, demo }));
+        expect(buildConfigGeneratorParams(project)).toEqual(
+            configGeneratorParamsFrom({ ...sources, demo, storeStructure }),
+        );
     });
 });

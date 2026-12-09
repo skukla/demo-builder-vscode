@@ -5,7 +5,8 @@
  * @module features/data-installer/ui/hooks/useJobSwitch
  */
 
-import { type Dispatch, useEffect } from 'react';
+import { type Dispatch, useEffect, useRef } from 'react';
+import type { AddedAnswer } from '../../removalChanges';
 import { replacedName } from '../../switchWords';
 import type { JobEvent } from '../components/job/datapackJob';
 import type { JobReadsArgs, useJobReads } from './useJobReads';
@@ -25,8 +26,10 @@ export interface JobSwitch {
     savingStage?: string;
     /** Where the save made first went, once the SC chose to save: the run's Save Your Changes says it. */
     savedTo?: string;
-    /** Switch or Uninstall pressed: the save question, or the run. */
+    /** Switch or Uninstall pressed: Remove Everything's question, the save question, or the run. */
     press: () => void;
+    /** Remove Everything's question answered (DI-40): the save question next, or the run. */
+    answerAdded: (added: AddedAnswer) => void;
     /** The save question answered. */
     answer: (saves: boolean) => void;
 }
@@ -70,6 +73,15 @@ export function useJobSwitch(
     // As the run's Uninstall row names it: "Luma", or "Luma, eds-compatible" for a named version.
     const heldTitle = held ? (checks.target.value?.heldName ?? held.name) : undefined;
     const heldName = held && heldTitle ? replacedName(held, heldTitle) : undefined;
+    // The answer the start carries. Nothing to ask about is kept: what is added after the check is never
+    // deleted unseen, and the host need not look again.
+    const added = useRef<AddedAnswer>('keep');
+    const asksAdded = changes.holders.length > 0;
+    const goOn = (): void => {
+        const next = changes.onSwitch();
+        if (next === 'ask') dispatch({ type: 'save-first' });
+        else starts.startWith({ ...next, added: added.current });
+    };
     const savedTo = savedToOf(
         starts,
         changes,
@@ -82,13 +94,17 @@ export function useJobSwitch(
         ...(savingStage ? { savingStage } : {}),
         ...(savedTo ? { savedTo } : {}),
         press: () => {
-            const next = changes.onSwitch();
-            if (next === 'ask') dispatch({ type: 'save-first' });
-            else starts.startWith(next);
+            added.current = 'keep';
+            if (asksAdded) dispatch({ type: 'added' });
+            else goOn();
+        },
+        answerAdded: (given) => {
+            added.current = given;
+            goOn();
         },
         answer: (saves) => {
             webviewClient.postMessage(SAVE_QUESTION_ANSWERED);
-            starts.startWith(changes.answer(saves));
+            starts.startWith({ ...changes.answer(saves), added: added.current });
         },
     };
 }

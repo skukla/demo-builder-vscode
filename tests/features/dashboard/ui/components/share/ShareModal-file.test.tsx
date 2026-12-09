@@ -25,6 +25,7 @@ import {
     sent,
 } from './ShareModal.testUtils';
 import { settle } from '../../../../../helpers/reactSettle';
+import { plain } from '@/core/utils/plainText';
 import type {
     DemoPackageCheck,
     DemoPackagePreview,
@@ -38,7 +39,7 @@ const WITH_PRIVATE_PACK: DemoPackagePreview = {
 const SHARED_PACK: DemoPackageCheck = {
     id: 'datapack',
     ok: true,
-    message: 'Colleagues can install the same sample data (Release Save Test 2).',
+    message: plain('Colleagues can install the same sample data (Release Save Test 2).'),
 };
 const AFTER_SHARE: DemoPackagePreview = { ...PREVIEW, checks: [...PREVIEW.checks, SHARED_PACK] };
 

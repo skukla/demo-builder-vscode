@@ -11,13 +11,14 @@
  * - Node versions are determined by component requirements, not infrastructure
  * - Adobe CLI and other per-node-version tools adapt to the Node version they're installed under
  * - This is the opposite of traditional approaches where infrastructure dictates versions
- * - Tools conform to what components need, not the other way around
  */
 
 import * as vscode from 'vscode';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { classifyTransience } from '@/core/errors';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
+import { agentDetailOf, failureSentence, inBrackets, knownCause } from '@/core/utils/failureSentence';
+import { PlainError, plain, plainLine, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
 import { stageLine } from '@/core/utils/stageLine';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getNodeVersionMapping, perNodeVersionMajors, checkPerNodeVersionStatus, determinePrerequisiteStatus, hasNodeVersions, getNodeVersionKeys } from '@/features/prerequisites/handlers/shared';
@@ -66,8 +67,8 @@ function getTargetNodeVersions(
  * THE NODE PREREQUISITE NEVER REACHES HERE, which is why it has no case. Its only
  * caller writes `targetVersions || determineNodeVersionsForInstall(...)`, and
  * `targetVersions` is assigned in exactly one place — inside `if (prereq.id === 'node')`
- * — from `resolveNodeTargetVersions`, which returns `earlyReturn` for every case where
- * the list would be missing or empty. So for Node the left side is always a non-empty
+ * — from `resolveNodeTargetVersions`, and the handler stops there when the list is
+ * missing (it is never empty). So for Node the left side is always a non-empty
  * array and this function is never called; for anything else it is called and the id is
  * never 'node'.
  *
@@ -92,17 +93,15 @@ function determineNodeVersionsForInstall(
  */
 async function resolveNodeTargetVersions(
     context: HandlerContext,
-    prereqId: number,
     version?: string,
-): Promise<{ targetVersions: string[] | undefined; earlyReturn: boolean }> {
+): Promise<string[] | undefined> {
     if (version) {
         context.debugLogger.debug(`[Prerequisites] Checking if Node ${version}.x is already satisfied`);
         const satisfied = await context.prereqManager?.checkVersionSatisfaction(version);
         if (satisfied) {
             context.logger.debug(`[Prerequisites] Node ${version}.x already installed, skipping installation`);
             context.debugLogger.debug(`[Prerequisites] Version satisfaction check passed - no installation needed for Node ${version}`);
-            await context.sendMessage('prerequisite-install-complete', { index: prereqId, continueChecking: true } satisfies PrerequisiteInstallCompletePayload);
-            return { targetVersions: undefined, earlyReturn: true };
+            return undefined;
         }
         context.debugLogger.debug(`[Prerequisites] Node ${version}.x not satisfied, proceeding with installation`);
     }
@@ -119,27 +118,19 @@ async function resolveNodeTargetVersions(
     context.debugLogger.trace(`[Prerequisites] Missing major versions: ${JSON.stringify(missingMajors)}`);
     const sortedMissingMajors = missingMajors.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
     context.debugLogger.trace(`[Prerequisites] Sorted missing majors for installation: ${JSON.stringify(sortedMissingMajors)}`);
-    const targetVersions = getTargetNodeVersions(sortedMissingMajors, version);
-
-    if (!targetVersions || targetVersions.length === 0) {
-        context.logger.debug(`[Prerequisites] All required Node versions already installed`);
-        await context.sendMessage('prerequisite-install-complete', { index: prereqId, continueChecking: true } satisfies PrerequisiteInstallCompletePayload);
-        return { targetVersions: undefined, earlyReturn: true };
-    }
-
-    return { targetVersions, earlyReturn: false };
+    return getTargetNodeVersions(sortedMissingMajors, version);
 }
 
 /**
  * Determine which Node versions need a per-node-version tool installed.
  * Filters to versions that are missing the tool AND present in fnm.
+ * Returns undefined if none are left.
  */
 async function resolvePerNodeTargetVersions(
     context: HandlerContext,
     prereq: PrerequisiteDefinition,
-    prereqId: number,
     version?: string,
-): Promise<{ targetVersions: string[] | undefined; earlyReturn: boolean }> {
+): Promise<string[] | undefined> {
     const versionsToCheck = version ? [version] : perNodeVersionMajors();
 
     const perNodeStatus = await checkPerNodeVersionStatus(prereq, versionsToCheck, context);
@@ -158,13 +149,12 @@ async function resolvePerNodeTargetVersions(
 
     const targetVersions = installableVersions.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
 
-    if (!targetVersions || targetVersions.length === 0) {
+    if (targetVersions.length === 0) {
         context.logger.debug(`[Prerequisites] ${prereq.name} already installed for all required Node versions or no Node versions available in fnm`);
-        await context.sendMessage('prerequisite-install-complete', { index: prereqId, continueChecking: true } satisfies PrerequisiteInstallCompletePayload);
-        return { targetVersions: undefined, earlyReturn: true };
+        return undefined;
     }
 
-    return { targetVersions, earlyReturn: false };
+    return targetVersions;
 }
 
 /**
@@ -200,7 +190,7 @@ async function executeInstallSteps(
                     index: prereqId,
                     name: prereq.name,
                     status: 'checking',
-                    message: ver ? `${step.message.replace(/{version}/g, ver)} for Node ${ver}` : step.message,
+                    message: ver ? plainLine`${plainName(step.message.replace(/{version}/g, ver))} for Node ${plainName(ver)}` : step.message,
                     required: !prereq.optional,
                     unifiedProgress: progress,
                 };
@@ -272,7 +262,7 @@ async function installPlugins(
                 index: prereqId,
                 name: prereq.name,
                 status: 'checking',
-                message: pluginCommands.message || `Installing ${plugin.name}${versionLabel}`,
+                message: pluginCommands.message || plainLine`Installing ${plainName(`${plugin.name}${versionLabel}`)}`,
                 required: !prereq.optional,
             };
             await context.sendMessage('prerequisite-status', pluginStatus);
@@ -298,7 +288,7 @@ function invalidateCaches(
     prereq: { id: string },
 ): void {
     context.prereqManager?.getCacheManager().invalidate(prereq.id);
-    context.logger.debug(`[Prerequisites] Cache invalidated for ${prereq.id} after installation`);
+    context.logger.debug(`[Prerequisites] Cache invalidated for ${prereq.id}`);
 
     const dependents = context.sharedState.currentPrerequisites?.filter(p =>
         p.depends?.includes(prereq.id),
@@ -309,6 +299,24 @@ function invalidateCaches(
             context.logger.debug(`[Prerequisites] Cache invalidated for dependent ${dep.id} (depends on ${prereq.id})`);
         });
     }
+}
+
+/**
+ * End an install that found nothing to install. The row has had no answer, so the check that
+ * follows starts at it, and the cached "not installed" is dropped so that check really looks (PL-132).
+ */
+async function endWithNothingToInstall(
+    context: HandlerContext,
+    prereq: PrerequisiteDefinition,
+    prereqId: number,
+): Promise<SimpleResult> {
+    context.logger.debug(`[Prerequisites] Nothing to install for ${prereq.name}`);
+    invalidateCaches(context, prereq);
+    const over: PrerequisiteInstallCompletePayload = {
+        index: prereqId, continueChecking: true, nothingToInstall: true,
+    };
+    await context.sendMessage('prerequisite-install-complete', over);
+    return { success: true };
 }
 
 /**
@@ -347,8 +355,8 @@ async function handleVerificationError(
         required: !prereq.optional,
         installed: false,
         message: isTimeoutErr
-            ? `Installation completed but verification timed out after ${TIMEOUTS.POLL.INTERVAL / 1000} seconds. Click Recheck to verify.`
-            : `Installation completed but verification failed: ${errorMessage}. Click Recheck to verify.`,
+            ? plainLine`Installation completed but verification timed out after ${TIMEOUTS.POLL.INTERVAL / 1000} seconds. Click Recheck to verify.`
+            : plainLine`Installation completed but verification failed${inBrackets(knownCause(error))}. Click Recheck to verify.`,
         canInstall: false,
     };
     await context.sendMessage('prerequisite-status', verifyWarning);
@@ -368,21 +376,21 @@ function buildFinalStatusMessage(
     prereqName: string,
     installResult: { installed: boolean; version?: string },
     finalNodeVersionStatus?: { version: string; component: string; installed: boolean }[],
-): string {
+): PlainText {
+    const name = plainName(prereqName);
     if (finalNodeVersionStatus && finalNodeVersionStatus.length > 0) {
         if (finalNodeVersionStatus.every(s => s.installed)) {
             const versions = finalNodeVersionStatus.map(s => s.version).join(', ');
-            return `${prereqName} is installed: ${versions}`;
+            return plainLine`${name} is installed: ${plainName(versions)}`;
         }
         const missing = finalNodeVersionStatus.filter(s => !s.installed).map(s => s.version).join(', ');
-        return `${prereqName} is missing in ${missing}`;
+        return plainLine`${name} is missing in ${plainName(missing)}`;
     }
 
     if (installResult.installed) {
-        const ver = installResult.version ? `: ${installResult.version}` : '';
-        return `${prereqName} is installed${ver}`;
+        return installResult.version ? plainLine`${name} is installed: ${plainName(installResult.version)}` : plainLine`${name} is installed`;
     }
-    return `${prereqName} is not installed`;
+    return plainLine`${name} is not installed`;
 }
 
 /**
@@ -517,7 +525,10 @@ export async function handleInstallPrerequisite(
             // with `status: 'error'`, and without it the webview's row sits on
             // "Installing…" forever — which is what returning early did, and what
             // installHandler-errorHandling.test.ts caught.
-            throw new Error(describeUnresolvedTarget(payload));
+            throw new PlainError(
+                plain('Demo Builder no longer has this prerequisite in its list. Click Recheck, then install it again.'),
+                describeUnresolvedTarget(payload),
+            );
         }
 
         const { prereq, prereqId } = target;
@@ -527,9 +538,8 @@ export async function handleInstallPrerequisite(
         // Determine target versions for Node.js
         let targetVersions: string[] | undefined = undefined;
         if (prereq.id === 'node') {
-            const nodeResult = await resolveNodeTargetVersions(context, prereqId, version);
-            if (nodeResult.earlyReturn) return { success: true };
-            targetVersions = nodeResult.targetVersions;
+            targetVersions = await resolveNodeTargetVersions(context, version);
+            if (!targetVersions) return await endWithNothingToInstall(context, prereq, prereqId);
         }
 
         // Generate install steps
@@ -538,7 +548,10 @@ export async function handleInstallPrerequisite(
         });
 
         if (!installPlan) {
-            throw new Error(`No installation steps defined for ${prereq.name}`);
+            throw new PlainError(
+                plainLine`Demo Builder has no steps to install ${plainName(prereq.name)}.`,
+                `No installation steps defined for ${prereq.name}`,
+            );
         }
 
         if (installPlan.manual && installPlan.url) {
@@ -546,7 +559,7 @@ export async function handleInstallPrerequisite(
                 index: prereqId,
                 name: prereq.name,
                 status: 'warning',
-                message: `Manual installation required. Open: ${installPlan.url}`,
+                message: plainLine`Manual installation required. Open: ${plainName(installPlan.url)}`,
                 required: !prereq.optional,
             };
             await context.sendMessage('prerequisite-status', manualStatus);
@@ -570,9 +583,8 @@ export async function handleInstallPrerequisite(
 
         // Resolve per-node-version target versions
         if (prereq.perNodeVersion) {
-            const perNodeResult = await resolvePerNodeTargetVersions(context, prereq, prereqId, version);
-            if (perNodeResult.earlyReturn) return { success: true };
-            targetVersions = perNodeResult.targetVersions;
+            targetVersions = await resolvePerNodeTargetVersions(context, prereq, version);
+            if (!targetVersions) return await endWithNothingToInstall(context, prereq, prereqId);
         }
 
         // Execute installation steps
@@ -593,8 +605,11 @@ export async function handleInstallPrerequisite(
         }
 
         if (!installResult) {
-            context.logger.error(`[Prerequisites] Installation verification failed - no result returned for ${prereq.name}`);
-            return { success: false, error: 'Installation verification failed', code: ErrorCode.UNKNOWN };
+            // Thrown, so the catch below ends the row's wait too (PL-130).
+            throw new PlainError(
+                plain('Installation verification failed. Click Recheck to verify.'),
+                `No result returned when ${prereq.name} was checked after its install`,
+            );
         }
 
         // Build final version status
@@ -640,11 +655,9 @@ export async function handleInstallPrerequisite(
         } catch {
             // Ignore errors from error logger
         }
-        await context.sendMessage('prerequisite-status', {
-            index: prereqId,
-            status: 'error',
-            message: toError(error).message,
-        });
-        return { success: false, error: toError(error).message, code: ErrorCode.UNKNOWN };
+        // A sentence of ours stands alone; the row already names the prerequisite.
+        const said = plainOf(error) ?? failureSentence(plain('The installation failed'), error);
+        await context.sendMessage('prerequisite-status', { index: prereqId, status: 'error', message: said } satisfies Partial<PrerequisiteStatusPayload>);
+        return { success: false, error: said, ...agentDetailOf(error), code: ErrorCode.UNKNOWN };
     }
 }

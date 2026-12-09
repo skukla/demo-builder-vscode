@@ -4,7 +4,7 @@ kind: feature
 area: app-builder
 needs: []
 value: low
-status: backlog
+status: dropped
 ---
 
 # The ERP setup checklist follows each ERP's ownership mode
@@ -27,7 +27,7 @@ products and a stock holding that ERP's warehouse.
 
 - Read each ERP's rule (the integration answers it; `readErpOwnershipOptionsForProject`).
 - Attribute mode present: keep the attribute steps (AB-74 extended the check to attribute
-  sets), and add a live line per ERP: "Accuform ERP: 96 products tagged".
+  sets), and add a live line per ERP: "Wingtip ERP: 96 products tagged".
 - Only website and catch-all rules: hide the attribute steps.
 - Website mode present: check, per chosen website, that it has products and that a stock
   selling to it includes that ERP's warehouse (the existing `erp-source-in-website-stock`
@@ -41,4 +41,6 @@ not apply.
 
 ## Shipped so far
 
-- 2026-10-09  docs(backlog): file AB-76, the ERP setup checklist follows the ownership mode (`500073df6`)
+- 2026-10-09  docs(backlog): file AB-76, the ERP setup checklist follows the ownership mode (`a046c2959`)
+- 2026-11-23  Loop 2026-11-23: not started. The item was filed for the owner's review and changes what the SC sees in the ERP setup checklist (hiding the attribute steps for website-rule ERPs, a tagged-products line per ERP, a stock check per website). Owner decision first: build it as described?
+- 2026-11-23  Owner 2026-11-23: dropped. The common attribute path is covered by AB-74 and AB-75; this mostly hid one step that does not apply.

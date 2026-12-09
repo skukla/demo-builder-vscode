@@ -151,7 +151,7 @@ describe('subscribeRequiredApis — a removal reaches Adobe', () => {
 });
 
 /**
- * The Bodea wipe, reproduced (2026-09-19): Kukla Bodea / Stage's credential held only
+ * The Bodea wipe, reproduced (2026-09-19): Acme Bodea / Stage's credential held only
  * ACCS-REST-API with its one Commerce profile; an ERP deploy needing four free
  * services PUT just those, and Adobe's replace removed Commerce.
  */

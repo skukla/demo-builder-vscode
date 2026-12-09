@@ -38,7 +38,7 @@ jest.setTimeout(30_000);
 /**
  * Resolves once nothing answers on `socketPath` — the previous listener is gone.
  *
- * Two tests waited a flat 50ms for this instead. That is a guess: the successor's
+ * Until 2026-09-02, two tests waited a flat 50ms for this instead. That is a guess: the successor's
  * bind loses to a listener the OS has not torn down yet, and the test fails on a
  * busy moment rather than on a defect. Measured 2026-09-02 — twice in full-suite
  * runs, 8/8 green in isolation, which is the signature of a fixed delay.
@@ -93,14 +93,14 @@ describe('InExtensionMcpServer', () => {
     describe('serverInfo names the serving host', () => {
         it('reports the build label when one is supplied', async () => {
             server = new InExtensionMcpServer(socketPath, projectsDir, makeLogger(), {
-                buildLabel: 'develop@9895a6a6 built 2026-08-16T00:00:00Z from /checkout',
+                buildLabel: 'develop@2e52a2fe built 2026-08-16T00:00:00Z from /checkout',
             });
             await server.start();
 
             const info = await serverInfoOverSocket(socketPath);
 
             expect(info.name).toBe('demo-builder');
-            expect(info.version).toBe('develop@9895a6a6 built 2026-08-16T00:00:00Z from /checkout');
+            expect(info.version).toBe('develop@2e52a2fe built 2026-08-16T00:00:00Z from /checkout');
         });
 
         it('falls back to the static version when the stamp is unreadable', async () => {
@@ -152,6 +152,7 @@ describe('InExtensionMcpServer', () => {
                 'get_component_config',
                 'get_project',
                 'list_blocks',
+                'list_blocks_needing_examples',
                 'list_projects',
                 'promote_block_to_library',
                 'remove_block_from_library',

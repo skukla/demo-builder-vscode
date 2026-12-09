@@ -57,6 +57,15 @@ export function dataTypeLabel(code: string): string {
     return words.map(renderWord).join(' ');
 }
 
+/** The label as a sentence writes it: small letters, but for the acronyms ("B2B companies", never "b2b"). */
+export function dataTypeWords(code: string): string {
+    const kept = new Set(Object.values(ACRONYMS));
+    return dataTypeLabel(code)
+        .split(' ')
+        .map((word) => (kept.has(word) ? word : word.toLowerCase()))
+        .join(' ');
+}
+
 /** Words a Title Case name keeps small unless it leads. */
 const SMALL_WORDS = new Set(['to', 'of', 'and']);
 

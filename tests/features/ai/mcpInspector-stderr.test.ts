@@ -31,13 +31,13 @@ beforeEach(() => {
     resetMcpInspectorMocks();
 });
 
-/** Crash one server on connect and return the `error` string it reports. */
+/** Crash one server on connect and return the `agentDetail` it reports. */
 async function crashAndReadError(id = 'crashed', message = 'Connection closed'): Promise<string> {
     setMcpJson({ mcpServers: { [id]: { command: 'node', args: [] } } });
     scriptClientOnce({ connect: jest.fn().mockRejectedValue(new Error(message)) });
 
     const result = await inspectAllServers(PROJECT_PATH);
-    return result[0].error ?? '';
+    return result[0].agentDetail ?? '';
 }
 
 /** What `crashAndReadError` returns when the child wrote `tail` to stderr. */
@@ -96,8 +96,8 @@ describe('inspectAllServers', () => {
             const result = await promise;
 
             expect(result[0].status).toBe('timeout');
-            expect(result[0].error).toMatch(/stderr \(tail\):/);
-            expect(result[0].error).toMatch(/waiting for browser binary/);
+            expect(result[0].agentDetail).toMatch(/stderr \(tail\):/);
+            expect(result[0].agentDetail).toMatch(/waiting for browser binary/);
             jest.useRealTimers();
         });
     });

@@ -18,8 +18,7 @@ Every tool call spends the agent's context window, and the payload dominates. So
 
 - **Compact JSON** — `JSON.stringify(x)` with no indentation. Pretty-printing is pure
   waste for machine-consumed output.
-- **Summaries by default** — `get_project` collapses `aiPrompts` to a count and
-  replaces a block library's `blockIds` with a count, keeping `path` on component
+- **Summaries by default** — `get_project` replaces a block library's `blockIds` with a count, keeping `path` on component
   instances while dropping metadata blobs. `full=true` returns the untouched manifest.
 - **Pagination** — `list_projects` and `list_blocks` take `offset`/`limit`.
 

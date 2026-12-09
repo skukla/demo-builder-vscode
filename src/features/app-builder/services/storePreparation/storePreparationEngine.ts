@@ -23,9 +23,11 @@
  */
 
 import type { SetupCheckResult } from '../setupChecks';
+import { couldNotCheck } from '../setupConfigChecks';
 import { mergedStepRecord } from './recordMerge';
-import { errorText, type SetupDeps } from './setupContract';
+import { refusalsOf, refuse, type Refusals, type SetupDeps } from './setupContract';
 import { setupFor } from './setupRegistry';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { SetupCheck, SetupStep } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState } from '@/types/base';
 import type { PreparationStepReport, PreparationStepState, StorePreparationRecord } from '@/types/storePreparation';
@@ -53,7 +55,7 @@ async function freshCheck(step: SetupStep, deps: PreparationDeps): Promise<Setup
     try {
         return await deps.runCheck(step.check);
     } catch (error) {
-        return { note: `Could not check: ${errorText(error)}` };
+        return couldNotCheck(error);
     }
 }
 
@@ -64,9 +66,8 @@ function standing(step: SetupStep, checked: SetupCheckResult | undefined, saved:
     return checked && checked.done === undefined ? 'unknown' : 'manual';
 }
 
-interface ReportParts {
+interface ReportParts extends Partial<Refusals> {
     changes?: string[];
-    rejected?: string[];
     manual?: string;
     note?: string;
     summary?: string;
@@ -81,10 +82,21 @@ const report = (step: SetupStep, state: PreparationStepState, parts: ReportParts
     changes: parts.changes ?? [],
     ...(parts.summary ? { summary: parts.summary } : {}),
     rejected: parts.rejected ?? [],
+    ...(parts.reasons?.length ? { agentDetail: parts.reasons } : {}),
     ...(parts.manual ? { manual: parts.manual } : {}),
     ...(parts.note ? { note: parts.note } : {}),
     ...(parts.kept ? { kept: parts.kept } : {}),
 });
+
+/** The raw words behind a check that could not tell. */
+const reasonsOf = (checked: SetupCheckResult | undefined): string[] => (checked?.agentDetail ? [checked.agentDetail] : []);
+
+/** A step that threw, as its one refusal. */
+function thrown(stem: PlainText, error: unknown): Refusals {
+    const out: Refusals = { rejected: [] };
+    refuse(out, stem, error);
+    return out;
+}
 
 /** The steps a run covers: the ones asked for, else every one. */
 function chosen(steps: SetupStep[], stepIds?: readonly string[]): SetupStep[] {
@@ -111,8 +123,9 @@ export async function previewPreparation(steps: SetupStep[], saved: Saved, deps:
         if (checked) checks[step.id] = checked;
         const state = standing(step, checked, saved);
         const note = checked?.note;
+        const reasons = reasonsOf(checked);
         if (state !== 'applicable' || !step.setup) {
-            reports.push(report(step, state, { note }));
+            reports.push(report(step, state, { note, reasons }));
             continue;
         }
         try {
@@ -120,7 +133,8 @@ export async function previewPreparation(steps: SetupStep[], saved: Saved, deps:
             reports.push(report(step, state, { changes: preview.changes, summary: preview.summary, manual: preview.manual, note }));
         } catch (error) {
             // The setup cannot read either: "could not check", with why.
-            reports.push(report(step, 'unknown', { rejected: [`Could not read what would change: ${errorText(error)}`], note }));
+            const unread = thrown(plain('Could not read what would change'), error);
+            reports.push(report(step, 'unknown', { ...unread, reasons: [...reasons, ...(unread.reasons ?? [])], note }));
         }
     }
     return { reports, checks };
@@ -151,7 +165,7 @@ export async function applyPreparation(steps: SetupStep[], saved: Saved, deps: P
         const state = standing(step, checked, saved);
         if (state !== 'applicable' || !step.setup) {
             // Done with a setup it did not need: said as "already done", so the result lists it as skipped.
-            reports.push(report(step, state === 'done' && step.setup ? 'skipped' : state, { note: checked?.note }));
+            reports.push(report(step, state === 'done' && step.setup ? 'skipped' : state, { note: checked?.note, reasons: reasonsOf(checked) }));
             continue;
         }
         deps.onProgress?.(step, 'Applying');
@@ -162,9 +176,9 @@ export async function applyPreparation(steps: SetupStep[], saved: Saved, deps: P
                 record = { at: new Date().toISOString(), steps: { ...record?.steps, [step.id]: entry } };
             }
             const outcome = applied.rejected.length > 0 ? 'rejected' : 'applied';
-            reports.push(report(step, outcome, { changes: applied.changes, rejected: applied.rejected, manual: applied.manual }));
+            reports.push(report(step, outcome, { changes: applied.changes, ...refusalsOf(applied), manual: applied.manual }));
         } catch (error) {
-            reports.push(report(step, 'rejected', { rejected: [errorText(error)] }));
+            reports.push(report(step, 'rejected', thrown(plain("Couldn't apply this step"), error)));
         }
     }
     return { reports, record, checks };
@@ -184,7 +198,7 @@ export async function undoPreparation(steps: SetupStep[], record: StorePreparati
     for (const step of order) {
         const entry = left[step.id];
         if (!step.setup) {
-            reports.push(report(step, 'rejected', { rejected: ['The catalog no longer declares a setup for this step, so its record cannot be undone.'] }));
+            reports.push(report(step, 'rejected', { rejected: [plain('Demo Builder no longer sets this step up, so it cannot be undone here.')] }));
             continue;
         }
         deps.onProgress?.(step, 'Putting it back');
@@ -195,9 +209,9 @@ export async function undoPreparation(steps: SetupStep[], record: StorePreparati
                 // A kept catalog or stock stays recorded, so a later undo takes it once it is empty.
                 left = undone.remaining ? { ...rest, [step.id]: undone.remaining } : rest;
             }
-            reports.push(report(step, undone.rejected.length > 0 ? 'rejected' : 'undone', { changes: undone.changes, rejected: undone.rejected, kept: undone.kept }));
+            reports.push(report(step, undone.rejected.length > 0 ? 'rejected' : 'undone', { changes: undone.changes, ...refusalsOf(undone), kept: undone.kept }));
         } catch (error) {
-            reports.push(report(step, 'rejected', { rejected: [errorText(error)] }));
+            reports.push(report(step, 'rejected', thrown(plain("Couldn't undo this step"), error)));
         }
     }
     return { reports, record: Object.keys(left).length > 0 ? { at: record.at, steps: left } : undefined, checks: {} };

@@ -27,6 +27,7 @@ import * as vscode from 'vscode';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { shouldOfferGraduation } from '@/core/releases/releaseTrack';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
+import { plain } from '@/core/utils/plainText';
 import { withProgressRegister } from '@/core/vscode/progressRegister';
 import { createHeadlessHandlerContext } from '@/features/ai/server/headlessHandlerContext';
 import { integrationUpdateProbe } from '@/features/dashboard/handlers/integrationUpdateHandlers';
@@ -78,7 +79,7 @@ export class CheckUpdatesCommand extends BaseCommand {
             }
             await this.openModal(found);
         } catch (error) {
-            await this.showError('Failed to check for updates', error as Error);
+            await this.showError(plain('Failed to check for updates'), error as Error);
         }
     }
 

@@ -28,7 +28,7 @@
 >    .ts-only grep had missed: Review-screen "(built-in)" labeling), so the fix
 >    was honest doc correction, not deletion. The wrong-scope grep is the
 >    lesson: --include='*.ts' silently excludes .tsx.
-> 4. **Webpack devDependencies — shipped** `4bb0197b6` (2026-08-23): all four
+> 4. **Webpack devDependencies — shipped** `c43d1bbe7` (2026-08-23): all four
 >    removed, lockfile regenerated, six comments corrected.
 
 

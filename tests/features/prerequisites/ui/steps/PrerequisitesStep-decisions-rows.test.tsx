@@ -6,6 +6,7 @@
  * and what Recheck actually posts — none of which any suite in this family constrained.
  */
 
+import '../../../../helpers/webviewClientMock';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { PrerequisitesStep } from '@/features/prerequisites/ui/steps/PrerequisitesStep';
@@ -14,24 +15,12 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import {
     mockPostMessage,
+    mockRequest,
     renderLoadedStep,
     setupMessageCallbacks,
     resetAllMocks,
     setupScrollMock,
 } from './PrerequisitesStep.testUtils';
-
-jest.mock('@/core/ui/utils/WebviewClient', () => ({
-    webviewClient: {
-        postMessage: (...args: unknown[]) => {
-            const { mockPostMessage } = require('./PrerequisitesStep.testUtils');
-            return mockPostMessage(...args);
-        },
-        onMessage: (...args: unknown[]) => {
-            const { mockOnMessage } = require('./PrerequisitesStep.testUtils');
-            return mockOnMessage(...args);
-        },
-    },
-}));
 
 const THREE = [
     { id: 0, name: 'Node.js', description: 'JavaScript runtime', optional: false },
@@ -43,9 +32,9 @@ function rows(): HTMLElement[] {
     return Array.from(document.querySelectorAll<HTMLElement>('.prerequisite-item'));
 }
 
-/** Every `postMessage(type, …)` payload for one type, in call order. */
+/** Every payload sent for one type, in call order: an install is posted, a check is requested. */
 function posted(type: string): unknown[] {
-    return mockPostMessage.mock.calls.filter(([t]) => t === type).map(([, p]) => p);
+    return [...mockPostMessage.mock.calls, ...mockRequest.mock.calls].filter(([t]) => t === type).map(([, p]) => p);
 }
 
 beforeAll(() => setupScrollMock());
@@ -172,6 +161,46 @@ describe('the Install button', () => {
 
         await user().click(screen.getByRole('button', { name: 'Install' }));
 
+        expect(screen.getByRole('button', { name: 'Recheck' })).toBeDisabled();
+    });
+
+    // PL-130: the row said "Click Recheck", and Recheck could not be clicked.
+    it.each([
+        ['failed', 'error', 'The installation failed.'],
+        ['could not be checked', 'warning', 'Click Recheck to verify.'],
+    ])('turns Recheck back on when the install %s', async (_how, status, message) => {
+        const fire = await failed();
+        // The check is over: every other row has its answer.
+        [1, 2].forEach((index) => fire.fireStatus({ index, status: 'success', message: 'Installed' }));
+        await user().click(screen.getByRole('button', { name: 'Install' }));
+        fire.fireStatus({ index: 0, name: 'Node.js', status: 'checking', message: 'Step 1 of 2', required: true });
+        expect(screen.getByRole('button', { name: 'Recheck' })).toBeDisabled();
+
+        fire.fireStatus({ index: 0, status, message });
+
+        await waitFor(() => screen.getByText(message));
+        expect(screen.getByRole('button', { name: 'Recheck' })).toBeEnabled();
+        await user().click(screen.getByRole('button', { name: 'Recheck' }));
+        expect(posted('check-prerequisites').at(-1)).toMatchObject({ isRecheck: true });
+    });
+
+    it('offers Install again on a row whose install failed', async () => {
+        const fire = await failed();
+        await user().click(screen.getByRole('button', { name: 'Install' }));
+
+        fire.fireStatus({ index: 0, status: 'error', message: 'The installation failed.' });
+
+        await waitFor(() => screen.getByText('The installation failed.'));
+        expect(screen.getByRole('button', { name: 'Install' })).toBeEnabled();
+    });
+
+    it("another row's status does not end the install", async () => {
+        const fire = await failed();
+        await user().click(screen.getByRole('button', { name: 'Install' }));
+
+        fire.fireStatus({ index: 1, name: 'npm', status: 'error', message: 'npm is not installed', required: true });
+
+        await waitFor(() => screen.getByText('npm is not installed'));
         expect(screen.getByRole('button', { name: 'Recheck' })).toBeDisabled();
     });
 });

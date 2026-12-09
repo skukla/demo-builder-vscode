@@ -12,6 +12,8 @@
  * The combined inventory is exposed on `AiVerificationResult.inventory`.
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /**
  * The Demo Builder skills written into every generated project, in the order
  * the AI Capabilities modal lists them.
@@ -58,7 +60,12 @@ export const DEMO_BUILDER_ALWAYS_ON_SKILLS = [
  * Demo Builder skills written only for some projects. Conditional delivery does
  * not make them third-party — they classify as `'demo-builder'` wherever found.
  */
-export const DEMO_BUILDER_CONDITIONAL_SKILLS = ['extend-app-builder-app'] as const;
+export const DEMO_BUILDER_CONDITIONAL_SKILLS = [
+    // Projects that build an App Builder app.
+    'extend-app-builder-app',
+    // EDS storefront projects (EDS-71 step 4c).
+    'draft-block-examples',
+] as const;
 
 /**
  * Which ai-defaults MCP tool a generated skill DRIVES — the machine-readable
@@ -70,7 +77,7 @@ export const DEMO_BUILDER_CONDITIONAL_SKILLS = ['extend-app-builder-app'] as con
  * `scrape-reference-site` routes between two workflows but actively instructs
  * Playwright use in workflow B; `connect-authenticated-site` is entirely the
  * Playwright `storageState` flow; `refine-visual-match` declares itself
- * Playwright-workflow-only. The other three scraping skills
+ * Playwright-workflow-only. The other scraping skills
  * (`commerce-block-mapper`, `demo-data-injector`, `header-nav-footer`) work on
  * already-scraped material and never touch the tool — an opt-out that removed
  * them would delete working capability.
@@ -148,11 +155,14 @@ export interface McpInventoryEntry {
      * - `'ok'` — server responded; `tools` populated.
      * - `'timeout'` — spawn or list call exceeded the per-server budget.
      * - `'error'` — server crashed, sent invalid responses, or lacks the
-     *   `tools` capability. `error` contains a short diagnostic.
+     *   `tools` capability.
      */
     status: 'ok' | 'timeout' | 'error';
     tools?: McpToolEntry[];
-    error?: string;
+    /** Why it did not answer, in our words. */
+    error?: PlainText;
+    /** The server's own words behind it, for an agent and the log. */
+    agentDetail?: string;
 }
 
 /**

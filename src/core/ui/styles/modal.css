@@ -3,7 +3,7 @@
  *
  * FEATURE-SCOPED DESPITE LIVING IN core/ui (ADR-017 §6, and §3 as amended
  * 2026-09-09: reach, not global). `Modal` is in core/ui/components/ui, but only
- * EIGHT entries import it — wizard, dashboard, configure, integrations,
+ * these entries import it — wizard, dashboard, configure, integrations,
  * aiOverview, dataInstaller, siteAccess and projectsList (the Updates modal,
  * PL-80). `sidebar` does not.
  *
@@ -598,7 +598,7 @@
 }
 
 /* What the operation acts on, under a short title instead of inside a long one that
- * wrapped ("Changing destination to Kukla Test App 2 · Production", 2026-10-28). Wraps
+ * wrapped ("Changing destination to Acme Test App 2 · Production", 2026-10-28). Wraps
  * rather than cutting off: nothing in a dialog ends in an ellipsis (dialog design rules). */
 .modal-progress-subject {
     font-size: 14px;
@@ -649,15 +649,21 @@
 /* Several lines, or the rows a run keeps, read left-aligned under the outcome, 16 below it. The
    capped scroll (`scroll-fade--capped`) keeps the mark, the outcome and the buttons in view. */
 .result-detail {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
     align-self: stretch;
     margin-top: 8px;
     text-align: left;
 }
 
-.result-detail > * {
+/* The things a question is about, a line each (`OperationQuestion`), spaced as a result's lines are. */
+.result-detail,
+.question-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.result-detail > *,
+.question-items > * {
     margin: 0;
 }
 }

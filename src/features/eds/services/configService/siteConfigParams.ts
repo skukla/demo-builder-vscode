@@ -37,7 +37,7 @@ export interface SiteRegistrationParams {
  * Build the DA.live content source URL for a given org and site.
  *
  * Module-private since 2026-10-08: it was exported for a Code Sync setup deep
- * link, and that link was removed (`cf64514fe`), leaving no other caller.
+ * link, and that link was removed (`4ffbb3e58`), leaving no other caller.
  */
 function buildContentSourceUrl(daLiveOrg: string, daLiveSite: string): string {
     return `https://content.da.live/${daLiveOrg}/${daLiveSite}/`;

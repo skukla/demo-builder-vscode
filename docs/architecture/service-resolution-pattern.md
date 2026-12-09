@@ -1,7 +1,7 @@
 # Service resolution
 
 **The resolver engine this document used to describe was deleted** —
-`serviceResolver.ts`, removed in `b5c1256cb` as over-engineered.
+`serviceResolver.ts`, removed in `b3e1da662` as over-engineered.
 `resolveServices`, `providedServices` and `missingServices` do not exist. Nothing
 computes a missing-service set. The full description of the removed engine is in git
 history; carrying it forward would be documentation of code.

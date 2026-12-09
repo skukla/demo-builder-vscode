@@ -57,9 +57,9 @@ const FIELDS: { [K in keyof Required<Project>]: Decision<Project[K]> } = {
     importedFrom: {
         roundTrips: {
             bundleName: 'Bodea Summit',
-            sourceRepository: 'sender/kukla-bodea',
+            sourceRepository: 'sender/acme-bodea',
             commit: 'import-commit',
-            contentSource: { org: 'sender', site: 'kukla-bodea', indexPath: '/query-index.json' },
+            contentSource: { org: 'sender', site: 'acme-bodea', indexPath: '/query-index.json' },
         },
     },
     datapack: {
@@ -93,7 +93,6 @@ const FIELDS: { [K in keyof Required<Project>]: Decision<Project[K]> } = {
     appBuilderComponents: { ownSuite: 'projectFileLoader.test.ts (keyed map round-trip)' },
     additionalConsoleApis: { notWritten: 'retired; componentApiPicks is the one written form' },
     componentApiPicks: { ownSuite: 'projectFileLoader.test.ts (picks round-trip)' },
-    aiPrompts: { roundTrips: [{ id: 'p1', title: 'Hello', prompt: 'Say hello' }] },
     aiContextVersion: { roundTrips: 7 },
     aiFileHashes: { roundTrips: { 'AGENTS.md': 'deadbeef' } },
     publishKeyRegisteredAt: { roundTrips: '2026-08-15T12:00:00.000Z' },

@@ -39,6 +39,7 @@ import { readHeldInstall, refuse } from './heldInstall';
 import { type StartImportPayload, startDatapackImport } from './importStart';
 import { failure } from './packSave';
 import { openProjectStore } from './storeChangesHandlers';
+import { plain, plainLine, plainName } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -73,10 +74,10 @@ interface RestoreCheck {
 }
 
 const WORDS = {
-    notHeld: 'Restore works on the datapack this project uses.',
-    noRecord: 'Demo Builder has no record of installing this datapack, so it cannot take it out to restore it.',
+    notHeld: plain('Restore works on the datapack this project uses.'),
+    noRecord: plain('Demo Builder has no record of installing this datapack, so it cannot take it out to restore it.'),
 };
-const NOT_OWN = 'Only your own datapacks have a last save and an original to go back to: leave out to.';
+const NOT_OWN = plain('Only your own datapacks have a last save and an original to go back to: leave out to.');
 
 /**
  * The SC's own datapack's points, when it is theirs: one of their own library datapacks of saves, not
@@ -161,13 +162,13 @@ async function startRestore(context: HandlerContext, check: RestoreCheck, payloa
         return {
             success: false,
             code: ErrorCode.CHANGES_NEED_ANSWER,
-            error: `Commerce has changes to ${displayName} you have not saved. Send changes: keep to save them into ${displayName} first, or drop to lose them.`,
+            error: plainLine`Commerce has changes to ${plainName(displayName)} you have not saved. Send changes: keep to save them into ${plainName(displayName)} first, or drop to lose them.`,
             data: questionOf(check),
         };
     }
     const target = { name: held.name, version: at.version };
     const { dataTypes } = await whatItHolds(check.access, target);
-    if (dataTypes.length === 0) return refuse(`${displayName} holds no data to restore.`).response;
+    if (dataTypes.length === 0) return refuse(plainLine`${plainName(displayName)} holds no data to restore.`).response;
     const install: StartImportPayload = {
         datapackName: target.name,
         version: target.version,
@@ -191,7 +192,7 @@ export const restoreDatapackHandlers = defineHandlers({
         try {
             check = await checkRestore(context, payload);
         } catch (error) {
-            return failure(context, error, 'Commerce could not be checked against the datapack.');
+            return failure(context, error, plain('Commerce could not be checked against the datapack.'));
         }
         if ('response' in check) return check.response;
         // The SC's own datapack has two points: a start that names none answers the question instead,

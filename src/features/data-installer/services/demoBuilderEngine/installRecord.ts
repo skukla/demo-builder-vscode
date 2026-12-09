@@ -29,6 +29,7 @@ import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { z } from 'zod';
 import { type PendingObject, pendingSchema } from './pendingRecord';
+import { PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { writeFileAtomic } from '@/core/utils/writeFileAtomic';
 import type { SetupCheckOutcome } from '@/types/base';
 import type { DatapackId } from '@/types/datapack';
@@ -151,7 +152,7 @@ export interface InstallRecorder {
 }
 
 /** The record is missing a safe name, unreadable, or belongs to another pack. */
-export class InstallRecordError extends Error { override name = 'InstallRecordError'; }
+export class InstallRecordError extends PlainError { override name = 'InstallRecordError'; }
 
 /** A pack name or version safe to use as part of a file name. */
 const SAFE_PART = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -201,7 +202,7 @@ const packLabel = (pack: DatapackId): string => `${pack.name}@${pack.version}`;
  */
 export function installRecordPath(projectPath: string, pack: DatapackId): string {
     if (!SAFE_PART.test(pack.name) || !SAFE_PART.test(pack.version) || pack.name.includes('..')) {
-        throw new InstallRecordError(`"${packLabel(pack)}" cannot name an install record file.`);
+        throw new InstallRecordError(plainLine`"${plainName(packLabel(pack))}" cannot name an install record file.`);
     }
     return path.join(projectPath, '.demo-builder', 'datapacks', `${packLabel(pack)}.json`);
 }
@@ -223,7 +224,7 @@ export async function readInstallRecord(
     const record = parseRecord(text, packLabel(pack));
     if (record.pack.name !== pack.name || record.pack.version !== pack.version) {
         throw new InstallRecordError(
-            `The install record for ${packLabel(pack)} was written for ${packLabel(record.pack)}.`,
+            plainLine`The install record for ${plainName(packLabel(pack))} was written for ${plainName(packLabel(record.pack))}.`,
         );
     }
     return record;
@@ -256,7 +257,7 @@ function parseRecord(text: string, label: string): InstallRecord {
     }
     const parsed = recordSchema.safeParse(json);
     if (!parsed.success) {
-        throw new InstallRecordError(`The install record for ${label} cannot be read.`);
+        throw new InstallRecordError(plainLine`The install record for ${plainName(label)} cannot be read.`);
     }
     return parsed.data;
 }

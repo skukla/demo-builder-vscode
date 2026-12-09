@@ -12,15 +12,19 @@
  */
 
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
-import { type CreatedObject, nodeRecordFiles, readInstallRecord, removalOrder } from '../services/demoBuilderEngine/installRecord';
+import { detachingOf, planDetach } from '../services/demoBuilderEngine/catalogDetach';
+import { type CreatedObject, removalOrder } from '../services/demoBuilderEngine/installRecord';
 import { ROOT_KEY } from '../services/demoBuilderEngine/packForm';
 import { decideRemovals, keptObjects } from '../services/demoBuilderEngine/removers';
 import type { PackItems } from '../services/demoBuilderEngine/runPack';
+import { storeRefused } from '../services/demoBuilderEngine/storeAccess';
 import { STORE_CONFIG_KIND } from '../services/demoBuilderEngine/storeConfigKind';
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
 import { categoryTreeOfKeys, packRootName, productNamesOf } from '../services/packRecords';
 import { failure } from './packSave';
+import { removalRecordOf } from './removalChanges';
 import { openProjectStore } from './storeChangesHandlers';
+import { plain } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { DatapackRecordsResult } from '@/types/webviewRequests';
@@ -47,18 +51,22 @@ export async function readRemovalRecords(
     readPack?: () => Promise<PackItems>,
 ): Promise<HandlerResponse> {
     const project = await context.stateManager.getCurrentProject();
-    const record = project ? await readInstallRecord(nodeRecordFiles, project.path, pack) : undefined;
+    const record = project ? await removalRecordOf(project, pack) : undefined;
     if (!record) return { success: true, data: { records: {}, kept: {} } satisfies DatapackRecordsResult };
     // The uninstall's check reads Commerce, and keeps it for the uninstall after it (walk F128).
     const store = await openProjectStore(context, 'remember');
     if ('response' in store) return store.response;
     try {
         const commerce = await store.deps.commerce();
-        if ('refusal' in commerce) return { success: false, error: commerce.refusal };
+        if ('refusal' in commerce) return { success: false, error: storeRefused(commerce.refusal), agentDetail: commerce.refusal };
         // What the store had before stays (walk F187): not the uninstall's to take.
         const objects = removalOrder({ ...record, created: madeByEngine(record.created) });
         const settings = objects.filter((o) => o.kind === STORE_CONFIG_KIND);
-        const { take, kept } = await decideRemovals(commerce.get, objects.filter((o) => o.kind !== STORE_CONFIG_KIND));
+        const ordered = objects.filter((o) => o.kind !== STORE_CONFIG_KIND);
+        // DI-25: a shared catalog the uninstall empties first, then deletes, shows going, as the
+        // uninstall decides it; the plan reads only, and nothing is taken out here.
+        const plans = await planDetach(commerce.get, ordered, undefined, (line) => context.debugLogger.debug(line));
+        const { take, kept } = plans.length > 0 ? await decideRemovals(commerce.get, ordered, { detaching: detachingOf(plans) }) : await decideRemovals(commerce.get, ordered);
         // A kept container by the name the store gives it; anything else by the pack's name for it.
         const keptNames = new Map(kept.map((k) => [k.object, k.name]));
         const items: PackItems = readPack ? await readPack().catch(() => ({})) : {};
@@ -76,6 +84,6 @@ export async function readRemovalRecords(
         };
         return { success: true, data };
     } catch (error) {
-        return failure(context, error, 'What the uninstall would take could not be read.');
+        return failure(context, error, plain('What the uninstall would take could not be read.'));
     }
 }

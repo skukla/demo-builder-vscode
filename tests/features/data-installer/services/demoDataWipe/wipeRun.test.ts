@@ -5,6 +5,7 @@
  */
 
 import { planWipeFor } from '@/features/data-installer/services/demoDataWipe/wipePlan';
+import { newSince } from '@/features/data-installer/services/demoDataWipe/wipePlanCompare';
 import { WipeChangedError, clearShown, runWipe } from '@/features/data-installer/services/demoDataWipe/wipeRun';
 import { RESET_RULE_CASES } from '../../../../helpers/resetRuleOrders';
 import { PROJECT_RECORDS, sandbox, writesOf } from './wipe.testUtils';
@@ -73,7 +74,7 @@ describe('runWipe', () => {
         const outcome = await runWipe(store, plan);
 
         expect(outcome.removed).toMatchObject({ customers: 1, products: 2, takenOff: 1, cartRules: 0, rulesTakenOff: 0, categories: 0 });
-        expect(outcome.failed).toEqual([{ what: 'remove 1 of the products', count: 1, first: 'ZZ-JACKET: Commerce answered 400: The product is in use.', step: 'products' }]);
+        expect(outcome.failed).toEqual([{ what: 'remove 1 of the products', count: 1, first: 'ZZ-JACKET: Commerce answered 400: The product is in use.', step: 'products', shown: "Couldn't remove 1 of the products." }]);
         expect(outcome.sentence).toContain('Could not remove 1 of the products (ZZ-JACKET: Commerce answered 400: The product is in use.).');
     });
 
@@ -94,6 +95,32 @@ describe('clearShown', () => {
         const store = sandbox({ customers: [{ id: 99, email: 'new@example.com', firstname: 'N', lastname: 'W', website_id: 5 }] });
 
         await expect(clearShown(store, shown, { records: PROJECT_RECORDS })).rejects.toThrow(WipeChangedError);
+        expect(store.sent).toStrictEqual([]);
+    });
+
+    // DI-21: the refusal leads with the state (nothing cleared), then names what was new, then what is left.
+    it('says nothing was cleared, which kind of thing was new, and how much is listed now', async () => {
+        const shown = await planWipeFor(sandbox().get, TEST_STORE, { records: PROJECT_RECORDS });
+        const store = sandbox({ customers: [{ id: 99, email: 'new@example.com', firstname: 'N', lastname: 'W', website_id: 5 }] });
+
+        const refused = await clearShown(store, shown, { records: PROJECT_RECORDS }).catch((e: unknown) => e);
+
+        expect(refused).toBeInstanceOf(WipeChangedError);
+        expect((refused as Error).message).toMatch(
+            /^Nothing was cleared: the list no longer matches Commerce \(1 customer not on it\)\. Check what would be removed again \(\d+ things now\)\.$/,
+        );
+    });
+
+    // Third review F3: a change of websites has no count of things to name.
+    it('names no count when the websites themselves changed', async () => {
+        const planned = await planWipeFor(sandbox().get, TEST_STORE, { records: PROJECT_RECORDS });
+        const shown = { ...planned, scopeKey: 'other websites' };
+        const store = sandbox();
+
+        expect(newSince(shown, planned)).toBe('');
+        await expect(clearShown(store, shown, { records: PROJECT_RECORDS })).rejects.toThrow(
+            /^Nothing was cleared: the list no longer matches Commerce\. Check what would be removed again \(\d+ things now\)\.$/,
+        );
         expect(store.sent).toStrictEqual([]);
     });
 

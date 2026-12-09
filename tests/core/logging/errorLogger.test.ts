@@ -39,6 +39,8 @@ const mockDiagnosticCollection = {
     dispose: jest.fn(),
 };
 
+// Own vscode mock: createStatusBarItem returns the suite's own item to assert on, and
+//   Diagnostic/Range are constructible fakes; the shared ones are absent or fresh objects.
 jest.mock('vscode', () => {
     const originalModule = jest.requireActual('../../__mocks__/vscode');
     return {
@@ -84,6 +86,7 @@ import * as vscode from 'vscode';
 import { ErrorLogger } from '@/core/logging/errorLogger';
 import { getLogger } from '@/core/logging/debugLogger';
 import { createMockExtensionContext } from '../../helpers/extensionContextFake';
+import { PlainError, plain } from '@/core/utils/plainText';
 
 describe('ErrorLogger', () => {
     let errorLogger: ErrorLogger;
@@ -277,13 +280,24 @@ describe('ErrorLogger', () => {
             expect(mockStatusBarItem.text).toContain('$(error)');
         });
 
-        it('should show notification for critical errors', () => {
-            errorLogger.logError('Critical error', undefined, true);
+        it('a critical raw error is notified in our words, and its raw text reaches the log', () => {
+            errorLogger.logError(new Error('spawn fnm ENOENT'), undefined, true);
+
+            expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Demo Builder Error.', 'Show Logs');
+            const logged = mockDebugLogger.error.mock.calls.map(([l]) => String(l));
+            expect(logged.some((l) => l.includes('spawn fnm ENOENT'))).toBe(true);
+        });
+
+        it("a critical error carrying a sentence of ours is notified with that sentence, raw text to the log", () => {
+            const said = plain("Couldn't install Node.js.");
+            errorLogger.logError(new PlainError(said, 'fnm: exit 1, no such version'), undefined, true);
 
             expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
-                'Demo Builder Error: Critical error',
+                "Demo Builder Error: Couldn't install Node.js.",
                 'Show Logs'
             );
+            const logged = mockDebugLogger.error.mock.calls.map(([l]) => String(l));
+            expect(logged.some((l) => l.includes('fnm: exit 1, no such version'))).toBe(true);
         });
 
         it('should not show notification for non-critical errors', () => {

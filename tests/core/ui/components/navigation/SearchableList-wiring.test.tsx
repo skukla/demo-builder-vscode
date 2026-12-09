@@ -1,7 +1,7 @@
 /**
  * What SearchableList hands DOWN, which is most of what it decides.
  *
- * The three sibling suites read the rendered list, and that is the wrong end
+ * The sibling suites read the rendered list, and that is the wrong end
  * for most of this component's decisions: the row's `textValue`, the scroll
  * hook's arguments and the refresh state all leave through a collaborator's
  * props. `textValue` is stripped before it reaches the DOM by the shared
@@ -135,9 +135,9 @@ describe('what the scroll hook is told', () => {
     });
 
     it('passes the filter text, so a new filter re-centres the selected row', () => {
-        render(<SearchableList {...defaultProps} searchQuery="Kukla" />);
+        render(<SearchableList {...defaultProps} searchQuery="Acme" />);
 
-        expect(scrollArgs[0]).toMatchObject({ filterQuery: 'Kukla' });
+        expect(scrollArgs[0]).toMatchObject({ filterQuery: 'Acme' });
     });
 });
 

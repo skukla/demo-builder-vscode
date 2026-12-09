@@ -23,7 +23,7 @@ call the same primitive with different options:
 Everything else is the same: both branch on `isEdsProject`, both dynamically
 import `resetEdsProjectWithUI` for EDS projects and `resetProjectWithUI`
 otherwise, both build the same `meshDeps`. The defaults are declared at
-`src/features/eds/services/reset/edsResetUI.ts:367-370`.
+`src/features/eds/services/reset/edsResetUI.ts` (lines 367-370 when this was written; the file has since been split).
 
 So one demo, reset two ways, ends up in two different states: the projects-list
 reset restores the block library configuration and verifies the CDN afterwards;
@@ -72,9 +72,9 @@ changed, which is why the difference had gone unnoticed.
 
 ## Shipped so far
 
-- 2026-09-02  docs(backlog): resetting a project does less from the dashboard than from the projects list (EDS-12) (`0cdfbc505`)
-- 2026-09-02  Merge fix/dashboard-reset-parity: the dashboard reset stops being the lighter one (EDS-12) (`ff01ea60f`)
-- 2026-09-02  fix(dashboard): reset does the same thing from both doors (EDS-12) (`fe8604ba8`)
+- 2026-09-02  docs(backlog): resetting a project does less from the dashboard than from the projects list (EDS-12) (`7ab33c701`)
+- 2026-09-02  Merge fix/dashboard-reset-parity: the dashboard reset stops being the lighter one (EDS-12) (`7d5b8ae25`)
+- 2026-09-02  fix(dashboard): reset does the same thing from both doors (EDS-12) (`57fd249c2`)
 
 ## Shipped so far
 

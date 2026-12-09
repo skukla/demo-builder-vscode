@@ -194,8 +194,20 @@
 @layer theme {
 .review-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spectrum-global-dimension-size-200);
+    /* A long repository name breaks inside its card instead of widening it. */
+    overflow-wrap: anywhere;
+}
+}
+
+@layer theme {
+/* One card per row once two leave a value less than about 100px beside its label. Two across were
+   cut at the window's edge, with no way to scroll to the rest (owner's walk, 2026-12-04, PL-123). */
+@media (max-width: 679px) { /* bp: review cards 2→1 */
+    .review-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 }
 

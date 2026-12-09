@@ -45,6 +45,19 @@ describe('a save or an uninstall after the changes check', () => {
         expect(log.mock.calls).toEqual([['reusing what the changes check read from Commerce 0 s ago']]);
     });
 
+    // DI-40: what keeps part of the datapack in the store is read so, between the check and the uninstall.
+    it('keeps nothing it had to read itself, so the uninstall after it sees what was added since', async () => {
+        const store = commerce();
+        await throughReadWindow(PROJECT, 'remember', store).get('changes');
+        const question = throughReadWindow(PROJECT, 'reuse', store);
+        await question.get('changes');
+        await question.get('held');
+
+        await throughReadWindow(PROJECT, 'reuse', store).get('held');
+
+        expect(store.get.mock.calls.map(([path]) => path)).toEqual(['changes', 'held', 'held']);
+    });
+
     it('CONTROL: with no check before it, reads Commerce for everything and says nothing', async () => {
         const store = commerce();
         const log = jest.fn();

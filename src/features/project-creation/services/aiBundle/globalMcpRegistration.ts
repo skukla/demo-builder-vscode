@@ -1,213 +1,87 @@
 /**
- * Global MCP registration.
+ * Demo Builder's tools in every window's AI chat: keep the `demo-builder` entry in each agent's own
+ * MCP settings, at every start-up.
  *
- * Upserts the `demo-builder` MCP entry into Claude Code's user-scope config
- * (`~/.claude.json`, top-level `mcpServers` — verified against Claude Code
- * v2.1.x). The entry points at the stdio→UDS proxy with NO socket env, so the
- * proxy resolves its target at launch: the cwd-derived socket inside a
- * workspace, otherwise live-socket discovery (see
- * `@/features/ai/server/mcpSocketDiscovery`). This is what makes global ops
- * (`create_project`, `list_projects`) reachable from an arbitrary cwd — the
- * gap the in-extension migration left open.
+ * A chat in Demo Builder's own window finds the tools in the projects folder's `.mcp.json`. A chat in
+ * any other window finds them only through the agent's user-level config (`~/.claude.json`,
+ * `~/.copilot/mcp-config.json`, top-level `mcpServers`), so the entry is always there: the owner
+ * decided on 2026-12-08 that this is how the extension works, not an option the SC turns on (AI-84).
+ * Uninstalling Demo Builder takes it out again (`src/uninstall.ts`).
  *
- * Explicit opt-in only (the "Register Global MCP" command). The default remains
- * per-project `.mcp.json`, which keeps the tools out of unrelated Claude
- * sessions.
+ * The entry points at the stdio→UDS proxy with NO socket env, so the proxy resolves its target at
+ * launch: the cwd-derived socket inside a workspace, otherwise live-socket discovery (see
+ * `@/features/ai/server/mcpSocketDiscovery`).
  *
- * `~/.claude.json` is user-owned Claude Code state: this module read-merge-
- * writes ONLY `mcpServers['demo-builder']`, preserves everything else, and
- * refuses to overwrite a file it cannot parse.
+ * The files are user-owned: the helpers in `globalMcpEntries.ts` read-merge-write ONLY
+ * `mcpServers['demo-builder']`, preserve everything else, and refuse to overwrite a file they cannot
+ * parse.
  */
 
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
+import { readEntry, upsertServerEntry } from './globalMcpEntries';
 import { resolveNodePath } from './mcpConfigWriter';
-import {
-    GLOBAL_MCP_AGENTS,
-    globalMcpConfigPaths,
-    type GlobalMcpAgent,
-} from '@/features/ai/engine/agentEngine';
+import { globalMcpConfigPaths } from '@/features/ai/engine/agentEngine';
 
 /**
- * Read-merge-write `mcpServers['demo-builder']` into one agent's user config.
+ * Make sure every agent's user config has a current `demo-builder` entry: add it where it is
+ * missing, rewrite it where it no longer points at this build.
  *
- * The file belongs to the user and to their agent: everything else in it is
- * preserved, and a file that exists but cannot be parsed is REFUSED rather than
- * replaced with something valid-looking.
- */
-async function upsertServerEntry(
-    configPath: string,
-    entry: Record<string, unknown>,
-): Promise<void> {
-    let config: Record<string, unknown> = {};
-    try {
-        const raw = await fsPromises.readFile(configPath, 'utf-8');
-        try {
-            config = JSON.parse(raw) as Record<string, unknown>;
-        } catch (err) {
-            throw new Error(
-                `${configPath} is malformed — refusing to overwrite valid-but-unreadable ` +
-                    `user config: ${err instanceof Error ? err.message : String(err)}`,
-            );
-        }
-    } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-            throw err;
-        }
-        // Missing file — start with an empty object
-    }
-
-    if (!config.mcpServers || typeof config.mcpServers !== 'object') {
-        config.mcpServers = {};
-    }
-    (config.mcpServers as Record<string, unknown>)['demo-builder'] = entry;
-
-    // Copilot keeps its config in `~/.copilot/`, which may not exist yet.
-    await fsPromises.mkdir(path.dirname(configPath), { recursive: true });
-    await fsPromises.writeFile(configPath, JSON.stringify(config, null, 2), 'utf-8');
-}
-
-/**
- * Register (or refresh) the global `demo-builder` MCP entry.
+ * The entry embeds `context.extensionPath`, and VS Code names that directory with the version, so
+ * every extension update invalidates whatever was written. A stale entry once made a colleague's
+ * CLI refuse to add any MCP server, reporting conflicting scopes.
  *
- * Written for EVERY agent CLI named, because a machine can have both and "make the
- * tools reachable" does not mean "from one of them". Copilot in VS Code keeps no
- * such file; it takes its servers from the workspace `.mcp.json`.
- *
- * @param extensionDistPath Absolute path to the extension's `dist/` directory.
- * @param nodePath Node binary for the entry; resolved via `resolveNodePath`
- *                 when omitted (tests inject it to stay hermetic).
- * @param agents Which agent CLIs to register for; defaults to all of them.
- * @returns The paths written, in order (for user-facing messaging).
- * @throws When a config file exists but is malformed — never overwrite a
- *         valid-but-unreadable user-curated config.
- */
-export async function registerGlobalMcp(
-    extensionDistPath: string,
-    nodePath?: string,
-    agents: GlobalMcpAgent[] = GLOBAL_MCP_AGENTS,
-): Promise<string[]> {
-    const resolvedNode = nodePath ?? (await resolveNodePath());
-    // Deliberately NO env: an explicit DEMO_BUILDER_MCP_SOCKET would pin the
-    // global entry to one workspace; omitting it enables per-launch discovery.
-    const entry = {
-        command: resolvedNode,
-        args: [path.join(extensionDistPath, 'mcp-proxy.js')],
-    };
-
-    const written: string[] = [];
-    for (const configPath of globalMcpConfigPaths(agents)) {
-        await upsertServerEntry(configPath, entry);
-        written.push(configPath);
-    }
-    return written;
-}
-
-/**
- * Correct an EXISTING global entry that no longer points at this build.
- *
- * The entry embeds `context.extensionPath`, and VS Code names that directory with
- * the version — so every extension update invalidates whatever was written, and
- * until 2026-08-13 nothing re-wrote it. A colleague's CLI ended up refusing to
- * add any MCP server, reporting user scope (beta.111, the retired
- * `mcp-server.js`) and project scope (beta.128, `mcp-proxy.js`) as conflicting
- * endpoints with separate OAuth tokens.
- *
- * The rule is narrow on purpose: **correct what the user already opted into, and
- * never opt them in.** An absent entry stays absent — global registration remains
- * the explicit "Register Global MCP" choice.
- *
- * Safe on the COMMON path: a read, a parse and two comparisons, with no write
- * unless something actually differs, so it cannot churn a user-owned file on
- * every launch. The repair path is heavier — `registerGlobalMcp` calls
- * `resolveNodePath`, which spawns `which` and `realpath` — but that runs only
- * when the entry is genuinely stale, i.e. once per extension update.
+ * Cheap on the COMMON path: a read, a parse and two comparisons per file, with no write unless
+ * something differs, so it never churns a user-owned file on every start. Node is resolved (two
+ * spawns) only when a file needs writing.
  *
  * Staleness is judged on BOTH halves of the entry:
- *   - `args[0]` must be this build's `mcp-proxy.js`
- *   - `command` must still exist, when it is an absolute path
- *
- * The command check uses `access`, not a fresh `resolveNodePath`: re-resolving
- * node to compare would put those two spawns on every activation, and the point
- * is to keep the common path cheap. A bare `node` is left alone — PATH lookup is
- * not something `access` can answer, and a phantom repair is worse than a missed
- * one.
+ *   - `args` must be exactly this build's `mcp-proxy.js`
+ *   - `command` must still exist, when it is an absolute path (a bare `node` is left alone:
+ *     PATH lookup is not something `access` can answer)
  *
  * @param extensionDistPath Absolute path to THIS build's `dist/` directory.
  * @param nodePath Node binary; resolved via `resolveNodePath` when omitted.
- * @returns True when the entry was repaired; false when absent, already correct,
- *          or the config could not be read.
+ * @returns The paths written, in order; empty when every entry was already current.
+ * @throws When a config file exists but is malformed, after the others were done. A malformed file
+ *         is never overwritten.
  */
-export async function refreshGlobalMcpIfPresent(
+export async function ensureGlobalMcp(
     extensionDistPath: string,
     nodePath?: string,
-): Promise<boolean> {
-    // Every agent that keeps a user-level config can hold a stale entry, and an
-    // extension update invalidates all of them at once.
-    let repaired = false;
+): Promise<string[]> {
+    const proxy = path.join(extensionDistPath, 'mcp-proxy.js');
+    const written: string[] = [];
+    let failure: unknown;
+    let node = nodePath;
     for (const configPath of globalMcpConfigPaths()) {
-        if (await refreshOneConfig(configPath, extensionDistPath, nodePath)) {
-            repaired = true;
+        try {
+            if (await isCurrent(configPath, proxy)) continue;
+            node ??= await resolveNodePath();
+            // Deliberately NO env: an explicit DEMO_BUILDER_MCP_SOCKET would pin the entry to one
+            // workspace; omitting it enables per-launch discovery.
+            await upsertServerEntry(configPath, { command: node, args: [proxy] });
+            written.push(configPath);
+        } catch (error) {
+            failure ??= error;
         }
     }
-    return repaired;
+    if (failure) throw failure;
+    return written;
 }
 
-/** The staleness check for one agent's config; see {@link refreshGlobalMcpIfPresent}. */
-async function refreshOneConfig(
-    configPath: string,
-    extensionDistPath: string,
-    nodePath?: string,
-): Promise<boolean> {
-    let config: Record<string, unknown>;
+/** True when this config already has an entry pointing at this build, with a node that exists. */
+async function isCurrent(configPath: string, proxy: string): Promise<boolean> {
+    const entry = await readEntry(configPath);
+    if (entry?.args?.length !== 1 || entry.args[0] !== proxy) return false;
+    // Correct args are not enough: the node binary can vanish independently (an fnm/nvm
+    // multishell path that did not survive a reboot), and that entry is just as broken.
+    const command = entry.command;
+    if (!command || !path.isAbsolute(command)) return true;
     try {
-        config = JSON.parse(await fsPromises.readFile(configPath, 'utf-8')) as Record<
-            string,
-            unknown
-        >;
+        await fsPromises.access(command);
+        return true;
     } catch {
-        // Absent, unreadable, or malformed. A repair pass is not the place to
-        // report that — and never the place to overwrite it.
         return false;
     }
-
-    const servers = config.mcpServers;
-    if (!servers || typeof servers !== 'object') return false;
-    const entry = (servers as Record<string, { args?: string[] } | undefined>)['demo-builder'];
-    if (!entry) return false;
-
-    const expected = path.join(extensionDistPath, 'mcp-proxy.js');
-    const argsCurrent = entry.args?.length === 1 && entry.args[0] === expected;
-    if (!argsCurrent) {
-        await repairEntry(configPath, extensionDistPath, nodePath);
-        return true;
-    }
-
-    // Correct args are not enough: the node binary can vanish independently (an
-    // fnm/nvm multishell path that did not survive a reboot), and that entry is
-    // just as broken while looking current.
-    const command = (entry as { command?: string }).command;
-    if (command && path.isAbsolute(command)) {
-        try {
-            await fsPromises.access(command);
-        } catch {
-            await repairEntry(configPath, extensionDistPath, nodePath);
-            return true;
-        }
-    }
-
-    return false;
-}
-
-/** Rewrite one config's entry for this build (the repair half of the refresh). */
-async function repairEntry(
-    configPath: string,
-    extensionDistPath: string,
-    nodePath?: string,
-): Promise<void> {
-    const resolvedNode = nodePath ?? (await resolveNodePath());
-    await upsertServerEntry(configPath, {
-        command: resolvedNode,
-        args: [path.join(extensionDistPath, 'mcp-proxy.js')],
-    });
 }

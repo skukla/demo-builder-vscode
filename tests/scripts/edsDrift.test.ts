@@ -61,12 +61,17 @@ describe('endpoints', () => {
         ]);
     });
 
-    it('builds the helix status URL on the GitHub identity with the x-auth-token header', () => {
+    // A site with any admin role refuses the GitHub token alone, so the status read carries
+    // the admin Bearer too, as the extension's own does (githubAppService checkHelixStatus).
+    it('builds the helix status URL with the admin Bearer and the x-auth-token header', () => {
         const status = table.find((e: { action: string }) => e.action === 'helix-status');
         expect(status.url).toBe(
             'https://admin.hlx.page/status/acme/acme-storefront/main?editUrl=auto'
         );
-        expect(status.headers).toEqual({ 'x-auth-token': CFG.githubToken });
+        expect(status.headers).toEqual({
+            Authorization: `Bearer ${CFG.daToken}`,
+            'x-auth-token': CFG.githubToken,
+        });
     });
 
     it('keys the Config Service SITE entry on the REPO name, not the DA.live site name', () => {
@@ -138,12 +143,34 @@ describe('readConfig', () => {
         EDS_DRIFT_DA_TOKEN: 'fake-test-ims-not-a-secret',
     };
 
-    it('reads a fully-configured environment', () => {
-        expect(readConfig(FULL_ENV)).toEqual(CFG);
+    const NOTHING = { storefront: () => undefined, githubToken: () => undefined };
+    const FOUND = {
+        storefront: () => ({ owner: 'found', repo: 'shop', daOrg: 'found-org', daSite: 'content' }),
+        githubToken: () => 'gho_found-test-token-not-a-secret',
+    };
+
+    it('reads a fully-configured environment, and nothing from the machine', () => {
+        expect(readConfig(FULL_ENV, FOUND)).toEqual(CFG);
+    });
+
+    it('needs only the DA.live token when the machine has the rest', () => {
+        expect(readConfig({ EDS_DRIFT_DA_TOKEN: CFG.daToken }, FOUND)).toEqual({
+            owner: 'found',
+            repo: 'shop',
+            daOrg: 'found-org',
+            daSite: 'content',
+            githubToken: 'gho_found-test-token-not-a-secret',
+            daToken: CFG.daToken,
+        });
     });
 
     it('refuses to run half-configured, naming EVERY missing variable', () => {
         const partial = { ...FULL_ENV, EDS_DRIFT_DA_TOKEN: '', EDS_DRIFT_REPO: '  ' };
-        expect(() => readConfig(partial)).toThrow(/EDS_DRIFT_REPO, EDS_DRIFT_DA_TOKEN/);
+        expect(() => readConfig(partial, NOTHING)).toThrow(/EDS_DRIFT_REPO, EDS_DRIFT_DA_TOKEN/);
+    });
+
+    it('never completes a storefront the variables began from another one', () => {
+        const partial = { ...FULL_ENV, EDS_DRIFT_REPO: '' };
+        expect(() => readConfig(partial, FOUND)).toThrow(/set EDS_DRIFT_REPO$/);
     });
 });

@@ -19,6 +19,7 @@ import {
 } from './addDemoFlow';
 import type { ProbeState } from './useAddDemoFlow';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
+import type { PlainText } from '@/core/utils/plainText';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { StorefrontKind } from '@/types/projectFile';
 import type { SharedDemoProbeResult, SharedDemoRead } from '@/types/webviewRequests';
@@ -34,8 +35,8 @@ export interface AddDemoOutcome {
 export interface AddDemoOutcomeInput {
     stage: AddDemoStage;
     probe: ProbeState;
-    addError?: string;
-    zipError?: string;
+    addError?: PlainText;
+    zipError?: PlainText;
     zipConflict: boolean;
     mode: AddDemoMode;
     currentKind?: StorefrontKind;
@@ -50,7 +51,7 @@ function refusalDetails(read: SharedDemoRead): string[] {
     return read.warnings;
 }
 
-function zipOutcome(error: string, conflict: boolean): AddDemoOutcome {
+function zipOutcome(error: PlainText, conflict: boolean): AddDemoOutcome {
     return {
         title: conflict ? COPY.zipNameTaken : COPY.zipFailed,
         status: conflict ? 'warning' : 'error',

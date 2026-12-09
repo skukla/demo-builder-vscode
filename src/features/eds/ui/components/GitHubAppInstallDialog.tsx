@@ -21,6 +21,7 @@ import { SuccessStateDisplay } from '@/core/ui/components/feedback/SuccessStateD
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { NumberedInstructions } from '@/core/ui/components/ui/NumberedInstructions';
 import { vscode, webviewClient } from '@/core/ui/utils/vscode-api';
+import { plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 
 interface GitHubAppInstallDialogProps {
@@ -92,7 +93,7 @@ export function GitHubAppInstallDialog({
         return (
             <SuccessStateDisplay
                 title="AEM Code Sync is installed"
-                message={`${owner}/${repo} is connected. Continuing setup.`}
+                message={plainLine`${plainName(`${owner}/${repo}`)} is connected. Continuing setup.`}
                 height="auto"
             />
         );

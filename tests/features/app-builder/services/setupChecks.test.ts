@@ -10,6 +10,7 @@
  */
 
 import { SET_LIST, WITHOUT_OWNER, WITH_OWNER, productSetPage } from '../../../helpers/commerceAssignFixtures';
+import { plain, PlainError } from '@/core/utils/plainText';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
 
 const COMPANIES_PATH =
@@ -19,9 +20,9 @@ const CATALOGS_PATH =
 
 const PUBLIC = { id: 1, name: 'Default (General)', customer_group_id: 1, type: 1 };
 const SERVERSAVVY = { id: 12, name: 'ServerSavvy Solutions', customer_group_id: 16, type: 0 };
-const KUKLA = { id: 14, name: 'Kukla Studios', customer_group_id: 19, type: 0 };
+const ACME = { id: 14, name: 'Acme Studios', customer_group_id: 19, type: 0 };
 
-function commerce(companies: object[], catalogs: object[] = [PUBLIC, SERVERSAVVY, KUKLA]) {
+function commerce(companies: object[], catalogs: object[] = [PUBLIC, SERVERSAVVY, ACME]) {
     return jest.fn(async (path: string) =>
         JSON.stringify({ items: path.startsWith('company/') ? companies : catalogs }),
     );
@@ -43,17 +44,17 @@ describe('companies-have-own-catalogs', () => {
             { id: 18, company_name: 'Altura', customer_group_id: 1 },
             { id: 19, company_name: 'ServerSavvy Solutions', customer_group_id: 16 },
             { id: 20, company_name: 'RackMaster', customer_group_id: 1 },
-            { id: 21, company_name: 'Kukla Studios', customer_group_id: 19 },
+            { id: 21, company_name: 'Acme Studios', customer_group_id: 19 },
         ]));
         expect(result).toStrictEqual({
             done: true,
-            note: 'ServerSavvy Solutions and Kukla Studios each have their own shared catalog. Altura and RackMaster use the public one.',
+            note: 'ServerSavvy Solutions and Acme Studios each have their own shared catalog. Altura and RackMaster use the public one.',
         });
     });
 
     it('says it in words when every company has its own, or one is on the public catalog', async () => {
-        expect((await check(commerce([{ id: 21, company_name: 'Kukla Studios', customer_group_id: 19 }]))).note).toBe(
-            'Kukla Studios has its own shared catalog.',
+        expect((await check(commerce([{ id: 21, company_name: 'Acme Studios', customer_group_id: 19 }]))).note).toBe(
+            'Acme Studios has its own shared catalog.',
         );
         expect((await check(commerce([{ id: 18, company_name: 'Altura', customer_group_id: 1 }]))).note).toBe(
             'Altura uses the public shared catalog.',
@@ -64,11 +65,11 @@ describe('companies-have-own-catalogs', () => {
         // The 2026-09-25 mistake: a bare group made for one company left it in no catalog.
         const result = await check(commerce([
             { id: 18, company_name: 'Altura', customer_group_id: 1 },
-            { id: 21, company_name: 'Kukla Studios', customer_group_id: 18 },
+            { id: 21, company_name: 'Acme Studios', customer_group_id: 18 },
         ]));
         expect(result).toStrictEqual({
             done: false,
-            note: 'Kukla Studios is in no shared catalog (customer group 18 has none).',
+            note: 'Acme Studios is in no shared catalog (customer group 18 has none).',
         });
     });
 
@@ -101,7 +102,8 @@ describe('companies-have-own-catalogs', () => {
     it('cannot tell when either read failed, and passes on why', async () => {
         const failing = jest.fn(async () => 'Error: Commerce REST answered HTTP 503. busy');
         expect(await check(failing)).toStrictEqual({
-            note: 'Could not check: Commerce REST answered HTTP 503. busy',
+            note: 'Could not check.',
+            agentDetail: 'Error: Commerce REST answered HTTP 503. busy',
         });
         const catalogsFail = jest.fn(async (path: string) =>
             path.startsWith('company/')
@@ -109,7 +111,16 @@ describe('companies-have-own-catalogs', () => {
                 : 'Error: Commerce REST answered HTTP 404. no route',
         );
         expect(await check(catalogsFail)).toStrictEqual({
-            note: 'Could not check: Commerce REST answered HTTP 404. no route',
+            note: 'Could not check.',
+            agentDetail: 'Error: Commerce REST answered HTTP 404. no route',
+        });
+    });
+
+    it('cannot tell when the store cannot be opened, in the words the refusal carries', async () => {
+        const refused = jest.fn().mockRejectedValue(new PlainError(plain('Sign in to Adobe again.'), 'Error: Adobe sign-in required.'));
+        expect(await check(refused)).toStrictEqual({
+            note: 'Could not check: Sign in to Adobe again.',
+            agentDetail: 'Error: Adobe sign-in required.',
         });
     });
 
@@ -203,33 +214,33 @@ describe('erp-source-in-website-stock', () => {
 
     it('cannot tell when a read failed, and passes on why', async () => {
         const failing = jest.fn(async () => 'Error: Commerce REST answered HTTP 503. busy');
-        expect(await sourceCheck(failing)).toStrictEqual({ note: 'Could not check: Commerce REST answered HTTP 503. busy' });
+        expect(await sourceCheck(failing)).toStrictEqual({ note: 'Could not check.', agentDetail: 'Error: Commerce REST answered HTTP 503. busy' });
     });
 });
 
 /*
  * The same check told the project's ERPs: EACH needs its own warehouse in a stock the
  * project's website sells from, which is what the fix makes. Tailspin's inventory, read
- * 2026-10-26 right after Test ERP was added: Tailspin Warehouse (`tailspin`) and Accuform
- * Warehouse (`accuform`) in Tailspin Stock, which the tailspin website sells from. The
+ * 2026-10-26 right after Test ERP was added: Tailspin Warehouse (`tailspin`) and Wingtip
+ * Warehouse (`wingtip`) in Tailspin Stock, which the tailspin website sells from. The
  * check said Done there because ONE warehouse was sold, so the fix was never offered.
  */
 describe('erp-source-in-website-stock, per ERP', () => {
     const DEFAULT = { source_code: 'default', name: 'Default Source', enabled: true };
     const TAILSPIN = { source_code: 'tailspin', name: 'Tailspin Warehouse', enabled: true };
-    const ACCUFORM = { source_code: 'accuform', name: 'Accuform Warehouse', enabled: true };
+    const WINGTIP = { source_code: 'wingtip', name: 'Wingtip Warehouse', enabled: true };
     const TEST = { source_code: 'test_warehouse', name: 'Test Warehouse', enabled: true };
     const LINKS = [
         { stock_id: 1, source_code: 'default', priority: 1 },
         { stock_id: 3, source_code: 'tailspin', priority: 1 },
-        { stock_id: 3, source_code: 'accuform', priority: 2 },
+        { stock_id: 3, source_code: 'wingtip', priority: 2 },
     ];
     const TEST_LINK = { stock_id: 3, source_code: 'test_warehouse', priority: 3 };
     const STOCKS = [
         { stock_id: 1, name: 'Default Stock', extension_attributes: { sales_channels: [{ type: 'website', code: 'base' }] } },
         { stock_id: 3, name: 'Tailspin Stock', extension_attributes: { sales_channels: [{ type: 'website', code: 'tailspin' }] } },
     ];
-    const ERPS = ['Tailspin ERP', 'Accuform ERP', 'Test ERP'];
+    const ERPS = ['Tailspin ERP', 'Wingtip ERP', 'Test ERP'];
 
     function inventory(sources: object[], links: object[]) {
         return jest.fn(async (path: string) => {
@@ -243,14 +254,14 @@ describe('erp-source-in-website-stock, per ERP', () => {
         runSetupCheck('erp-source-in-website-stock', read, { websiteCode: 'tailspin', erpNames });
 
     it('is not done while an ERP has no warehouse, though the others are sold', async () => {
-        expect(await check(inventory([DEFAULT, TAILSPIN, ACCUFORM], LINKS))).toStrictEqual({
+        expect(await check(inventory([DEFAULT, TAILSPIN, WINGTIP], LINKS))).toStrictEqual({
             done: false,
             note: 'Test ERP has no warehouse yet.',
         });
     });
 
     it('is not done while an ERP warehouse is in no stock the website sells from', async () => {
-        expect(await check(inventory([DEFAULT, TAILSPIN, ACCUFORM, TEST], LINKS))).toStrictEqual({
+        expect(await check(inventory([DEFAULT, TAILSPIN, WINGTIP, TEST], LINKS))).toStrictEqual({
             done: false,
             note: 'Test Warehouse is in no stock Tailspin Website sells from.',
         });
@@ -258,26 +269,26 @@ describe('erp-source-in-website-stock, per ERP', () => {
 
     it('does not count a disabled warehouse, as the undo leaves one', async () => {
         const disabled = { ...TEST, enabled: false };
-        expect(await check(inventory([DEFAULT, TAILSPIN, ACCUFORM, disabled], [...LINKS, TEST_LINK]))).toStrictEqual({
+        expect(await check(inventory([DEFAULT, TAILSPIN, WINGTIP, disabled], [...LINKS, TEST_LINK]))).toStrictEqual({
             done: false,
             note: 'Test Warehouse is disabled.',
         });
     });
 
     it('is done when every ERP has its warehouse in the website stock', async () => {
-        expect(await check(inventory([DEFAULT, TAILSPIN, ACCUFORM, TEST], [...LINKS, TEST_LINK]))).toStrictEqual({
+        expect(await check(inventory([DEFAULT, TAILSPIN, WINGTIP, TEST], [...LINKS, TEST_LINK]))).toStrictEqual({
             done: true,
-            note: 'Tailspin Warehouse, Accuform Warehouse and Test Warehouse are in Tailspin Stock, which Tailspin Website sells from.',
+            note: 'Tailspin Warehouse, Wingtip Warehouse and Test Warehouse are in Tailspin Stock, which Tailspin Website sells from.',
         });
     });
 
     it('finds a warehouse by the code the fix gives it as well as by its name', async () => {
         const byCode = { source_code: 'test_warehouse', name: 'Test ERP stock', enabled: true };
-        expect((await check(inventory([DEFAULT, TAILSPIN, ACCUFORM, byCode], [...LINKS, TEST_LINK]))).done).toBe(true);
+        expect((await check(inventory([DEFAULT, TAILSPIN, WINGTIP, byCode], [...LINKS, TEST_LINK]))).done).toBe(true);
     });
 
     it('keeps the any-warehouse answer when it is told no ERPs', async () => {
-        expect((await check(inventory([DEFAULT, TAILSPIN, ACCUFORM], LINKS), [])).done).toBe(true);
+        expect((await check(inventory([DEFAULT, TAILSPIN, WINGTIP], LINKS), [])).done).toBe(true);
     });
 });
 
@@ -358,6 +369,6 @@ describe('erp-attributes-exist', () => {
 
     it('cannot tell when a read failed for another reason', async () => {
         const failing = jest.fn(async () => 'Error: Commerce REST answered HTTP 503. busy');
-        expect(await attributeCheck(failing)).toStrictEqual({ note: 'Could not check: Commerce REST answered HTTP 503. busy' });
+        expect(await attributeCheck(failing)).toStrictEqual({ note: 'Could not check.', agentDetail: 'Error: Commerce REST answered HTTP 503. busy' });
     });
 });

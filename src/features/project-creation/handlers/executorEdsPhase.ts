@@ -11,20 +11,25 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as vscode from 'vscode';
 import type { ProgressTracker } from './shared';
 import { COMPONENT_IDS } from '@/core/constants';
 import { andList } from '@/core/utils/andList';
 import { parseGitHubUrl } from '@/core/utils/githubUrlParser';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
+import { buildCommerceEndpoints } from '@/features/ai/server/commerceEndpointsTool';
 import { catalogMenuSiteFor } from '@/features/ai/server/storefrontPages';
+import { projectBlockLibraries } from '@/features/components/services/blockLibraryLoader';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { detectB2bReadiness } from '@/features/eds/services/b2bReadinessDetection';
+import { writeBlocksNeedingExamples } from '@/features/eds/services/blockLibrary/examplesNeededRecord';
 import { authoredSheetRefresh } from '@/features/eds/services/catalogMenu/authoredSheetRefresh';
 import { syncConfigToRemote } from '@/features/eds/services/configSyncService';
 import { readPatchesRelease } from '@/features/eds/services/patches/lkgReader';
 import { writeBrokenLinks } from '@/features/eds/services/storefront/brokenLinksRecord';
 import { replaceFinishSetup } from '@/features/eds/services/storefront/codeStepRecord';
+import { describeScope, parseStorefrontConfigJson, scopesMatch } from '@/features/eds/services/storefront/servedStorefrontConfig';
 import { otherProjectsPublishingTo } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { recordStorefrontBuilt } from '@/features/eds/services/storefront/storefrontChanges';
 import { readRepoBoilerplate } from '@/features/eds/services/storefront/storefrontOrigin';
@@ -80,6 +85,8 @@ function recordWhatSetupFound(
 ): void {
     // Links to pages the source lacks too, kept on the project.
     if (edsConfig.brokenLinks?.length) writeBrokenLinks(project, edsConfig.brokenLinks);
+    // The blocks the DA.live block list left on a placeholder: the Draft Examples tile's count.
+    writeBlocksNeedingExamples(project, edsConfig.blocksNeedingExamples);
     // Built the way Demo Builder builds storefronts now: the "Needs reset" status reads it.
     if (typeof edsConfig.storefrontBuildComplete === 'boolean') {
         recordStorefrontBuilt(project, edsConfig.storefrontBuildComplete);
@@ -232,6 +239,8 @@ export async function syncEdsConfigToRemote(
     isEdsStack: boolean,
     edsComponentPath: string,
     progressTracker: ProgressTracker,
+    /** The settings config.json was generated from, never the project's as they are now (EDS-76). */
+    publishedConfigs: Record<string, unknown>,
 ): Promise<void> {
     const edsSetupCompleteForSync = !!typedConfig.edsConfig?.preflightComplete;
 
@@ -270,7 +279,7 @@ export async function syncEdsConfigToRemote(
         return;
     }
 
-    validateConfigJson(edsComponentPath);
+    validateConfigJson(edsComponentPath, project);
 
     context.logger.info(`[Phase 5] Syncing config.json to ${repoInfo.owner}/${repoInfo.repo}`);
 
@@ -287,10 +296,14 @@ export async function syncEdsConfigToRemote(
     });
 
     if (!syncResult.success) {
-        throw new Error(
+        throw new PlainError(
+            plain(
+                'Commerce configuration failed: Could not sync config.json to GitHub. The storefront is live but Commerce features will not work.',
+            ),
             `Commerce configuration failed: Could not sync config.json to GitHub. ` +
                 `The storefront is live but Commerce features will not work. ` +
-                `Error: ${syncResult.error}`,
+                // The raw words: creation's pause offers Retry by them (`classifyTransience`).
+                `Error: ${syncResult.agentDetail ?? syncResult.error}`,
         );
     }
 
@@ -302,12 +315,7 @@ export async function syncEdsConfigToRemote(
     const { updateStorefrontState } = await import(
         '@/features/eds/services/storefront/storefrontStalenessDetector'
     );
-    // NOTE: passes the project's CURRENT configs, not a snapshot from when
-    // config.json was generated earlier in this run. Same latent pattern the
-    // republish path hit on 2026-08-10 (see updateStorefrontState) — narrower
-    // window here, but fixing it means threading the snapshot through the
-    // pipeline. Tracked in .rptc/plans/pdp-prerender-validation/.
-    updateStorefrontState(project, project.componentConfigs || {});
+    updateStorefrontState(project, publishedConfigs);
     project.edsStorefrontStatusSummary = 'published';
     await context.stateManager.saveProject(project);
 }
@@ -330,26 +338,51 @@ function logPhase5SkipReason(
 }
 
 /**
- * Validate config.json exists and is valid JSON before syncing.
+ * Validate config.json exists, is valid JSON and names the project's store before syncing.
  */
-function validateConfigJson(edsComponentPath: string): void {
+function validateConfigJson(edsComponentPath: string, project: import('@/types/base').Project): void {
     const configJsonPath = path.join(edsComponentPath, 'config.json');
     if (!fs.existsSync(configJsonPath)) {
-        throw new Error(
+        throw new PlainError(
+            plain('Commerce configuration failed: config.json was not written.'),
             `Commerce configuration failed: config.json not found at ${configJsonPath}. ` +
                 `Config generation may have failed in Phase 4.`,
         );
     }
 
+    let configJson: unknown;
     try {
-        const configContent = fs.readFileSync(configJsonPath, 'utf-8');
-        JSON.parse(configContent);
+        configJson = JSON.parse(fs.readFileSync(configJsonPath, 'utf-8'));
     } catch (parseError) {
-        throw new Error(
+        throw new PlainError(
+            plain('Commerce configuration failed: config.json is invalid JSON.'),
             `Commerce configuration failed: config.json is invalid JSON. ` +
                 `Error: ${(parseError as Error).message}`,
         );
     }
+    checkConfigJsonStore(configJson, project);
+}
+
+/**
+ * The store config.json names must be the one the project's settings name, which is
+ * also the one Demo Builder plans category pages for (`buildCommerceEndpoints`, the
+ * catalog menu's own request). The product page service looks categories up with the
+ * served file's headers, so a file naming another store makes every planned page a
+ * 404 (EDS-120, EDS-114: beta.153 wrote an agent's file from the raw request).
+ */
+function checkConfigJsonStore(configJson: unknown, project: import('@/types/base').Project): void {
+    const written = parseStorefrontConfigJson(configJson);
+    if (!written) return;
+    // The headers, not `.scope`: they carry the generator's fallback codes (base / default)
+    // that a project with no store codes is written with, so such a project still matches.
+    const plannedHeaders = buildCommerceEndpoints(project).headers;
+    const planned = parseStorefrontConfigJson({ public: { default: { headers: plannedHeaders } } });
+    if (!planned || scopesMatch(written.scope, planned.scope)) return;
+    throw new PlainError(
+        plain("The storefront's settings file names a different store than the project. It was not published."),
+        `config.json names the store ${describeScope(written.scope)}; the project's settings name ` +
+            `${describeScope(planned.scope)}. Not pushed.`,
+    );
 }
 
 /**
@@ -384,12 +417,11 @@ export async function setupEdsContent(
             typedConfig.components?.backend,
         );
         if (commerceEndpoint && (await detectB2bReadiness(commerceEndpoint)) === 'disabled') {
-            const msg =
-                'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. ' +
-                'The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until ' +
-                'B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).';
+            const msg = plain(
+                'This B2B storefront is connected to a Commerce backend that does not have B2B enabled. The B2B account features (company, quotes, purchase orders, requisition lists) will not appear until B2B is enabled on the backend (Admin → Stores → Configuration → General → B2B Features → Enable Company).',
+            );
             context.logger.warn(`[Phase 5b] ${msg}`);
-            void vscode.window.showWarningMessage(msg);
+            void showPlainWarning(msg);
         }
     }
 
@@ -403,8 +435,10 @@ export async function setupEdsContent(
                 accountContentSource: typedConfig.edsConfig.accountContentSource,
                 contentPatches: typedConfig.edsConfig.contentPatches,
                 contentPatchSource: typedConfig.edsConfig.contentPatchSource,
-                templateOwner: typedConfig.edsConfig.templateOwner,
-                templateRepo: typedConfig.edsConfig.templateRepo,
+                blockLibraries: projectBlockLibraries(
+                    typedConfig.selectedBlockLibraries, typedConfig.selectedPackage ?? '',
+                ),
+                demoContentSource: project?.demo?.contentSource,
             },
             {
                 logger: context.logger,
@@ -412,6 +446,9 @@ export async function setupEdsContent(
                 extensionContext: context.context,
                 onBrokenLinks: (links) => {
                     if (project) writeBrokenLinks(project, links);
+                },
+                onBlocksNeedingExamples: (ids) => {
+                    if (project) writeBlocksNeedingExamples(project, ids);
                 },
                 ...authoredSheetHookFor(context, project),
             },
@@ -433,5 +470,6 @@ export async function setupEdsContent(
     }
 }
 
-const CONTENT_NOT_COPIED =
-    "The storefront's pages could not be copied. Check that DA.live and GitHub are signed in, then try again.";
+const CONTENT_NOT_COPIED = plain(
+    "The storefront's pages could not be copied. Check that DA.live and GitHub are signed in, then try again.",
+);

@@ -3,7 +3,7 @@
  * Refuse to push a stylesheet change with no resting baseline behind it.
  *
  * WHY THIS EXISTS. A CSS change that breaks a surface produces NO error anywhere:
- * eight webview bundles, and a feature stylesheet reaches only the bundles whose
+ * each webview bundle is built alone, and a feature stylesheet reaches only the bundles whose
  * entry imports it, so a class can be styled on one surface and simply absent on
  * the next with nothing failing. `webview-visual-baseline` is the instrument that
  * turns that into a readable diff, and until 2026-09-10 nothing required it.
@@ -33,6 +33,9 @@
  *     evidence than one taken mid-edit, not weaker. The dirty-tree question
  *     (`HEAD` alone, the convention proof) keeps the dirtyPaths rule only.
  *
+ * A stylesheet that changed only in comments or spacing needs no capture: nothing on a screen can have moved
+ * (`lib/cssComments.js`). Until 2026-12-02 such a push could only go through on the bypass.
+ *
  * WHY IT IS NOT IN `npm run gate`. Two reasons, each fatal to that placement.
  * `gate` is the inner-loop command, run constantly while iterating — and mid-edit
  * is exactly when no capture exists yet. And CI runs the same checks with no
@@ -55,6 +58,7 @@
 import { execSync } from 'child_process';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { changedBeyondComments } from './lib/cssComments.js';
 import { ALL_SURFACES, surfacesReaching } from '../.claude/skills/webview-visual-baseline/css-reach.mjs';
 
 const ROOT = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' }).trim();
@@ -68,9 +72,14 @@ function sh(cmd) {
     }
 }
 
+/** The stylesheets in the range, or null when git cannot read it: that is not "none changed". */
 function changedStylesheets(range) {
-    const out = sh(`git diff --name-only ${range} -- "src/**/*.css"`);
-    return out ? out.split('\n').filter(Boolean) : [];
+    try {
+        const out = execSync(`git diff --name-only ${range} -- "src/**/*.css"`, { cwd: ROOT, encoding: 'utf8' });
+        return out.split('\n').filter(Boolean);
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -104,7 +113,7 @@ baseline was captured while they were modified.
 
 ${files.map((f) => `  - ${f}`).join('\n')}
 
-A CSS change that breaks a surface fails SILENTLY: there are eight webview bundles and
+A CSS change that breaks a surface fails SILENTLY: each webview bundle is built alone and
 a feature stylesheet reaches only the ones whose entry imports it, so a class can be
 styled on one surface and absent on the next with no error anywhere.
 
@@ -131,10 +140,27 @@ That keeps the rest of the quality gate, which --no-verify does not.
 const bypass = process.env.CSS_BASELINE_BYPASS;
 const range = process.argv[2] || `${sh('git rev-parse --abbrev-ref @{upstream}') || 'HEAD~1'}..HEAD`;
 
-const sheets = changedStylesheets(range);
-if (sheets.length === 0) {
+const touched = changedStylesheets(range);
+if (touched === null) {
+    if (bypass) {
+        console.log(`css-baseline: BYPASSED — ${bypass}`);
+        process.exit(0);
+    }
+    console.error(`
+css-baseline: REFUSED — git cannot read ${range}, so nothing says which stylesheets this push changes.
+Usually the remote has a commit this clone does not. Run git fetch, then push again.
+`);
+    process.exit(1);
+}
+if (touched.length === 0) {
     process.exit(0); // silent: the overwhelmingly common case
 }
+
+const sheets = changedBeyondComments(ROOT, range, touched);
+if (sheets.length < touched.length) {
+    console.log(`css-baseline: ${touched.length - sheets.length} stylesheet(s) changed only in comments or spacing, so need no baseline.`);
+}
+if (sheets.length === 0) process.exit(0);
 
 if (bypass) {
     console.log(`css-baseline: BYPASSED — ${bypass}`);

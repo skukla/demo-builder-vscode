@@ -518,7 +518,7 @@ describe('readRuntimeActivation', () => {
 
     it('refuses an id that is not 32 hex characters before running anything', async () => {
         const deps = makeDeps();
-        await expect(readRuntimeActivation(deps, ENV, 'abc; rm -rf /')).rejects.toThrow(/32 hex/);
+        await expect(readRuntimeActivation(deps, ENV, 'abc; rm -rf /')).rejects.toThrow(/32-character id/);
         expect(deps.commandManager.execute).not.toHaveBeenCalled();
     });
 });

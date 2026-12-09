@@ -84,7 +84,8 @@ describe('S2S deploy-env wiring', () => {
         const result = await addAppBuilderComponent(project, KIT_ENTRY, deps);
 
         expect(result.success).toBe(false);
-        expect(result.error).toContain('IMS credentials');
+        expect(result.error).toBe("Couldn't read the app's Adobe credentials.");
+        expect(result.agentDetail).toBe('no S2S credential');
         expect(deps.deployApp).not.toHaveBeenCalled();
         expect(installAppManagement).not.toHaveBeenCalled();
     });
@@ -214,7 +215,8 @@ describe('install-after-deploy wiring', () => {
         const { deps } = kitDeps({
             installAppManagement: jest.fn().mockResolvedValue({
                 status: 'failed',
-                detail: 'The install call failed (HTTP 500). Finish in Commerce Admin.',
+                detail: 'The install call failed. Finish in Commerce Admin.',
+                reason: 'Set association failed (HTTP 500)',
             }),
         });
         const project = createProject();
@@ -222,6 +224,8 @@ describe('install-after-deploy wiring', () => {
         const result = await addAppBuilderComponent(project, KIT_ENTRY, deps);
 
         expect(result.success).toBe(true);
+        // The record keeps our sentence, so the run's answer is where an agent reads why.
+        expect(result.agentDetail).toBe('Set association failed (HTTP 500)');
         expect(project.appBuilderComponents?.[KIT_ENTRY.id]?.status).toBe('deployed');
         expect(project.appBuilderComponents?.[KIT_ENTRY.id]?.installation).toMatchObject({
             status: 'failed',

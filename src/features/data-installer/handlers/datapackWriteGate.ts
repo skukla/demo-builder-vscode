@@ -20,6 +20,7 @@
 import { commerceBackendOf, type CommerceBackend } from '../services/commerceBackend';
 import type { DataInstallerClient } from '../services/dataInstallerClient';
 import { resolveDatapackAccess } from './dataInstallerHandlers';
+import { type PlainText, plain } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
@@ -41,15 +42,15 @@ export interface DatapackWriteAccess {
 }
 
 /** The refusal when no project is open, verbatim per write. */
-const NO_PROJECT: Record<DatapackWrite, string> = {
-    import: 'Open a project before installing a datapack.',
-    export: 'Open a project before exporting.',
+const NO_PROJECT: Record<DatapackWrite, PlainText> = {
+    import: plain('Open a project before installing a datapack.'),
+    export: plain('Open a project before exporting.'),
 };
 
 /** The refusal when the project has no Commerce backend, verbatim per write. */
-const NO_BACKEND: Record<DatapackWrite, string> = {
-    import: 'This project has no Adobe Commerce backend, so there is nothing to install into.',
-    export: 'This project has no Adobe Commerce backend, so there is nothing to export from.',
+const NO_BACKEND: Record<DatapackWrite, PlainText> = {
+    import: plain('This project has no Adobe Commerce backend, so there is nothing to install into.'),
+    export: plain('This project has no Adobe Commerce backend, so there is nothing to export from.'),
 };
 
 /**

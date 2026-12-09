@@ -22,6 +22,7 @@ import type { DatapackSummary } from '../types';
 import type { DataInstallerClient } from './dataInstallerClient';
 import { DataInstallerApiError } from './dataInstallerErrors';
 import { groupDatapacks, pickDefaultVersion } from './datapackCatalog';
+import { PlainError, plain } from '@/core/utils/plainText';
 import {
     type DatapackId,
     type DatapackLocation,
@@ -34,6 +35,16 @@ import {
 
 /** HTTP status a store answers for a pack it holds no copy of. */
 const NOT_FOUND = 404;
+
+/**
+ * A store that cannot be opened, or datapacks that cannot be used here: an old failed-install record
+ * can hold these as its reason, so that read keeps them word for word (`installFailure.ts`).
+ */
+export const LIBRARY_UNAVAILABLE = plain("Demo Builder's datapacks aren't available right now.");
+export const INSTALLER_UNREACHABLE = plain('The Data Installer is not reachable.');
+export const LIBRARY_UNREACHABLE = plain('The datapack library is not reachable.');
+export const LIBRARY_UNREADABLE_HERE = plain('The datapack library cannot be read from here.');
+export const DATAPACKS_UNAVAILABLE = plain('Datapacks are not available for this project.');
 
 /** The two reads the check makes, of either store. */
 export interface PackReads {
@@ -57,7 +68,7 @@ export type StoreAccess =
 export function packReadsVia(open: (store: DatapackStoreName) => Promise<StoreAccess>): PackReads {
     const clientOf = async (store: DatapackStoreName) => {
         const access = await open(store);
-        if (!access.ok) throw new Error((store === 'library' ? "Demo Builder's datapacks aren't available right now." : 'The Data Installer is not reachable.'));
+        if (!access.ok) throw new PlainError(store === 'library' ? LIBRARY_UNAVAILABLE : INSTALLER_UNREACHABLE);
         return access.client;
     };
     return {

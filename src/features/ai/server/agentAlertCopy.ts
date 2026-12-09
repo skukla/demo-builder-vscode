@@ -45,14 +45,18 @@
  * @module features/ai/server/agentAlertCopy
  */
 
+import { packageSourceSite, sourceSiteWords } from './packageSourceSite';
+import { plain, plainLine, plainLines, plainList, plainName, type PlainText } from '@/core/utils/plainText';
+import { holderLine } from '@/features/data-installer/holderWords';
 import { type ShownProject, shownClearFor } from '@/features/data-installer/services/demoDataWipe/shownClears';
+import { newestForAgent } from '@/features/data-installer/services/shownHolders';
 
 /** Authored strings for one tool's alerts. */
 export interface AgentAlertCopy {
     /** Completes "Agent: ___?". Verb phrase, no full stop. */
-    action: string;
+    action: PlainText;
     /** One sentence: what changes if they allow it. */
-    consequence: string;
+    consequence: PlainText;
     /**
      * Which argument keys name the THING being acted on, in reading order.
      *
@@ -84,7 +88,7 @@ export interface AgentAlertCopy {
      * a token, so this names the websites the token's check covered (`shownClears.ts`). Shown under
      * the target; nothing when it answers nothing.
      */
-    describe?: (args: unknown) => string | undefined;
+    describe?: (args: unknown) => PlainText | undefined;
     /**
      * May the user say "don't ask again this session" for this tool?
      *
@@ -92,7 +96,7 @@ export interface AgentAlertCopy {
      * would default the answer, and the default would be wrong for whichever
      * tool someone forgot.
      *
-     * TWO tests, and a tool must pass BOTH:
+     * A tool must pass BOTH of these tests:
      *
      * 1. **Repeating it is recoverable.** Anything whose consequence says "can't
      *    be undone" fails here immediately.
@@ -110,6 +114,95 @@ export interface AgentAlertCopy {
     sessionGrant: boolean;
 }
 
+function websitesLine(websites: readonly string[]): PlainText {
+    return plainLine`Websites: ${plainList(websites.map(plainName))}`;
+}
+
+/** "Websites: Bodea, Tailspin" (by name), the datapack uninstalled first, and the shared-website warning, for the check the token names; nothing for one no check answered. */
+function clearedWebsitesLines(args: unknown): PlainText | undefined {
+    const shown = shownClearFor((args as { token?: unknown } | null | undefined)?.token);
+    if (!shown) return undefined;
+    const datapack = shown.datapack ? plainLine`Uninstalls first: ${plainName(shown.datapack)}` : undefined;
+    return plainLines([websitesLine(shown.websites), datapack, shown.warning]);
+}
+
+/** "Uninstalls first", "Keep their datapacks and data" and "Also lose their demo data": an instance check's projects by fate. */
+function instanceProjectLines(projects: readonly ShownProject[]): Array<PlainText | undefined> {
+    const uninstalled = projects.filter((p) => p.datapack !== undefined).map((p) => plainName(`${p.datapack} (${p.name})`));
+    const kept = projects.filter((p) => p.kept).map((p) => plainName(p.name));
+    const losing = projects.filter((p) => !p.kept && p.datapack === undefined).map((p) => plainName(p.name));
+    return [
+        uninstalled.length > 0 ? plainLine`Uninstalls first: ${plainList(uninstalled)}` : undefined,
+        kept.length > 0 ? plainLine`Keep their datapacks and data: ${plainList(kept)}` : undefined,
+        losing.length > 0 ? plainLine`Also lose their demo data: ${plainList(losing)}` : undefined,
+    ];
+}
+
+/** The call's answers about each project's changes, by project name: "Zz Tester: drop; Neighbour Demo: keep as My Neighbour". */
+function instanceAnswersLine(args: { changes?: unknown; saveAs?: unknown }, projects: readonly ShownProject[]): PlainText | undefined {
+    const changes = args.changes && typeof args.changes === 'object' ? Object.entries(args.changes as Record<string, unknown>) : [];
+    if (changes.length === 0) return undefined;
+    const names = (args.saveAs && typeof args.saveAs === 'object' ? args.saveAs : {}) as Record<string, unknown>;
+    const said = changes.map(([path, answer]) => {
+        const project = projects.find((p) => p.path === path)?.name ?? path;
+        const name = names[path];
+        return answer === 'keep' && typeof name === 'string' ? `${project}: keep as ${name}` : `${project}: ${String(answer)}`;
+    });
+    return plainLine`Your changes: ${plainName(said.join('; '))}`;
+}
+
+/** The websites and projects the instance check the token names showed, and the call's answers; nothing for one no check answered. */
+function instanceClearLines(args: unknown): PlainText | undefined {
+    const call = (args ?? {}) as { token?: unknown; changes?: unknown; saveAs?: unknown };
+    const shown = shownClearFor(call.token);
+    if (!shown) return undefined;
+    const projects = shown.projects ?? [];
+    return plainLines([websitesLine(shown.websites), ...instanceProjectLines(projects), instanceAnswersLine(call, projects)]);
+}
+
+/** How many things of the user's the dialog names; the agent was handed them all. */
+const ADDED_NAMED = 15;
+
+/**
+ * What an uninstall told `added: "remove"` deletes besides the datapack, by name, from the list the agent was
+ * handed (DI-40): the argument alone would not say what. Nothing for any other answer.
+ */
+function addedLines(args: unknown): PlainText | undefined {
+    if ((args as { added?: unknown } | null | undefined)?.added !== 'remove') return undefined;
+    const lines = (newestForAgent()?.holders ?? []).map(holderLine);
+    if (lines.length === 0) return undefined;
+    const more = lines.length > ADDED_NAMED ? plainLine`And ${lines.length - ADDED_NAMED} more` : undefined;
+    return plainLines([plain('Also deletes what you added:'), ...lines.slice(0, ADDED_NAMED), more]);
+}
+
+/** The same for a whole project's reset or delete, which touches Commerce only when told to (`removeData`). */
+const addedWithDataLines = (args: unknown): PlainText | undefined =>
+    (args as { removeData?: unknown } | null | undefined)?.removeData === true ? addedLines(args) : undefined;
+
+/** What a file load's Replace (`update`) or Keep Both (`saveAs`) does, in one sentence; nothing for a plain add. */
+function fileLoadChoiceLine(args: unknown): PlainText | undefined {
+    const call = (args ?? {}) as { update?: unknown; saveAs?: unknown };
+    if (typeof call.saveAs === 'string' && call.saveAs.trim() !== '') {
+        return plainLine`Adds it as ${plainName(call.saveAs.trim())}, leaving the one already in My Datapacks as it is.`;
+    }
+    return call.update === true ? plain('Replaces the datapack of the same version in My Datapacks.') : undefined;
+}
+
+/**
+ * "Site: skukla/bodea-source, the Bodea demo package's shared content source that new Bodea
+ * projects copy their pages from." for a page call naming `demoPackage`; nothing for one acting
+ * on the open project's storefront.
+ */
+function sourceSiteLine(args: unknown): PlainText | undefined {
+    const id = (args as { demoPackage?: unknown } | null | undefined)?.demoPackage;
+    if (id === undefined) return undefined;
+    const found = packageSourceSite(String(id).trim());
+    // The refusal the call will answer with, so the dialog says which of the three it is.
+    // Each one already names the package.
+    if (!found.ok) return found.error;
+    return plainLine`Site: ${sourceSiteWords(found.source)}.`;
+}
+
 /**
  * The tools that raise a consent dialog, and what each one says.
  *
@@ -119,215 +212,167 @@ export interface AgentAlertCopy {
  * interrupting, because a prompt on a cheap mutation trains people to click
  * Allow without reading, which costs more than it saves.
  */
-/** "Websites: Bodea, Tailspin" (by name), the datapack uninstalled first, and the shared-website warning, for the check the token names; nothing for one no check answered. */
-function clearedWebsitesLines(args: unknown): string | undefined {
-    const shown = shownClearFor((args as { token?: unknown } | null | undefined)?.token);
-    if (!shown) return undefined;
-    const datapack = shown.datapack ? `Uninstalls first: ${shown.datapack}` : undefined;
-    return [`Websites: ${shown.websites.join(', ')}`, datapack, shown.warning].filter(Boolean).join('\n');
-}
-
-/** "Uninstalls first", "Keep their datapacks and data" and "Also lose their demo data": an instance check's projects by fate. */
-function instanceProjectLines(projects: readonly ShownProject[]): string[] {
-    const uninstalled = projects.filter((p) => p.datapack !== undefined).map((p) => `${p.datapack} (${p.name})`);
-    const kept = projects.filter((p) => p.kept).map((p) => p.name);
-    const losing = projects.filter((p) => !p.kept && p.datapack === undefined).map((p) => p.name);
-    return [
-        uninstalled.length > 0 ? `Uninstalls first: ${uninstalled.join(', ')}` : '',
-        kept.length > 0 ? `Keep their datapacks and data: ${kept.join(', ')}` : '',
-        losing.length > 0 ? `Also lose their demo data: ${losing.join(', ')}` : '',
-    ].filter(Boolean);
-}
-
-/** The call's answers about each project's changes, by project name: "Zz Tester: drop; Neighbour Demo: keep as My Neighbour". */
-function instanceAnswersLine(args: { changes?: unknown; saveAs?: unknown }, projects: readonly ShownProject[]): string | undefined {
-    const changes = args.changes && typeof args.changes === 'object' ? Object.entries(args.changes as Record<string, unknown>) : [];
-    if (changes.length === 0) return undefined;
-    const names = (args.saveAs && typeof args.saveAs === 'object' ? args.saveAs : {}) as Record<string, unknown>;
-    const said = changes.map(([path, answer]) => {
-        const project = projects.find((p) => p.path === path)?.name ?? path;
-        const name = names[path];
-        return answer === 'keep' && typeof name === 'string' ? `${project}: keep as ${name}` : `${project}: ${String(answer)}`;
-    });
-    return `Your changes: ${said.join('; ')}`;
-}
-
-/** The websites and projects the instance check the token names showed, and the call's answers; nothing for one no check answered. */
-function instanceClearLines(args: unknown): string | undefined {
-    const call = (args ?? {}) as { token?: unknown; changes?: unknown; saveAs?: unknown };
-    const shown = shownClearFor(call.token);
-    if (!shown) return undefined;
-    const projects = shown.projects ?? [];
-    return [`Websites: ${shown.websites.join(', ')}`, ...instanceProjectLines(projects), instanceAnswersLine(call, projects)]
-        .filter(Boolean)
-        .join('\n');
-}
-
-/** What a file load's Replace (`update`) or Keep Both (`saveAs`) does, in one sentence; nothing for a plain add. */
-function fileLoadChoiceLine(args: unknown): string | undefined {
-    const call = (args ?? {}) as { update?: unknown; saveAs?: unknown };
-    if (typeof call.saveAs === 'string' && call.saveAs.trim() !== '') {
-        return `Adds it as ${call.saveAs.trim()}, leaving the one already in My Datapacks as it is.`;
-    }
-    return call.update === true ? 'Replaces the datapack of the same version in My Datapacks.' : undefined;
-}
-
 export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
     delete_project: {
-        action: 'Delete this project',
+        action: plain('Delete this project'),
         consequence:
-            "Removes the project from this machine, its GitHub repository and DA.live site if the agent asked or your cleanup setting deletes everything, and its datapack's data from Commerce only if the agent asked (Uninstall Datapack below), your changes in it saved first unless the agent was told to drop them. This can't be undone.",
-        target: ['name', 'removeData', 'changes', 'saveAs'],
+            plain("Removes the project from this machine, its GitHub repository and DA.live site if the agent asked or your cleanup setting deletes everything, and its datapack's data from Commerce only if the agent asked (Uninstall Datapack below), your changes in it saved first unless the agent was told to drop them. This can't be undone."),
+        target: ['name', 'removeData', 'changes', 'saveAs', 'added'],
+        describe: addedWithDataLines,
         sessionGrant: false,
     },
     delete_github_repo: {
-        action: 'Delete a GitHub repository',
-        consequence: "Deletes the repository and its history on GitHub. This can't be undone.",
+        action: plain('Delete a GitHub repository'),
+        consequence: plain("Deletes the repository and its history on GitHub. This can't be undone."),
         target: ['owner', 'repo'],
         sessionGrant: false,
     },
     delete_adobe_project: {
-        action: 'Delete an Adobe project',
+        action: plain('Delete an Adobe project'),
         consequence:
-            "Deletes the Adobe Developer Console project and everything inside it. Anyone else using it loses access. This can't be undone.",
+            plain("Deletes the Adobe Developer Console project and everything inside it. Anyone else using it loses access. This can't be undone."),
         // NOT projectId: a 19-digit Console id is not checkable by a human,
         // and it used to lead this dialog.
         target: ['projectName'],
         sessionGrant: false,
     },
     rename_adobe_project: {
-        action: 'Rename an Adobe project',
+        action: plain('Rename an Adobe project'),
         consequence:
-            'Changes the Adobe Developer Console project title for everyone who uses it. Rename it back to undo.',
+            plain('Changes the Adobe Developer Console project title for everyone who uses it. Rename it back to undo.'),
         // The names, not projectId: a person can check a title, not a 19-digit id.
         target: ['projectName', 'title'],
         sessionGrant: false,
     },
     invoke_runtime_action: {
-        action: 'Run a Runtime action',
+        action: plain('Run a Runtime action'),
         consequence:
-            "Runs one deployed action in the project's Adobe I/O Runtime namespace with the payload given, as if Commerce or a timer had called it; the action may write to Commerce or the ERP.",
+            plain("Runs one deployed action in the project's Adobe I/O Runtime namespace with the payload given, as if Commerce or a timer had called it; the action may write to Commerce or the ERP."),
         target: ['action'],
         sessionGrant: false,
     },
     write_erp_rest: {
-        action: 'Change something in the ERP',
+        action: plain('Change something in the ERP'),
         consequence:
-            'Acts on the demo ERP the way its screens do; the ERP then sends the change to Commerce, where it lands on real products, companies or orders.',
+            plain('Acts on the demo ERP the way its screens do; the ERP then sends the change to Commerce, where it lands on real products, companies or orders.'),
         target: ['method', 'path'],
         sessionGrant: false,
     },
     set_erp_settings: {
-        action: "Change an ERP's settings",
+        action: plain("Change an ERP's settings"),
         consequence:
-            'Changes which products this ERP owns and, per website, its sales organisation on the deployed integration — it changes how orders and companies route to this ERP.',
+            plain('Changes which products this ERP owns and, per website, its sales organisation on the deployed integration — it changes how orders and companies route to this ERP.'),
         target: ['erp', 'website'],
         sessionGrant: false,
     },
     start_erp_downtime: {
-        action: 'Simulate downtime on the demo ERP',
+        action: plain('Simulate downtime on the demo ERP'),
         consequence:
-            'The demo ERP refuses every call until the time is up or the downtime is ended, so orders sent to it meanwhile wait and are sent again once it is back.',
+            plain('The demo ERP refuses every call until the time is up or the downtime is ended, so orders sent to it meanwhile wait and are sent again once it is back.'),
         target: ['erp', 'minutes'],
         sessionGrant: false,
     },
     write_commerce_rest: {
-        action: 'Change data in the Commerce store',
+        action: plain('Change data in the Commerce store'),
         consequence:
-            "Sends this write to the project's live Commerce instance: it changes real store data, and a delete can't be undone.",
+            plain("Sends this write to the project's live Commerce instance: it changes real store data, and a delete can't be undone."),
         // The method and the path ARE the decision: "DELETE customers/43" reads as
         // what it is. The body can be long and is in the debug log.
         target: ['method', 'path'],
         sessionGrant: false,
     },
     delete_adobe_workspace: {
-        action: 'Delete an Adobe workspace',
+        action: plain('Delete an Adobe workspace'),
         consequence:
-            "Deletes the workspace and its credentials from the Adobe project. Anything deployed to it stops working, and this can't be undone.",
+            plain("Deletes the workspace and its credentials from the Adobe project. Anything deployed to it stops working, and this can't be undone."),
         // NOT workspaceId, for the same reason delete_adobe_project shows the name:
         // nobody can verify a Console id by reading it.
         target: ['workspaceName'],
         sessionGrant: false,
     },
     cleanup_dalive_site: {
-        action: 'Delete all content for a site',
-        consequence: "Removes every page and asset from the DA.live site. This can't be undone.",
+        action: plain('Delete all content for a site'),
+        consequence: plain("Removes every page and asset from the DA.live site. This can't be undone."),
         target: ['org', 'site'],
         sessionGrant: false,
     },
     delete_page: {
-        action: 'Delete a page',
+        action: plain('Delete a page'),
         consequence:
-            "Unpublishes and removes the page; visitors stop seeing it at once. This can't be undone.",
+            plain("Unpublishes and removes the page; visitors stop seeing it at once. This can't be undone."),
         target: ['path'],
         sessionGrant: false,
     },
     write_page: {
-        action: 'Write a page',
+        action: plain('Write a page'),
         consequence:
-            "Replaces the page's content on DA.live, which the live storefront is built from; when publishing, visitors see it at once.",
+            plain("Replaces the page's content on DA.live, which the live storefront is built from; when publishing, visitors see it at once."),
         // `publish` too: a write that goes live and one that waits for the next
         // publish are different decisions, as granting and revoking are for
         // set_site_admin. Not session-grantable: the page's old content is replaced.
         target: ['path', 'publish'],
+        describe: sourceSiteLine,
         sessionGrant: false,
     },
     publish_page: {
-        action: 'Publish a page',
-        consequence: "Puts the page's current DA.live content on the live storefront; visitors see it at once.",
+        action: plain('Publish a page'),
+        consequence: plain("Puts the page's current DA.live content on the live storefront; visitors see it at once."),
         target: ['path'],
+        describe: sourceSiteLine,
         sessionGrant: false,
     },
     forget_added_demo: {
-        action: 'Forget an added demo',
+        action: plain('Forget an added demo'),
         consequence:
-            'Takes it off your Welcome step. With deleteRepository, also deletes the repository made from its zip file; projects built on it then lose reset and updates.',
+            plain('Takes it off your Welcome step. With deleteRepository, also deletes the repository made from its zip file; projects built on it then lose reset and updates.'),
         target: ['owner', 'repo'],
         sessionGrant: false,
     },
     remove_demo_package: {
-        action: 'Remove this demo package',
+        action: plain('Remove this demo package'),
         consequence:
-            'Takes the description file out of your storefront repository and the card off your Welcome step; colleagues can no longer add it from its link.',
+            plain('Takes the description file out of your storefront repository and the card off your Welcome step; colleagues can no longer add it from its link.'),
         target: [],
         sessionGrant: false,
     },
     apply_updates: {
-        action: "Apply this project's updates",
+        action: plain("Apply this project's updates"),
         consequence:
-            "Rewrites the storefront's code and redeploys components and integrations to their newer versions; with onClash reset, files that clash with your own edits are replaced.",
+            plain("Rewrites the storefront's code, replaces library blocks and brand files you haven't changed, and redeploys components and integrations to their newer versions; with onClash reset, files that clash with your own edits are replaced."),
         target: [],
         // Not repeatable on one approval: it rewrites code, and the conflict reset
         // discards the user's own edits (EDS-51).
         sessionGrant: false,
     },
     finish_storefront_update: {
-        action: 'Finish the storefront update fixed with AI',
+        action: plain('Finish the storefront update fixed with AI'),
         consequence:
-            "Pushes the fixed update to the storefront's GitHub repository, which updates the live site; with leave, drops the fix in the local copy instead.",
+            plain("Pushes the fixed update to the storefront's GitHub repository, which updates the live site; with leave, drops the fix in the local copy instead."),
         target: ['project'],
         // Each finish pushes to the live site: never repeatable on one approval.
         sessionGrant: false,
     },
     reset_project: {
-        action: 'Reset this project',
+        action: plain('Reset this project'),
         consequence:
-            "Puts the project back to its starting point: a storefront's code and content return to the original template, a headless project's components are deleted and installed again. Anything customised there is lost, and its datapack's data is removed from Commerce too if the agent asked (Uninstall Datapack below), your changes in it saved first unless the agent was told to drop them.",
+            plain("Puts the project back to its starting point: a storefront's code and content return to the original template, a headless project's components are deleted and installed again. Anything customised there is lost, and its datapack's data is removed from Commerce too if the agent asked (Uninstall Datapack below), your changes in it saved first unless the agent was told to drop them."),
         target: [],
-        choices: ['removeData', 'changes', 'saveAs'],
+        choices: ['removeData', 'changes', 'saveAs', 'added'],
+        describe: addedWithDataLines,
         sessionGrant: false,
     },
     uninstall_datapack: {
-        action: 'Uninstall a datapack',
+        action: plain('Uninstall a datapack'),
         consequence:
-            "Deletes what this datapack put in Commerce and puts back any store configuration it changed. This can't be undone.",
-        target: ['datapackName', 'version', 'changes'],
+            plain("Deletes what this datapack put in Commerce and puts back any store configuration it changed. This can't be undone."),
+        target: ['datapackName', 'version', 'changes', 'added'],
+        describe: addedLines,
         sessionGrant: false,
     },
     clear_demo_data: {
-        action: "Clear this project's demo data",
+        action: plain("Clear this project's demo data"),
         consequence:
-            "Uninstalls this project's datapack first, when Demo Builder installed it (your changes in it saved first unless the agent was told to drop them). Then deletes what only this project's websites use and no other project's datapack lists, as listed: products, categories, customers, cart rules, companies, shared catalogs, customer groups, attribute sets and attributes. Sets the website settings to the default's value, takes products other websites sell off them, cancels or refunds their orders and closes their returns (bringing in line the ERP of an ERP integration that serves these websites, from Commerce). This can't be undone, except the datapack, which installing it again puts back.",
+            plain("Uninstalls this project's datapack first, when Demo Builder installed it (your changes in it saved first unless the agent was told to drop them). Then deletes what only this project's websites use and no other project's datapack lists, as listed: products, categories, customers, cart rules, companies, shared catalogs, customer groups, attribute sets and attributes. Sets the website settings to the default's value, takes products other websites sell off them, cancels or refunds their orders and closes their returns (bringing in line the ERP of an ERP integration that serves these websites, from Commerce). This can't be undone, except the datapack, which installing it again puts back."),
         target: [],
         describe: (args) => clearedWebsitesLines(args),
         // saveAs is a name in an object, which the dialog does not draw (`consentValue`); changes is the decision.
@@ -335,154 +380,160 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         sessionGrant: false,
     },
     clear_commerce_instance: {
-        action: "Clear this Commerce instance's websites",
+        action: plain("Clear this Commerce instance's websites"),
         consequence:
-            "Uninstalls first the datapack of each project named below (its changes saved first unless the agent was told to drop them), then deletes everything on these websites that no kept project's datapack lists, whoever put it there: products, categories, customers, cart rules, companies, shared catalogs, customer groups, attribute sets and attributes. Sets the website settings to the default's value, cancels or refunds their orders and closes their returns. Every project on these websites loses its demo data there, except those that keep theirs. This can't be undone, except the datapacks, which can be installed again from the library.",
+            plain("Uninstalls first the datapack of each project named below (its changes saved first unless the agent was told to drop them), then deletes everything on these websites that no kept project's datapack lists, whoever put it there: products, categories, customers, cart rules, companies, shared catalogs, customer groups, attribute sets and attributes. Sets the website settings to the default's value, cancels or refunds their orders and closes their returns. Every project on these websites loses its demo data there, except those that keep theirs. This can't be undone, except the datapacks, which can be installed again from the library."),
         target: [],
         // The websites, the projects by fate and the answers by project name: the arguments name only a token and paths.
         describe: (args) => instanceClearLines(args),
         sessionGrant: false,
     },
     reinstall_integration: {
-        action: 'Reinstall an integration in Commerce',
+        action: plain('Reinstall an integration in Commerce'),
         consequence:
-            'Removes the integration from Commerce and installs it again; its saved settings may reset to their defaults.',
+            plain('Removes the integration from Commerce and installs it again; its saved settings may reset to their defaults.'),
         target: ['id'],
         // The uninstall removes what the app set up in Commerce.
         sessionGrant: false,
     },
     delete_undeclared_runtime_code: {
-        action: 'Delete code an integration left behind',
+        action: plain('Delete code an integration left behind'),
         consequence:
-            "Deletes the Runtime actions in the integration's own packages that its config no longer declares, and the timers and rules that started them. Nothing it still uses is touched.",
+            plain("Deletes the Runtime actions in the integration's own packages that its config no longer declares, and the timers and rules that started them. Nothing it still uses is touched."),
         target: ['componentId'],
         // The code is gone for good, though a redeploy of an older version brings it back.
         sessionGrant: false,
     },
     save_app_to_github: {
-        action: 'Save the app to a new GitHub repository',
+        action: plain('Save the app to a new GitHub repository'),
         consequence:
-            "Creates a public repository on your GitHub account or organisation and pushes the app's files to it, leaving out secrets and build output; anyone can see it.",
+            plain("Creates a public repository on your GitHub account or organisation and pushes the app's files to it, leaving out secrets and build output; anyone can see it."),
         target: ['owner', 'repoName'],
         sessionGrant: false,
     },
     delete_app_github_repo: {
-        action: "Delete the app's GitHub repository",
+        action: plain("Delete the app's GitHub repository"),
         consequence:
-            'Deletes the repository Demo Builder created for this app, with anything pushed to it since; the app on this computer stays, and this cannot be undone.',
+            plain('Deletes the repository Demo Builder created for this app, with anything pushed to it since; the app on this computer stays, and this cannot be undone.'),
         target: ['id'],
         sessionGrant: false,
     },
     remove_integration: {
-        action: 'Remove an integration',
+        action: plain('Remove an integration'),
         consequence:
-            'Undeploys the integration, deletes its files and its Adobe workspace. Anything calling it stops working. ' +
-            'If it was associated in Commerce Admin under Apps > App Management, it stays listed there: unassociate it there first.',
+            plain('Undeploys the integration, deletes its files and its Adobe workspace. Anything calling it stops working. If it was associated in Commerce Admin under Apps > App Management, it stays listed there: unassociate it there first.'),
         target: ['id'],
         // The deployment could be redeployed, but the local files are deleted.
         sessionGrant: false,
     },
     add_erp: {
-        action: 'Add another ERP',
+        action: plain('Add another ERP'),
         consequence:
-            "Creates an Adobe workspace for a new ERP, deploys it there, adds it to the ERP integration's list, saves which products it (and an existing ERP still owning everything) owns, and fills it from Commerce.",
+            plain("Creates an Adobe workspace for a new ERP, deploys it there, adds it to the ERP integration's list, saves which products it (and an existing ERP still owning everything) owns, and fills it from Commerce."),
         target: ['name'],
         sessionGrant: false,
     },
     load_erp_demo_data: {
-        action: 'Load demo data into the ERPs',
+        action: plain('Load demo data into the ERPs'),
         consequence:
-            "Copies Commerce's products, companies and websites into every ERP (or the one named); a value changed by hand in an ERP is set back to Commerce's. Then publishes each ERP's customer prices into the companies' shared catalogs in Commerce.",
+            plain("Copies Commerce's products, companies and websites into every ERP (or the one named); a value changed by hand in an ERP is set back to Commerce's. Then publishes each ERP's customer prices into the companies' shared catalogs in Commerce."),
         target: ['id', 'erp'],
         sessionGrant: false,
     },
     assign_erp_products: {
-        action: 'Assign products to an ERP',
+        action: plain('Assign products to an ERP'),
         consequence:
-            'Writes the ERP\'s tag on the chosen products in Commerce, so they move to it from whichever ERP owns them now. The previous tags are recorded, and Undo last assignment on the ERP\'s card puts them back.',
+            plain('Writes the ERP\'s tag on the chosen products in Commerce, so they move to it from whichever ERP owns them now. The previous tags are recorded, and Undo last assignment on the ERP\'s card puts them back.'),
         target: ['erp'],
         sessionGrant: false,
     },
     add_erp_owner_to_attribute_sets: {
-        action: 'Add erp_owner to the attribute sets',
+        action: plain('Add erp_owner to the attribute sets'),
         consequence:
-            'Adds the erp_owner attribute to every attribute set the store\'s products use that lacks it. Demo Builder records which, and the setup guide can take it out again.',
+            plain('Adds the erp_owner attribute to every attribute set the store\'s products use that lacks it. Demo Builder records which, and the setup guide can take it out again.'),
         target: ['id'],
         sessionGrant: false,
     },
     undo_erp_assignment: {
-        action: "Undo an ERP's last assignment",
+        action: plain("Undo an ERP's last assignment"),
         consequence:
-            'Puts back the tag each product had before that assignment, in Commerce, on the products that still carry it, so they return to the ERP that owned them.',
+            plain('Puts back the tag each product had before that assignment, in Commerce, on the products that still carry it, so they return to the ERP that owned them.'),
         target: ['erp'],
         sessionGrant: false,
     },
     remove_erp_owner_from_attribute_sets: {
-        action: 'Take erp_owner out of the attribute sets',
+        action: plain('Take erp_owner out of the attribute sets'),
         consequence:
-            'Removes the erp_owner attribute from the attribute sets Demo Builder added it to. It refuses while a product in them is tagged.',
+            plain('Removes the erp_owner attribute from the attribute sets Demo Builder added it to. It refuses while a product in them is tagged.'),
         target: ['id'],
         sessionGrant: false,
     },
     prepare_commerce_store: {
-        action: 'Apply the demo setup to the Commerce store',
+        action: plain('Apply the demo setup to the Commerce store'),
         consequence:
-            "Writes the integration's setup steps into the live Commerce store: settings at the default and the website scope, the erp_owner and brand attributes, a warehouse and stock, and a shared catalog per company without one. Each step is checked first and skipped when already done; what was changed is recorded so each step can be undone.",
+            plain("Writes the integration's setup steps into the live Commerce store: settings at the default and the website scope, the erp_owner and brand attributes, a warehouse and stock, and a shared catalog per company without one. Each step is checked first and skipped when already done; what was changed is recorded so each step can be undone."),
         target: ['id'],
         sessionGrant: false,
     },
     undo_commerce_store_preparation: {
-        action: "Undo the demo setup's changes in Commerce",
+        action: plain("Undo the demo setup's changes in Commerce"),
         consequence:
-            'Puts back what the demo setup recorded in the live Commerce store: settings to their previous values, and the attributes, stock and shared catalogs it created deleted (a source it created is disabled, since Commerce cannot delete one).',
+            plain('Puts back what the demo setup recorded in the live Commerce store: settings to their previous values, and the attributes, stock and shared catalogs it created deleted (a source it created is disabled, since Commerce cannot delete one).'),
         target: ['id', 'stepId'],
         sessionGrant: false,
     },
     set_commerce_config: {
-        action: 'Change Commerce settings',
+        action: plain('Change Commerce settings'),
         consequence:
-            "Writes the named settings into the live Commerce store at the default or the project's website scope, and records the previous values so the same tool can put them back.",
+            plain("Writes the named settings into the live Commerce store at the default or the project's website scope, and records the previous values so the same tool can put them back."),
         target: [],
         sessionGrant: false,
     },
     reset_erp_records: {
-        action: 'Reset the ERP records',
+        action: plain('Reset the ERP records'),
         consequence:
-            "Cancels every open order the ERPs hold (the rest keep a note; a cancelled order cannot be reopened), undoes the credit limits and company blocks the ERPs set in Commerce, wipes every record in every ERP the integration serves and fills each from Commerce again.",
+            plain("Cancels every open order the ERPs hold (the rest keep a note; a cancelled order cannot be reopened), undoes the credit limits and company blocks the ERPs set in Commerce, wipes every record in every ERP the integration serves and fills each from Commerce again."),
         target: ['id'],
         sessionGrant: false,
     },
     delete_event_provider: {
-        action: 'Delete an event provider',
+        action: plain('Delete an event provider'),
         consequence:
-            "Deletes the Adobe I/O event provider, and the registrations named with it, from the open project's workspace. Events of its types stop publishing, and anything consuming those registrations goes quiet.",
+            plain("Deletes the Adobe I/O event provider, and the registrations named with it, from the open project's workspace. Events of its types stop publishing, and anything consuming those registrations goes quiet."),
         // The label, not the id: nobody can verify a provider id by reading it,
         // and the tool refuses when the label does not match the provider.
         target: ['providerLabel'],
         sessionGrant: false,
     },
     migrate_storefront_name: {
-        action: 'Rename this storefront',
+        action: plain('Rename this storefront'),
         consequence:
-            'Copies the content to a new DA.live site and deletes the old one. Existing links to the old name stop working.',
+            plain('Copies the content to a new DA.live site and deletes the old one. Existing links to the old name stop working.'),
         // Its `projectPath` argument is an absolute disk path — noise in a
         // dialog. The open project names the target.
         target: [],
         sessionGrant: false,
     },
     remove_block_from_library: {
-        action: 'Remove a block from the library',
+        action: plain('Remove a block from the storefront'),
         consequence:
-            'Deletes the block from the shared DA.live authoring library. Anyone authoring with it loses it.',
+            plain("Deletes the block's code from the storefront and pushes it, and takes the block out of the DA.live block list, so authors can no longer add it."),
         // `blockId`, not blockName — and the project too, since the library
         // belongs to one storefront.
         target: ['projectName', 'blockId'],
         sessionGrant: false,
     },
-    set_site_admin: {
-        action: 'Change who can administer this site',
+    remove_custom_block_library: {
+        action: plain('Remove a custom block library'),
         consequence:
-            "Grants or revokes another person's admin access to the storefront configuration.",
+            plain('Takes the library off this project, and the blocks it added out of the storefront and the DA.live block list. Blocks you changed stay, and all of them stay when the library can no longer be read.'),
+        target: ['library'],
+        sessionGrant: false,
+    },
+    set_site_admin: {
+        action: plain('Change who can administer this site'),
+        consequence:
+            plain("Grants or revokes another person's admin access to the storefront configuration."),
         // BOTH: granting and revoking are different decisions, and `admin`
         // is the one that says which.
         target: ['email', 'admin'],
@@ -491,102 +542,101 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         sessionGrant: false,
     },
     set_content_reader: {
-        action: "Change who can read this storefront's content",
+        action: plain("Change who can read this storefront's content"),
         consequence:
-            "Lets another person read the authored content on DA.live, or stops them. Their own row only.",
+            plain("Lets another person read the authored content on DA.live, or stops them. Their own row only."),
         // BOTH, as for set_site_admin: `read` says which direction.
         target: ['email', 'read'],
         // Reaches another person: no session grant.
         sessionGrant: false,
     },
     republish: {
-        action: 'Republish the storefront',
+        action: plain('Republish the storefront'),
         // The second sentence is EDS-44: after a store change the same call replaces the
         // old store's product and category pages, which the consent has to say.
         consequence:
-            'Pushes the settings, code and every page live, as the Republish button does. Visitors ' +
-            "see it within minutes. If the store changed, its product and category pages are replaced " +
-            "with the new store's.",
+            plain("Pushes the settings, code and every page live, as the Republish button does. Visitors see it within minutes. If the store changed, its product and category pages are replaced with the new store's."),
         target: [],
         // Repeatable and recoverable, and it fires several times in one flow -
         // the case a grant exists for.
         sessionGrant: true,
     },
     install_datapack: {
-        action: 'Install a datapack',
+        action: plain('Install a datapack'),
         consequence:
-            'Writes the chosen data types and what they need into the live Commerce instance, then the datapack\'s store configuration when all of it is chosen. Installing again updates or removes what the datapack made earlier of those types, keeping anything changed in the Admin. Switching to another datapack, or another version of the one this demo uses, uninstalls that one first. Takes several minutes and cannot be paused.',
-        target: ['datapackName', 'version', 'changes'],
+            plain('Writes the chosen data types and what they need into the live Commerce instance, then the datapack\'s store configuration when all of it is chosen. Installing again updates or removes what the datapack made earlier of those types, keeping anything changed in the Admin. Switching to another datapack, or another version of the one this demo uses, uninstalls that one first. Takes several minutes and cannot be paused.'),
+        target: ['datapackName', 'version', 'changes', 'added'],
+        describe: addedLines,
         sessionGrant: false,
     },
     create_datapack: {
-        action: 'Save to a datapack',
+        action: plain('Save to a datapack'),
         consequence:
-            "Saves what was picked from this project's Commerce instance into My Datapacks: a new save of the project's datapack when it is yours (the save before it is kept; older ones are deleted), else a new datapack of yours by the name given. Nothing in Commerce changes, and nothing goes into the Data Installer's shared catalog.",
+            plain("Saves what was picked from this project's Commerce instance into My Datapacks: a new save of the project's datapack when it is yours (the save before it is kept; older ones are deleted), else a new datapack of yours by the name given. Nothing in Commerce changes, and nothing goes into the Data Installer's shared catalog."),
         // The pack it writes (named only for an ACO pack). `confirmName` is the
         // proof-of-intent echo, not the target.
         target: ['datapackName', 'version'],
         sessionGrant: false,
     },
     save_store_changes_to_pack: {
-        action: 'Save Commerce changes to a datapack',
+        action: plain('Save Commerce changes to a datapack'),
         consequence:
-            "Saves this datapack as the project's Commerce instance now holds it (or, with no datapack, what was picked from Commerce) into My Datapacks: a new save of the project's datapack when it is yours (the save before it is kept; older ones are deleted), else a new datapack of yours by the name given. The datapack installed is kept as it is, and nothing in Commerce changes.",
+            plain("Saves this datapack as the project's Commerce instance now holds it (or, with no datapack, what was picked from Commerce) into My Datapacks: a new save of the project's datapack when it is yours (the save before it is kept; older ones are deleted), else a new datapack of yours by the name given. The datapack installed is kept as it is, and nothing in Commerce changes."),
         target: ['datapackName', 'version'],
         sessionGrant: false,
     },
     undo_last_save: {
-        action: 'Undo the last save of a datapack',
+        action: plain('Undo the last save of a datapack'),
         consequence:
-            "Puts the live Commerce store back to the datapack's save before the last one and deletes the last save from My Datapacks. Changes made in the Admin since are lost.",
+            plain("Puts the live Commerce store back to the datapack's save before the last one and deletes the last save from My Datapacks. Changes made in the Admin since are lost."),
         target: ['datapackName'],
         sessionGrant: false,
     },
     restore_datapack: {
-        action: 'Restore a datapack',
+        action: plain('Restore a datapack'),
         consequence:
-            'Puts the live Commerce store back to a previous state of the datapack: as it ships, or your last save or its original. Changes made in the Admin since are lost, unless you chose to save them first.',
+            plain('Puts the live Commerce store back to a previous state of the datapack: as it ships, or your last save or its original. Changes made in the Admin since are lost, unless you chose to save them first.'),
         target: ['datapackName', 'to'],
         sessionGrant: false,
     },
     update_datapack: {
-        action: 'Update a datapack',
+        action: plain('Update a datapack'),
         consequence:
-            "Writes what a newer version of the datapack changed into the live Commerce store, for the data types named (every type that changed when none are). Records you changed in the Admin are kept as they are.",
+            plain("Writes what a newer version of the datapack changed into the live Commerce store, for the data types named (every type that changed when none are). Records you changed in the Admin are kept as they are."),
         target: ['datapackName', 'dataTypes'],
         sessionGrant: false,
     },
     delete_library_datapack: {
-        action: 'Delete a datapack',
+        action: plain('Delete a datapack'),
         consequence:
-            'Deletes the datapack from My Datapacks: every save of it when the agent asked for every version, else the one version named. It cannot be brought back except by adding its file again.',
+            plain('Deletes the datapack from My Datapacks: every save of it when the agent asked for every version, else the one version named. It cannot be brought back except by adding its file again.'),
         target: ['datapackName', 'version', 'everyVersion'],
         sessionGrant: false,
     },
     rename_datapack: {
-        action: 'Rename a datapack',
+        action: plain('Rename a datapack'),
         consequence:
-            'Changes the name everyone sees for every version of this datapack in My Datapacks; its data is untouched.',
+            plain('Changes the name everyone sees for every version of this datapack in My Datapacks; its data is untouched.'),
         target: ['datapackName', 'displayName'],
         sessionGrant: false,
     },
     mark_demo_builder_datapack: {
-        action: 'Mark a Demo Builder datapack',
+        action: plain('Mark a Demo Builder datapack'),
         consequence:
-            'This datapack is listed under Demo Builder Datapacks for everyone it is shared with, and can no longer be deleted. An agent cannot take the mark off.',
+            plain('This datapack is listed under Demo Builder Datapacks for everyone it is shared with, and can no longer be deleted. An agent cannot take the mark off.'),
         target: ['datapackName', 'demoBuilder'],
         sessionGrant: false,
     },
     share_datapack: {
-        action: 'Share or stop sharing a datapack',
-        consequence: 'Shared, everyone using Demo Builder can see and install every version of this datapack, under Community Datapacks; stopped, only you can.',
+        action: plain('Share or stop sharing a datapack'),
+        consequence: plain('Shared, everyone using Demo Builder can see and install every version of this datapack, under Community Datapacks; stopped, only you can.'),
         target: ['datapackName', 'shared'],
         sessionGrant: false,
     },
     add_datapack_from_file: {
-        action: 'Add a datapack from a file',
+        action: plain('Add a datapack from a file'),
         consequence:
-            'Adds the datapack in this file to My Datapacks, private to you until you share it, with any store configuration the file carries.',
+            plain('Adds the datapack in this file to My Datapacks, private to you until you share it, with any store configuration the file carries.'),
         // Replace and Keep Both change what the call does (step-07 F1): named, each with what it does.
         target: ['path', 'update', 'saveAs'],
         describe: (args) => fileLoadChoiceLine(args),

@@ -8,6 +8,8 @@
  * @module types/commerceStore
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 // ==========================================================
 // Commerce REST API Response Types
 // ==========================================================
@@ -137,7 +139,8 @@ export interface StoreDiscoveryParams {
  */
 export type StoreDiscoveryResult =
     | { success: true; data: CommerceStoreStructure }
-    | { success: false; error: string };
+    /** `error` is for the SC; the raw words, when there are any, are in `agentDetail` and the log. */
+    | { success: false; error: PlainText; agentDetail?: string };
 
 // ==========================================================
 // Store View Product Check (EDS-46)
@@ -160,12 +163,6 @@ export interface StoreViewCodes {
  *   network or HTTP error). Never shown as a claim.
  */
 export type StoreViewProducts = 'found' | 'none' | 'no-index' | 'unknown';
-
-/**
- * The one sentence both surfaces say when a store view will show guests nothing:
- * the store pickers (wizard and Configure) and `create_project`'s answer.
- */
-export const NO_GUEST_PRODUCTS_WARNING = "Guests won't see any products in this store view.";
 
 /** Whether a check's answer is one that warrants the warning. `unknown` never does. */
 export function warnsOfNoProducts(verdict: StoreViewProducts | undefined): boolean {

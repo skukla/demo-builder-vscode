@@ -121,7 +121,14 @@ describe('a check that could not tell', () => {
         const d = deps([['catalog/price/scope', '0']]);
         (d.runCheck as jest.Mock).mockRejectedValue(new Error('socket hang up'));
         const { reports } = await previewPreparation([NO_FIX_CHECKED], {}, d);
-        expect(reports[0]).toMatchObject({ state: 'unknown', note: 'Could not check: socket hang up' });
+        expect(reports[0]).toMatchObject({ state: 'unknown', note: 'Could not check: No answer came in time.', agentDetail: ['socket hang up'] });
+    });
+
+    it('keeps the raw words on an apply too, for the log and an agent', async () => {
+        const d = deps([['catalog/price/scope', '0']]);
+        (d.runCheck as jest.Mock).mockResolvedValue({ note: 'Could not check.', agentDetail: 'Error: Commerce REST answered HTTP 503. busy' });
+        const { reports } = await applyPreparation([NO_FIX_CHECKED], {}, d);
+        expect(reports[0]).toMatchObject({ state: 'unknown', note: 'Could not check.', agentDetail: ['Error: Commerce REST answered HTTP 503. busy'] });
     });
 
     it('is "could not check" when the fix cannot preview either, with the reason', async () => {
@@ -130,7 +137,7 @@ describe('a check that could not tell', () => {
             throw new Error('Commerce answered 500 for system/config');
         });
         const { reports } = await previewPreparation(STEPS, {}, d, ['price-scope']);
-        expect(reports[0]).toMatchObject({ state: 'unknown', rejected: ['Could not read what would change: Commerce answered 500 for system/config'] });
+        expect(reports[0]).toMatchObject({ state: 'unknown', rejected: ['Could not read what would change.'], agentDetail: ['Could not read what would change: Commerce answered 500 for system/config'] });
     });
 
     it('is never skipped on apply: the fix applies from its own read', async () => {
@@ -189,7 +196,7 @@ describe('applyPreparation', () => {
             throw new Error('Commerce answered 500 for system/config');
         });
         const { reports, record } = await applyPreparation(STEPS, {}, d);
-        expect(reports[1]).toMatchObject({ state: 'rejected', rejected: ['catalog/price/scope: 0 → 1: Commerce answered 500 for system/config'] });
+        expect(reports[1]).toMatchObject({ state: 'rejected', rejected: ["Couldn't change catalog/price/scope."], agentDetail: ["Couldn't change catalog/price/scope: Commerce answered 500 for system/config"] });
         expect(reports[2].state).toBe('applied');
         expect(Object.keys(record?.steps ?? {})).toEqual(['returns']);
     });

@@ -19,6 +19,8 @@
  * DA.live IMS flow; the MCP server reads them from environment variables.
  */
 
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
+
 export const HELIX_ADMIN_URL = 'https://admin.hlx.page';
 const DEFAULT_BRANCH = 'main';
 const DEFAULT_TIMEOUT_MS = 180_000;
@@ -35,9 +37,10 @@ export interface HelixApiOptions {
     timeoutMs?: number;
 }
 
-export class HelixApiError extends Error {
-    constructor(message: string, readonly status: number) {
-        super(message);
+/** What Helix refused, in words for the SC (`plain`); the message keeps the status and Helix's words. */
+export class HelixApiError extends PlainError {
+    constructor(said: PlainText, message: string, readonly status: number) {
+        super(said, message);
         this.name = 'HelixApiError';
     }
 }
@@ -108,7 +111,7 @@ export function buildDeleteHeaders(tokens: Pick<HelixTokens, 'daLiveToken'>): Re
 async function callHelix(
     url: string,
     tokens: HelixTokens,
-    operationLabel: string,
+    operationLabel: 'Preview' | 'Publish',
     options: HelixApiOptions = {},
 ): Promise<void> {
     const response = await fetch(url, {
@@ -119,18 +122,21 @@ async function callHelix(
 
     if (response.status === 401) {
         throw new HelixApiError(
+            plain("Adobe didn't accept the sign-in. Sign in to GitHub and DA.live again, then try again."),
             `${operationLabel}: GitHub authentication failed (401). Token may be expired or lacking write access.`,
             401,
         );
     }
     if (response.status === 403) {
         throw new HelixApiError(
+            plain("Your sign-in doesn't have access to publish this site."),
             `${operationLabel}: access denied (403). Token does not have permission for this site.`,
             403,
         );
     }
     if (!response.ok) {
         throw new HelixApiError(
+            operationLabel === 'Preview' ? plain("Adobe couldn't preview the page.") : plain("Adobe couldn't publish the page."),
             `${operationLabel} failed: ${response.status} ${response.statusText}`,
             response.status,
         );
@@ -212,6 +218,7 @@ async function deleteHelixPartition(
         return false;
     }
     throw new HelixApiError(
+        plain("Adobe couldn't unpublish the page."),
         `Unpublish (${partition}) failed: ${response.status} ${response.statusText}`,
         response.status,
     );

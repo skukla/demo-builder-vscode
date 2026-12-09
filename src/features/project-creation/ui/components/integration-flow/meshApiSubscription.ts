@@ -11,6 +11,8 @@
  * @module features/project-creation/ui/components/integration-flow/meshApiSubscription
  */
 
+import type { PlainText } from '@/core/utils/plainText';
+
 /** A subscribed API as reported by the `ensure-mesh-api-subscribed` handler. */
 export interface SubscribedApi {
     code: string;
@@ -23,7 +25,7 @@ export interface SubscribedApi {
  */
 export interface EnsureResult {
     success: boolean;
-    error?: string;
+    error?: PlainText;
     code?: string;
     /** On success: the resolved+subscribed APIs. */
     data?: { apis: SubscribedApi[] };

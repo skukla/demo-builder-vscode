@@ -29,7 +29,7 @@ const stacksJson = JSON.parse(fs.readFileSync(stacksJsonPath, 'utf-8'));
 
 describe('Mesh Architecture Routing - Integration Tests', () => {
     // ==========================================================
-    // Stack-to-Mesh Resolution Tests (4 tests)
+    // Stack-to-Mesh Resolution Tests
     // ==========================================================
     describe('Stack-to-Mesh Resolution', () => {
         it('EDS-PaaS stack should resolve to eds-commerce-mesh component', () => {
@@ -86,7 +86,7 @@ describe('Mesh Architecture Routing - Integration Tests', () => {
     });
 
     // ==========================================================
-    // EDS Config.json Mesh Endpoint Tests (3 tests)
+    // EDS Config.json Mesh Endpoint Tests
     // ==========================================================
     describe('EDS Config.json Mesh Endpoints', () => {
         it('EDS frontend should use eds-config generator for config.json', () => {
@@ -131,7 +131,7 @@ describe('Mesh Architecture Routing - Integration Tests', () => {
     });
 
     // ==========================================================
-    // Full Project Creation Flow Tests (2 tests)
+    // Full Project Creation Flow Tests
     // ==========================================================
     describe('Full Project Creation Flow', () => {
         it('EDS project should clone from eds-commerce-mesh repository when mesh selected', () => {
@@ -166,7 +166,7 @@ describe('Mesh Architecture Routing - Integration Tests', () => {
     });
 
     // ==========================================================
-    // Architecture Consistency Tests (3 tests)
+    // Architecture Consistency Tests
     // ==========================================================
     describe('Architecture Consistency', () => {
         it('all stacks should have mesh available as optional dependency', () => {

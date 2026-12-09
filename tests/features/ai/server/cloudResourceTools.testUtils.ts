@@ -70,6 +70,7 @@ jest.mock('@/features/ai/server/adobeTargetStore', () => ({
     runWithAdobeTarget: jest.fn(async (fn: () => Promise<unknown>) => fn()),
 }));
 
+import { outcomeOf, type AgentOutcome } from '@/features/ai/server/agentOutcome';
 import type { McpToolSchema } from '@/features/ai/server/mcpToolServer';
 import { getGitHubServices } from '@/features/eds/handlers/edsHelpers';
 import { createMockExtensionContext } from '../../../helpers/extensionContextFake';
@@ -116,6 +117,11 @@ export function fakeServer() {
          
         async call(name: string, args?: unknown): Promise<any> {
             return JSON.parse((await tools.get(name)!(args)).content[0].text);
+        },
+
+        /** The same call, as the window reports it (`agentOutcome`). */
+        async outcome(name: string, args?: unknown): Promise<AgentOutcome> {
+            return outcomeOf(await tools.get(name)!(args));
         },
 
         /** The definition a tool was registered with. */

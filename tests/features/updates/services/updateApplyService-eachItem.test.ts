@@ -47,7 +47,7 @@ describe('applyUpdatesHeadless, told each item', () => {
     it('tells each item as it starts and as it ends, a failure with its reason', async () => {
         mockSyncFork
             .mockResolvedValueOnce({ success: true, message: 'ok' })
-            .mockResolvedValueOnce({ success: false, message: 'upstream gone' });
+            .mockResolvedValueOnce({ success: false, conflict: true, message: 'Fork has diverged' });
         const onItem = jest.fn();
 
         await applyUpdatesHeadless({ ...emptySelections(), forkSync: [forkA, forkB] }, makeCtx(), undefined, { onItem });
@@ -56,7 +56,11 @@ describe('applyUpdatesHeadless, told each item', () => {
             ['forkSync', forkA, { state: 'running' }],
             ['forkSync', forkA, { state: 'done' }],
             ['forkSync', forkB, { state: 'running' }],
-            ['forkSync', forkB, { state: 'failed', message: 'me/b: upstream gone' }],
+            ['forkSync', forkB, {
+                state: 'failed',
+                message: 'me/b: this repository has changes of its own, so it was not updated.',
+                agentDetail: 'Fork has diverged',
+            }],
         ]);
     });
 

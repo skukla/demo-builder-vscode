@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import type { StartableOperation } from '@/core/ui/hooks/useOperationRunner';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 import type { OperationChange, OperationProgressPayload } from '@/types/webviewPayloads';
 
@@ -43,7 +44,7 @@ export interface GuideRun {
     /** What the last run changed, by step id. */
     results: Record<string, OperationChange>;
     /** What Commerce refused, or why the run stopped. */
-    problem?: string;
+    problem?: PlainText;
     start: (mode: GuideRunMode, stepIds: string[]) => void;
 }
 
@@ -55,11 +56,11 @@ function titlesOf(name: string, mode: GuideRunMode, steps: SetupChecklistItem[])
     const label = steps.length === 1 ? nameOf(steps[0]) : 'the demo setup';
     // The result names the step when there is one, else the integration (walk F222).
     const thing = steps.length === 1 ? label : name;
-    if (mode === 'undo') return { title: `Undoing ${label}`, thing, failureTitle: `Couldn't Undo ${label}`, successTitle: `${label} Undone` };
+    if (mode === 'undo') return { title: `Undoing ${label}`, thing, failureTitle: plainLine`Couldn't Undo ${plainName(label)}`, successTitle: plainLine`${plainName(label)} Undone` };
     if (steps.length > 1) {
-        return { title: `Applying the Demo Setup for ${name}`, thing, failureTitle: `Couldn't Apply the Demo Setup for ${name}`, successTitle: `Demo Setup Applied for ${name}` };
+        return { title: `Applying the Demo Setup for ${name}`, thing, failureTitle: plainLine`Couldn't Apply the Demo Setup for ${plainName(name)}`, successTitle: plainLine`Demo Setup Applied for ${plainName(name)}` };
     }
-    return { title: `Applying ${label}`, thing, failureTitle: `Couldn't Apply ${label}`, successTitle: `${label} Applied` };
+    return { title: `Applying ${label}`, thing, failureTitle: plainLine`Couldn't Apply ${plainName(label)}`, successTitle: plainLine`${plainName(label)} Applied` };
 }
 
 /** The request a run sends: the steps to apply, or the one step to undo. */

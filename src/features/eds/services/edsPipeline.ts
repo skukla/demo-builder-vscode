@@ -10,10 +10,11 @@
  * 0.5. Read the storefront's code from the SC's repository, for the paths it loads
  *    (gated by skipContent; EDS-40). Failing, the copy uses the fixed lists
  * 1. Copy DA.live content from source (gated by skipContent)
- * 2. Create block library from component-definition.json
- * 3. Apply EDS settings (AEM Assets, Universal Editor config)
+ * 2. Build the block library from the storefront's code and the package's content
+ * 3. Apply EDS settings (AEM Assets binding, editor row)
  * 4. Purge CDN cache (conditional)
  * 5. Publish content to CDN
+ * 5.4. Give the copied sitemap's rows each published page's own image (EDS-75)
  * 5.5. Publish the sheets step 1 copied, by path (step 5 publishes pages only)
  * 6. Publish block library paths
  * 7. Unpublish the pages Helix still has published that steps 5-6 did not publish,
@@ -25,10 +26,12 @@
  * @module features/eds/services/edsPipeline
  */
 
+import { buildStorefrontBlockLibrary } from './blockLibrary/storefrontBlockLibrary';
 import { failedTargets, publishBrandAssets } from './brandAssetPublisher';
 import { prewarmCatalog } from './catalogPrewarmService';
 import { contentIndexUrl } from './contentIndex';
 import type { DaLiveContentOperations } from './daLive/daLiveContentOperations';
+import { refreshOwnSitemapImages, wroteOwnSitemap } from './daLive/daLiveOwnSitemapImages';
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import type { HelixService } from './helix/helixService';
 import { applyBlockCodePatches } from './patches/codePatchPipelineHelpers';
@@ -41,7 +44,9 @@ import {
 } from './storefront/leftoverPages';
 import { carriedWebPaths, findMissingPages } from './storefront/missingPages';
 import { readStorefrontCodePaths } from './storefrontCodeReader';
-import { DaLiveAuthError, DaLiveError, type EdsPipelineProgressCallback } from './types';
+import { DaLiveAuthError, type EdsPipelineProgressCallback } from './types';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 import { STOREFRONT_JOBS, countLine, itemCount, jobLine } from '@/core/utils/storefrontJobs';
 import type { Project } from '@/types/base';
 import type { BrandAssetsConfig, ContentPatchSource, CodePatchSource } from '@/types/demoPackages';
@@ -76,8 +81,6 @@ export interface EdsPipelineParams {
     repoName: string;
     daLiveOrg: string;
     daLiveSite: string;
-    templateOwner: string;
-    templateRepo: string;
 
     // Content management
     /**
@@ -113,9 +116,13 @@ export interface EdsPipelineParams {
 
     // Block library
     includeBlockLibrary?: boolean;
-    blockCollectionIds?: string[];
-    /** DA.live content sources for block library doc pages (.da/library/blocks/) */
-    libraryContentSources?: Array<{ org: string; site: string }>;
+    /**
+     * The block libraries the storefront has (`projectBlockLibraries`); their
+     * content sites are where the block library looks for examples of their blocks.
+     */
+    blockLibraries?: string[];
+    /** An added demo's content site: example pages for every block (D20). */
+    demoContentSource?: { org: string; site: string };
     /**
      * Publish only these blocks' doc pages, and the block list itself. For a caller
      * that knows which blocks it just added (Configure's block libraries): the other
@@ -170,7 +177,15 @@ export interface EdsPipelineResult {
     success: boolean;
     contentFilesCopied: number;
     libraryPaths: string[];
-    error?: string;
+    /**
+     * The blocks whose DA.live example is still a placeholder after the block-library step
+     * (EDS-71 step 4c); callers record them (`writeBlocksNeedingExamples`). Absent when the
+     * step did not run or did not write the list.
+     */
+    blocksNeedingExamples?: string[];
+    /** On a failure: which step failed, for the SC. The raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
     /** Aggregated patch report (content + code). Callers pass it to
      *  `reportUnapplied(report, logger, vscode.window.showWarningMessage)`
      *  to surface unapplied patches via a single toast (one per create/reset,
@@ -185,7 +200,7 @@ export interface EdsPipelineResult {
      * card, the reset's warnings and the agent's caveats all read this one list, so a new
      * warning is one `warnTheSc` call in its step. Empty when there is nothing to say.
      */
-    warnings: string[];
+    warnings: PlainText[];
 }
 
 // ==========================================================
@@ -290,8 +305,10 @@ async function pipelineClearContent(
         },
     );
 
+    // The step's `failed` says what failed; the cause rides along when it is known.
     if (!clearResult.success) {
-        throw new Error(`Content clear failed: ${clearResult.error}`);
+        const { said, error = 'Content clear failed' } = clearResult;
+        throw said ? new PlainError(said, error) : new Error(error);
     }
 
     logger.info(`[EdsPipeline] Cleared ${clearResult.deletedCount} files`);
@@ -371,7 +388,7 @@ async function pipelineCopyContent(
     );
 
     if (!contentResult.success) {
-        throw new Error(`Content copy failed: ${contentResult.failedFiles.length} files failed`);
+        throw new PlainError(plainLine`Content copy failed: ${contentResult.failedFiles.length} files failed`);
     }
 
     logger.info(`[EdsPipeline] Content populated: ${contentResult.totalFiles} files`);
@@ -465,28 +482,16 @@ async function pipelinePublishContent(
 }
 
 /**
- * Step 2: configure the block library.
- *
- * Copies block doc pages from library content sources (DA.live API, 403-tolerant),
- * then builds the authoring library from the template (or the user's repo, per the
- * load-bearing `blockCollectionIds` routing). Returns the resulting library paths.
+ * Step 2: build the block library from the storefront's code and the package's content
+ * (`buildStorefrontBlockLibrary`, the one door). Returns the library paths to publish.
  */
 async function pipelineConfigureBlockLibrary(
     services: EdsPipelineServices,
     params: EdsPipelineParams,
     onProgress?: EdsPipelineProgressCallback,
-): Promise<{ paths: string[]; emptyPalette?: string }> {
+): Promise<{ paths: string[]; emptyPalette?: PlainText; needsExample?: string[] }> {
     const { daLiveContentOps, githubFileOps, logger } = services;
-    const {
-        repoOwner,
-        repoName,
-        daLiveOrg,
-        daLiveSite,
-        templateOwner,
-        templateRepo,
-        blockCollectionIds,
-        libraryContentSources,
-    } = params;
+    const { daLiveOrg, daLiveSite } = params;
 
     onProgress?.({
         operation: 'block-library',
@@ -496,38 +501,17 @@ async function pipelineConfigureBlockLibrary(
         subMessage: `${daLiveOrg}/${daLiveSite}`,
     });
 
-    // Copy block doc pages from library content sources via DA.live API.
-    // This works for orgs the user owns (has DA.live auth on). For
-    // third-party orgs (403), we log a warning and fall back to CDN-based
-    // copy inside createBlockLibraryFromTemplate.
-    if (libraryContentSources?.length) {
-        await copyLibraryDocPages(
-            daLiveContentOps,
-            libraryContentSources,
+    const libResult = await buildStorefrontBlockLibrary(
+        { blockLibOps: daLiveContentOps.blockLibOps, files: githubFileOps, fetchImpl: fetch, logger },
+        {
             daLiveOrg,
             daLiveSite,
-            logger,
-        );
-    }
-
-    // Load-bearing: truthy `blockCollectionIds` (including the empty
-    // array `[]`) routes the comp-def read to the USER's repo so any
-    // MCP-promoted blocks survive a destructive rebuild. `undefined`
-    // falls back to the template repo (initial setup / template-only
-    // refresh). Do NOT change this to `blockCollectionIds?.length`
-    // — RefreshBlockLibraryCommand passes `[]` deliberately as the
-    // "rebuild from user repo" signal. See src/commands/refreshBlockLibrary.ts.
-    const compDefOwner = blockCollectionIds ? repoOwner : templateOwner;
-    const compDefRepo = blockCollectionIds ? repoName : templateRepo;
-
-    const libResult = await daLiveContentOps.blockLibOps.createBlockLibraryFromTemplate(
-        daLiveOrg,
-        daLiveSite,
-        compDefOwner,
-        compDefRepo,
-        (owner, repo, path) => githubFileOps.getFileContent(owner, repo, path),
-        libraryContentSources,
-        blockCollectionIds,
+            repo: { owner: params.repoOwner, repo: params.repoName },
+            contentSource: params.contentSource,
+            accountContentSource: params.accountContentSource,
+            blockLibraries: params.blockLibraries ?? [],
+            demoSite: params.demoContentSource,
+        },
     );
 
     if (libResult.blocksCount > 0) {
@@ -537,51 +521,14 @@ async function pipelineConfigureBlockLibrary(
             message: jobLine(STOREFRONT_JOBS.buildingBlockLibrary, itemCount(libResult.blocksCount, 'block')),
         });
     }
+    const { paths, needsExample } = libResult;
     // The palette will be empty (EDS-38): the step warns the SC with it.
     if (!libResult.success && libResult.error) {
         logger.warn(`[EdsPipeline] ${libResult.error}`);
-        return { paths: libResult.paths, emptyPalette: libResult.error };
+        return { paths, emptyPalette: libResult.error, needsExample };
     }
 
-    return { paths: libResult.paths };
-}
-
-/**
- * Copy block doc pages from library content sources via the DA.live API.
- *
- * Works for orgs the user owns (has DA.live auth on). For third-party orgs the
- * API returns 403 — that's tolerated and logged, since the CDN-based fallback
- * inside createBlockLibraryFromTemplate handles those sources. Any other error
- * is propagated.
- */
-async function copyLibraryDocPages(
-    daLiveContentOps: DaLiveContentOperations,
-    libraryContentSources: Array<{ org: string; site: string }>,
-    daLiveOrg: string,
-    daLiveSite: string,
-    logger: Logger,
-): Promise<void> {
-    for (const libSource of libraryContentSources) {
-        try {
-            logger.info(
-                `[EdsPipeline] Copying block doc pages from ${libSource.org}/${libSource.site}`,
-            );
-            await daLiveContentOps.copyOps.copyContent(
-                { org: libSource.org, site: libSource.site, path: '.da/library/blocks' },
-                { org: daLiveOrg, site: daLiveSite, path: '.da/library/blocks' },
-                { recursive: true },
-            );
-        } catch (error) {
-            // 403 = no auth on source org — CDN fallback will handle it
-            if (error instanceof DaLiveError && error.statusCode === 403) {
-                logger.info(
-                    `[EdsPipeline] No DA.live access to ${libSource.org}/${libSource.site}, will use CDN fallback`,
-                );
-            } else {
-                throw error; // Unexpected error — propagate
-            }
-        }
-    }
+    return { paths, needsExample };
 }
 
 // ==========================================================
@@ -604,8 +551,10 @@ interface PipelineContext {
     /** Everything else step 1 copied, as web paths; step 7.5 looks for these too. */
     carriedPaths: string[];
     /** The sentences for the SC so far (EDS-55); see {@link EdsPipelineResult.warnings}. */
-    warnings: string[];
+    warnings: PlainText[];
     libraryPaths: string[];
+    /** See {@link EdsPipelineResult.blocksNeedingExamples}; step 2 sets it. */
+    blocksNeedingExamples?: string[];
     patchReport: PatchReport;
     /** What step 5 published; undefined when it did not run or did not say. */
     republishedPages?: string[];
@@ -638,6 +587,7 @@ interface PipelineStepEnv {
  *   with `failureLog` and moves on). The default is abort: the throw reaches
  *   the orchestrator's single catch, which keeps the one special case —
  *   `DaLiveAuthError` re-thrown so callers can offer re-authentication.
+ * - `failed` is what the SC reads when the step stops the run, without its full stop.
  * - `skipLog` preserves the exact "skipped" log lines the old orchestrator
  *   printed for the two steps that had them.
  */
@@ -647,13 +597,18 @@ interface PipelineStep {
     skipLog?: string;
     onError?: 'continue';
     failureLog?: string;
+    failed?: PlainText;
     run: (env: PipelineStepEnv) => Promise<void>;
 }
+
+/** A step with no `failed` of its own never stops the run; this covers one that ever did. */
+const CONTENT_NOT_FINISHED = plain("The storefront's content couldn't be finished");
 
 const PIPELINE_STEPS: PipelineStep[] = [
     // Step 0: Clear Existing Content (if requested)
     {
         name: 'clear-content',
+        failed: plain("The old content couldn't be deleted from DA.live"),
         when: ({ params }) => params.clearExistingContent,
         run: ({ params, services, onProgress }) =>
             pipelineClearContent(
@@ -676,6 +631,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 1: Content Copy
     {
         name: 'copy-content',
+        failed: plain("The content couldn't be copied to DA.live"),
         when: ({ params }) => !params.skipContent,
         skipLog: 'Skipping content copy (skipContent=true)',
         run: async ({ params, services, ctx, onProgress }) => {
@@ -707,10 +663,12 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 2: Block Library
     {
         name: 'block-library',
+        failed: plain("The block library couldn't be built"),
         when: ({ params }) => params.includeBlockLibrary,
         run: async (env) => {
             const library = await pipelineConfigureBlockLibrary(env.services, env.params, env.onProgress);
             env.ctx.libraryPaths = library.paths;
+            env.ctx.blocksNeedingExamples = library.needsExample;
             if (library.emptyPalette) warnTheSc(env, 'block-library', library.emptyPalette);
         },
     },
@@ -724,6 +682,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // helper.
     {
         name: 'block-code-patches',
+        failed: plain("Demo Builder's fixes couldn't be applied to the storefront's blocks"),
         run: ({ params, services, ctx }) =>
             pipelineApplyBlockCodePatches(
                 services.githubFileOps,
@@ -742,6 +701,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // behavior-identical. Skipped silently when the package declares none.
     {
         name: 'brand-assets',
+        failed: plain("The brand's files couldn't be added to the storefront"),
         run: ({ params, services }) =>
             pipelineApplyBrandAssets(
                 services.githubFileOps,
@@ -754,6 +714,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 3: EDS Settings
     {
         name: 'eds-settings',
+        failed: plain("The DA.live settings couldn't be applied"),
         run: async ({ params, services, onProgress }) => {
             onProgress?.({
                 operation: 'eds-settings',
@@ -773,6 +734,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 4: Cache Purge
     {
         name: 'cache-purge',
+        failed: plain("The site's cache couldn't be refreshed"),
         when: ({ params }) => params.purgeCache,
         run: async ({ params, services, onProgress }) => {
             onProgress?.({
@@ -786,6 +748,7 @@ const PIPELINE_STEPS: PipelineStep[] = [
     // Step 5: Content Publish
     {
         name: 'content-publish',
+        failed: plain("The pages couldn't be published"),
         when: ({ params }) => !params.skipPublish,
         skipLog: 'Skipping content publish (skipPublish=true)',
         run: async ({ params, services, ctx, onProgress }) => {
@@ -807,6 +770,23 @@ const PIPELINE_STEPS: PipelineStep[] = [
                 services.logger,
                 onProgress,
             );
+        },
+    },
+    // Step 5.4: the sitemap's images. A copied page can serve its image under a new
+    // name, known only once the page is published, so each sitemap row takes its
+    // page's own og:image here, before step 5.5 publishes the sheet (EDS-75).
+    // Non-fatal: the sitemap is written and published either way.
+    {
+        name: 'sitemap-images',
+        when: ({ params, ctx }) => !params.skipPublish && wroteOwnSitemap(ctx.sheetPaths),
+        onError: 'continue',
+        failureLog: 'Sitemap image refresh failed',
+        run: async ({ params, services }) => {
+            const { updated, written } = await refreshOwnSitemapImages(
+                { apiClient: services.daLiveContentOps.apiClient, logger: services.logger },
+                { org: params.daLiveOrg, site: params.daLiveSite },
+            );
+            services.logger.info(`[EdsPipeline] Sitemap images: ${updated} updated, written: ${written}`);
         },
     },
     // Step 5.5: Sheet Publish — the sheets step 1 copied. Step 5 publishes .html
@@ -902,13 +882,15 @@ async function pipelinePublishSheets({ params, services, ctx, onProgress }: Pipe
 }
 
 /**
- * The library paths to publish: all of them, or the block list and the named blocks'
- * doc pages (`publishLibraryBlocksOnly`).
+ * The library paths to publish: all of them, or the block list, Adobe's templates (a
+ * storefront built before the library had them has none live yet) and the named
+ * blocks' doc pages (`publishLibraryBlocksOnly`).
  */
 function libraryPathsToPublish(paths: string[], onlyBlocks: string[] | undefined): string[] {
     if (!onlyBlocks) return paths;
     const wanted = new Set(onlyBlocks.map((id) => `/.da/library/blocks/${id}`));
-    return paths.filter((path) => path === '/.da/library/blocks.json' || wanted.has(path));
+    return paths.filter((path) => path === '/.da/library/blocks.json'
+        || path.startsWith('/.da/library/templates') || wanted.has(path));
 }
 
 /**
@@ -1003,7 +985,7 @@ async function pipelineUnpublishLeftovers({ params, services, ctx, onProgress }:
 function warnTheSc(
     env: Pick<PipelineStepEnv, 'ctx' | 'onProgress'>,
     operation: string,
-    sentence: string,
+    sentence: PlainText,
 ): void {
     env.ctx.warnings.push(sentence);
     env.onProgress?.({ operation, message: `⚠️ ${sentence}` });
@@ -1119,6 +1101,7 @@ export async function executeEdsPipeline(
     };
     const env: PipelineStepEnv = { params: resolved, services, ctx, onProgress };
     const { logger } = services;
+    let failed = CONTENT_NOT_FINISHED;
 
     try {
         for (const step of PIPELINE_STEPS) {
@@ -1129,7 +1112,10 @@ export async function executeEdsPipeline(
             try {
                 await step.run(env);
             } catch (error) {
-                if (step.onError !== 'continue') throw error;
+                if (step.onError !== 'continue') {
+                    failed = step.failed ?? failed;
+                    throw error;
+                }
                 logger.warn(
                     `[EdsPipeline] ${step.failureLog ?? `${step.name} failed`}: ${(error as Error).message}`,
                 );
@@ -1140,6 +1126,9 @@ export async function executeEdsPipeline(
             success: true,
             contentFilesCopied: ctx.contentFilesCopied,
             libraryPaths: ctx.libraryPaths,
+            ...(ctx.blocksNeedingExamples
+                ? { blocksNeedingExamples: ctx.blocksNeedingExamples }
+                : {}),
             patchReport: ctx.patchReport,
             ...(ctx.leftoverPages ? { leftoverPages: ctx.leftoverPages } : {}),
             warnings: ctx.warnings,
@@ -1155,7 +1144,8 @@ export async function executeEdsPipeline(
             contentFilesCopied: ctx.contentFilesCopied,
             libraryPaths: ctx.libraryPaths,
             patchReport: ctx.patchReport,
-            error: errorMessage,
+            error: failureSentence(failed, error),
+            ...agentDetailOf(error),
             warnings: ctx.warnings,
         };
     }

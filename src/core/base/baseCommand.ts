@@ -3,7 +3,9 @@ import * as vscode from 'vscode';
 import { createWorkingProjectStateManager } from '@/core/state/workingProjectStateManager';
 import { hasActivePhaseSinks, reportPhase } from '@/core/utils/agentPhaseChannel';
 import { DisposableStore } from '@/core/utils/disposableStore';
+import type { PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { showPlainError, showPlainWarning } from '@/core/vscode/plainNotice';
 import { showSelfClosingNotice } from '@/core/vscode/selfClosingNotice';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
@@ -136,14 +138,14 @@ export abstract class BaseCommand implements vscode.Disposable {
         );
     }
 
-    protected async showError(message: string, error?: Error): Promise<void> {
+    protected async showError(message: PlainText, error?: Error): Promise<void> {
         this.logger.error(`${message}: ${error?.message || 'Unknown error'}`);
-        await vscode.window.showErrorMessage(message, 'OK');
+        await showPlainError(message, 'OK');
     }
 
-    protected async showWarning(message: string): Promise<void> {
+    protected async showWarning(message: PlainText): Promise<void> {
         this.logger.warn(message);
-        await vscode.window.showWarningMessage(message, 'OK');
+        await showPlainWarning(message, 'OK');
     }
 
     protected async showInfo(message: string): Promise<void> {

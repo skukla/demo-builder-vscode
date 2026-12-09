@@ -33,14 +33,15 @@
  * deletion) live in `consoleProjectTeardownEvents.ts`.
  */
 
-import { explainMissingDeveloperAccess } from './authenticationErrorFormatter';
-import { errorMessage, teardownEventEntities } from './consoleProjectTeardownEvents';
+import { INVALID_PROJECT_ID } from './authenticationErrors';
+import { errorMessage, failedItem, teardownEventEntities } from './consoleProjectTeardownEvents';
 import type { IoEventsClient } from './ioEventsClient';
 import type { EventsAuth } from './ioEventsTransport';
 import { NOT_PROJECT_OWNER_MESSAGE } from './projectOwnership';
 import type { WorkspaceS2SCredentialIds } from './types';
 import { getLogger } from '@/core/logging/debugLogger';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import { validateOrgId, validateProjectId } from '@/core/validation/validators/AdobeResourceValidator';
 
 /** Progress steps reported to `onProgress`. */
@@ -123,7 +124,15 @@ export interface TeardownItem {
     label?: string;
     workspaceName?: string;
     outcome: 'deleted' | 'skipped' | 'failed';
+    /** Why it failed, Adobe's own words included: for an agent and the log. */
     error?: string;
+    /** Why it failed in our words, when the cause is known: what the SC reads. */
+    said?: PlainText;
+}
+
+/** What an item is called: a workspace by its own name, the rest by their label; an id only when there is none. */
+export function teardownItemName(item: TeardownItem): string {
+    return (item.kind === 'workspace' ? item.workspaceName : item.label) ?? item.id;
 }
 
 /** Overall teardown result. */
@@ -158,22 +167,25 @@ function buildResult(items: TeardownItem[], projectDeleted: boolean): ConsolePro
 
 /**
  * Refuse ids that are not Adobe resource ids: they flow into Console and Events API
- * paths. Returns the failed item's error, or undefined when both are valid.
+ * paths. Returns why the item failed, or undefined when both are valid.
  */
-function invalidTargetError(target: TeardownTarget): string | undefined {
+function invalidTargetError(target: TeardownTarget): Pick<TeardownItem, 'error' | 'said'> | undefined {
     try {
         validateOrgId(target.orgId);
         validateProjectId(target.projectId);
         return undefined;
     } catch (error) {
-        return `Invalid Adobe resource ID: ${errorMessage(error)}`;
+        return { error: `Invalid Adobe resource ID: ${errorMessage(error)}`, said: INVALID_PROJECT_ID };
     }
 }
 
 /** Refuse a project the signed-in person did not create; undefined when they did. */
-async function notOwnerError(deps: TeardownDeps, target: TeardownTarget): Promise<string | undefined> {
+async function notOwnerError(
+    deps: TeardownDeps,
+    target: TeardownTarget,
+): Promise<Pick<TeardownItem, 'error' | 'said'> | undefined> {
     const owned = await deps.isProjectOwner({ orgId: target.orgId, projectId: target.projectId });
-    return owned ? undefined : NOT_PROJECT_OWNER_MESSAGE;
+    return owned ? undefined : { error: NOT_PROJECT_OWNER_MESSAGE, said: NOT_PROJECT_OWNER_MESSAGE };
 }
 
 /** Clear the Console selection for a deleted project; a failure is logged and never thrown. */
@@ -207,8 +219,7 @@ async function prepareTeardown(
             kind: 'project',
             id: target.projectId,
             label: target.projectTitle,
-            outcome: 'failed',
-            error: `Could not prepare the teardown: ${errorMessage(error)}`,
+            ...failedItem(error, plain('Could not prepare the teardown')),
         });
         return undefined;
     }
@@ -269,20 +280,19 @@ function skipAllWorkspaces(items: TeardownItem[], workspaces: ConsoleWorkspace[]
  *
  * @see https://developer.adobe.com/developer-console/docs/guides/projects/
  */
-const UNPREEMPTED_DELETE_BLOCKERS =
-    'Adobe does not say which condition blocked the delete. Two it could be, ' +
-    'neither of which this teardown can check for you: an App Builder app ' +
-    'submitted for approval (Pending or Published) — revoke the published app, ' +
-    'then retry; or a workspace whose Runtime namespace exposes a shared package.';
+const UNPREEMPTED_DELETE_BLOCKERS = plain(
+    'Adobe does not say which condition blocked the delete. Two it could be, neither of which this teardown can check for you: an App Builder app submitted for approval (Pending or Published) — revoke the published app, then retry; or a workspace whose Runtime namespace exposes a shared package.',
+);
 
 /**
  * The raw Console error, plus what it declines to tell you — or, when the refusal
  * names its cause (a project read-only for this person, AB-18), that cause in plain
  * words instead of the blockers that apply only when Adobe names none.
  */
-function explainDeleteFailure(error: unknown): string {
-    const raw = errorMessage(error);
-    return `${raw} — ${explainMissingDeveloperAccess(raw) ?? UNPREEMPTED_DELETE_BLOCKERS}`;
+function explainDeleteFailure(error: unknown): Pick<TeardownItem, 'outcome' | 'error' | 'said'> {
+    const failed = failedItem(error);
+    const said = failed.said ?? UNPREEMPTED_DELETE_BLOCKERS;
+    return { ...failed, error: `${failed.error} — ${said}`, said };
 }
 
 /** Step 4: delete the Console project (only reached with zero failed items). */
@@ -305,8 +315,7 @@ async function deleteProject(
             kind: 'project',
             id: target.projectId,
             label: target.projectTitle,
-            outcome: 'failed',
-            error: explainDeleteFailure(error),
+            ...explainDeleteFailure(error),
         });
         return buildResult(items, false);
     }
@@ -338,7 +347,7 @@ export async function teardownConsoleProject(
 
     const refused = invalidTargetError(target) ?? (await notOwnerError(deps, target));
     if (refused) {
-        items.push({ kind: 'project', id: target.projectId, label: target.projectTitle, outcome: 'failed', error: refused });
+        items.push({ kind: 'project', id: target.projectId, label: target.projectTitle, outcome: 'failed', ...refused });
         return buildResult(items, false);
     }
 

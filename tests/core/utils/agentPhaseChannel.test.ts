@@ -13,10 +13,11 @@ import {
     withPhaseSinks,
     type HandBack,
 } from '@/core/utils/agentPhaseChannel';
+import { plain } from '@/core/utils/plainText';
 
 const INSTALL: HandBack = {
-    title: 'install the AEM Code Sync GitHub App on acme/shop',
-    detail: 'The run resumes by itself once it is installed.',
+    title: plain('install the AEM Code Sync GitHub App on acme/shop'),
+    detail: plain('The run resumes by itself once it is installed.'),
     action: { label: 'Install App', url: 'https://github.com/apps/aem-code-sync/installations/new' },
 };
 

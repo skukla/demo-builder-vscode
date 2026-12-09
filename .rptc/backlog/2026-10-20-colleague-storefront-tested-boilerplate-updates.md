@@ -5,14 +5,16 @@ area: eds
 parent: EDS-13
 needs: []
 value: high
-status: active
+status: gated
+plan: colleague-storefront-tested-boilerplate-updates
+waiting-on: the owner's live Apply onto a throwaway storefront (release row 1.18)
 ---
 
 # A colleague's storefront gets the tested boilerplate updates too, when it qualifies
 
 Filed 2026-10-20, owner: "Is there any way to ensure that a storefront built from a
 colleague's code could receive the same updates if it met the right requirements?"
-Plan: `.rptc/plans/colleague-storefront-tested-boilerplate-updates/`.
+Plan: `.rptc/complete/colleague-storefront-tested-boilerplate-updates/`.
 
 ## Why
 
@@ -73,16 +75,17 @@ storefronts that are not forks but meet the requirements above.
 
 ## Shipped so far
 
-- 2026-10-20  refactor(updates): keep two boilerplate lookup types private; check tests assert outcomes, not log wording (`91846359a`)
-- 2026-10-20  docs(updates): the two tracks a colleague's storefront follows, and what was built (`70952bd29`)
-- 2026-10-20  feat(updates): keep a colleague's storefront's Adobe base true through reset, their updates and a save (`cd06e7e00`)
-- 2026-10-20  feat(updates): apply the Adobe boilerplate update, and say where an added demo's Adobe code stands (`0fc23afbc`)
-- 2026-10-20  feat(updates): check for, and list, the Adobe boilerplate update on a colleague's storefront (`1759506b0`)
-- 2026-10-20  feat(updates): find the Adobe commit a colleague's storefront was built from (`c3c454542`)
-- 2026-10-20  docs(backlog): EDS-56 owner decisions, and where the description file lives (`69fb06c64`)
-- 2026-10-20  docs(backlog): EDS-56, tested boilerplate updates for a qualifying colleague's storefront, with its plan (`ba3da9ac8`)
+- 2026-10-20  refactor(updates): keep two boilerplate lookup types private; check tests assert outcomes, not log wording (`734261e90`)
+- 2026-10-20  docs(updates): the two tracks a colleague's storefront follows, and what was built (`a85dc3381`)
+- 2026-10-20  feat(updates): keep a colleague's storefront's Adobe base true through reset, their updates and a save (`a282d0a65`)
+- 2026-10-20  feat(updates): apply the Adobe boilerplate update, and say where an added demo's Adobe code stands (`4fbc0abe0`)
+- 2026-10-20  feat(updates): check for, and list, the Adobe boilerplate update on a colleague's storefront (`eeb9800c0`)
+- 2026-10-20  feat(updates): find the Adobe commit a colleague's storefront was built from (`d304b1f91`)
+- 2026-10-20  docs(backlog): EDS-56 owner decisions, and where the description file lives (`0976e7c5a`)
+- 2026-10-20  docs(backlog): EDS-56, tested boilerplate updates for a qualifying colleague's storefront, with its plan (`342ca79ea`)
 - 2026-10-30  fix(updates): a storefront update no longer clashes with Demo Builder's own pieces, and a stop changes nothing (`780840113`)
-- 2026-10-30  fix(updates): the local-copy row names no file (`c1f7cf320`)
-- 2026-10-30  feat(updates): tell the SC when their AI finishes or drops a storefront fix (`d0917eba2`)
-- 2026-10-30  fix(updates): say when a fix with AI goes live by the approvals setting (`ab697244e`)
-- 2026-10-30  Merge parity/g6-update-own-pieces: an update never clashes with Demo Builder's own pieces, and a stop changes nothing (`403a18d08`)
+- 2026-10-30  fix(updates): the local-copy row names no file (`3a0294788`)
+- 2026-10-30  feat(updates): tell the SC when their AI finishes or drops a storefront fix (`b588ff656`)
+- 2026-10-30  fix(updates): say when a fix with AI goes live by the approvals setting (`4eda594a6`)
+- 2026-10-30  Merge parity/g6-update-own-pieces: an update never clashes with Demo Builder's own pieces, and a stop changes nothing (`891a5e36d`)
+- 2026-11-21  Reconciled 2026-11-21: all 13 commits are in v1.0.0-beta.153 and plan steps 01-07 are built. Left: release row 1.18, a live Apply onto a real throwaway storefront (a cloud write the owner runs).

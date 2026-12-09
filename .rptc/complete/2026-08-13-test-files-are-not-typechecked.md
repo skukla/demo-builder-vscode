@@ -9,9 +9,9 @@ priority: high
 
 # Nothing in this repo typechecks test files
 
-> ## ✅ SHIPPED — 802 (naive) / 711 (real config) → **0**, 2026-08-14 (develop `b1d6411f`)
+> ## ✅ SHIPPED — 802 (naive) / 711 (real config) → **0**, 2026-08-14 (develop `1e7d9b19`)
 >
-> Twelve commits, `f49ab5e2..b1d6411f`. `tsconfig.test.json` + `npm run typecheck:tests`
+> Twelve commits, `9e6e5ac2..1e7d9b19`. `tsconfig.test.json` + `npm run typecheck:tests`
 > now hold the test tree at 0 errors, wired into CI (`.github/workflows/ci.yml`,
 > "Typecheck tests" step) and into the `gate` skill (§3 inner loop + §6 pre-push).
 > Full suite green after every slice: **998 suites / 12,803 tests** (one FEWER than the
@@ -37,7 +37,7 @@ priority: high
 
 *(Original text below, kept as filed. The banner above supersedes its counts.)*
 
-> ## ⏳ IN PROGRESS — 711 → 336 as of 2026-08-13 (develop `7b9729f4`)
+> ## ⏳ IN PROGRESS — 711 → 336 as of 2026-08-13 (develop `929a9ee5`)
 >
 > `tsconfig.test.json` + `npm run typecheck:tests` exist (note the trap found while adding
 > them: a `test:typecheck` script already existed and typechecks ONLY `src/`). Eight commits,
@@ -49,7 +49,7 @@ priority: high
 > property-access (36), logger/CommandResult interface drift (~99), wizard prop drift (~76).
 > Also: one `src/` fix (fileWatcher's literal-typed timeout param), three retirement-guard
 > tests rewritten as `'field' in result` so they typecheck AND still bite, and real findings —
-> tests calling `getPluginNodeVersions` with a parameter deleted in `07bb26b8`, retitled.
+> tests calling `getPluginNodeVersions` with a parameter deleted in `d006871c`, retitled.
 >
 > **Remaining 336** (`npx tsc -p tsconfig.test.json`): the partial-fixture long tail —
 > TS2741 (~105), TS2345 (~65), TS2322 (~43), TS2739 (~31), fixture-shaped TS2352 casts (26),

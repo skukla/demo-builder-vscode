@@ -139,6 +139,11 @@ describe('create_project_from_file — the file is checked before anything is cr
         expect(res.error).toMatch(message);
         expect(buildProjectConfig).not.toHaveBeenCalled();
         expect(executeProjectCreation).not.toHaveBeenCalled();
+        // AI-89: the window used to say "done" after each of these.
+        expect(await toolServer().outcome({ projectName: 'new-demo', confirm: true, ...args() })).toMatchObject({
+            kind: 'failed',
+            said: "The project's file can't be used.",
+        });
     });
 
     it('refuses a file over the size cap without parsing it', async () => {
@@ -259,7 +264,7 @@ describe('create_project_from_file — a headless file reaches creation whole', 
             ],
         });
         // The addon's key and the mesh's key, read from components.json. The stack's
-        // own components are not resolvable here: the shared stub knows only the two
+        // own components are not resolvable here: the shared stub knows only the
         // EDS stacks (see the EDS suite below for a backend's key).
         expect(res.stillNeeded.credentials).toEqual([
             { component: COMPONENT_IDS.HEADLESS_COMMERCE_MESH, key: 'ADOBE_CATALOG_API_KEY' },
@@ -331,6 +336,17 @@ describe('create_project_from_file — an Edge Delivery file', () => {
 
         expect(await create()).toMatchObject({ needsAuth: 'github' });
         expect(storefrontSetup).not.toHaveBeenCalled();
+    });
+
+    // AI-85: files hold no prompts now. One exported before that does, and still imports.
+    it('imports an older file that holds prompts, and says they were left out', async () => {
+        const older = { ...V2_EDS, aiPrompts: [{ id: 'p', title: 'Theirs', prompt: 'p' }] };
+        const filePath = write('older.project.demo-builder.json', older);
+
+        const res = await toolServer().call({ projectName: 'new-storefront', filePath, confirm: true, ...RECEIVER });
+
+        expect(res).toMatchObject({ created: true });
+        expect(res.fromFile.notApplied.map((n: { field: string }) => n.field)).toEqual(['title', 'aiPrompts']);
     });
 
     it('names the backend credential the new project still needs, and what it left out', async () => {

@@ -64,7 +64,7 @@ Two surfaces read the wrong answer:
    only when `DEMO_BUILDER_PROJECTS_DIR` changed after the project was created), the
    lingering stale file wins over the discovery sweep and the dashboard AI badge
    reads `demo-builder · error` **while a live server sits one branch away**. That is
-   the failure `26937e42` fixed, returning through a different door.
+   the failure `b482ae73` fixed, returning through a different door.
 
 ## Why it was not fixed inline
 

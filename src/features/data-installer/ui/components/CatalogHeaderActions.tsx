@@ -115,7 +115,9 @@ function useClearArrivalOpens(
 export function CatalogHeaderActions(props: CatalogHeaderActionsProps): React.JSX.Element {
     const { onCatalogChanged, save, mySaves, ownNames, clearRequest, onClearRequestTaken, onInstall } = props;
     const [open, setOpen] = useState<Open>(null);
-    const { clear, clearInstance, running, progressWindow } = useClearDemoData(onCatalogChanged);
+    // Clear Again on a Clear the store refused: the same window, asking afresh.
+    const clearAgain = useCallback((window: 'clear' | 'instance'): void => setOpen(window), []);
+    const { clear, clearInstance, running, progressWindow } = useClearDemoData(onCatalogChanged, clearAgain);
     useClearArrivalOpens(save !== undefined, clearRequest, onClearRequestTaken, setOpen);
     // A Clear window stays until the run begins, so a refusal for an answer about a datapack's
     // changes is asked there (C3 review); the progress window then takes over.

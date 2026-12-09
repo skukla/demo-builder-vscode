@@ -29,6 +29,7 @@
  */
 
 import type { GitHubAccountEmail } from '../types';
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 
 /** The two addresses that differ, when they do. */
@@ -55,12 +56,8 @@ export function findAdminIdentityMismatch(
 }
 
 /** One paragraph: what to change on GitHub, and what happens if it is not changed. */
-export function describeAdminIdentityMismatch(mismatch: AdminIdentityMismatch): string {
-    const { githubPrimaryEmail: github, adobeEmail: adobe } = mismatch;
-    return (
-        `Before you reinstall, change your GitHub primary email. It is ${github}, but Demo ` +
-        `Builder signs in to Adobe as ${adobe}, and AEM Code Sync grants the role to whichever ` +
-        `address is primary when it is installed. Reinstalling as it stands would grant ${github} ` +
-        `the role and leave ${adobe} refused exactly as it is now.`
-    );
+export function describeAdminIdentityMismatch(mismatch: AdminIdentityMismatch): PlainText {
+    const github = plainName(mismatch.githubPrimaryEmail);
+    const adobe = plainName(mismatch.adobeEmail);
+    return plainLine`Before you reinstall, change your GitHub primary email. It is ${github}, but Demo Builder signs in to Adobe as ${adobe}, and AEM Code Sync grants the role to whichever address is primary when it is installed. Reinstalling as it stands would grant ${github} the role and leave ${adobe} refused exactly as it is now.`;
 }

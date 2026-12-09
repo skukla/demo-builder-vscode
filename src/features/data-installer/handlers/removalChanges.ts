@@ -16,28 +16,38 @@
  * @module features/data-installer/handlers/removalChanges
  */
 
-import { type ChangesAnswer, type DatapackRemovalChanges, type DatapackRemovalScope, changesFromPreview, changesSentence } from '../removalChanges';
+import { type ChangesAnswer, type DatapackRemovalChanges, type DatapackRemovalScope, type RemovalHolder, changesFromPreview, changesSentence } from '../removalChanges';
 import { changesOnRemoval } from '../services/dataInstallerConfig';
 import { madeByEngine } from '../services/demoBuilderEngine/adoptedObjects';
 import { addedSinceInstall } from '../services/demoBuilderEngine/demoAdditions';
-import { InstallRecordError, nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
-import { kindsOnRecord } from '../services/demoBuilderEngine/runPack';
+import { type InstallRecord, InstallRecordError, nodeRecordFiles, readInstallRecord } from '../services/demoBuilderEngine/installRecord';
+import { leftoversOf, readRemovalRecord } from '../services/demoBuilderEngine/installRecordUpdate';
+import { kindsOnRecord } from '../services/demoBuilderEngine/packRemoval';
 import { previewChanges } from '../services/demoBuilderEngine/storeChanges';
 import { packKindOf } from '../services/demoBuilderEngine/storeCopies';
+import { isSamePack } from '../services/importRequest';
+import { followSave } from '../services/shownHolders';
 import { installedElsewhere } from './installedElsewhere';
 import { failure, saveIntoFor, saveToPack } from './packSave';
+import { showAdded } from './removalAdded';
 import { openProjectStore, openSave, readPayload, savedFrom, type StoreChangesPayload } from './storeChangesHandlers';
 import { reportPhase } from '@/core/utils/agentPhaseChannel';
 import { readWebsiteName } from '@/core/utils/commerceNames';
 import { DATAPACK_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { packStage } from '@/core/utils/packStage';
+import { plain, plainLine, plainName, type PlainText, rawBehind } from '@/core/utils/plainText';
 import { pushOperationProgress, startModalRun } from '@/core/vscode/operationProgress';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
 import { defineHandlers, type HandlerContext, type HandlerResponse } from '@/types/handlers';
 import type { SaveStoreChangesResult } from '@/types/webviewRequests';
+
+/** What an uninstall of this pack goes by: its record and what earlier datapacks left in this Commerce instance. */
+export function removalRecordOf(project: Project, pack: DatapackId): Promise<InstallRecord | undefined> {
+    return readRemovalRecord(nodeRecordFiles, project.path, pack, leftoversOf(project));
+}
 
 /** What a removal is asked to do about changes. */
 export interface RemovalChangesRequest {
@@ -55,12 +65,10 @@ export interface RemovalChangesRequest {
 export interface SavedFirst {
     id: DatapackId;
     dataTypes: string[];
-    note: string;
+    note: PlainText;
     /** The pack saved into, as the SC knows it; a reset's row names it (owner, 2026-11-14). */
     displayName?: string;
 }
-
-const isSamePack = (a: DatapackId, b: DatapackId): boolean => a.name === b.name && a.version === b.version;
 
 /** The store to read the installed version from: the one named, else the one the project records. */
 function installedIn(project: Project, pack: DatapackId, named: DatapackStoreName | undefined): DatapackStoreName {
@@ -75,7 +83,9 @@ const hasRecord = async (project: Project, pack: DatapackId): Promise<boolean> =
  * What a removal of this pack would lose, or the response to answer instead. Writes nothing.
  *
  * @param withAdded - also what was added by hand since the install: Save Changes counts it ("2
- *   added"), a removal does not, since an uninstall leaves it in Commerce (step-07 E1)
+ *   added"), a removal does not, since an uninstall leaves it in Commerce (step-07 E1). Products and
+ *   categories the pack did not make that sit in a pack shared catalog the removal would then delete
+ *   are taken out of that catalog first (`catalogDetach.ts`, DI-25); any other catalog is not touched
  */
 async function readChanges(context: HandlerContext, project: Project, pack: DatapackId, source: DatapackStoreName | undefined, withAdded = false): Promise<DatapackRemovalChanges | { response: HandlerResponse }> {
     const alwaysSave = changesOnRemoval() === 'save';
@@ -98,7 +108,7 @@ async function readChanges(context: HandlerContext, project: Project, pack: Data
             ...(websiteName ? { websiteName } : {}),
         };
     } catch (error) {
-        return { response: failure(context, error, 'Commerce could not be read.') };
+        return { response: failure(context, error, plain('Commerce could not be read.')) };
     }
 }
 
@@ -133,7 +143,7 @@ async function movedOn(project: Project, pack: DatapackId): Promise<HandlerRespo
     if (!(await hasRecord(project, held))) return undefined;
     return {
         success: false,
-        error: `What this datapack put in Commerce was saved to ${held.name}@${held.version}, the datapack this demo now uses, so uninstall that one instead. Nothing was uninstalled.`,
+        error: plainLine`What this datapack put in Commerce was saved to ${plainName(held.name)}@${plainName(held.version)}, the datapack this demo now uses, so uninstall that one instead. Nothing was uninstalled.`,
         code: ErrorCode.INVALID_OPERATION,
     };
 }
@@ -150,6 +160,7 @@ async function saveFirst(context: HandlerContext, request: RemovalChangesRequest
     if (!result.success) return { response: notSaved(result) };
     const data = result.data as SaveStoreChangesResult;
     const named = data.displayName ? { displayName: data.displayName } : {};
+    followSave(opened.project.path, request.pack, { name: data.datapackName, version: data.version });
     return { saved: { id: { name: data.datapackName, version: data.version }, dataTypes: Object.keys(data.counts), note: data.message, ...named } };
 }
 
@@ -162,8 +173,10 @@ function notSaved(response: HandlerResponse): HandlerResponse {
 function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     return {
         success: false,
-        error:
-            `${changes.sentence} Nothing was uninstalled. Tell the user, then call again with changes:"keep" to save them first ` +
+        error: changes.sentence ? plainLine`${changes.sentence} Nothing was uninstalled.` : plain('Nothing was uninstalled.'),
+        // How to answer: words only an agent reads.
+        agentDetail:
+            'Tell the user, then call again with changes:"keep" to save them first ' +
             `(${changes.packName ? `into ${changes.packName}` : 'as a new datapack of theirs: also send saveAs with the name the user gives it'}), ` +
             'or changes:"drop" to lose them.',
         code: ErrorCode.CHANGES_NEED_ANSWER,
@@ -175,13 +188,20 @@ function askFor(changes: DatapackRemovalChanges): HandlerResponse {
     };
 }
 
-/** A read that failed is never "nothing changed". */
+/**
+ * A read that failed is never "nothing changed". The person reads why, in plain words: every
+ * response `readChanges` answers is already plain (the store-read `failure`, the org guard, the
+ * write-access gate), and some say what to do ("Use Switch IMS Org"). The instruction meant only
+ * for an agent goes in `agentDetail` (PL-124 slice 3). The sentence is marked plain: its own words,
+ * and the plain error it carries.
+ */
 function couldNotCheck(response: HandlerResponse): HandlerResponse {
     return {
         ...response,
-        error:
-            `Could not check what changed since this datapack was installed: ${response.error ?? 'no reason given.'} Nothing was uninstalled. ` +
-            'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
+        error: response.error
+            ? plainLine`Couldn't check what changed since this datapack was installed. ${response.error} Nothing was uninstalled.`
+            : plain("Couldn't check what changed since this datapack was installed. Nothing was uninstalled."),
+        agentDetail: 'Call again with changes:"drop" to uninstall it anyway, losing any changes.',
     };
 }
 
@@ -255,7 +275,8 @@ export function contextForProject(context: HandlerContext, project: Project): Ha
  * Changes, all the datapack follows.
  */
 async function removalScope(project: Project | undefined, pack: DatapackId, uninstall: boolean): Promise<DatapackRemovalScope> {
-    const read = project ? await readInstallRecord(nodeRecordFiles, project.path, pack) : undefined;
+    // An uninstall also takes what earlier datapacks left in the store (DI-40).
+    const read = project ? await (uninstall ? removalRecordOf(project, pack) : readInstallRecord(nodeRecordFiles, project.path, pack)) : undefined;
     if (!read) return { kinds: null };
     const record = uninstall ? { ...read, created: madeByEngine(read.created) } : read;
     const counts = new Map<string, number>();
@@ -266,6 +287,11 @@ async function removalScope(project: Project | undefined, pack: DatapackId, unin
     return { kinds: kindsOnRecord(record).map((kind) => ({ kind, count: counts.get(kind) ?? 0 })) };
 }
 
+/** The different datapack a switch installs next, when the window names one. */
+function nextOf({ next }: StoreChangesPayload): DatapackId | undefined {
+    return typeof next?.name === 'string' && typeof next.version === 'string' ? { name: next.name, version: next.version } : undefined;
+}
+
 /** The Uninstall question's reads: what an uninstall of this pack would take, and would lose. Write nothing. */
 export const removalChangesHandlers = defineHandlers({
     'get-datapack-removal-scope': async (context: HandlerContext, payload?: StoreChangesPayload): Promise<HandlerResponse> => {
@@ -274,7 +300,8 @@ export const removalChangesHandlers = defineHandlers({
         try {
             return { success: true, data: await removalScope(await context.stateManager.getCurrentProject(), input.pack, payload?.removal === true) };
         } catch (error) {
-            if (error instanceof InstallRecordError) return { success: false, error: error.message };
+            // Its own sentence; the raw words behind it (a file path) are for agents.
+            if (error instanceof InstallRecordError) return { success: false, error: error.plain, agentDetail: rawBehind(error) };
             throw error;
         }
     },
@@ -282,8 +309,12 @@ export const removalChangesHandlers = defineHandlers({
         const input = readPayload(payload);
         if ('error' in input) return { success: false, error: input.error };
         const project = await context.stateManager.getCurrentProject();
-        if (!project) return { success: false, error: 'Open a project before uninstalling a datapack.' };
+        if (!project) return { success: false, error: plain('Open a project before uninstalling a datapack.') };
         const changes = await readChanges(context, project, input.pack, input.source, payload?.added === true);
-        return 'response' in changes ? changes.response : { success: true, data: changes };
+        // Read after the changes, whose reads it reuses; it keeps none of its own, so the uninstall reads those afresh.
+        // Asked about even when the changes could not be read: an uninstall without saving is still offered then.
+        const holders: { holders?: RemovalHolder[] } = payload?.holders === true ? { holders: await showAdded(context, project, input.pack, nextOf(payload)) } : {};
+        if ('response' in changes) return { ...changes.response, ...(holders.holders ? { data: holders } : {}) };
+        return { success: true, data: { ...changes, ...holders } };
     },
 });

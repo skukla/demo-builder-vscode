@@ -34,7 +34,9 @@ tool `release_check` with:
  "--plan", ".rptc/plans/beta-<N>-release-tests/overview.md"]
 ```
 
-`--plan` names THAT release's test plan. **Do not tag (step 5) while it says anything blocks.** It
+`--plan` names THAT release's test plan. **Do not tag (step 5) while it says anything blocks, or
+while it lists an overdue periodic pass:** it only asks about those, so run each one first. Skip one
+only on the owner's word (owner, 2026-12-04: a release waits for all of them). It
 reads the shipped bundle and the notes for private names, the plan's open and failed tests, and
 the overdue periodic passes. Step 7 then publishes this same VSIX; rebuild only if anything changed
 since the check.
@@ -85,18 +87,20 @@ decide what (if anything) to fix before tagging.
   sessions — minutes, not seconds. Tier 3 never runs here by design; the named
   floor in `unprompted-baseline.json` documents each exclusion.
 - **`test-strategy-scan`** — the strategy read of the test suite (~1 min, offline): runs
-  the craft / queue / ledger censuses together and interprets them. Invoke the SKILL, not
-  the three scripts — its value is the verdict table saying which columns track defects.
+  the craft census and interprets it. Invoke the SKILL, not the census script — its value
+  is the verdict table saying which columns track defects.
   Two that did not (`logicInTests`, `throw-style`) were RETIRED 2026-08-30 rather than
   footnoted, so every flag the census still emits is worth acting on; the surviving
   caveat is jscpd's overlapping-range self-clones, which are not duplication at all.
   Working a worklist off a number that measures shape is the failure it exists to
-  prevent. Capture `check-ledger.mjs`'s exit code in a variable; it exits 1 on an
-  unreconciled ledger and a pipe will report the pipe's 0.
+  prevent.
+- **The overnight mutation re-measure** — `npm run test:mutation:sweep -- --stale --minutes 480`:
+  Stryker over every baseline row older than its module. Start it the night before the cut,
+  with nothing else testing on the machine.
 - **`node .claude/skills/test-divergence-scan/scan.mjs tests`** — how many
   DIFFERENT ways the suite builds the same fake (~2s, offline). Not duplication —
-  divergence: 26 distinct StateManager fakes across 48 uses is nobody knowing what
-  the fake should look like. Baseline table lives in the skill; compare against it.
+  divergence: on 2026-08-28, 26 distinct StateManager fakes across 48 uses was nobody
+  knowing what the fake should look like. Baseline table lives in the skill; compare against it.
   Exit 2 means a probe matched nothing — BROKEN, not clean.
 - **`bash .claude/skills/rptc-hygiene-scan/scan.sh`** — (also inside `npm run sweep`) rot in the RPTC record itself
   (~2s, offline): backlog links that do not resolve, items with no index entry, plans that
@@ -105,8 +109,9 @@ decide what (if anything) to fix before tagging.
   are for the record, never a blocker on the tag.
 - **`npm run eds:drift`** — did the external contracts EDS builds on (Helix Admin status,
   Config Service site + roster, DA.live site config, the aem.live path-encoding rule) move
-  since the last release? NEEDS interactive credentials (`EDS_DRIFT_*` env vars — GitHub
-  token, DA.live IMS token, a real storefront's identifiers), which is exactly why it is a
+  since the last release? Takes the storefront published last on
+  this machine and the GitHub CLI's token by itself; NEEDS the DA.live token in
+  `EDS_DRIFT_DA_TOKEN`, which only a signed-in person has, which is exactly why it is a
   manual advisory here and can NEVER be a CI gate — wired into CI it fails on missing
   credentials and gets disabled. Same rules as `npm run data-installer:drift` (shared core);
   a FAILED row means the check could not run, a DRIFTED row means the contract moved.
@@ -114,6 +119,11 @@ decide what (if anything) to fix before tagging.
 Offer them; do not silently skip. If the user declines, say so in the release notes
 so the next cut knows the interval. These were documented as "runs at release cuts"
 long before anything invoked them — naming the step here is what makes that true.
+
+All of those under `periodic:` in `.pipeline.yaml` but reflect and codebase-sweep date
+themselves: each writes its own `last:` date when it ran (`scripts/lib/pipelineLast.js`,
+PL-107), so the release check's freshness list names the ones past their budget. Never
+write those dates by hand.
 
 ## Steps (run from `develop`)
 
@@ -171,7 +181,8 @@ Let `N` = new beta number, `PREV` = current one.
    ```
 
 9. **Close what shipped in the backlog.** Record any commit trailer not yet logged:
-   `node "$(git config dev-pipeline.root)/lib/backlog.mjs" unlogged --write`. Then run the toolbox
+   the plugin's `backlog` tool with `["unlogged", "--write"]` (running `backlog.mjs` with node is
+   refused). Then run the toolbox
    tool `backlog_ship` with `["--tag", "v1.0.0-beta.<N>"]` to see which items the tag contains, and
    again with `["--tag", "v1.0.0-beta.<N>", "--write"]` to mark them shipped. Reconcile what it
    reports as partial or without evidence: file the remainder as its own item, or reword it as

@@ -17,6 +17,7 @@
  * here reaches for IntegrationsGrid itself.
  */
 
+import { NO_ANSWER_IN_TIME, PlainError } from '@/core/utils/plainText';
 import { screen, within } from '@testing-library/react';
 import type { CardAction } from '@/features/dashboard/ui/components/integrations/integrationCardModel';
 import {
@@ -56,9 +57,9 @@ describe('IntegrationsGrid wiring', () => {
             expect(await within(panel).findByRole('alert')).toHaveTextContent('Rename failed');
         });
 
-        it("surfaces a thrown request's own message inline", async () => {
+        it("says the rename did not finish when the request gets no answer", async () => {
             const user = setupUser();
-            getClient().request.mockRejectedValue(new Error('the socket went away'));
+            getClient().request.mockRejectedValue(new PlainError(NO_ANSWER_IN_TIME, 'Request timeout'));
             renderCards(cardsFor({ appBuilderComponents: oneDeployed() }));
 
             const panel = await openPanel(user, 'custom-app', 'Deployed');
@@ -68,7 +69,7 @@ describe('IntegrationsGrid wiring', () => {
             await user.type(input, 'Renamed{Enter}');
 
             expect(await within(panel).findByRole('alert')).toHaveTextContent(
-                'the socket went away'
+                "Renaming didn't finish: No answer came in time."
             );
         });
     });

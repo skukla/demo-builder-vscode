@@ -3,8 +3,8 @@
  * providers and tear one down, so eventing a journey wired can return to zero
  * without deleting the whole Adobe project.
  *
- * Restored 2026-10-03 from the pulled surface (`086bdc41c`, removed in
- * `4a3889049`) as the AGENT half only: where a person would manage event providers
+ * Restored 2026-10-03 from the pulled surface (`d4976c1d9`, removed in
+ * `282dd884b`) as the AGENT half only: where a person would manage event providers
  * is AB-8's open question, and the owner chose not to wait on it. The create tools
  * did not come back — providers in this lane come from an app's own install.
  *
@@ -20,6 +20,8 @@
 import { z } from 'zod';
 import { asRawText, asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
+import { knownCause } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import { createTeardownDeps } from '@/features/authentication/handlers/deleteAdobeProjectHandler';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
 import { detectProjectOrgMismatch } from '@/features/authentication/services/detectProjectOrgMismatch';
@@ -71,6 +73,9 @@ async function preflight(ctx: HandlerContext): Promise<Preflight> {
     };
     return { ok: true, auth, target };
 }
+
+/** A delete that left the provider or one of its registrations, for the SC and the agent. */
+const PART_LEFT = plain('Not everything was deleted.');
 
 const errorOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -146,13 +151,16 @@ export function registerEventProviderTools(
                 const failed = result.items
                     .filter((i) => i.outcome === 'failed')
                     .map((i) => ({ kind: i.kind, id: i.id, error: i.error }));
-                return asText({
-                    deleted: failed.length === 0,
-                    items: result.items.map((i) => ({ kind: i.kind, id: i.id, outcome: i.outcome })),
-                    ...(failed.length ? { failed } : {}),
-                });
+                return asText(
+                    {
+                        deleted: failed.length === 0,
+                        items: result.items.map((i) => ({ kind: i.kind, id: i.id, outcome: i.outcome })),
+                        ...(failed.length ? { error: PART_LEFT, failed } : {}),
+                    },
+                    PART_LEFT,
+                );
             } catch (error) {
-                return asText({ deleted: false, error: errorOf(error) });
+                return asText({ deleted: false, error: errorOf(error) }, knownCause(error));
             }
         },
     );

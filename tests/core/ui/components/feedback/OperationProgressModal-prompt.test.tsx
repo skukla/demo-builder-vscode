@@ -7,6 +7,7 @@
  * the extension half is `tests/core/vscode/operationPrompt.test.ts`.
  */
 
+import { mockPostMessage } from '../../../../helpers/webviewClientMock';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -54,11 +55,6 @@ jest.mock('@/core/ui/components/feedback/LoadingDisplay', () => ({
     LoadingDisplay: ({ message }: { message: string }) => <div data-testid="loading">{message}</div>,
 }));
 
-const mockPostMessage = jest.fn();
-jest.mock('@/core/ui/utils/WebviewClient', () => ({
-    webviewClient: { postMessage: (...args: unknown[]) => mockPostMessage(...args) },
-}));
-
 let progress: OperationProgressPayload | null = null;
 jest.mock('@/core/ui/hooks/useOperationProgress', () => ({
     useOperationProgress: () => progress,
@@ -71,8 +67,8 @@ import { plain } from '@/core/utils/plainText';
 const OPERATION = {
     id: 'republish:bodea',
     title: 'Republishing Bodea',
-    failureTitle: "Couldn't Republish Bodea",
-    successTitle: 'Bodea Republished',
+    failureTitle: plain("Couldn't Republish Bodea"),
+    successTitle: plain('Bodea Republished'),
     thing: 'Bodea',
     run: 1,
     resume: false,
@@ -239,21 +235,21 @@ it('still offers Run in Background when nothing is being asked', async () => {
     expect(mockPostMessage).toHaveBeenCalledWith('backgroundOperation', {
         id: OPERATION.id,
         title: OPERATION.title,
-        doneTitle: 'Bodea Republished',
-        failedTitle: "Couldn't Republish Bodea",
+        doneTitle: plain('Bodea Republished'),
+        failedTitle: plain("Couldn't Republish Bodea"),
     });
 });
 
 // The target under a short title, not inside a long one that wrapped (2026-10-28).
 describe('an operation with a subject', () => {
-    const WITH_SUBJECT = { ...OPERATION, title: 'Changing Destination', subject: 'Kukla Test App 2, Production' };
+    const WITH_SUBJECT = { ...OPERATION, title: 'Changing Destination', subject: 'Acme Test App 2, Production' };
 
     it('titles the modal short and shows the subject on its own line', () => {
         progress = { id: OPERATION.id, state: 'running', stage: 'Redeploying' };
         render(<OperationProgressModal operation={WITH_SUBJECT} onRetry={jest.fn()} onClose={jest.fn()} />);
 
         expect(screen.getByRole('dialog', { name: 'Changing Destination' })).toBeInTheDocument();
-        expect(screen.getByText('Kukla Test App 2, Production')).toBeInTheDocument();
+        expect(screen.getByText('Acme Test App 2, Production')).toBeInTheDocument();
     });
 
     it('names the subject in the background notification', async () => {
@@ -264,9 +260,9 @@ describe('an operation with a subject', () => {
 
         expect(mockPostMessage).toHaveBeenCalledWith('backgroundOperation', {
             id: OPERATION.id,
-            title: 'Changing Destination: Kukla Test App 2, Production',
-            doneTitle: 'Bodea Republished',
-            failedTitle: "Couldn't Republish Bodea",
+            title: 'Changing Destination: Acme Test App 2, Production',
+            doneTitle: plain('Bodea Republished'),
+            failedTitle: plain("Couldn't Republish Bodea"),
         });
     });
 });
@@ -498,8 +494,8 @@ describe('a next step the run offered', () => {
         action: 'assign-erp-products' as const,
         id: 'erp-integration',
         erp: 'demo-erp-2',
-        name: 'Accuform ERP',
-        message: 'Next: Accuform ERP owns no products yet. Assign Products to it.',
+        name: 'Wingtip ERP',
+        message: 'Next: Wingtip ERP owns no products yet. Assign Products to it.',
     };
 
     it("shows the screen's button for it on success, and starts it after closing", async () => {
@@ -514,6 +510,34 @@ describe('a next step the run offered', () => {
         await user().click(screen.getByRole('button', { name: 'Assign Products' }));
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    // A Clear the store refused offers Clear Again: running it again unchanged would only be
+    // refused again, so the offer takes Retry's place (owner, 2026-11-29).
+    it("puts a failed run's offer in place of Retry, starting it after closing", async () => {
+        const clearAgain = { action: 'clear-again' as const, window: 'clear' as const };
+        progress = { id: OPERATION.id, state: 'failed', error: plain("The demo data wasn't cleared. Clear it again to finish."), offer: clearAgain };
+        const onClose = jest.fn();
+        const onRetry = jest.fn();
+        const onPress = jest.fn();
+        const offerStep = jest.fn(() => ({ action: 'Clear Again', onPress }));
+        render(<OperationProgressModal operation={OPERATION} onRetry={onRetry} onClose={onClose} offerStep={offerStep} />);
+
+        expect(offerStep).toHaveBeenCalledWith(clearAgain);
+        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Open Debug Logs' })).toBeInTheDocument();
+        await user().click(screen.getByRole('button', { name: 'Clear Again' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        expect(onRetry).not.toHaveBeenCalled();
+    });
+
+    it('CONTROL: keeps Retry on a failure that offered nothing', () => {
+        progress = { id: OPERATION.id, state: 'failed', error: plain('The publish failed.') };
+
+        renderModal();
+
+        expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     });
 });
 

@@ -20,22 +20,22 @@ forced. EDS-7 and PL-8 shipped; PL-9 filed with the tests-tree census.
 
 ## Shipped (on the branch, awaiting merge)
 
-1. `d34d7e6eb` — projects-dashboard: 7 copies of the resolve-project
+1. `787bdedfc` — projects-dashboard: 7 copies of the resolve-project
    prologue → one `resolveProjectFromPath` (347 tests unchanged;
    `handleSelectProject` stays out on purpose — it persists the pointer).
-2. `3d75d23c0` — ai/server: the path-tool opener ×3 → `openPathCall`
+2. `db1bbc642` — ai/server: the path-tool opener ×3 → `openPathCall`
    (delete_page and write_page stated variants, reasons in their
    docstrings); the EDS-tool guard triple → a new `edsToolGuards` module
    (731 tests unchanged).
-3. `8ab4fc00a` — one authenticated-Octokit factory: the dead shared helper
+3. `fb9e31727` — one authenticated-Octokit factory: the dead shared helper
    gained its three callers; the facade docblock became a pointer at the
    real docs (120 tests unchanged).
-4. `ace1bc32f` — updates: the `as 'enabled' | 'disabled'` boundary cast
+4. `cbc69b9de` — updates: the `as 'enabled' | 'disabled'` boundary cast
    replaced with narrowing the compiler proves.
-5. `62893d786` — EDS-7: `ServiceCardShell` + `ServiceCardStatus` behind
+5. `bca2d94ae` — EDS-7: `ServiceCardShell` + `ServiceCardStatus` behind
    both service cards, DA.live's token form on the customState slot
    (207 tests, zero edits — the item's own success test).
-6. `8002fe208` — the tests-tree reference fix: PrerequisitesStep's broken
+6. `19927c382` — the tests-tree reference fix: PrerequisitesStep's broken
    testUtils helpers repaired (trampolines + `renderLoadedStep`), both
    progress specs converted, 14 clones gone (23 tests, count unchanged).
 

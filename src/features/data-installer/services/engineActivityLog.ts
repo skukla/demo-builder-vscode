@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { plainFailure } from '../plainFailure';
 import type { JobEnd } from './demoBuilderEngine/engine';
 import type { TargetCodes } from './demoBuilderEngine/installRecord';
+import { plainJoin, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** One finished job, as the log keeps it. */
@@ -96,10 +97,11 @@ export function activityEntryFrom(end: JobEnd, commerceInstance: string | undefi
 }
 
 /** What the Activity tab says of a job: why it stopped, or the lines the SC read when it ended. */
-function shownOf(end: JobEnd, succeeded: boolean): string | undefined {
+function shownOf(end: JobEnd, succeeded: boolean): PlainText | undefined {
     const work = end.operation === 'delete' ? 'uninstalling' : 'installing';
+    if (!succeeded && end.shown) return end.shown;
     if (!succeeded && end.reason) return plainFailure(end.reason, { kind: end.stoppedAt, work });
-    return end.scLines?.length ? end.scLines.join(' ') : undefined;
+    return end.scLines?.length ? plainJoin(end.scLines) : undefined;
 }
 
 /** Add one entry to the end of the log. */

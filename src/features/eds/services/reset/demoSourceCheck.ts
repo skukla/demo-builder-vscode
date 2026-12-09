@@ -16,6 +16,7 @@
 import { resolveContentIndex } from '../contentIndex';
 import type { GitHubRepoOperations } from '../github/githubRepoOperations';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { renameAddedDemoSource } from '@/features/project-creation/services/addedDemoSettings';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -26,7 +27,7 @@ import type { StateManager } from '@/types/state';
  * and reset the code only (P5-Q8, owner 2026-11-14): the window's row and the agent's caveat say it
  * alike, in the words of the dashboard's pages notice.
  */
-export const CONTENT_KEPT_LINE = "Content kept: the demo's pages can't be reached.";
+export const CONTENT_KEPT_LINE = plain("Content kept: the demo's pages can't be reached.");
 
 /** What the check needs from its caller: a logger, and a place to save a followed rename. */
 export interface DemoSourceCheckContext {
@@ -44,23 +45,26 @@ export interface DemoSourceCheck {
      */
     checked: boolean;
     /** The sentence the SC sees when it does not. */
-    message: string;
+    message: PlainText;
     /** The content site publishes an index (true when the demo has no site to probe). */
     contentReachable: boolean;
     /** The sentence for a missing content site, when `contentReachable` is false. */
-    contentMessage?: string;
+    contentMessage?: PlainText;
     /** Set when GitHub answered with a different name and the project was updated to it. */
     renamedTo?: string;
 }
 
-/** "Robin's demo" for a demo named "Isle5 by Robin": the owner's login is the person. */
 /**
  * The demo, by its demo package name: always known, where the repository's
  * GitHub owner is an account or an organization rather than the author's name
  * (owner, 2026-09-15).
+ *
+ * @returns it as it starts a sentence, and as it sits inside one
  */
-function theDemo(project: Project): string {
-    return project.demo ? `The ${project.demo.name} demo` : 'This demo';
+function theDemo(project: Project): { start: PlainText; inside: PlainText } {
+    if (!project.demo) return { start: plain('This demo'), inside: plain('this demo') };
+    const name = plainName(project.demo.name);
+    return { start: plainLine`The ${name} demo`, inside: plainLine`the ${name} demo` };
 }
 
 /**
@@ -78,8 +82,9 @@ export async function checkDemoSource(
     fetchImpl: typeof fetch = fetch,
 ): Promise<DemoSourceCheck> {
     const demo = project.demo;
-    if (!demo) return { reachable: true, checked: true, message: '', contentReachable: true };
-    const unreachable = `${theDemo(project)}'s repository can't be reached. Reset and updates are unavailable until it is.`;
+    if (!demo) return { reachable: true, checked: true, message: plain(''), contentReachable: true };
+    const named = theDemo(project);
+    const unreachable = plainLine`${named.start}'s repository can't be reached. Reset and updates are unavailable until it is.`;
 
     let renamedTo: string | undefined;
     try {
@@ -97,7 +102,7 @@ export async function checkDemoSource(
         if ((error as { status?: number }).status === 404) {
             return { reachable: false, checked: true, message: unreachable, contentReachable: false };
         }
-        const unchecked = `Couldn't check ${theDemo(project).replace(/^./, (first) => first.toLowerCase())}'s repository. Try again in a moment.`;
+        const unchecked = plainLine`Couldn't check ${named.inside}'s repository. Try again in a moment.`;
         return { reachable: false, checked: false, message: unchecked, contentReachable: false };
     }
 
@@ -105,11 +110,11 @@ export async function checkDemoSource(
     return {
         reachable: true,
         checked: true,
-        message: '',
+        message: plain(''),
         contentReachable,
         ...(contentReachable
             ? {}
-            : { contentMessage: `${theDemo(project)}'s pages can't be reached right now.` }),
+            : { contentMessage: plainLine`${named.start}'s pages can't be reached right now.` }),
         ...(renamedTo ? { renamedTo } : {}),
     };
 }

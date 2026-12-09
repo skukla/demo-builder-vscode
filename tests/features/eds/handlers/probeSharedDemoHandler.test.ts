@@ -126,7 +126,11 @@ describe('handleProbeSharedDemo', () => {
     it('refuses a request without both names', async () => {
         const result = await handleProbeSharedDemo(ctx(), { owner: 'robin' });
 
-        expect(result).toEqual({ success: false, error: 'owner and repo are required' });
+        expect(result).toEqual({
+            success: false,
+            error: 'Name the repository by its owner and name.',
+            agentDetail: 'owner and repo are required',
+        });
         expect(probe).not.toHaveBeenCalled();
     });
 

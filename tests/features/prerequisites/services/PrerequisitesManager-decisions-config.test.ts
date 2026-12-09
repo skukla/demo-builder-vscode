@@ -26,6 +26,7 @@ import { checkVersionSatisfaction } from '@/features/prerequisites/services/vers
 import { join } from 'path';
 import { ConfigurationLoader } from '@/core/config/ConfigurationLoader';
 import type { PrerequisitesConfig } from '@/features/prerequisites/services/types';
+import { plain } from '@/core/utils/plainText';
 
 const CONFIG: PrerequisitesConfig = {
     version: '1.0',
@@ -45,14 +46,14 @@ const CONFIG: PrerequisitesConfig = {
                     name: 'API Mesh',
                     description: 'API Mesh plugin',
                     check: { command: 'aio plugins' },
-                    install: { steps: [{ name: 'Install API Mesh', commands: ['aio plugins:install @adobe/aio-cli-plugin-api-mesh'], message: 'Installing API Mesh' }] },
+                    install: { steps: [{ name: 'Install API Mesh', commands: ['aio plugins:install @adobe/aio-cli-plugin-api-mesh'], message: plain('Installing API Mesh') }] },
                 },
                 {
                     id: 'no-commands',
                     name: 'No Commands',
                     description: 'A plugin with no install commands',
                     check: { command: 'aio plugins' },
-                    install: { steps: [{ name: 'Nothing', commands: [], message: 'nothing' }] },
+                    install: { steps: [{ name: 'Nothing', commands: [], message: plain('nothing') }] },
                 },
             ],
         },
@@ -163,7 +164,7 @@ describe('PrerequisitesManager — config-derived decisions', () => {
                         id: 'aio-cli', name: 'a', description: 'a', check: { command: 'aio' },
                         plugins: [{
                             id: 'flat', name: 'Flat', description: 'Flat plugin', check: { command: 'x' },
-                            install: { commands: ['npm i -g flat'], message: 'Installing Flat' },
+                            install: { commands: ['npm i -g flat'], message: plain('Installing Flat') },
                         }],
                     },
                 ],

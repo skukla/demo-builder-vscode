@@ -2,7 +2,7 @@
  * OperationProgressModal — what a long operation is doing, while it does it (PL-59).
  *
  * THE progress modal for any operation an SC starts with a button on a screen (rule R1
- * of `.rptc/plans/operation-progress/extension-wide.md`); a screen hosts this rather
+ * of `.rptc/complete/operation-progress/extension-wide.md`); a screen hosts this rather
  * than building its own. Titled "-ing verb + object". It shows the stage, the step
  * under it and how long the stage usually takes (the Storefront setup step's
  * `LoadingDisplay`, row for row), in one fixed height. While the operation runs it
@@ -45,6 +45,7 @@ import { ProgressDialog, type ProgressAction } from '@/core/ui/components/ui/Pro
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
 import { promptAnswerLabels, promptCloseLabel } from '@/core/ui/utils/promptButtons';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { type PlainText } from '@/core/utils/plainText';
 import type { OperationOffer, OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
 import type { BackgroundOperationRequest } from '@/types/webviewRequests';
 
@@ -66,9 +67,9 @@ export interface ProgressModalOperation {
      */
     subject?: string;
     /** The failure view's title: "Couldn't redeploy ERP integration". */
-    failureTitle: string;
+    failureTitle: PlainText;
     /** The success view's title: "ERP integration redeployed". */
-    successTitle: string;
+    successTitle: PlainText;
     /** Which run this is; a new run starts the modal clean. */
     run: number;
     /** Reopened mid-run: ask where it is now, since earlier pushes were missed. */
@@ -159,21 +160,24 @@ function isRunning(prompt: OperationProgressPayload['prompt'], failed: boolean, 
     return !prompt && !failed && !succeeded;
 }
 
-/** What a failure offers: the detail it wrote to the logs, and another go. */
-function failureButtons(failed: boolean, onRetry: () => void): ProgressAction[] {
+/**
+ * What a failure offers: the detail it wrote to the logs, and another go. The run's own next step
+ * takes Retry's place when it offered one: a Clear the store refused offers Clear Again, since
+ * running it again unchanged would only be refused again (owner, 2026-11-29).
+ */
+function failureButtons(failed: boolean, onRetry: () => void, instead: ProgressModalNextStep | undefined, onClose: () => void): ProgressAction[] {
     if (!failed) return [];
-    return [
-        {
-            label: 'Open Debug Logs',
-            variant: 'secondary',
-            onPress: () => webviewClient.postMessage('openDebugLogs', {}),
-        },
-        { label: 'Retry', variant: 'accent', onPress: onRetry },
-    ];
+    const logs: ProgressAction = {
+        label: 'Open Debug Logs',
+        variant: 'secondary',
+        onPress: () => webviewClient.postMessage('openDebugLogs', {}),
+    };
+    if (instead) return [logs, ...nextStepButtons(instead, onClose)];
+    return [logs, { label: 'Retry', variant: 'accent', onPress: onRetry }];
 }
 
 /** A success can name itself ("No Changes to Save", walk F89) where the operation's title would not fit. */
-function successTitleOf(progress: OperationProgressPayload | null | undefined, succeeded: boolean, fallback: string): string {
+function successTitleOf(progress: OperationProgressPayload | null | undefined, succeeded: boolean, fallback: PlainText): PlainText {
     return (succeeded && progress?.title) || fallback;
 }
 
@@ -257,6 +261,7 @@ export function OperationProgressModal({
     // green tick, and the reason reached only the Debug Logs. So does a note, which is
     // a sentence to read, not a warning to act on: the tick stays green.
     const offering = succeeded ? nextStepOf(progress, next, offerStep) : undefined;
+    const failedOffer = failed ? nextStepOf(progress, undefined, offerStep) : undefined;
     const warning = succeeded ? progress?.warning : undefined;
     const note = succeeded ? progress?.note : undefined;
     // So does a list of what the run changed (2026-10-22): it is the result, to be read.
@@ -308,7 +313,7 @@ export function OperationProgressModal({
             actions={
                 prompt
                     ? answerButtons(prompt, answer)
-                    : [...failureButtons(failed, onRetry), ...nextStepButtons(offering, onClose)]
+                    : [...failureButtons(failed, onRetry, failedOffer, onClose), ...nextStepButtons(offering, onClose)]
             }
             stream={
                 <>

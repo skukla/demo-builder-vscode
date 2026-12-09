@@ -13,19 +13,12 @@
  * silently to idle with nothing on screen.
  */
 
+import '../../../../helpers/webviewClientMock';
 import { renderHook, act } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { setupMocks, type TestMocks } from './useDashboardStatus.testUtils';
 import { FRONTEND_TIMEOUTS } from '@/core/ui/utils/frontendTimeouts';
 import { useDashboardStatus } from '@/features/dashboard/ui/hooks/useDashboardStatus';
-
-jest.mock('@/core/ui/utils/WebviewClient', () => ({
-    webviewClient: {
-        postMessage: jest.fn(),
-        onMessage: jest.fn(),
-        request: jest.fn(),
-    },
-}));
 
 let mocks: TestMocks;
 
@@ -366,7 +359,7 @@ describe('the AI regenerate cycle', () => {
 
         await regenerate(result);
 
-        expect(result.current.aiRegenError).toBe('the extension host went away');
+        expect(result.current.aiRegenError).toBe("Regenerating AI files didn't finish.");
     });
 
     it('reports the generic message when the rejection is not an Error', async () => {
@@ -375,7 +368,7 @@ describe('the AI regenerate cycle', () => {
 
         await regenerate(result);
 
-        expect(result.current.aiRegenError).toBe('Regenerating AI files failed.');
+        expect(result.current.aiRegenError).toBe("Regenerating AI files didn't finish.");
     });
 
     it('clears a previous error on the next successful regenerate', async () => {

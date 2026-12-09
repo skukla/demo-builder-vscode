@@ -266,7 +266,7 @@ export const READ_DESCRIPTORS: ToolDescriptor[] = [
         needsAuth: false,
         readOnly: true,
         description:
-            'List saved AI prompts for the current project (global + project-local, merged). ' +
+            'List the saved AI prompts. They are for every project, and need none open; the pinned come first. ' +
             'Returns an index with previews; pass promptId for one prompt in full.',
         map: aiHandlers,
         type: 'list-ai-prompts',

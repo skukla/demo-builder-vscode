@@ -21,6 +21,7 @@
  * @module features/components/services/appBuilderComponentLinks
  */
 
+import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import type { AppBuilderComponentCatalogEntry } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project } from '@/types/base';
 
@@ -119,10 +120,12 @@ export function strandedSystem(
  * @param reusedByAdd - whether adding that integration picks this system up
  * @returns the sentence
  */
-export function strandedSystemMessage(systemName: string, integrationName: string, reusedByAdd: boolean): string {
+export function strandedSystemMessage(systemName: string, integrationName: string, reusedByAdd: boolean): PlainText {
+    const system = plainName(systemName);
+    const integration = plainName(integrationName);
     return reusedByAdd
-        ? `${systemName} came with ${integrationName}, which is not in this project. Add ${integrationName} to finish — it reuses ${systemName}.`
-        : `${systemName} came with ${integrationName}, which is not in this project, so it cannot run on its own. Remove it.`;
+        ? plainLine`${system} came with ${integration}, which is not in this project. Add ${integration} to finish — it reuses ${system}.`
+        : plainLine`${system} came with ${integration}, which is not in this project, so it cannot run on its own. Remove it.`;
 }
 
 /**
@@ -287,6 +290,31 @@ export function copyForAdd<T extends { id: string; name: string; kind: string; a
     const existing = project.appBuilderComponents?.[entry.id];
     if (!existing || existing.status === 'error') return undefined;
     return nextCopyOf(project, entry, catalog);
+}
+
+/**
+ * The `systemType` that gets the ERP's verbs, words and store clean-up. A system of any other type
+ * gets none of them (AB-85).
+ */
+export const ERP_SYSTEM_TYPE = 'ERP';
+
+/**
+ * Whether a component in the project is an ERP, by the type its catalog entry declares.
+ *
+ * @param project - the project
+ * @param id - the component
+ * @param catalog - where its type is declared
+ * @returns whether it is one
+ */
+export function isErp(
+    project: Components,
+    id: string,
+    catalog: readonly Pick<AppBuilderComponentCatalogEntry, 'id' | 'systemType'>[],
+): boolean {
+    const state = project.appBuilderComponents?.[id];
+    if (!state) return false;
+    const kind = catalogEntryOf(state, id);
+    return catalog.find((entry) => entry.id === kind)?.systemType === ERP_SYSTEM_TYPE;
 }
 
 /** The part of a catalog entry the card's "Add another" reads. */

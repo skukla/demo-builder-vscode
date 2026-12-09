@@ -217,7 +217,7 @@ describe('ACTION_DESCRIPTORS — per-row contract', () => {
             // id alone for BOTH — which is the belief that broke a real project.
             // An App Management install sends the workspace MACHINE name, so a
             // destination written without it leaves the project unable to install
-            // one, and the refusal names an internal field days later (Kukla
+            // one, and the refusal names an internal field days later (Acme
             // Bodea, moved 2026-09-18, found 2026-09-20).
             expect(d.inputSchema!.project.safeParse({ id: 'p1' }).success).toBe(true);
             expect(d.inputSchema!.workspace.safeParse({ id: 'w1' }).success).toBe(false);

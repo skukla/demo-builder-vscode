@@ -13,14 +13,17 @@
  */
 
 import { guardOrBlock, postComponentsSnapshot, type GuardableResult } from './appBuilderComponentHandlers';
+import { failedInWords } from './failedInWords';
+import { openProjectCommerce } from './openProjectCommerce';
 import { openChecklist, type OpenedChecklist } from './setupChecklistHandlers';
 import { setAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { OPERATION_STAGES, type OperationStage } from '@/core/utils/operationStages';
+import { plain, plainJoin, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { narrateOutcomeToModal, progressSurfaceOf } from '@/core/vscode/operationProgress';
 import { withOperationProgress, type ReportStage } from '@/core/vscode/withOperationProgress';
 import { runSetupCheck } from '@/features/app-builder/services/setupChecks';
 import { SETTING_PATH, configSetup } from '@/features/app-builder/services/storePreparation/configSetup';
-import type { SetupDeps } from '@/features/app-builder/services/storePreparation/setupContract';
+import { refusalsOf, type SetupDeps } from '@/features/app-builder/services/storePreparation/setupContract';
 import {
     applyPreparation,
     previewPreparation,
@@ -31,7 +34,7 @@ import {
 } from '@/features/app-builder/services/storePreparation/storePreparationEngine';
 import { erpNamesOf, setupCheckReader } from '@/features/dashboard/services/setupCheckReader';
 import { recordsAfterRun } from '@/features/dashboard/services/setupStepRecords';
-import { openCommerce, type CommerceClient } from '@/features/project-creation/services/erpAssignProducts';
+import type { CommerceClient } from '@/features/project-creation/services/erpAssignProducts';
 import type { ConfigSetupItem } from '@/types/appBuilderComponents';
 import type { AppBuilderComponentState, Project, SetupStepRecord } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -50,15 +53,13 @@ interface Opened extends OpenedChecklist {
 }
 
 /** The integration, its steps, Commerce and the check reader; or the refusal. */
-async function openPreparation(context: HandlerContext, idArg: unknown, verb: string): Promise<Opened | { error: HandlerResponse }> {
+async function openPreparation(context: HandlerContext, idArg: unknown, verb: PlainText): Promise<Opened | { error: HandlerResponse }> {
     const checklist = await openChecklist(context, idArg);
     if ('error' in checklist) return checklist;
     const { id, project } = checklist;
-    if (!context.authManager) {
-        return { error: { success: false, error: `Adobe sign-in required to ${verb}.`, code: ErrorCode.AUTH_REQUIRED } };
-    }
-    const commerce = await openCommerce(project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { error: { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID } };
+    const opened = await openProjectCommerce(context, project, verb);
+    if ('error' in opened) return opened;
+    const { commerce } = opened;
     const { read, scope } = await setupCheckReader(context, project);
     const erpNames = erpNamesOf(project, id);
     const deps: PreparationDeps = {
@@ -70,14 +71,22 @@ async function openPreparation(context: HandlerContext, idArg: unknown, verb: st
     return { ...checklist, commerce, deps };
 }
 
-const failed = (verb: string, error: unknown): HandlerResponse => ({
-    success: false,
-    error: `Could not ${verb}: ${error instanceof Error ? error.message : String(error)}`,
-});
+/** A step that threw, in our words; the raw reason goes to the log (PL-124). */
+const failed = (context: HandlerContext, verb: PlainText, error: unknown): HandlerResponse =>
+    failedInWords(context, plainLine`Could not ${verb}`, error);
+
+/** The raw words behind what was refused or could not be checked, to the log: the screen says our sentences. */
+function logRaw(context: HandlerContext, raw: readonly string[]): void {
+    if (raw.length > 0) context.logger.warn(`[Setup] ${raw.join(' ')}`);
+}
 
 /** The checklist records after a run, as `recordsAfterRun` gives them for this integration. */
-function recordsAfter(opened: Opened, checks: FreshChecks, reports: PreparationStepReport[]): Promise<Record<string, SetupStepRecord>> {
-    return recordsAfterRun(opened.steps, opened.state.setupSteps, checks, reports, opened.deps.runCheck);
+function recordsAfter(context: HandlerContext, opened: Opened, checks: FreshChecks, reports: PreparationStepReport[]): Promise<Record<string, SetupStepRecord>> {
+    return recordsAfterRun(opened.steps, opened.state.setupSteps, checks, reports, async (check) => {
+        const result = await opened.deps.runCheck(check);
+        logRaw(context, result.agentDetail ? [result.agentDetail] : []);
+        return result;
+    });
 }
 
 /** Save the record (or its absence) and the checked steps on the component. */
@@ -85,7 +94,7 @@ async function saveOutcome(context: HandlerContext, opened: Opened, outcome: Pre
     const { storePreparation: _old, ...rest } = opened.state;
     const next: AppBuilderComponentState = {
         ...rest,
-        setupSteps: await recordsAfter(opened, outcome.checks, outcome.reports),
+        setupSteps: await recordsAfter(context, opened, outcome.checks, outcome.reports),
         ...(outcome.record ? { storePreparation: outcome.record } : {}),
     };
     await context.stateManager.saveProject(setAppBuilderComponent(opened.project, opened.id, next));
@@ -94,7 +103,7 @@ async function saveOutcome(context: HandlerContext, opened: Opened, outcome: Pre
 /** A preview's fresh checks, saved on the checklist; nothing when no check ran. */
 async function savePreviewChecks(context: HandlerContext, opened: Opened, checks: FreshChecks): Promise<void> {
     if (Object.keys(checks).length === 0) return;
-    const next: AppBuilderComponentState = { ...opened.state, setupSteps: await recordsAfter(opened, checks, []) };
+    const next: AppBuilderComponentState = { ...opened.state, setupSteps: await recordsAfter(context, opened, checks, []) };
     await context.stateManager.saveProject(setAppBuilderComponent(opened.project, opened.id, next));
     await postComponentsSnapshot(context);
 }
@@ -102,8 +111,8 @@ async function savePreviewChecks(context: HandlerContext, opened: Opened, checks
 type RunOutcome = GuardableResult & {
     reports?: PreparationStepReport[];
     record?: StorePreparationRecord;
-    warning?: string;
-    details?: string[];
+    warning?: PlainText;
+    details?: PlainText[];
     changes?: OperationChange[];
 };
 
@@ -111,13 +120,13 @@ type RunOutcome = GuardableResult & {
 interface RunWords {
     title: string;
     stage: OperationStage;
-    nothing?: string;
+    nothing?: PlainText;
 }
 
 const APPLY_WORDS: RunWords = {
     title: 'Applying the Demo Setup',
     stage: OPERATION_STAGES.preparingStore,
-    nothing: 'Nothing changed: every step was already done in the store.',
+    nothing: plain('Nothing changed: every step was already done in the store.'),
 };
 const UNDO_WORDS: RunWords = { title: 'Undoing the Demo Setup', stage: OPERATION_STAGES.undoingStorePreparation };
 
@@ -151,17 +160,19 @@ function readableEntry(entry: StorePreparationStepRecord): StorePreparationStepR
 }
 
 /** The one line a run that changed nothing says, unless Commerce refused something (the warning says that). */
-function nothingLine(reports: PreparationStepReport[], changes: OperationChange[], nothing?: string): string[] | undefined {
+function nothingLine(reports: PreparationStepReport[], changes: OperationChange[], nothing?: PlainText): PlainText[] | undefined {
     const refused = reports.some((report) => report.rejected.length > 0);
     return changes.length === 0 && !refused && nothing ? [nothing] : undefined;
 }
 
 /** The result's counts, and what Commerce refused, for the modal's success view. */
-function summarize(reports: PreparationStepReport[]): { counts: Record<string, number>; warning?: string } {
+function summarize(reports: PreparationStepReport[]): { counts: Record<string, number>; warning?: PlainText } {
     const counts: Record<string, number> = {};
     for (const report of reports) counts[report.state] = (counts[report.state] ?? 0) + 1;
     const refused = reports.filter((report) => report.rejected.length > 0);
-    const warning = refused.length > 0 ? refused.map((report) => `${report.label}: ${report.rejected.join('; ')}`).join(' ') : undefined;
+    const warning = refused.length > 0
+        ? plainJoin(refused.map((report) => plainLine`${plainName(report.label)}: ${plainJoin(report.rejected)}`))
+        : undefined;
     return { counts, ...(warning ? { warning } : {}) };
 }
 
@@ -184,6 +195,7 @@ async function runInProgress(
             try {
                 const result = await work(deps);
                 await saveOutcome(context, opened, result);
+                logRaw(context, result.reports.flatMap((step) => step.agentDetail ?? []));
                 const { warning } = summarize(result.reports);
                 const changes = changedSteps(result.reports);
                 const details = nothingLine(result.reports, changes, words.nothing);
@@ -196,7 +208,7 @@ async function runInProgress(
                     ...(warning ? { warning } : {}),
                 };
             } catch (error) {
-                return failed('apply the demo setup', error);
+                return failed(context, plain('apply the demo setup'), error);
             }
         },
     );
@@ -219,16 +231,17 @@ function answerOf(outcome: RunOutcome, extra: Record<string, unknown> = {}): Han
  */
 export const handlePrepareCommerceStore: MessageHandler<PrepareStoreRequestPayload> = narrateOutcomeToModal(
     async (context, payload): Promise<HandlerResponse> => {
-        const opened = await openPreparation(context, payload?.id, 'prepare the store');
+        const opened = await openPreparation(context, payload?.id, plain('prepare the store'));
         if ('error' in opened) return opened.error;
         const stepIds = Array.isArray(payload?.stepIds) ? payload.stepIds.filter((id): id is string => typeof id === 'string') : undefined;
         if (payload?.confirm !== true) {
             try {
                 const preview = await previewPreparation(opened.steps, opened.state, opened.deps, stepIds);
                 await savePreviewChecks(context, opened, preview.checks);
+                logRaw(context, preview.reports.flatMap((step) => step.agentDetail ?? []));
                 return { success: true, data: { confirmed: false, steps: preview.reports } };
             } catch (error) {
-                return failed('read what the store needs', error);
+                return failed(context, plain('read what the store needs'), error);
             }
         }
         const outcome = await runInProgress(context, opened, payload, APPLY_WORDS, (deps) => applyPreparation(opened.steps, opened.state, deps, stepIds));
@@ -243,13 +256,15 @@ export const handlePrepareCommerceStore: MessageHandler<PrepareStoreRequestPaylo
  */
 export const handleUndoCommerceStorePreparation: MessageHandler<UndoStorePreparationRequestPayload> = narrateOutcomeToModal(
     async (context, payload): Promise<HandlerResponse> => {
-        const opened = await openPreparation(context, payload?.id, 'undo the preparation');
+        const opened = await openPreparation(context, payload?.id, plain('undo the preparation'));
         if ('error' in opened) return opened.error;
         const record = opened.state.storePreparation;
         const stepId = typeof payload?.stepId === 'string' ? payload.stepId : undefined;
         if (!record || (stepId && !record.steps[stepId])) {
-            const what = stepId ? `the step "${stepId}"` : 'this store';
-            return { success: false, error: `Demo Builder has no preparation of ${what} to undo.`, code: ErrorCode.INVALID_OPERATION };
+            const error = stepId
+                ? plainLine`Demo Builder has no preparation of the step "${plainName(stepId)}" to undo.`
+                : NOTHING_TO_UNDO;
+            return { success: false, error, code: ErrorCode.INVALID_OPERATION };
         }
         if (payload?.confirm !== true) {
             const steps = Object.entries(record.steps)
@@ -263,14 +278,34 @@ export const handleUndoCommerceStorePreparation: MessageHandler<UndoStorePrepara
     (payload) => payload?.id ?? '',
 );
 
-/** The items as the tool must send them, or why not. */
-function validItems(items: unknown): ConfigSetupItem[] | string {
-    if (!Array.isArray(items) || items.length === 0) return 'Give one or more items, each { path, value, scope }.';
+const NOTHING_TO_UNDO = plain('Demo Builder has no preparation of this store to undo.');
+
+/** A refusal of the items an agent sent, in our words; the shape to send goes to `agentDetail`. */
+const badItems = (error: PlainText, agentDetail?: string): HandlerResponse => ({
+    success: false,
+    error,
+    ...(agentDetail ? { agentDetail } : {}),
+    code: ErrorCode.CONFIG_INVALID,
+});
+
+/** The items as the tool must send them, or the refusal that says why not. */
+function validItems(items: unknown): ConfigSetupItem[] | HandlerResponse {
+    if (!Array.isArray(items) || items.length === 0) {
+        const shape = 'Give one or more items, each { path, value, scope }.';
+        return badItems(plain('No settings were named to change.'), shape);
+    }
     const valid: ConfigSetupItem[] = [];
     for (const item of items as Array<Partial<ConfigSetupItem>>) {
-        if (typeof item?.path !== 'string' || !SETTING_PATH.test(item.path)) return `"${String(item?.path)}" is not a setting path (section/group/field).`;
-        if (typeof item.value !== 'string') return `${item.path}: value must be a string ("1" for Yes).`;
-        if (item.scope !== 'default' && item.scope !== 'website') return `${item.path}: scope must be default or website.`;
+        if (typeof item?.path !== 'string' || !SETTING_PATH.test(item.path)) {
+            const path = plainName(String(item?.path));
+            return badItems(plainLine`"${path}" is not a setting path (section/group/field).`);
+        }
+        if (typeof item.value !== 'string') {
+            return badItems(plainLine`${plainName(item.path)}: value must be a string ("1" for Yes).`);
+        }
+        if (item.scope !== 'default' && item.scope !== 'website') {
+            return badItems(plainLine`${plainName(item.path)}: scope must be default or website.`);
+        }
         valid.push({ path: item.path, value: item.value, scope: item.scope });
     }
     return valid;
@@ -290,9 +325,10 @@ async function undoCommerceConfig(context: HandlerContext, project: Project, dep
         const undone = await fix.undo(deps, record);
         const { commerceConfigChange: _old, ...rest } = project;
         if (undone.rejected.length === 0) await context.stateManager.saveProject(rest);
+        logRaw(context, undone.reasons ?? []);
         return { success: true, data: { confirmed: true, undone: true, ...undone } };
     } catch (error) {
-        return failed('change the settings', error);
+        return failed(context, plain('change the settings'), error);
     }
 }
 
@@ -303,15 +339,15 @@ async function undoCommerceConfig(context: HandlerContext, project: Project, dep
  */
 export const handleSetCommerceConfig: MessageHandler<SetCommerceConfigRequestPayload> = async (context, payload) => {
     const project = await context.stateManager.getCurrentProject();
-    if (!project) return { success: false, error: 'No project is open.', code: ErrorCode.PROJECT_NOT_FOUND };
-    if (!context.authManager) return { success: false, error: 'Adobe sign-in required to change settings.', code: ErrorCode.AUTH_REQUIRED };
+    if (!project) return { success: false, error: plain('No project is open.'), code: ErrorCode.PROJECT_NOT_FOUND };
     const undo = payload?.undo === true;
     const record = project.commerceConfigChange;
-    if (undo && !record) return { success: false, error: 'Demo Builder has no settings change to undo.', code: ErrorCode.INVALID_OPERATION };
+    if (undo && !record) return { success: false, error: plain('Demo Builder has no settings change to undo.'), code: ErrorCode.INVALID_OPERATION };
     const items = undo ? [] : validItems(payload?.items);
-    if (typeof items === 'string') return { success: false, error: items, code: ErrorCode.CONFIG_INVALID };
-    const commerce = await openCommerce(project, context.authManager, context.context?.secrets);
-    if ('refusal' in commerce) return { success: false, error: commerce.refusal, code: ErrorCode.CONFIG_INVALID };
+    if (!Array.isArray(items)) return items;
+    const opened = await openProjectCommerce(context, project, plain('change settings'));
+    if ('error' in opened) return opened.error;
+    const { commerce } = opened;
     const { scope } = await setupCheckReader(context, project);
     const deps = { commerce, websiteCode: scope.websiteCode, erpNames: [] };
     if (undo && record) return undoCommerceConfig(context, project, deps, { kind: 'config', previous: record.previous }, payload?.confirm === true);
@@ -324,8 +360,9 @@ export const handleSetCommerceConfig: MessageHandler<SetCommerceConfigRequestPay
         if (applied.record?.kind === 'config') {
             await context.stateManager.saveProject({ ...project, commerceConfigChange: { at: new Date().toISOString(), previous: applied.record.previous } });
         }
-        return { success: true, data: { confirmed: true, changes: applied.changes, rejected: applied.rejected, previous: applied.record?.kind === 'config' ? applied.record.previous : [] } };
+        logRaw(context, applied.reasons ?? []);
+        return { success: true, data: { confirmed: true, changes: applied.changes, ...refusalsOf(applied), previous: applied.record?.kind === 'config' ? applied.record.previous : [] } };
     } catch (error) {
-        return failed('change the settings', error);
+        return failed(context, plain('change the settings'), error);
     }
 };

@@ -16,6 +16,7 @@
 
 import { runPendingBlockLibraryWork, type BlockLibraryWorkParts } from './configureBlockLibraryExecutor';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, plainJoin, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { OperationOutcome, ReportStage } from '@/core/vscode/withOperationProgress';
 import type { BlockLibraryWorkLine } from '@/features/dashboard/services/configureBlockLibraryWork';
 import { ensureDaLiveAuth, getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
@@ -32,7 +33,7 @@ import { createStoreScopePagesDeps } from '@/features/eds/services/storefront/st
 import type { Project } from '@/types/base';
 
 /** The same sentence on both prompts: what a store change does to the pages. */
-const PAGES_REPLACED = "product and category pages are replaced with the new store's.";
+const PAGES_REPLACED = plain("product and category pages are replaced with the new store's.");
 
 /** Whether the saved settings name another store than the one the storefront last published. */
 function storeChanged(project: Project): boolean {
@@ -47,35 +48,32 @@ function storeChanged(project: Project): boolean {
  * @param project - the saved project
  * @param withMesh - the combined mesh and storefront prompt, rather than the storefront's own
  */
-export function storefrontPrompt(project: Project, withMesh: boolean): string {
+export function storefrontPrompt(project: Project, withMesh: boolean): PlainText {
     const changed = storeChanged(project);
     if (withMesh) {
         return changed
-            ? `The store changed. Apply changes to mesh and storefront? The storefront's ${PAGES_REPLACED}`
-            : 'Configuration saved. Apply changes to mesh and storefront?';
+            ? plainLine`The store changed. Apply changes to mesh and storefront? The storefront's ${PAGES_REPLACED}`
+            : plain('Configuration saved. Apply changes to mesh and storefront?');
     }
     return changed
-        ? `The store changed. Republish the storefront? Its ${PAGES_REPLACED}`
-        : 'Configuration saved. Republish storefront to apply changes.';
+        ? plainLine`The store changed. Republish the storefront? Its ${PAGES_REPLACED}`
+        : plain('Configuration saved. Republish storefront to apply changes.');
 }
 
 /** What a Configure Republish did. */
 export interface ConfigureRepublishOutcome extends OperationOutcome {
     published: RepublishResult;
     /** After a store change: the one sentence on the new store's pages. */
-    storePages?: string;
+    storePages?: PlainText;
     /** The same, one line each, which the success window lists (walk F212). */
-    storePageLines?: string[];
+    storePageLines?: PlainText[];
     /** One line per block library added or removed, in the order they ran. */
     libraryLines: BlockLibraryWorkLine[];
 }
 
 /** The config reached GitHub and the live storefront still serves the old one. */
-export function cdnLagWarning(cdnError: string): string {
-    return (
-        'The storefront configuration reached GitHub, but the live storefront still ' +
-        `serves the previous one: ${cdnError}`
-    );
+export function cdnLagWarning(cdnError: PlainText): PlainText {
+    return plainLine`The storefront configuration reached GitHub, but the live storefront still serves the previous one: ${cdnError}`;
 }
 
 /**
@@ -86,14 +84,19 @@ export function cdnLagWarning(cdnError: string): string {
 function lastWord(
     published: RepublishResult,
     libraryLines: BlockLibraryWorkLine[],
-    storePageLines: readonly string[],
+    storePageLines: readonly PlainText[],
 ): Pick<OperationOutcome, 'warning' | 'details'> {
-    const problems = libraryLines.filter((line) => line.level !== 'info').map((line) => line.text);
+    const problems = libraryLines
+        .filter((line) => line.level !== 'info')
+        .map((line) => line.text);
     if (published.success && published.cdnError) problems.push(cdnLagWarning(published.cdnError));
     // What it did, one line each: a list, not a paragraph (walk F212).
-    const done = [...libraryLines.filter((line) => line.level === 'info').map((line) => line.text), ...storePageLines];
+    const done = [
+        ...libraryLines.filter((line) => line.level === 'info').map((line) => line.text),
+        ...storePageLines,
+    ];
     return {
-        ...(problems.length > 0 ? { warning: problems.join(' ') } : {}),
+        ...(problems.length > 0 ? { warning: plainJoin(problems) } : {}),
         ...(done.length > 0 ? { details: done } : {}),
     };
 }
@@ -104,7 +107,7 @@ async function replacePagesAfterStoreChange(
     parts: BlockLibraryWorkParts,
     published: RepublishResult,
     report: ReportStage,
-): Promise<{ sentence: string; lines: string[] } | undefined> {
+): Promise<{ sentence: PlainText; lines: PlainText[] } | undefined> {
     if (!published.success || published.cdnError || !hasCatalogPagesPending(project)) return undefined;
     // The storefront the config was just published to, read the same way.
     const target = extractRepublishParams(project);
@@ -164,6 +167,7 @@ export async function republishFromConfigure(
     return {
         success: published.success,
         ...(published.error ? { error: published.error } : {}),
+        ...(published.agentDetail ? { agentDetail: published.agentDetail } : {}),
         published,
         ...(storePages ? { storePages: storePages.sentence, storePageLines: storePages.lines } : {}),
         libraryLines,

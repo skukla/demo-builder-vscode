@@ -90,6 +90,17 @@ describe('create_github_repo from a source that is not a template', () => {
     });
 });
 
+// AI-87: the same refusal create_project names.
+it('sends a refused company-managed account to the switch', async () => {
+    const refusal = 'Unauthorized: As an Enterprise Managed User, you cannot access this content';
+    const { s } = serve({ createFromTemplate: jest.fn().mockRejectedValue(new Error(refusal)) });
+
+    const res = await s.call('create_github_repo', ARGS);
+
+    expect(res).toMatchObject({ created: false, needsAuth: 'github', enterpriseManaged: true, error: refusal });
+    expect(res.next).toContain('switchAccount:true');
+});
+
 it('generates from a source GitHub flags as a template, as before', async () => {
     const { s, services } = serve({});
 

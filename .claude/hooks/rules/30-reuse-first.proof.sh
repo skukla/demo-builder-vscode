@@ -12,7 +12,7 @@ PROOF_TMP="$(mktemp -d)"; export TMPDIR="$PROOF_TMP"; trap 'rm -rf "$PROOF_TMP"'
 # pattern drifts goes silent — and a silent nudge rule is indistinguishable from a
 # session in which nobody rebuilt anything.
 #
-# IT ATTRIBUTES BY MESSAGE, NOT BY EXIT CODE. Twelve rules share one router and any
+# IT ATTRIBUTES BY MESSAGE, NOT BY EXIT CODE. Every rule shares one router and any
 # of them can exit 2, so "something blocked" says nothing about WHICH. The first
 # draft of this file checked the exit code and scored two false failures: a webview
 # test tsx that rule 40 correctly claimed, and a path I believed existed. Both read

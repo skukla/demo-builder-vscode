@@ -4,6 +4,7 @@
  * skipped with it, by name. What is the store's fault still stops the install.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import {
     installAssignments,
@@ -71,7 +72,7 @@ describe("what is the row's fault", () => {
             new MissingNameError(
                 'categories',
                 'racks',
-                'The store has no category with the url key racks.'
+                plain('The store has no category with the url key racks.')
             ),
             true,
         ],

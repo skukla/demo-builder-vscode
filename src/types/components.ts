@@ -6,6 +6,7 @@
  */
 
 import type { FieldHelp } from './webview';
+import type { PlainText } from '@/core/utils/plainText';
 
 /**
  * EnvVarDefinition - Environment variable definition from registry
@@ -48,7 +49,7 @@ export interface EnvVarDefinition {
     options?: { value: string; label: string }[];
     validation?: {
         pattern?: string;
-        message?: string;
+        message?: PlainText;
     };
     /** Array of source variable names to derive this variable from (first non-empty value wins) */
     derivedFrom?: string[];

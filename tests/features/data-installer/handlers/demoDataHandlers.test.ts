@@ -10,6 +10,7 @@ import { type InstallRecord, installRecordPath } from '@/features/data-installer
 import { shownClearFor } from '@/features/data-installer/services/demoDataWipe/shownClears';
 import type { WipeOutcome } from '@/features/data-installer/services/demoDataWipe/wipeRun';
 import { ErrorCode } from '@/types/errorCodes';
+import { plain } from '@/core/utils/plainText';
 import { createMockProject } from '../../../helpers/projectFake';
 import { memoryFiles } from '../services/demoBuilderEngine/demoBuilderEngine.testUtils';
 import { PROJECT_RECORDS, sandbox } from '../services/demoDataWipe/wipe.testUtils';
@@ -56,10 +57,10 @@ describe('check-demo-data', () => {
     });
 
     it('names the project as the SC knows it, for the window title', async () => {
-        const titled = createMockProject({ ...PROJECT, title: 'Kukla Bodea' });
+        const titled = createMockProject({ ...PROJECT, title: 'Acme Bodea' });
         const { handlers, context } = setUp({}, sandbox(), titled);
 
-        expect(checked((await handlers['check-demo-data'](context)).data).project).toBe('Kukla Bodea');
+        expect(checked((await handlers['check-demo-data'](context)).data).project).toBe('Acme Bodea');
     });
 
     it("notes what its answer covers by the token, so clear_demo_data's consent can name the websites and the warning (S3)", async () => {
@@ -71,7 +72,7 @@ describe('check-demo-data', () => {
     });
 
     it('stops at an org mismatch before reading the store', async () => {
-        const { handlers, context, store } = setUp({ guard: async () => 'Project uses a different Adobe organization.' });
+        const { handlers, context, store } = setUp({ guard: async () => plain('Project uses a different Adobe organization.') });
 
         const res = await handlers['check-demo-data'](context);
 
@@ -174,7 +175,13 @@ describe('check-demo-data', () => {
     it("answers Sign In's code when the project's store access is refused for a sign-in", async () => {
         const { handlers, context } = setUp({ commerce: async () => ({ refusal: 'Adobe authentication is required.' }) });
 
-        expect(await handlers['check-demo-data'](context)).toEqual({ success: false, error: 'Adobe authentication is required.', code: ErrorCode.AUTH_REQUIRED });
+        // Our sentence for the screen; the signed client's own words for agents (PL-124 slice 5).
+        expect(await handlers['check-demo-data'](context)).toEqual({
+            success: false,
+            error: "Demo Builder couldn't open this project's Commerce store.",
+            agentDetail: 'Adobe authentication is required.',
+            code: ErrorCode.AUTH_REQUIRED,
+        });
     });
 });
 
@@ -200,15 +207,17 @@ describe('clear-demo-data', () => {
         expect(store.sent).toStrictEqual([]);
     });
 
-    it('names the websites and every kind it removes in the sentence an unconfirmed clearing answers', async () => {
+    // PL-124 slice 5: the SC reads that nothing was cleared; what to tell the user is the agent's.
+    it('names the websites and every kind it removes, for the agent, when a clearing is not confirmed', async () => {
         const { handlers, context, token, store } = await shown();
 
         const res = await handlers['clear-demo-data'](context, { token });
 
-        expect(res.error).toMatch(/everything on the website Tailspin Test/);
-        expect(res.error).toMatch(/companies, shared catalogs, customer groups, attribute sets and attributes/);
-        expect(res.error).toMatch(/settings to the default's value/);
-        expect(res.error).toMatch(/It cannot be undone/);
+        expect(res.error).toBe("Clearing demo data can't be undone, and it was not confirmed. Nothing was cleared.");
+        expect(res.agentDetail).toMatch(/everything on the website Tailspin Test/);
+        expect(res.agentDetail).toMatch(/companies, shared catalogs, customer groups, attribute sets and attributes/);
+        expect(res.agentDetail).toMatch(/settings to the default's value/);
+        expect(res.agentDetail).toMatch(/It cannot be undone/);
         expect(store.sent).toStrictEqual([]);
     });
 
@@ -330,7 +339,9 @@ describe('clear-demo-data', () => {
         const res = await handlers['clear-demo-data'](context, { token, confirm: true });
 
         expect(res.success).toBe(false);
-        expect(res.error).toMatch(/Commerce changed since the list was made/);
+        // What the SC can act on, with Clear Again in place of Retry; why goes to the logs (owner, 2026-11-29).
+        expect(res.error).toBe("zz-test was uninstalled, but the rest of the demo data wasn't cleared. Clear it again to finish.");
+        expect(res.offer).toStrictEqual({ action: 'clear-again', window: 'clear' });
         expect(checked(res.data).records.customers.removed).toContain('new@example.com');
         expect(store.sent).toStrictEqual([]);
     });

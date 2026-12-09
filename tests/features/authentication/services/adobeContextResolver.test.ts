@@ -237,10 +237,10 @@ describe('AdobeContextResolver', () => {
         it('returns undefined when the CLI-persisted project is not in the list', async () => {
             mockCacheManager.getCachedProject.mockReturnValue(undefined);
             mockCacheManager.getCachedConsoleWhere.mockReturnValue({
-                project: 'Kukla Mesh Test',
+                project: 'Acme Mesh Test',
             });
             mockProjectReads.getProjects.mockResolvedValue([
-                { id: 'proj1', name: 'Kukla Mesh', title: 'Kukla Mesh' },
+                { id: 'proj1', name: 'Acme Mesh', title: 'Acme Mesh' },
             ]);
 
             const result = await resolver.getCurrentProject();
@@ -498,11 +498,11 @@ describe('AdobeContextResolver', () => {
         });
 
         it.each([
-            ['name', 'Kukla Mesh'],
+            ['name', 'Acme Mesh'],
             ['title', 'KM'],
         ])('a string project matches the list by %s alone', async (_by, consoleProject) => {
             mockCacheManager.getCachedConsoleWhere.mockReturnValue({ project: consoleProject });
-            const listed = { id: 'proj1', name: 'Kukla Mesh', title: 'KM' };
+            const listed = { id: 'proj1', name: 'Acme Mesh', title: 'KM' };
             mockProjectReads.getProjects.mockResolvedValue([{ id: 'proj0', name: 'Other', title: 'Other' }, listed]);
 
             await expect(resolver.getCurrentProject()).resolves.toEqual(listed);

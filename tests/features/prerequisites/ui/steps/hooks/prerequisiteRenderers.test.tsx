@@ -5,6 +5,7 @@ import {
     shouldShowPluginDetails,
 } from '@/features/prerequisites/ui/steps/hooks/prerequisiteRenderers';
 import { makeCheck } from './prerequisiteRenderers.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 /**
  * Prerequisites UI - Renderer Tests
@@ -50,7 +51,7 @@ describe('renderPrerequisiteMessage', () => {
     it('should show message for error status without plugins', () => {
         const check = makeCheck({
             status: 'error',
-            message: 'Not installed',
+            message: plain('Not installed'),
             nodeVersionStatus: undefined,
         });
 

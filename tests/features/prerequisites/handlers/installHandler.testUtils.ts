@@ -8,7 +8,7 @@
  * instruction to duplicate; five suites duly carried it verbatim until
  * 2026-09-02.
  *
- * Two suites deliberately differ and do NOT import that module:
+ * Some suites deliberately differ and do NOT import that module:
  * `installHandler-byId` mocks nothing, and `installHandler-plugins` declares its
  * own set.
  */
@@ -26,6 +26,7 @@ import { createMockHandlerContext as createMockHandlerContextBase } from '../../
 import { createMockLogger } from '../../../helpers/loggerFake';
 
 import { createMockDebugLogger } from '../../../helpers/debugLoggerFake';
+import { plain } from '@/core/utils/plainText';
 // Mock prerequisite definitions
 export const mockNodePrereq: PrerequisiteDefinition = {
     id: 'node',
@@ -34,8 +35,8 @@ export const mockNodePrereq: PrerequisiteDefinition = {
     check: { command: 'node --version' },
     install: {
         steps: [
-            { name: 'Install Node {version}', message: 'Installing Node {version}...', commands: ['fnm install {version}'] },
-            { name: 'Set Node {version} as default', message: 'Setting as default...', commands: ['fnm default {version}'] },
+            { name: 'Install Node {version}', message: plain('Installing Node {version}...'), commands: ['fnm install {version}'] },
+            { name: 'Set Node {version} as default', message: plain('Setting as default...'), commands: ['fnm default {version}'] },
         ],
     },
 };
@@ -47,7 +48,7 @@ export const mockNpmPrereq: PrerequisiteDefinition = {
     check: { command: 'npm --version' },
     install: {
         steps: [
-            { name: 'Install npm', message: 'Installing npm...', commands: ['npm install -g npm'] },
+            { name: 'Install npm', message: plain('Installing npm...'), commands: ['npm install -g npm'] },
         ],
     },
 };
@@ -60,7 +61,7 @@ export const mockAdobeCliPrereq: PrerequisiteDefinition = {
     check: { command: 'aio --version', parseVersion: '@adobe/aio-cli/(\\S+)' },
     install: {
         steps: [
-            { name: 'Install Adobe I/O CLI (Node {version})', message: 'Installing Adobe I/O CLI for Node {version}', commands: ['npm install -g @adobe/aio-cli'] },
+            { name: 'Install Adobe I/O CLI (Node {version})', message: plain('Installing Adobe I/O CLI for Node {version}'), commands: ['npm install -g @adobe/aio-cli'] },
         ],
     },
 };
@@ -73,7 +74,7 @@ export const mockAdobeCliPrereqNoVersion: PrerequisiteDefinition = {
     check: { command: 'aio --version', parseVersion: '@adobe/aio-cli/(\\S+)' },
     install: {
         steps: [
-            { name: 'Install Adobe I/O CLI', message: 'Installing Adobe I/O CLI globally', commands: ['npm install -g @adobe/aio-cli'] },
+            { name: 'Install Adobe I/O CLI', message: plain('Installing Adobe I/O CLI globally'), commands: ['npm install -g @adobe/aio-cli'] },
         ],
     },
 };

@@ -38,12 +38,12 @@
  *
  * ## Reads get phrases too
  *
- * An earlier draft covered only the 51 tools that write, on the reasoning that
+ * An earlier draft covered only the tools that write, on the reasoning that
  * reads do not print a line in the chat. That confused a DISPLAY decision with
  * a vocabulary one. The evaluation trace renders every step in plain
  * language — "Checked whether the demo is running" is a READ, and it is the
  * plan's own example — and repeated reads are the waste that trace exists to
- * show. Leaving 52 tools wordless would just move the problem into the surface
+ * show. Leaving every read tool wordless would just move the problem into the surface
  * being built to fix it.
  *
  * Whether the live chat prints a line per read stays a separate, revisitable
@@ -102,6 +102,7 @@ export const TOOL_NARRATION: Record<string, string> = {
     get_content_access: "Checking the content readers",
     list_ai_prompts: 'Listing your saved prompts',
     list_blocks: 'Listing the storefront blocks',
+    list_blocks_needing_examples: 'Listing blocks with no example',
     list_components: 'Listing the available components',
     list_console_apis: 'Listing the Adobe APIs',
     list_content: 'Listing the storefront content',
@@ -119,6 +120,7 @@ export const TOOL_NARRATION: Record<string, string> = {
     list_workspaces: 'Listing the Adobe workspaces',
     read_debug_logs: 'Reading the extension debug logs',
     read_page: 'Reading the page',
+    read_page_history: 'Reading the page history',
     read_published_page: 'Reading the published page',
     // Session targeting — these change nothing that outlives the session.
     select_org: 'Switching Adobe organization',
@@ -237,8 +239,9 @@ export const TOOL_NARRATION: Record<string, string> = {
     write_page: 'Writing the page',
     publish_page: 'Publishing the page',
     delete_page: 'Deleting the page',
-    promote_block_to_library: 'Adding a block to the library',
-    remove_block_from_library: 'Removing a library block',
+    promote_block_to_library: "Setting a block's example",
+    remove_block_from_library: 'Removing a storefront block',
+    remove_custom_block_library: 'Removing a custom block library',
     refresh_block_library: 'Rebuilding the block library',
     migrate_storefront_name: 'Renaming the storefront',
     reset_project: 'Resetting the project',
@@ -336,7 +339,7 @@ function naming(keys: string[], phrase: (...values: string[]) => string): NamedF
 }
 
 /**
- * "Adding Accuform ERP to Tailspin": the ERP as the add will name it, and the project it goes
+ * "Adding Wingtip ERP to Tailspin": the ERP as the add will name it, and the project it goes
  * into when one is open. "Agent: Adding another ERP" ran for fifteen minutes beside an action
  * the SC started, and nothing said which was which (live release test, 2026-10-22).
  */

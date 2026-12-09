@@ -35,6 +35,7 @@ jest.mock('@/features/data-installer/services/datapackTransfer', () => ({
 
 // The shared wall first, then the subject.
 import { importHandlers, makeImportHarness } from './importHandlers.testUtils';
+import { plain } from '@/core/utils/plainText';
 import { startAcoExport } from '@/features/data-installer/handlers/acoExportHandler';
 import { ACO_HELD_BACK } from '@/features/data-installer/handlers/exportHandlers';
 import { orgGuard } from '@/features/authentication/services/projectOrgGuard';
@@ -136,11 +137,11 @@ describe('start-datapack-export with aco', () => {
     });
 
     it("passes the client's refusal on as it is", async () => {
-        mockedClient.mockResolvedValue({ refusal: 'No Commerce credential for this project.' });
+        // The connection's two sentences (`RestRefusal`), handed on together.
+        const refused = { refusal: 'No Commerce credential for this project.', shown: plain('This project has no Commerce store address.') };
+        mockedClient.mockResolvedValue(refused);
         await send({});
-        await expect(mockedExport.mock.calls[0][0].commerce()).resolves.toEqual({
-            refusal: 'No Commerce credential for this project.',
-        });
+        await expect(mockedExport.mock.calls[0][0].commerce()).resolves.toEqual(refused);
     });
 
     it('writes the pack into the LIBRARY, with no update', async () => {
@@ -179,7 +180,9 @@ describe('start-datapack-export with aco', () => {
 
             expect(result).toEqual({
                 success: false,
-                error: "An ACO datapack is made from this project's own store, so commerceInstance and selections cannot be sent with aco.",
+                // The SC reads what was refused; the fields named are the agent's (PL-124 slice 5).
+                error: "An ACO datapack is made from this project's own store, so it can't name another store or datapack.",
+                agentDetail: 'commerceInstance and selections cannot be sent with aco.',
                 code: ErrorCode.INVALID_OPERATION,
             });
             expect(mockedExport).not.toHaveBeenCalled();
@@ -205,7 +208,7 @@ describe('start-datapack-export with aco', () => {
     it('refuses, saying why, when the library cannot be opened, before anything is read', async () => {
         mockedAccess.mockImplementation(async (_context, store = 'installer') =>
             store === 'library'
-                ? { ok: false, response: { success: false, error: 'The datapack library is not configured.' } }
+                ? { ok: false, response: { success: false, error: plain('The datapack library is not configured.') } }
                 : {
                       ok: true,
                       baseUrl: INSTALLER,
@@ -214,13 +217,13 @@ describe('start-datapack-export with aco', () => {
                   },
         );
 
-        await expect(send({})).resolves.toEqual({ success: false, error: 'The datapack library is not configured.' });
+        await expect(send({})).resolves.toEqual({ success: false, error: plain('The datapack library is not configured.') });
         expect(mockedExport).not.toHaveBeenCalled();
     });
 
     it('answers an export refusal in its own words', async () => {
         mockedExport.mockRejectedValue(
-            new AcoExportError('The store has no store view nl. It has default.')
+            new AcoExportError(plain('The store has no store view nl. It has default.'))
         );
         await expect(send({ storeViews: ['nl'] })).resolves.toEqual({
             success: false,

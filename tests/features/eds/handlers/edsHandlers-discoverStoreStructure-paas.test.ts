@@ -44,10 +44,14 @@ describe('discover-store-structure — required parameters', () => {
 
         const response = await handleDiscoverStoreStructure(context, payload);
 
-        expect(response).toEqual({ success: false, error: 'Missing required parameters' });
+        expect(response).toEqual({
+            success: false,
+            error: 'Fill in the Commerce URL first.',
+            agentDetail: 'Missing required parameters (baseUrl, backendType)',
+        });
         expect(resultMessage(sendMessage)).toEqual({
             success: false,
-            error: 'Missing required parameters (baseUrl, backendType)',
+            error: 'Fill in the Commerce URL first.',
         });
         expect(mockDiscoverStoreStructure).not.toHaveBeenCalled();
     });

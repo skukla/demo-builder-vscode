@@ -30,6 +30,8 @@ export enum ErrorCode {
     INVALID_OPERATION = 'INVALID_OPERATION',
     /** A datapack removal found the SC's changes and nothing has said keep or drop them. */
     CHANGES_NEED_ANSWER = 'CHANGES_NEED_ANSWER',
+    /** A datapack uninstall found the SC's things keeping part of it in the store, and nothing has said remove or keep them (DI-40). */
+    ADDED_NEED_ANSWER = 'ADDED_NEED_ANSWER',
     /** A datapack removal was told to save the SC's changes first, and could not: nothing was removed. */
     CHANGES_NOT_SAVED = 'CHANGES_NOT_SAVED',
 
@@ -42,6 +44,8 @@ export enum ErrorCode {
     AUTH_INVALID = 'AUTH_INVALID',
     /** User lacks required permissions */
     AUTH_FORBIDDEN = 'AUTH_FORBIDDEN',
+    /** The GitHub account is one a company manages, which can't do this: switch accounts */
+    GITHUB_ACCOUNT_MANAGED = 'GITHUB_ACCOUNT_MANAGED',
     /** No App Builder access for this org */
     AUTH_NO_APP_BUILDER = 'AUTH_NO_APP_BUILDER',
     /** Organization validation failed */
@@ -180,6 +184,7 @@ export function getErrorTitle(code: ErrorCode): string {
         [ErrorCode.RATE_LIMITED]: 'Too many requests',
         [ErrorCode.INVALID_OPERATION]: 'Operation not applicable',
         [ErrorCode.CHANGES_NEED_ANSWER]: 'Keep or drop your changes',
+        [ErrorCode.ADDED_NEED_ANSWER]: 'Remove or keep what you added',
         [ErrorCode.CHANGES_NOT_SAVED]: 'Your changes were not saved',
 
         // Auth
@@ -187,6 +192,7 @@ export function getErrorTitle(code: ErrorCode): string {
         [ErrorCode.AUTH_EXPIRED]: 'Session expired',
         [ErrorCode.AUTH_INVALID]: 'Authentication failed',
         [ErrorCode.AUTH_FORBIDDEN]: 'Access denied',
+        [ErrorCode.GITHUB_ACCOUNT_MANAGED]: 'Wrong GitHub account',
         [ErrorCode.AUTH_NO_APP_BUILDER]: 'App Builder access required',
         [ErrorCode.AUTH_ORG_INVALID]: 'Organization unavailable',
         [ErrorCode.ORG_MISMATCH]: 'Wrong organization',

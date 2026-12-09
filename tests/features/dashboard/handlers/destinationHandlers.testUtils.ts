@@ -13,6 +13,8 @@ export const mockShowWarningMessage = jest.fn();
 export const mockWithProgress = jest.fn(async (_o: unknown, task: (p: unknown) => unknown) =>
     task({ report: mockProgressReport })
 );
+// Own vscode mock: withProgress and showWarningMessage forward to
+//   mockWithProgress/mockShowWarningMessage, which the tests assert on and script.
 jest.mock(
     'vscode',
     () => ({
@@ -102,7 +104,12 @@ export function makeDestinationContext(adobe: Record<string, unknown> | null = E
 export function makeContextWithComponents(
     components: Record<
         string,
-        { kind: string; status?: string; workspace?: { id: string; name: string; title?: string } }
+        {
+            kind: string;
+            name?: string;
+            status?: string;
+            workspace?: { id: string; name: string; title?: string };
+        }
     >
 ) {
     const project = {

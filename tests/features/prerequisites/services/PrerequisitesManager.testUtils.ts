@@ -26,6 +26,7 @@ import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import type { PrerequisiteDefinition, PrerequisitesConfig } from '@/features/prerequisites/services/types';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
+import { plain } from '@/core/utils/plainText';
 
 export interface TestMocks {
     logger: jest.Mocked<Logger>;
@@ -163,7 +164,7 @@ export function createDynamicInstallPrerequisite(
             steps: [
                 {
                     name: 'Install Node.js {version}',
-                    message: 'Installing Node.js {version}',
+                    message: plain('Installing Node.js {version}'),
                     commandTemplate: 'fnm install {version}',
                     progressStrategy: 'exact' as const,
                     estimatedDuration: 30000,

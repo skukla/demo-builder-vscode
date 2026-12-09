@@ -1,9 +1,10 @@
 /**
  * BatchDeleteQuestions — Delete Selected's question (owner, 2026-11-04): what to take with each
  * project, as a table. A row per project, a column per thing it may take (its repository, its
- * DA.live site, its datapack's data in Commerce, walk F96); a cell has a box only where that project
- * has the thing, and a column no project has is not drawn. A pack whose changes could not be read
- * has a note instead of a box, as Reset Selected's has. Each column's header is its Select All, over the rows that
+ * DA.live site, its datapack's data in Commerce, walk F96, its API Mesh and integrations in Adobe,
+ * AB-87); a cell has a box only where that project has the thing, and a column no project has is
+ * not drawn. A pack whose changes could not be read has a note instead of a box, as Reset
+ * Selected's has, and so does an Adobe workspace another local project uses. Each column's header is its Select All, over the rows that
  * have it: ticked, the dash when some are, empty.
  *
  * One sentence, for what goes whatever is ticked: the files on this machine, which no box shows
@@ -20,18 +21,33 @@ import { Checkbox } from '@adobe/react-spectrum';
 import React from 'react';
 import { columnState, DELETE_OPTION_KEYS, offers, type DeleteOptionKey } from '../batchChoices';
 import type { BatchChoices } from '../hooks/useBatchChoices';
+import { BatchQuestionTable } from './BatchQuestionTable';
 import { UNCHECKED_NOTE } from './BatchResetQuestions';
 import { CheckboxRow } from '@/core/ui/components/selection/CheckboxRow';
 import { LeadText } from '@/core/ui/components/ui/LeadText';
 import { UNINSTALL_DATAPACK } from '@/features/data-installer/datapackWords';
-import { deleteSentence } from '@/features/projects-dashboard/deleteWords';
+import { adobeKeptSentence, deleteSentence } from '@/features/projects-dashboard/deleteWords';
 import type { BatchDeleteRow } from '@/types/projectsBatch';
+
+/** The API Mesh and integrations' box (AB-87, owner 2026-12-07). */
+const REMOVE_ADOBE = 'Remove the API Mesh and Integrations';
 
 /** A column's name, in its header and, stacked, beside each box. */
 export function optionLabel(key: DeleteOptionKey): string {
     if (key === 'repo') return 'Delete GitHub Repository';
     if (key === 'site') return 'Delete DA.live Site';
+    if (key === 'adobe') return REMOVE_ADOBE;
     return UNINSTALL_DATAPACK;
+}
+
+/**
+ * What stands in place of a box the row has but does not offer: a pack whose changes could not be
+ * read, or an Adobe workspace another project uses (AB-87).
+ */
+function keptNote(row: BatchDeleteRow, key: DeleteOptionKey): string {
+    const keptFor = row.adobe?.keptFor;
+    if (key !== 'adobe' || !keptFor) return UNCHECKED_NOTE;
+    return adobeKeptSentence(keptFor);
 }
 
 interface Props {
@@ -42,7 +58,7 @@ interface Props {
 function OptionCell({ row, optionKey, choices }: { row: BatchDeleteRow; optionKey: DeleteOptionKey; choices: BatchChoices }) {
     const option = row[optionKey];
     if (!option) return <td />;
-    if (!offers(row, optionKey)) return <td><span className="dialog-problem text-notice">{UNCHECKED_NOTE}</span></td>;
+    if (!offers(row, optionKey)) return <td><span className="dialog-problem text-notice">{keptNote(row, optionKey)}</span></td>;
     return (
         <td>
             <Checkbox
@@ -65,7 +81,7 @@ function OptionCell({ row, optionKey, choices }: { row: BatchDeleteRow; optionKe
 function OneOption({ row, optionKey, onlineName, choices }: { row: BatchDeleteRow; optionKey: DeleteOptionKey; onlineName?: string; choices: BatchChoices }) {
     const option = row[optionKey];
     if (!option) return null;
-    if (!offers(row, optionKey)) return <p className="dialog-problem text-notice">{UNCHECKED_NOTE}</p>;
+    if (!offers(row, optionKey)) return <p className="dialog-problem text-notice">{keptNote(row, optionKey)}</p>;
     return (
         <CheckboxRow
             label={optionLabel(optionKey)}
@@ -102,40 +118,31 @@ export function BatchDeleteQuestions({ rows, choices }: Props): React.ReactEleme
         state: columnState(rows, choices.ticks, key),
     }));
     return (
-        <div className="batch-confirm">
-            <LeadText>{deleteSentence(rows.some((row) => row.datapack !== undefined))}</LeadText>
-            <div className="batch-delete scroll-fade scroll-fade--capped">
-                <table className="batch-delete-table batch-delete-spread">
-                    <thead>
-                        <tr>
-                            <td className="batch-changes-head batch-project-head">Project</td>
-                            {columns.map(({ key, state }) => (
-                                <th key={key} scope="col">
-                                    <CheckboxRow
-                                        label={optionLabel(key)}
-                                        isSelected={state.all}
-                                        isIndeterminate={state.some && !state.all}
-                                        isDisabled={!state.offered}
-                                        onChange={() => choices.toggleColumn(rows, key)}
-                                    />
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((row) => (
-                            <tr key={row.path}>
-                                <th scope="row">
-                                    <span className="checkbox-row-label">{row.name}</span>
-                                </th>
-                                {columns.map(({ key }) => (
-                                    <OptionCell key={key} row={row} optionKey={key} choices={choices} />
-                                ))}
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <BatchQuestionTable
+            lead={deleteSentence(rows.some((row) => row.datapack !== undefined))}
+            className="batch-delete-spread"
+            columns={columns.map(({ key, state }) => (
+                <th key={key} scope="col">
+                    <CheckboxRow
+                        label={optionLabel(key)}
+                        isSelected={state.all}
+                        isIndeterminate={state.some && !state.all}
+                        isDisabled={!state.offered}
+                        onChange={() => choices.toggleColumn(rows, key)}
+                    />
+                </th>
+            ))}
+        >
+            {rows.map((row) => (
+                <tr key={row.path}>
+                    <th scope="row">
+                        <span className="checkbox-row-label">{row.name}</span>
+                    </th>
+                    {columns.map(({ key }) => (
+                        <OptionCell key={key} row={row} optionKey={key} choices={choices} />
+                    ))}
+                </tr>
+            ))}
+        </BatchQuestionTable>
     );
 }

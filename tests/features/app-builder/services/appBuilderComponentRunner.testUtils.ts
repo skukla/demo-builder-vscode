@@ -156,6 +156,9 @@ export function createDeps(
         commandManager: createCommandManager(),
         logger: createLogger(),
         saveProject: jest.fn().mockResolvedValue(undefined),
+        // The fake paths these suites use are not on disk; the folder is present by
+        // default so they stay on the undeploy path. The missing-folder suite overrides it.
+        componentFolderExists: jest.fn().mockResolvedValue(true),
         // Composition changed → the skill set is re-derived (AI-1o). Production
         // wires generateAIContextFiles; suites assert it was called.
         refreshAiBundle: jest.fn().mockResolvedValue(undefined),

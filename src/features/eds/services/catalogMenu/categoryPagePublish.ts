@@ -20,7 +20,7 @@
  */
 
 import { findAuthoredPaths } from './authoredCategoryPages';
-import { messageOf, type StorefrontPages } from './ownedPages';
+import { problemOf, type PageProblem, type StorefrontPages } from './ownedPages';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import type { CategoryPageRemovalResult } from '@/features/eds/services/storefront/productPageRemoval';
 
@@ -38,14 +38,19 @@ export interface CategoryPageHost {
     remove(paths: string[]): Promise<CategoryPageRemovalResult>;
 }
 
-export interface PageFailure {
+export interface PageFailure extends PageProblem {
     path: string;
-    error: string;
+    /**
+     * The product page overlay turned this page down (EDS-114): Helix asked the overlay, got a
+     * 404, fell back to DA.live, and DA.live had nothing there either. Only ever set on an
+     * overlay page, where no DA.live document is meant to exist.
+     */
+    declined?: true;
 }
 
 export interface CategoryPublishOutcome {
     /** `published`, or why the sheet could not be — and then nothing else was. */
-    sheet: 'published' | { error: string };
+    sheet: 'published' | PageProblem;
     /** Category addresses DA.live holds a document for: the sheet's rows. */
     authored: string[];
     /** Category pages published through the overlay. */
@@ -64,13 +69,29 @@ const PUBLISH_BATCH = 5;
 /** The removal outcomes after which the paths are gone. */
 const GONE: Array<CategoryPageRemovalResult['status']> = ['removed', 'live-only', 'nothing'];
 
-async function publishAll(host: CategoryPageHost, paths: string[]): Promise<{ done: string[]; failed: PageFailure[] }> {
-    const results = await runInBatches(paths, PUBLISH_BATCH, async (path): Promise<{ path: string; error?: string }> => {
+/**
+ * Helix's preview answer when the overlay 404s and DA.live has no document either: the page's
+ * fallback `.md` fetch fails ("404 Not Found (Unable to fetch '/signs.md' from 'html2md')",
+ * built in `helixPageContent.ts` from Helix's `x-error`). Measured in GitHub issue 3, beta.153.
+ */
+const OVERLAY_DECLINED = /\b404\b[\s\S]*\bhtml2md\b/;
+
+function declinedByOverlay(problem: PageProblem, overlay: boolean): { declined?: true } {
+    return overlay && OVERLAY_DECLINED.test(problem.error) ? { declined: true } : {};
+}
+
+async function publishAll(
+    host: CategoryPageHost,
+    paths: string[],
+    overlay: ReadonlySet<string>,
+): Promise<{ done: string[]; failed: PageFailure[] }> {
+    const results = await runInBatches(paths, PUBLISH_BATCH, async (path): Promise<{ path: string } & Partial<PageFailure>> => {
         try {
             await host.publish(path);
             return { path };
         } catch (error) {
-            return { path, error: messageOf(error) };
+            const problem = problemOf(error);
+            return { path, ...problem, ...declinedByOverlay(problem, overlay.has(path)) };
         }
     });
     return {
@@ -127,13 +148,13 @@ export async function publishCategoryPages(
     try {
         await host.publishAuthoredSheet(authoredList);
     } catch (error) {
-        const sheet = { error: messageOf(error) };
+        const sheet = problemOf(error);
         return { sheet, authored: authoredList, published: [], failed: [], categoryPaths: previous };
     }
 
     const overlay = planned.filter((path) => !authored.has(path) && !ownPageElsewhere.has(path));
     const toPublish = [...(host.publishAtSetup ? overlay : []), ...authoredList];
-    const { done, failed } = await publishAll(host, toPublish);
+    const { done, failed } = await publishAll(host, toPublish, new Set(overlay));
 
     const gone = previous.filter((path) => !planned.includes(path));
     const { result: pruned, remaining } = await unpublishCategoryPages(host, pages, gone);

@@ -235,7 +235,83 @@ describe("the running step says where it is among its project's steps", () => {
 
         const row = rowsOf(container)[1];
         expect(row.querySelector('[data-testid="spectrum-progressbar"]')).toHaveTextContent(/^Step 2\/3: Updating integrations$/);
-        expect(row.querySelector('.step-progress-detail')).toHaveTextContent('Installing dependencies: Acme ERP');
+        expect(row.querySelector('.step-progress-detail')).toHaveTextContent(/^Installing dependencies: Acme ERP$/);
+    });
+
+    // An integration update deploys several apps, about a minute each, inside one step: the bar
+    // moves as each one starts, and under the part, how long it usually takes with the run's time
+    // so far (owner, 2026-11-29: "sits on this step forever with no feedback").
+    it('moves the bar as each part of the step starts', () => {
+        const statuses: RowStatuses = {
+            'blockLibrary:t0': { id: 'blockLibrary:t0', state: 'done' },
+            'blockLibrary:t1': { id: 'blockLibrary:t1', state: 'running' },
+            [COPY]: { id: COPY, state: 'waiting' },
+        };
+        const progress = (index: number) => ({
+            state: 'running',
+            stage: 'Updating integrations',
+            step: 'Deploying the app',
+            position: { index, total: 4, name: 'Acme ERP' },
+        }) as OperationProgressPayload;
+        const bar = (index: number) => {
+            const { container, unmount } = render(
+                <UpdatesRunView rows={TWO} statuses={statuses} progress={progress(index)} onTyped={jest.fn()} remaining={0} rowFix={ROW_FIX} />,
+            );
+            const value = rowsOf(container)[1].querySelector('[data-testid="spectrum-progressbar"]')?.getAttribute('aria-valuenow');
+            unmount();
+            return value;
+        };
+
+        // Step 2 of 3 starts at a third; each of its four parts is a quarter of that step.
+        expect(bar(2)).toBe('42');
+        expect(bar(3)).toBe('50');
+    });
+
+    // The run's own expectation for the step ("each"), as the progress window says it, so a long
+    // run's clock does not read as overdue against one part's time.
+    const WAIT = {
+        state: 'running',
+        stage: 'Updating integrations',
+        step: 'Deploying the app',
+        expectation: 'Usually 1–2 minutes each',
+        position: { index: 3, total: 4, name: 'Acme ERP' },
+        startedAt: Date.now() - 70_000,
+    } as OperationProgressPayload;
+    const lastLine = (row: HTMLElement) => Array.from(row.querySelectorAll('.step-progress-detail')).pop();
+
+    it("says how long the step usually takes, with the run's time so far", () => {
+        const statuses: RowStatuses = {
+            'blockLibrary:t0': { id: 'blockLibrary:t0', state: 'done' },
+            'blockLibrary:t1': { id: 'blockLibrary:t1', state: 'running' },
+            [COPY]: { id: COPY, state: 'waiting' },
+        };
+        const { container } = render(
+            <UpdatesRunView rows={TWO} statuses={statuses} progress={{ ...WAIT, startedAt: Date.now() - 70_000 }} onTyped={jest.fn()} remaining={0} rowFix={ROW_FIX} />,
+        );
+
+        expect(lastLine(rowsOf(container)[1])).toHaveTextContent(/^Usually 1–2 minutes each · 1 minute, 10 seconds$/);
+    });
+
+    // An integration-only update with no local copy is a card of one step: no bar, but the wait.
+    it('says the wait on a card of one step too', () => {
+        const { container } = render(
+            <UpdatesRunView rows={ROWS.slice(0, 1)} statuses={at(0)} progress={{ ...WAIT, startedAt: Date.now() - 70_000 }} onTyped={jest.fn()} remaining={0} rowFix={ROW_FIX} />,
+        );
+
+        const [row] = rowsOf(container);
+        expect(row.querySelector('[data-testid="spectrum-progressbar"]')).toBeNull();
+        expect(lastLine(row)).toHaveTextContent(/^Usually 1–2 minutes each · 1 minute, 10 seconds$/);
+    });
+
+    it('says no wait on a row that is not running', () => {
+        const { container } = render(
+            <UpdatesRunView rows={ROWS} statuses={at(1)} progress={{ ...WAIT, startedAt: Date.now() - 70_000 }} onTyped={jest.fn()} remaining={0} rowFix={ROW_FIX} />,
+        );
+
+        const [done, running, waiting] = rowsOf(container);
+        expect(done).not.toHaveTextContent('Usually');
+        expect(running).toHaveTextContent('Usually 1–2 minutes each');
+        expect(waiting).not.toHaveTextContent('Usually');
     });
 
     it('says the part in place of the step when there is no count', () => {

@@ -35,7 +35,7 @@ jest.mock('@/core/ui/utils/vscode-api', () => ({
 }));
 
 /**
- * Three stacks, and the DECOY is first on purpose.
+ * Several stacks, and the DECOY is first on purpose.
  *
  * The shell looks both the old and the new stack up by id. With the wanted
  * stack first in the list, a lookup that ignores its predicate — or inverts it —

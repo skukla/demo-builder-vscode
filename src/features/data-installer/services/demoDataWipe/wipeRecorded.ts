@@ -58,13 +58,32 @@ export function recordedOnInstance(records: readonly InstallRecord[]): RecordedO
 const WEBSITE_SCOPE = '@website';
 
 /** Website settings these install records say a datapack wrote, as `<website code>/<path>`: its removal puts them back. */
-export function recordedSettings(project: Project, records: readonly InstallRecord[]): string[] {
+function recordedSettings(project: Project, records: readonly InstallRecord[]): string[] {
     const own = resolveInstallTarget(project)?.websiteCode;
     return records.flatMap((record) =>
         record.created
             .filter((o) => o.kind === STORE_CONFIG_KIND && (o.key ?? o.id).endsWith(WEBSITE_SCOPE))
             .map((o) => `${record.target?.websiteCode ?? own}/${(o.key ?? o.id).slice(0, -WEBSITE_SCOPE.length)}`),
     );
+}
+
+const DEFAULT_SCOPE = '@default';
+
+/**
+ * The website settings uninstalling these records may change, as `<website code>/<path>`: each website
+ * setting they wrote, and, for each setting they wrote store-wide, that path on every website cleared.
+ * Putting a store-wide value back can leave a website's own value differing from the default again,
+ * which Clear refused as new (DI-21; the likely cause of a field report's refusal after uninstalling
+ * Bodea, whose later check found four B2B website settings; not confirmed from that run's log).
+ */
+export function settingsPutBack(project: Project, records: readonly InstallRecord[], websites: readonly string[]): string[] {
+    const storeWide = records.flatMap((record) =>
+        record.created
+            .filter((o) => o.kind === STORE_CONFIG_KIND && (o.key ?? o.id).endsWith(DEFAULT_SCOPE))
+            .map((o) => (o.key ?? o.id).slice(0, -DEFAULT_SCOPE.length)),
+    );
+    const onWebsites = websites.flatMap((code) => storeWide.map((path) => `${code}/${path}`));
+    return [...new Set([...recordedSettings(project, records), ...onWebsites])];
 }
 
 /** Website settings a record of the project, or its setup guide, says Demo Builder wrote, as `<website code>/<path>`. */

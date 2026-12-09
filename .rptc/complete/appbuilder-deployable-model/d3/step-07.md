@@ -9,7 +9,7 @@ The keyed `appBuilderComponents` map becomes the single source of truth. Legacy 
 
 **Reuse / surgical anchors (verified 2026-07-15):**
 - `src/core/state/projectConfigWriter.ts:97,103` — stop writing `meshState`/`appState` as authority
-  (the 2026-07-15 `appState` add `f91669cb` is superseded here).
+  (the 2026-07-15 `appState` add `76b576a6` is superseded here).
 - `src/types/base.ts:95-114` — mark `meshState`/`appState` legacy-read-only (doc + comment); keep the
   types for migration.
 - `docs/architecture/state-ownership.md` — update the single-source-of-truth section (mesh endpoint now

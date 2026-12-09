@@ -11,6 +11,7 @@
 
 import { KIND_NOUNS, type LeftOut } from '../../pickableKinds';
 import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { plainJoin, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** How many, and at most a few of their names. */
@@ -26,10 +27,11 @@ const NAMES_SHOWN = 3;
 export const named = (names: string[]): Named => ({ count: names.length, names: names.slice(0, NAMES_SHOWN) });
 
 /** "3 products (A, B, C and 1 more)". */
-function counted(each: LeftOut): string {
+function counted(each: LeftOut): PlainText {
     const [one, many] = KIND_NOUNS[each.kind];
-    const more = each.count > each.names.length ? ` and ${each.count - each.names.length} more` : '';
-    return `${each.count} ${each.count === 1 ? one : many} (${each.names.join(', ')}${more})`;
+    const names = plainList(each.names.map(plainName));
+    const shown = each.count > each.names.length ? plainLine`${names} and ${each.count - each.names.length} more` : names;
+    return plainLine`${each.count} ${plainName(each.count === 1 ? one : many)} (${shown})`;
 }
 
 /**
@@ -44,10 +46,10 @@ export function savingLine(kinds: readonly string[]): string {
  * "Saved to Acme Test." into the same pack (J3-1, owner 2026-11-12: the SC never manages versions);
  * "Saved as Acme Test. Luma is unchanged." as a new one (owner, 2026-11-09, the save mockup).
  */
-export function savedSentence(saveAs: { id: DatapackId; displayName: string }, installed?: { id: DatapackId; displayName: string }): string {
-    if (installed && saveAs.id.name === installed.id.name) return `Saved to ${saveAs.displayName}.`;
-    const where = `Saved as ${saveAs.displayName}.`;
-    return installed ? `${where} ${installed.displayName} is unchanged.` : where;
+export function savedSentence(saveAs: { id: DatapackId; displayName: string }, installed?: { id: DatapackId; displayName: string }): PlainText {
+    if (installed && saveAs.id.name === installed.id.name) return plainLine`Saved to ${plainName(saveAs.displayName)}.`;
+    const where = plainLine`Saved as ${plainName(saveAs.displayName)}.`;
+    return installed ? plainLine`${where} ${plainName(installed.displayName)} is unchanged.` : where;
 }
 
 /**
@@ -60,61 +62,65 @@ export function savedSentence(saveAs: { id: DatapackId; displayName: string }, i
  * @param projectName - the demo, by its display name
  * @returns the sentence, or nothing for a save into the pack it started from
  */
-export function saveNote(saved: { name: string; displayName: string }, from: { name: string } | undefined, projectName: string): string | undefined {
+export function saveNote(saved: { name: string; displayName: string }, from: { name: string } | undefined, projectName: string): PlainText | undefined {
     if (from && from.name === saved.name) return undefined;
-    if (!from) return `${projectName} now uses ${saved.displayName}.`;
+    const project = plainName(projectName);
+    if (!from) return plainLine`${project} now uses ${plainName(saved.displayName)}.`;
     // "Saved as" says where it went; the pack it came from is never written to (owner, 2026-11-09, F85).
-    return `Saved as ${saved.displayName}. ${projectName} now uses it.`;
+    return plainLine`Saved as ${plainName(saved.displayName)}. ${project} now uses it.`;
 }
 
 /**
  * What the store has that the saved version does not (step 14, item 11); nothing when it left
  * nothing out.
  */
-export function leftOutLine(leftOut: readonly LeftOut[]): string | undefined {
+export function leftOutLine(leftOut: readonly LeftOut[]): PlainText | undefined {
     const any = leftOut.filter((each) => each.count > 0);
     if (any.length === 0) return undefined;
-    return `Left out, because nothing selected them: ${any.map(counted).join(', ')}.`;
+    return plainLine`Left out, because nothing selected them: ${plainList(any.map(counted))}.`;
 }
 
 /**
  * What a save into the demo's own pack left out, counted, for the result window: its names made a
  * wall of text there (owner, 2026-11-05). The agent's sentence keeps the names (`leftOutLine`).
  */
-export function leftOutCountLine(leftOut: readonly LeftOut[]): string | undefined {
+export function leftOutCountLine(leftOut: readonly LeftOut[]): PlainText | undefined {
     const any = leftOut.filter((each) => each.count > 0);
     if (any.length === 0) return undefined;
-    const counts = any.map((each) => `${each.count} ${KIND_NOUNS[each.kind][each.count === 1 ? 0 : 1]}`);
-    return `Left out, because nothing selected them: ${counts.join(', ')}.`;
+    const counts = any.map((each) => plainLine`${each.count} ${plainName(KIND_NOUNS[each.kind][each.count === 1 ? 0 : 1])}`);
+    return plainLine`Left out, because nothing selected them: ${plainList(counts)}.`;
 }
 
 /** The ids kept as they are, named (step 14, item 14); nothing when every one was named. */
-export function unnamedLine(unnamed: readonly string[]): string | undefined {
+export function unnamedLine(unnamed: readonly string[]): PlainText | undefined {
     if (unnamed.length === 0) return undefined;
     const { names } = named([...unnamed]);
-    const more = unnamed.length > names.length ? ` and ${unnamed.length - names.length} more` : '';
-    const one = unnamed.length === 1;
-    return (
-        `${unnamed.length} ${one ? 'id' : 'ids'} could not be turned into a name and ${one ? 'was' : 'were'} kept as ${one ? 'it is' : 'they are'} ` +
-        `(${names.join(', ')}${more}); on another store ${one ? 'it' : 'they'} may point at something else.`
-    );
+    const shown = plainList(names.map(plainName));
+    const ids = unnamed.length > names.length ? plainLine`${shown} and ${unnamed.length - names.length} more` : shown;
+    if (unnamed.length === 1) {
+        return plainLine`1 id could not be turned into a name and was kept as it is (${ids}); on another store it may point at something else.`;
+    }
+    return plainLine`${unnamed.length} ids could not be turned into a name and were kept as they are (${ids}); on another store they may point at something else.`;
 }
 
 /** Where the settings went, when they went beside the pack (step 09); nothing when none did. */
-export function layerLine(layer: { datapackName: string; settings: number } | undefined): string | undefined {
+export function layerLine(layer: { datapackName: string; settings: number } | undefined): PlainText | undefined {
     if (!layer) return undefined;
-    const many = layer.settings !== 1;
-    return `Its store configuration (${layer.settings} setting${many ? 's' : ''}) is saved beside it, in ${layer.datapackName}.`;
+    const where = plainName(layer.datapackName);
+    return layer.settings === 1
+        ? plainLine`Its store configuration (1 setting) is saved beside it, in ${where}.`
+        : plainLine`Its store configuration (${layer.settings} settings) is saved beside it, in ${where}.`;
 }
 
 /** The save's whole sentence: its parts that have something to say, in order. */
-export const saveSentence = (...parts: Array<string | undefined>): string => parts.filter(Boolean).join(' ');
+export const saveSentence = (...parts: Array<PlainText | undefined>): PlainText =>
+    plainJoin(parts.filter((part): part is PlainText => Boolean(part)));
 
 /** The result window's lines, in the sentence's order; each only when it has something to say. */
 export function resultLines(
     leftOut: readonly LeftOut[],
     layer: { datapackName: string; settings: number } | undefined,
     unnamed: readonly string[],
-): string[] {
-    return [leftOutCountLine(leftOut), layerLine(layer), unnamedLine(unnamed)].filter((line): line is string => Boolean(line));
+): PlainText[] {
+    return [leftOutCountLine(leftOut), layerLine(layer), unnamedLine(unnamed)].filter((line): line is PlainText => Boolean(line));
 }

@@ -23,8 +23,10 @@ what removal sends; the key is what a reinstall looks the row up by. A new data 
 `keyOf` of its row, never an id the store gave it.
 
 **Every data type proves "install again, nothing sent".** A new data type joins the full cycle in
-`fullCycle.test.ts` (install, install again with nothing sent, remove back to an empty store), or
-names in that file the test that proves it instead. The file fails for a data type in neither.
+`fullCycle.test.ts` (install, preview with nothing to change, install again with nothing sent, remove
+back to an empty store), in a pack that names things the way real packs do. The file fails for a data
+type in no pack it runs. Companies once named another file's test instead, whose pack also listed the
+company's admin as a customer: a reinstall that tried to delete the admins passed it (DI-37).
 
 **An engine change is done only after the live cycle**, on the test store and with the owner's
 go (it writes to a real store), through the MCP tools, not scripts:

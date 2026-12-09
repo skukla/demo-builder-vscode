@@ -1,3 +1,4 @@
+import '../../../../helpers/webviewClientMock';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -12,20 +13,6 @@ import {
     setupScrollMock,
 } from './PrerequisitesStep.testUtils';
 import { WizardState } from '@/types/webview';
-
-// Mock WebviewClient
-jest.mock('@/core/ui/utils/WebviewClient', () => ({
-    webviewClient: {
-        postMessage: (...args: any[]) => {
-            const { mockPostMessage } = require('./PrerequisitesStep.testUtils');
-            return mockPostMessage(...args);
-        },
-        onMessage: (...args: any[]) => {
-            const { mockOnMessage } = require('./PrerequisitesStep.testUtils');
-            return mockOnMessage(...args);
-        },
-    },
-}));
 
 /**
  * PrerequisitesStep - Installation Flow Tests
@@ -50,7 +37,7 @@ describe('PrerequisitesStep - Installation Flow', () => {
      * Render the step, load a single Docker prerequisite, put it into the
      * error-with-install state, and wait for the Install button to appear.
      *
-     * PL-9 lane A: all three tests opened with these same 25 lines. Returns the
+     * PL-9 lane A: each test here opened with these same 25 lines. Returns the
      * message-firing handle so each test can drive what happens NEXT, which is
      * the only thing they actually differ on.
      */

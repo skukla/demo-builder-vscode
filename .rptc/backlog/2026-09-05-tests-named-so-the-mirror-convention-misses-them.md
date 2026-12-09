@@ -137,7 +137,7 @@ same as never executing the file.** A module with few mutants produces zeros tri
 further tests were excluded on exactly that ground. The 284 above are only counted where the
 module has 30 or more mutants to cover.
 
-Source: [[PL-49]] Phase 2, `.rptc/plans/test-suite-consolidation/overview.md`.
+Source: [[PL-49]] Phase 2, `.rptc/complete/test-suite-consolidation/overview.md`.
 
 ## MEASURED FOUR TIMES THE SAME DAY — raised to high on this evidence
 
@@ -162,7 +162,7 @@ the module through a re-export barrel. Rule 1 requires the mirror directory, so 
 shape — right tests, wrong directory — is invisible to the numbers here.
 
 **The per-module half is already shipped.** Every goal session now checks its own module
-before measuring (`scripts/mutationQueue.mjs`, from a7fd3e73d). That is what found all four.
+before measuring (`scripts/mutationQueue.mjs`, from ac148b269). That is what found all four.
 What remains is the sweep of modules the burn-down will not reach soon, and the modules
 already at zero whose suites still count towards nothing.
 
@@ -256,17 +256,17 @@ front of the size-ordered queue, so some will be at zero before this is touched,
 - 2026-09-07  Attribution fixes 1-3 shipped 2026-09-07: pdp404Snippet (35 tests, rename), appBuilderComponentState (15 tests moved out of dashboardStatusService, 8 weaker duplicates dropped), aiPromptHandlers (31 tests, 2 files renamed). All three consuming modules unchanged. TWO PREVIOUSLY UNMEASURED MODULES NOW IN THE BASELINE with 51 open gaps between them (aiPromptHandlers 45, pdp404Snippet 6) - they had 66 tests all along, credited to the wrong file. Second mechanism identified: a consumer suite testing its dependency's functions (dashboardStatusService), which is likely the common case since 46 of 52 have no re-export.
 - 2026-09-07  Sized the invisible set 2026-09-07: 859 modules in scope, 612 measured, 247 unmeasured of which only SIX have their own mirroring suite. Those six hold ~105 open gaps, 80 of them in useSelectionStep.ts (185 mutants, 4 suites, never measured). Not baselined - that decision is the owner's. Also found: mutationScope.suitesFor and focusModule.suitesFor disagree on which suites belong to a module (stem-anywhere vs mirror-location), which inflated the first count from 6 to 17.
 - 2026-09-07  The six baselined 2026-09-07 on the owner's decision: total open gaps now 156 across 6 modules, baseline tracks 617. types/webview.ts produces no mutants so takes no row. mutationQueue picks all six up in one batch, so closing them is ordinary burn-down work.
-- 2026-09-07  chore(mutation): baseline envParser — attribution done, 231 gaps visible across 5 modules (`3e26d58d6`)
-- 2026-09-07  test(eds): the last misattributed suite — resetEdsProjectWithUI belongs to edsResetUI (`c222f1d2f`)
-- 2026-09-07  test(core): give parseEnvFile its own suite, out of meshStatusResolver (`0f983bb5e`)
-- 2026-09-07  test(diagnostics): give the re-formed family the shared setup the enforcer asks for (`88e4a439a`)
-- 2026-09-07  test(daLive): split two suites onto daLiveContentCopy, which declares their subjects (`299c883f2`)
-- 2026-09-07  test(diagnostics): split the copy-report tests onto the module that declares them (`396bceda9`)
-- 2026-09-07  test: rename six suites onto the modules that define their subjects — four more appear (`80fe5c917`)
-- 2026-09-07  docs(backlog): the six are baselined — 156 open gaps, visible (`be4afdf07`)
-- 2026-09-07  chore(mutation): baseline the six modules that were invisible — the total is 156, not zero (`736db862e`)
-- 2026-09-07  docs(backlog): size the invisible set — six modules, ~105 gaps, and two matchers that disagree (`bd22cadaf`)
-- 2026-09-07  test(ai): score the prompt tests against aiPromptHandlers, which defines them (`949b0a205`)
-- 2026-09-07  test(state): move the mesh-record tests to the module that defines them (`62fe9535b`)
-- 2026-09-07  test(pdp): score the snippet tests against the module that defines them (`ea5e312a5`)
+- 2026-09-07  chore(mutation): baseline envParser — attribution done, 231 gaps visible across 5 modules (`770f94440`)
+- 2026-09-07  test(eds): the last misattributed suite — resetEdsProjectWithUI belongs to edsResetUI (`5c61dfc3b`)
+- 2026-09-07  test(core): give parseEnvFile its own suite, out of meshStatusResolver (`e6c442bb9`)
+- 2026-09-07  test(diagnostics): give the re-formed family the shared setup the enforcer asks for (`a9bf5b7db`)
+- 2026-09-07  test(daLive): split two suites onto daLiveContentCopy, which declares their subjects (`c1bbc9163`)
+- 2026-09-07  test(diagnostics): split the copy-report tests onto the module that declares them (`3b654c014`)
+- 2026-09-07  test: rename six suites onto the modules that define their subjects — four more appear (`3031d4105`)
+- 2026-09-07  docs(backlog): the six are baselined — 156 open gaps, visible (`6f5a995b1`)
+- 2026-09-07  chore(mutation): baseline the six modules that were invisible — the total is 156, not zero (`fa68749b6`)
+- 2026-09-07  docs(backlog): size the invisible set — six modules, ~105 gaps, and two matchers that disagree (`ac0bd0529`)
+- 2026-09-07  test(ai): score the prompt tests against aiPromptHandlers, which defines them (`3b8aab432`)
+- 2026-09-07  test(state): move the mesh-record tests to the module that defines them (`577cb5da7`)
+- 2026-09-07  test(pdp): score the snippet tests against the module that defines them (`0ef97899b`)
 - 2026-09-07  Both directions verified closed 2026-09-07. Direction one re-measured: of 1555 suites, 1404 are claimed by a module and 151 orphaned - 150 of those name no source module at all (cross-cutting by design) and the single remaining hit is a false stem match on an sop enforcer. The original 44 were fixed inside the burn-down, whose goal text told each session to rename misnamed sibling suites before measuring. Direction two: a dozen suites genuinely misattributed and fixed; 96 of the 189 flagged tests were never misattribution.

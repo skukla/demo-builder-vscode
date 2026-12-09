@@ -90,6 +90,7 @@ import {
     executeStorefrontSetupPhases,
     createEdsConfig,
 } from './storefrontSetupPhases.testUtils';
+import * as vscode from 'vscode';
 import type { SetupServices } from '@/features/eds/handlers/storefrontSetup/storefrontSetupTypes';
 import {
     ensureDaLiveAuth,
@@ -163,6 +164,31 @@ describe('registerConfigurationService - error handling', () => {
 
         expect(mockEnsureDaLiveAuth).toHaveBeenCalled();
         expect(mockRegisterSite).toHaveBeenCalledTimes(2);
+    });
+
+    // EDS-96: the retry after the sign-in succeeds, and knows nothing of them.
+    it('names the admins lost before the sign-in ended', async () => {
+        mockRegisterSite
+            .mockResolvedValueOnce({ success: false, statusCode: 409 })
+            .mockResolvedValueOnce({ success: true });
+        mockUpdateSiteConfig.mockResolvedValueOnce({
+            success: false,
+            statusCode: 401,
+            grantsRestored: false,
+            lostGrants: ['a***@example.com'],
+        });
+        mockEnsureDaLiveAuth.mockResolvedValue({ authenticated: true });
+
+        await executeStorefrontSetupPhases(
+            context,
+            createEdsConfig(),
+            new AbortController().signal,
+            undefined,
+            SERVICES
+        );
+
+        const warned = (vscode.window.showWarningMessage as jest.Mock).mock.calls.map(([text]) => text);
+        expect(warned).toEqual([expect.stringContaining('a***@example.com')]);
     });
 
     it('logs error when registerConfigurationService throws', async () => {

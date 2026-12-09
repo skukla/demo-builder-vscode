@@ -27,6 +27,7 @@ import type { UpdateSelections } from './updateSelections';
 import { PROJECT_SELECTION_KINDS, type ProjectSelectionKind } from './updateSelectionsByProject';
 import { getTemplateSource } from './updateSources';
 import { COMPONENT_IDS } from '@/core/constants';
+import { plainLine, type PlainText } from '@/core/utils/plainText';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { extractEdsMetadata } from '@/features/eds/services/resourceCleanupHelpers';
 import { getBrandStackSummary } from '@/features/projects-dashboard/utils/componentSummaryUtils';
@@ -46,7 +47,7 @@ interface ExtensionUpdateSummary {
 const EXTENSION_GROUP: PendingUpdateGroup = { key: 'extension', title: 'Demo Builder' };
 const FORKS_GROUP: PendingUpdateGroup = { key: 'forks', title: 'Template Repositories' };
 const EXTENSION_ID = 'extension';
-const LOCKED_OTHER_ORG = `This project ${OTHER_ORG_NOTE}`;
+const LOCKED_OTHER_ORG = plainLine`This project ${OTHER_ORG_NOTE}`;
 /**
  * What a version without a number of its own says. Not "N commits behind": a commit count
  * is the developer's measure, and tells an SC nothing they would act on (owner, 2026-10-20).
@@ -70,7 +71,7 @@ const NO_DETAIL = '';
 export const SOURCE_RESET_DETAIL = 'Source was reset. Replaces this storefront.';
 
 /** `ticked: false` is a row that waits for the SC's tick; a locked row is never ticked. */
-type RowText = Pick<PendingUpdateRow, 'label' | 'detail'> & { lockedReason?: string; ticked?: false };
+type RowText = Pick<PendingUpdateRow, 'label' | 'detail'> & { lockedReason?: PlainText; ticked?: false };
 
 /** Each project kind's words for one of its entries. */
 const PROJECT_KINDS: { [K in ProjectSelectionKind]: (entry: UpdateSelections[K][number]) => RowText } = {

@@ -11,6 +11,7 @@
 import { missingSetsNote, readProductSets, setsWithoutOwner } from './erpOwnerAttributeSets';
 import {
     cardPaymentsEnabled,
+    couldNotCheck,
     erpConfirmedStatus,
     partiallyHeldStatus,
     paymentOnAccountEnabled,
@@ -20,6 +21,8 @@ import {
 } from './setupConfigChecks';
 import { warehouseFor } from './storePreparation/warehouseSetup';
 import { andList } from '@/core/utils/andList';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
+import { plain } from '@/core/utils/plainText';
 import type { SetupCheck } from '@/types/appBuilderComponents';
 
 /** A signed Commerce REST GET, answering the body as text or an "Error: " line. */
@@ -36,6 +39,8 @@ export interface SetupCheckScope {
 export interface SetupCheckResult {
     done?: boolean;
     note: string;
+    /** The raw words behind a check that could not tell, for an agent and the log; never shown. */
+    agentDetail?: string;
 }
 
 interface CompanyRow {
@@ -106,10 +111,10 @@ function catalogProblems(companies: CompanyRow[], catalogs: CatalogRow[]): strin
  */
 async function companiesHaveOwnCatalogs(read: CommerceRead): Promise<SetupCheckResult> {
     const companies = await readItems<CompanyRow>(read, COMPANIES_PATH, 'company');
-    if (typeof companies === 'string') return { note: `Could not check: ${companies.replace(/^Error: /u, '')}` };
+    if (typeof companies === 'string') return couldNotCheck(companies);
     if (companies.length === 0) return { note: 'Commerce has no companies yet.' };
     const catalogs = await readItems<CatalogRow>(read, CATALOGS_PATH, 'shared catalog');
-    if (typeof catalogs === 'string') return { note: `Could not check: ${catalogs.replace(/^Error: /u, '')}` };
+    if (typeof catalogs === 'string') return couldNotCheck(catalogs);
     const problems = catalogProblems(companies, catalogs);
     if (problems.length > 0) return { done: false, note: `${problems.join('; ')}.` };
     const publicGroups = new Set(catalogs.filter((c) => c.type === PUBLIC_CATALOG).map((c) => c.customer_group_id));
@@ -155,8 +160,6 @@ const LINKS_PATH = 'inventory/stock-source-links?searchCriteria[pageSize]=200';
 const STOCKS_PATH = 'inventory/stocks?searchCriteria[pageSize]=200';
 const DEFAULT_SOURCE = 'default';
 
-const couldNot = (answer: string): SetupCheckResult => ({ note: `Could not check: ${answer.replace(/^Error: /u, '')}` });
-
 /** The websites a stock sells to, by code. */
 const websitesOf = (stock: StockRow): string[] =>
     (stock.extension_attributes?.sales_channels ?? []).filter((c) => c.type === 'website' && c.code).map((c) => String(c.code));
@@ -174,14 +177,14 @@ const websitesOf = (stock: StockRow): string[] =>
  */
 async function erpSourceInWebsiteStock(read: CommerceRead, scope: SetupCheckScope): Promise<SetupCheckResult> {
     const sources = await readItems<SourceRow>(read, SOURCES_PATH, 'source');
-    if (typeof sources === 'string') return couldNot(sources);
+    if (typeof sources === 'string') return couldNotCheck(sources);
     if (scope.erpNames && scope.erpNames.length > 0) return eachErpSourceSold(read, sources, scope);
     const others = sources.filter((s) => s.enabled && s.source_code !== DEFAULT_SOURCE);
     if (others.length === 0) return { done: false, note: 'Commerce has only the Default Source.' };
     const links = await readItems<StockLinkRow>(read, LINKS_PATH, 'stock link');
-    if (typeof links === 'string') return couldNot(links);
+    if (typeof links === 'string') return couldNotCheck(links);
     const stocks = await readItems<StockRow>(read, STOCKS_PATH, 'stock');
-    if (typeof stocks === 'string') return couldNot(stocks);
+    if (typeof stocks === 'string') return couldNotCheck(stocks);
     const stockById = new Map(stocks.map((stock) => [stock.stock_id, stock]));
     const sold = others.flatMap((source) =>
         links
@@ -208,9 +211,9 @@ async function erpSourceInWebsiteStock(read: CommerceRead, scope: SetupCheckScop
 /** Each ERP's warehouse, found as the fix finds it: by the code it gives, or by the name. */
 async function eachErpSourceSold(read: CommerceRead, sources: SourceRow[], scope: SetupCheckScope): Promise<SetupCheckResult> {
     const links = await readItems<StockLinkRow>(read, LINKS_PATH, 'stock link');
-    if (typeof links === 'string') return couldNot(links);
+    if (typeof links === 'string') return couldNotCheck(links);
     const stocks = await readItems<StockRow>(read, STOCKS_PATH, 'stock');
-    if (typeof stocks === 'string') return couldNot(stocks);
+    if (typeof stocks === 'string') return couldNotCheck(stocks);
     const sells = (stock: StockRow | undefined): stock is StockRow =>
         stock !== undefined &&
         (scope.websiteCode ? websitesOf(stock).includes(scope.websiteCode) : websitesOf(stock).length > 0);
@@ -289,9 +292,9 @@ async function readAttribute(read: CommerceRead, code: string): Promise<Attribut
  */
 async function erpAttributesExist(read: CommerceRead): Promise<SetupCheckResult> {
     const owner = await readAttribute(read, 'erp_owner');
-    if (typeof owner === 'string') return couldNot(owner);
+    if (typeof owner === 'string') return couldNotCheck(owner);
     const brand = await readAttribute(read, 'brand');
-    if (typeof brand === 'string') return couldNot(brand);
+    if (typeof brand === 'string') return couldNotCheck(brand);
     const missing = (['erp_owner', 'brand'] as const).filter((code) => (code === 'erp_owner' ? owner : brand) === null);
     if (missing.length > 0) {
         return { done: false, note: `Commerce has no ${missing.join(' or ')} product attribute.` };
@@ -331,7 +334,7 @@ async function ownerInEverySet(read: CommerceRead): Promise<SetupCheckResult> {
         }
         return { done: false, note: missingSetsNote(missing) };
     } catch (error) {
-        return { note: `Could not check the attribute sets: ${error instanceof Error ? error.message : String(error)}` };
+        return { note: failureSentence(plain('Could not check the attribute sets'), error), ...agentDetailOf(error) };
     }
 }
 
@@ -353,12 +356,16 @@ const CHECKS: Record<SetupCheck, (read: CommerceRead, scope: SetupCheckScope) =>
  * @param check - the check the step names
  * @param read - a signed Commerce REST GET
  * @param scope - the project's store, for a check of a website's own setting
- * @returns whether the step is done, and why
+ * @returns whether the step is done, and why; a read that throws could not tell
  */
-export function runSetupCheck(
+export async function runSetupCheck(
     check: SetupCheck,
     read: CommerceRead,
     scope: SetupCheckScope = {},
 ): Promise<SetupCheckResult> {
-    return CHECKS[check](read, scope);
+    try {
+        return await CHECKS[check](read, scope);
+    } catch (error) {
+        return couldNotCheck(error);
+    }
 }

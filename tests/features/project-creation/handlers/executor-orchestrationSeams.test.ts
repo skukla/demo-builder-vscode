@@ -415,13 +415,16 @@ describe('executeProjectCreation — the AI bundle step', () => {
         const pauses = sendMessage.mock.calls
             .map(([, payload]) => (payload as CreationProgressPayload).pause)
             .filter(Boolean);
+        // The screen says what did not happen; the bundle's own words reach the log (PL-124).
         expect(pauses).toEqual([
             {
-                reason: 'The AI files could not be written: bundle blew up',
+                reason: 'The AI files could not be written.',
                 actions: ['Fix with AI', 'Check Again'],
                 canSkip: false,
             },
         ]);
+        const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(warned.some((line) => line.includes('bundle blew up'))).toBe(true);
         expect(generateAIContextFiles).toHaveBeenCalledTimes(2);
     });
 });
@@ -443,7 +446,7 @@ describe('executeProjectCreation — a step that ended the run now pauses it (F3
         await run;
 
         expect(pausesSent(sendMessage)).toEqual([
-            { reason: 'The request timed out', actions: ['Retry'], canSkip: false },
+            { reason: 'The components could not be downloaded.', actions: ['Retry'], canSkip: false },
         ]);
         expect(cloneAllComponents).toHaveBeenCalledTimes(2);
         expect(finalizeProject).toHaveBeenCalled();
@@ -451,7 +454,7 @@ describe('executeProjectCreation — a step that ended the run now pauses it (F3
 
     it('lets a step after the code be skipped once a fix attempt failed too, and finishes without it', async () => {
         const { context, sendMessage } = makeContext();
-        const failed = new Error('The settings files could not be written.');
+        const failed = new Error('EACCES: permission denied, open .env');
         (generateEnvironmentFiles as jest.Mock).mockRejectedValueOnce(failed).mockRejectedValueOnce(failed);
 
         const run = executeProjectCreation(context, config());
@@ -459,7 +462,7 @@ describe('executeProjectCreation — a step that ended the run now pauses it (F3
         await answerWhenPaused(context, 'Skip This Step');
         await run;
 
-        const pause = { reason: failed.message, actions: ['Fix with AI', 'Check Again'] };
+        const pause = { reason: 'The configuration files could not be written.', actions: ['Fix with AI', 'Check Again'] };
         expect(pausesSent(sendMessage)).toEqual([
             { ...pause, canSkip: false },
             { ...pause, canSkip: true },
@@ -492,6 +495,29 @@ describe('executeProjectCreation — where a new project lives', () => {
             .calls[0];
         expect(isEdsStack).toBe(true);
         expect(edsComponentPath).toBe(path.join(home, 'components', 'eds-storefront'));
+    });
+});
+
+// EDS-76: an agent's creation names no defaults. The project was saved with them, config.json was
+// written without them, and the saved ones were recorded as published.
+describe('executeProjectCreation — the settings its files are written from', () => {
+    it('are the ones the project is saved with, secrets included, and the ones recorded as published', async () => {
+        const { context } = makeContext();
+        (context.componentRegistry!.loadRegistry as jest.Mock).mockResolvedValueOnce({
+            envVars: { AEM_ASSETS_ENABLED: { default: 'true' } },
+            components: {
+                frontends: [{ id: 'eds-storefront', configuration: { optionalEnvVars: ['AEM_ASSETS_ENABLED'] } }],
+            },
+        });
+        const asked = { backend: { ADMIN_PASSWORD: 'fake-test-pw-not-a-secret' } };
+
+        await executeProjectCreation(context, config({ componentConfigs: asked }));
+
+        const filled = { ...asked, 'eds-storefront': { AEM_ASSETS_ENABLED: 'true' } };
+        const { setupContext } = (generateEnvironmentFiles as jest.Mock).mock.calls[0][0];
+        expect(setupContext.getComponentConfigs()).toEqual(filled);
+        expect(setupContext.project.componentConfigs).toEqual({ 'eds-storefront': filled['eds-storefront'] });
+        expect((syncEdsConfigToRemote as jest.Mock).mock.calls[0][6]).toBe(setupContext.getComponentConfigs());
     });
 });
 

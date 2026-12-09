@@ -12,8 +12,9 @@
  * @module features/dashboard/handlers/erpAddTheme
  */
 
-import { erpsOf, sentence } from './erpCall';
+import { erpsOf } from './erpCall';
 import { handleGetErpDemoControls, handleSetErpAppearance } from './erpDemoControlHandlers';
+import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { themeForAddedErp } from '@/features/app-builder/services/erpTheme';
 import type { Project } from '@/types/base';
 import type { ErpAppearance, ErpThemeId } from '@/types/erpDemoControls';
@@ -22,10 +23,12 @@ import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 /** What the step did: the theme it gave the new ERP, or why it could not check or change it. */
 export interface ErpAddTheme {
     theme?: ErpThemeId;
-    warning?: string;
+    warning?: PlainText;
 }
 
-const SET_IT_YOURSELF = 'Set it with set_erp_appearance or on its Settings screen.';
+/** The screen's way to set a look; an agent has set_erp_appearance, which its tools list. */
+const SET_IT_YOURSELF = plain('Set it on its Settings screen.');
+const NO_REASON = plain('No reason was given.');
 
 function isLook(value: unknown): value is ErpAppearance {
     return typeof value === 'object' && value !== null && 'palette' in value && typeof value.palette === 'string';
@@ -44,13 +47,13 @@ async function readLooks(
     project: Project,
     integrationId: string,
     erpId: string,
-): Promise<{ added: ErpAppearance | null; others: ErpAppearance[] } | { notRead: string }> {
+): Promise<{ added: ErpAppearance | null; others: ErpAppearance[] } | { notRead: PlainText }> {
     const ids = erpsOf(project, integrationId).map((erp) => erp.id);
     const answers = await Promise.all(
         ids.map((id) => handleGetErpDemoControls(context, { id: integrationId, erp: id })),
     );
     const failed = answers.find((answer) => !answer.success);
-    if (failed) return { notRead: failed.error ?? 'no reason given' };
+    if (failed) return { notRead: failed.error ?? NO_REASON };
     const index = ids.indexOf(erpId);
     const added = index >= 0 ? lookIn(answers[index]) : null;
     const others = answers.filter((_, at) => at !== index).map(lookIn).filter(isLook);
@@ -70,11 +73,11 @@ export async function giveAddedErpItsOwnTheme(
     integrationId: string,
     erpId: string,
 ): Promise<ErpAddTheme> {
-    const name = project.appBuilderComponents?.[erpId]?.name ?? erpId;
+    const name = plainName(project.appBuilderComponents?.[erpId]?.name ?? erpId);
     const looks = await readLooks(context, project, integrationId, erpId);
     if ('notRead' in looks) {
         return {
-            warning: `${name}'s look was not checked against the other ERPs: ${sentence(looks.notRead)} ${SET_IT_YOURSELF}`,
+            warning: plainLine`${name}'s look was not checked against the other ERPs: ${looks.notRead} ${SET_IT_YOURSELF}`,
         };
     }
     const theme = looks.added ? themeForAddedErp(looks.added, looks.others) : undefined;
@@ -82,7 +85,7 @@ export async function giveAddedErpItsOwnTheme(
     const saved = await handleSetErpAppearance(context, { id: integrationId, erp: erpId, theme });
     if (!saved.success) {
         return {
-            warning: `${name} looks like another ERP and its theme could not be changed to ${theme}: ${sentence(saved.error ?? 'no reason given')} ${SET_IT_YOURSELF}`,
+            warning: plainLine`${name} looks like another ERP and its theme could not be changed to ${plainName(theme)}: ${saved.error ?? NO_REASON} ${SET_IT_YOURSELF}`,
         };
     }
     return { theme };

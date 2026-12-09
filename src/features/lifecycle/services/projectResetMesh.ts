@@ -12,15 +12,35 @@
 
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
+import { agentDetailOf } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError, plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { AuthenticationService } from '@/features/authentication/services/authenticationService';
+import { MESH_NOT_DEPLOYED, meshDeploymentFailure } from '@/features/mesh/utils/errorFormatter';
 import type { Project } from '@/types/base';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
 // ==========================================================
 // Mesh Redeployment
 // ==========================================================
+
+/*
+ * What the SC reads when the reset finished and the mesh redeploy did not: the deploy's own
+ * sentence (a known cause, an unreachable source's address included, else "Couldn't deploy the API
+ * Mesh."), with the CLI's words in the log. `failure` is `meshDeploymentFailure`'s answer.
+ */
+
+/** The notification for a reset whose mesh redeploy failed. */
+function redeployWarning(projectName: string, failure: PlainError): PlainText {
+    return plainLine`"${plainName(projectName)}" reset successfully, but mesh redeployment failed: ${failure.plain} You can redeploy manually from the dashboard.`;
+}
+
+/** The reset answer's `error` when its mesh redeploy failed; the storefront reset says the same. */
+export function redeployError(failure: PlainError): PlainText {
+    return plainLine`Reset completed but mesh redeployment failed: ${failure.plain}`;
+}
 
 /**
  * Ensure Adobe auth AND the correct org context before redeploying the mesh.
@@ -43,7 +63,7 @@ async function ensureAdobeContext(
         logger: context.logger,
         logPrefix,
         warningMessage:
-            'Your Adobe sign-in has expired. Sign in to redeploy the API Mesh, or skip to finish without redeploying.',
+            plain('Your Adobe sign-in has expired. Sign in to redeploy the API Mesh, or skip to finish without redeploying.'),
     });
 
     return result.ready;
@@ -69,7 +89,6 @@ async function runTargetedMeshDeploy(
     context: HandlerContext,
     logPrefix: string,
     report: ReportStage,
-    vscode: typeof import('vscode'),
     commandManager: CommandExecutor,
 ): Promise<{ redeployed: boolean; earlyReturn?: HandlerResponse }> {
     report(OPERATION_STAGES.redeployingMesh.label);
@@ -92,22 +111,20 @@ async function runTargetedMeshDeploy(
             context.logger.info(`${logPrefix} Mesh redeployed: ${meshResult.data.endpoint}`);
             return { redeployed: true };
         }
-        throw new Error(meshResult.error || 'Mesh deployment failed');
+        // The deploy's own sentence travels on, with the CLI's words behind it.
+        throw new PlainError(meshResult.error ?? MESH_NOT_DEPLOYED, meshResult.agentDetail);
     } catch (meshError) {
+        // The CLI's own words reach the log here; the SC reads ours.
         context.logger.error(`${logPrefix} Mesh redeployment failed`, meshError as Error);
         project.status = 'ready';
         await context.stateManager.saveProject(project);
 
-        void vscode.window.showWarningMessage(
-            `"${project.name}" reset successfully, but mesh redeployment failed: ${(meshError as Error).message}. You can redeploy manually from the dashboard.`,
-        );
+        const failure = meshDeploymentFailure(meshError);
+        void showPlainWarning(redeployWarning(project.name, failure));
 
         return {
             redeployed: false,
-            earlyReturn: {
-                success: true,
-                error: `Reset completed but mesh redeployment failed: ${(meshError as Error).message}`,
-            },
+            earlyReturn: { success: true, error: redeployError(failure), ...agentDetailOf(meshError) },
         };
     }
 }
@@ -118,7 +135,6 @@ export async function handleMeshRedeployment(
     context: HandlerContext,
     logPrefix: string,
     report: ReportStage,
-    vscode: typeof import('vscode'),
     commandManager: CommandExecutor,
     authService: AuthenticationService,
 ): Promise<{ redeployed: boolean; earlyReturn?: HandlerResponse } | null> {
@@ -146,7 +162,6 @@ export async function handleMeshRedeployment(
             context,
             logPrefix,
             report,
-            vscode,
             commandManager,
         ),
     );

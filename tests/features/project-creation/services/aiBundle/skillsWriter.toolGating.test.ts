@@ -1,7 +1,7 @@
 /**
  * Skills Writer — MCP-tool-availability gating (ADR-013 Step 4).
  *
- * The three Playwright-driving skills (`SKILL_MCP_TOOL_DEPENDENCIES`) are
+ * The Playwright-driving skills (`SKILL_MCP_TOOL_DEPENDENCIES`) are
  * written only when their tool is usable by the project RIGHT NOW: the
  * ai-defaults entry applies (playwright `requires: 'eds-storefront'`) AND its
  * package is declared in the isolated `.demo-builder-mcp` manifest. A
@@ -100,7 +100,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
         mockDisk();
     });
 
-    it('the dependency map still names exactly the three playwright skills (fixture guard)', () => {
+    it('the dependency map names exactly these playwright skills (fixture guard)', () => {
         expect([...PLAYWRIGHT_SKILLS].sort()).toEqual([
             'connect-authenticated-site',
             'refine-visual-match',
@@ -109,25 +109,26 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
     });
 
     describe('EDS project (playwright entry applies)', () => {
-        it('writes all fourteen skills when @playwright/mcp is installed (pins hold)', async () => {
+        it('writes the full storefront skill set with @playwright/mcp installed', async () => {
             mockDisk(playwrightInstalled());
 
             await writeSkillFiles(PROJECT_PATH, makeEdsProject({ path: PROJECT_PATH }), makeTestWriter(PROJECT_PATH));
 
             // 15 → 14 (AI-1o): extend-app-builder-app follows App Builder work,
-            // and a storefront alone is not doing any.
-            expect(writtenFiles()).toHaveLength(15);
+            // and a storefront alone is not doing any. 15 → 16 (EDS-71 4c): a storefront
+            // project also gets draft-block-examples.
+            expect(writtenFiles()).toHaveLength(16);
             for (const filename of PLAYWRIGHT_SKILLS) {
                 expect(writtenFiles().some((p) => p.endsWith(`${filename}/SKILL.md`))).toBe(true);
             }
         });
 
-        it('writes three fewer skills when @playwright/mcp is not in the manifest', async () => {
+        it('writes no playwright skill when @playwright/mcp is not in the manifest', async () => {
             mockDisk({ [MANIFEST_PATH]: mcpToolsManifest(['@some/other-package']) });
 
             await writeSkillFiles(PROJECT_PATH, makeEdsProject({ path: PROJECT_PATH }), makeTestWriter(PROJECT_PATH));
 
-            expect(writtenFiles()).toHaveLength(12);
+            expect(writtenFiles()).toHaveLength(13);
             for (const filename of PLAYWRIGHT_SKILLS) {
                 expect(writtenFiles().some((p) => p.endsWith(`${filename}/SKILL.md`))).toBe(false);
             }
@@ -138,7 +139,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
 
             await writeSkillFiles(PROJECT_PATH, makeEdsProject({ path: PROJECT_PATH }), makeTestWriter(PROJECT_PATH));
 
-            expect(writtenFiles()).toHaveLength(12);
+            expect(writtenFiles()).toHaveLength(13);
         });
 
         it('excludes gated-out skills from summary.written', async () => {
@@ -150,7 +151,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
                 makeTestWriter(PROJECT_PATH)
             );
 
-            expect(summary.written).toHaveLength(12);
+            expect(summary.written).toHaveLength(13);
             for (const filename of PLAYWRIGHT_SKILLS) {
                 expect(summary.written).not.toContain(filename);
             }
@@ -221,7 +222,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
     });
 
     describe('return summary contract (moved from skillsWriter.test.ts — max-lines cap)', () => {
-        it('returns the attempted skill names when playwright is installed (13 always-on + conditional)', async () => {
+        it('returns the attempted skill names when playwright is installed (always-on + conditional)', async () => {
             mockDisk(playwrightInstalled());
 
             const summary = await writeSkillFiles(
@@ -242,7 +243,7 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
             );
             // Fourteen always-written skills; no extend-app-builder-app for a
             // storefront that builds no App Builder app (AI-1o).
-            expect(summary.written).toHaveLength(15);
+            expect(summary.written).toHaveLength(16);
             expect(summary.written).not.toContain('extend-app-builder-app');
         });
 

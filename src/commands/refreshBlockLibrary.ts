@@ -1,10 +1,10 @@
 /**
  * RefreshBlockLibraryCommand
  *
- * Dashboard kebab action (EDS-only) that re-syncs the DA.live authoring library
- * with the project's current `component-definition.json`. This is the destructive
- * full-rebuild path — for users who hand-edit `component-definition.json` outside
- * the AI promote flow and need the library to catch up.
+ * Dashboard action (EDS-only) that rebuilds the DA.live block list from the
+ * storefront's code and pages — for when blocks were added to or removed from the
+ * repository outside the AI promote flow and the list needs to catch up. Pages
+ * already in the list are kept.
  *
  * The command owns UX only — the progress notification and the success/error
  * toasts. The whole rebuild sequence (extract params → build services → run the
@@ -15,8 +15,10 @@
  * Runs in the extension host (uses vscode-coupled services), NOT the MCP server.
  */
 
+import { NO_PROJECT_LOADED } from './commandRefusals';
 import { BaseCommand } from '@/core/base/baseCommand';
 import { reportStep } from '@/core/utils/operationStepChannel';
+import { plain, plainLine } from '@/core/utils/plainText';
 import {
     refreshBlockLibraryHeadless,
     type RefreshBlockLibraryHeadlessDeps,
@@ -38,8 +40,8 @@ export class RefreshBlockLibraryCommand extends BaseCommand {
     public async execute(): Promise<RefreshBlockLibraryHeadlessResult> {
         const project = await this.stateManager.getCurrentProject();
         if (!project) {
-            await this.showWarning('No project loaded.');
-            return { success: false, error: 'No project loaded.' };
+            await this.showWarning(NO_PROJECT_LOADED);
+            return { success: false, error: NO_PROJECT_LOADED };
         }
 
         // Run the shared, UI-free rebuild core inside the progress notification.
@@ -53,6 +55,7 @@ export class RefreshBlockLibraryCommand extends BaseCommand {
                 project,
                 context: this.context,
                 logger: this.logger,
+                stateManager: this.stateManager,
                 helixService: this.helixService,
                 onStep: (stage, message) => {
                     if (!reportStep(stage, message)) progress.report({ message: stage });
@@ -68,7 +71,11 @@ export class RefreshBlockLibraryCommand extends BaseCommand {
         if (result.cancelled) {
             return result;
         }
-        await this.showError(`Failed to refresh block library: ${result.error || 'Unknown error'}`);
+        await this.showError(
+            result.error
+                ? plainLine`Failed to refresh block library: ${result.error}`
+                : plain('Failed to refresh block library.'),
+        );
         // ...and the same reason to whoever is watching a progress modal (PL-59).
         return result;
     }

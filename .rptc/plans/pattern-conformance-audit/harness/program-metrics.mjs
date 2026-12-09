@@ -31,7 +31,7 @@ m.testLines = Number(sh(`git ls-files 'tests/**/*.ts' 'tests/**/*.tsx' | xargs w
 // ── Architecture debt (the program's primary target) ────────────────────────
 // TWO ledgers since 2026-08-29: ADR-015 rules the extension host, ADR-017 the
 // webviews, and the split moved `hookRefs` from the first to the second
-// (cf49e8fbd). This file kept reading `arch.hookRefs` and crashed on undefined
+// (c6b847553). This file kept reading `arch.hookRefs` and crashed on undefined
 // — for as long as it took someone to run it, which was days, because nothing
 // did. Registered in tests/sop/toolingRegistry.ts now so that cannot recur.
 const arch = JSON.parse(readFileSync(`${ROOT}/tests/sop/architecture-rules.exemptions.json`, 'utf8'));
@@ -58,7 +58,7 @@ m.archExemptionRows =
     m.archExemptions.commandBase + m.archExemptions.typesPurity + m.archExemptions.hookRefs;
 
 // ── Test-double styles + craft flags (from the craft census, re-run live) ───
-sh(`node ${HARNESS}/craft-census.mjs > /dev/null 2>&1 || true`);
+sh(`node ${HARNESS}/craft-census.mjs --no-date > /dev/null 2>&1 || true`);
 const craft = JSON.parse(readFileSync(`${HARNESS}/craft-census.json`, 'utf8'));
 m.suites = craft.rows.length;
 m.doubleStyles = craft.rows.reduce((a, r) => ((a[r.doubleStyle] = (a[r.doubleStyle] ?? 0) + 1), a), {});

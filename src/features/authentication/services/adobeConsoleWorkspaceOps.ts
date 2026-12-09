@@ -21,9 +21,17 @@ import { ensureSDKReady } from './adobeEntityReads';
 import type { AdobeSDKClient } from './adobeSDKClient';
 import type { AuthCacheManager } from './authCacheManager';
 import { explainMissingDeveloperAccess } from './authenticationErrorFormatter';
+import { NO_ORG_OR_PROJECT, SDK_NOT_READY } from './authenticationErrors';
 import { DeletedWorkspaceNames } from './deletedWorkspaceNames';
-import type { AdobeWorkspace, ConsoleOpFailure, RawAdobeWorkspace, SDKResponse } from './types';
+import {
+    ownFailure,
+    type AdobeWorkspace,
+    type ConsoleOpFailure,
+    type RawAdobeWorkspace,
+    type SDKResponse,
+} from './types';
 import { getLogger } from '@/core/logging/debugLogger';
+import { plain } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 
@@ -115,11 +123,11 @@ export class AdobeConsoleWorkspaceOps {
             this.debugLogger.error(
                 '[Entity Fetcher] Invalid workspace title (empty or >200 chars)',
             );
-            return { error: 'Workspace title must be 1–200 characters.' };
+            return ownFailure(plain('Workspace title must be 1–200 characters.'));
         }
         if (description.length > 500) {
             this.debugLogger.error('[Entity Fetcher] Invalid workspace description (>500 chars)');
-            return { error: 'Workspace description must be at most 500 characters.' };
+            return ownFailure(plain('Workspace description must be at most 500 characters.'));
         }
 
         try {
@@ -136,12 +144,12 @@ export class AdobeConsoleWorkspaceOps {
                 this.debugLogger.debug(
                     '[Entity Fetcher] Cannot create workspace: missing org or project ID',
                 );
-                return { error: 'No organization or project selected.' };
+                return ownFailure(NO_ORG_OR_PROJECT);
             }
 
             if (!this.sdkClient.isInitialized()) {
                 this.debugLogger.debug('[Entity Fetcher] SDK not available for workspace creation');
-                return { error: 'Console SDK is not available — sign in to Adobe first.' };
+                return ownFailure(SDK_NOT_READY);
             }
 
             const client = this.sdkClient.getClient() as {
@@ -188,7 +196,7 @@ export class AdobeConsoleWorkspaceOps {
                 this.debugLogger.error(
                     '[Entity Fetcher] Workspace created but no workspaceId in response',
                 );
-                return { error: 'Console accepted the create but returned no workspace id.' };
+                return ownFailure(plain('Console accepted the create but returned no workspace id.'));
             }
 
             this.debugLogger.info('[Entity Fetcher] Workspace created successfully');
@@ -202,10 +210,16 @@ export class AdobeConsoleWorkspaceOps {
             const message = (error as Error).message || '';
             if (isNameClash(error as Error)) {
                 this.debugLogger.error('[Entity Fetcher] Workspace name already exists (409)');
-                return { error: 'A workspace with this name already exists in the project (409).' };
+                return {
+                    error: 'A workspace with this name already exists in the project (409).',
+                    said: plain('A workspace with this name already exists in the project.'),
+                };
             }
             this.debugLogger.error('[Entity Fetcher] Failed to create workspace', error as Error);
-            return { error: message || 'Console rejected the workspace with no error message.' };
+            return {
+                error: message || 'Console rejected the workspace with no error message.',
+                said: explainMissingDeveloperAccess(message),
+            };
         }
     }
 
@@ -244,11 +258,11 @@ export class AdobeConsoleWorkspaceOps {
         try {
             await ensureSDKReady(this.sdkClient);
             if (!orgId || !projectId) {
-                return { error: 'No organization or project selected.' };
+                return ownFailure(NO_ORG_OR_PROJECT);
             }
 
             if (!this.sdkClient.isInitialized()) {
-                return { error: 'Console SDK is not available — sign in to Adobe first.' };
+                return ownFailure(SDK_NOT_READY);
             }
 
             const client = this.sdkClient.getClient() as {
@@ -282,10 +296,10 @@ export class AdobeConsoleWorkspaceOps {
             }
             // A refusal for missing developer access (a read-only project, AB-18) gets
             // its cause in plain words; Adobe's own are in the error logged above.
+            const said = explainMissingDeveloperAccess(message);
             return {
-                error:
-                    explainMissingDeveloperAccess(message) ??
-                    (message || 'Console rejected the delete with no error message.'),
+                error: said ?? (message || 'Console rejected the delete with no error message.'),
+                said,
             };
         }
     }

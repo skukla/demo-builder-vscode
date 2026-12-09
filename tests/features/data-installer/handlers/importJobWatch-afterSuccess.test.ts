@@ -15,6 +15,7 @@ import {
 } from './importHandlers.testUtils';
 import { JOB_KEY, runAndWatch } from '@/features/data-installer/handlers/importJobWatch';
 import { TransientStateManager } from '@/core/state/transientStateManager';
+import { plain } from '@/core/utils/plainText';
 import type { ImportRequest } from '@/features/data-installer/services/importRequest';
 import type { ImportJobRecord } from '@/features/data-installer/types';
 import type { HandlerContext } from '@/types/handlers';
@@ -37,8 +38,8 @@ async function start(context: HandlerContext, afterSuccess: () => Promise<void>)
         purpose: 'undo',
         validate: async () => ({ valid: true }),
         begin: async () => ({ activationId: 'act-1' }),
-        rejected: 'rejected',
-        failed: 'failed',
+        rejected: plain('rejected'),
+        failed: plain('failed'),
         afterSuccess,
     });
     expect(response.success).toBe(true);

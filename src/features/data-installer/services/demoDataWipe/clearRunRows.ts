@@ -28,7 +28,7 @@ import { ORDERS, WEBSITE_SETTINGS } from './clearCheck';
 import type { WipePlan } from './wipePlan';
 import type { WipeOutcome } from './wipeRun';
 import { DATAPACK_STAGES as S } from '@/core/utils/datapackStages';
-import { notYetPlain } from '@/core/utils/plainText';
+import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
 import type { ReportStage } from '@/core/vscode/withOperationProgress';
 import type { OperationRow } from '@/types/webviewPayloads';
 
@@ -96,21 +96,30 @@ const waiting = (kind: string, label: string): OperationRow => ({
 });
 const done = (row: OperationRow): OperationRow =>
     row.problem ? row : { kind: row.kind, label: row.label, status: 'success', line: 'Done' };
-const warned = (row: OperationRow, text: string): OperationRow => ({
+const warned = (row: OperationRow, text: PlainText): OperationRow => ({
     kind: row.kind,
     label: row.label,
     status: 'warning',
-    problem: { text: notYetPlain(text), failed: false },
+    problem: { text, failed: false },
 });
 
-/** "1 order needs closing in the Commerce Admin.", "2 list settings need resetting in the Commerce Admin." */
-function adminLine(count: number, one: string, many: string, verb: string): string {
-    return `${count} ${count === 1 ? `${one} needs` : `${many} need`} ${verb} in the Commerce Admin.`;
+/** "1 order needs closing in the Commerce Admin." */
+function ordersLeftLine(count: number): PlainText {
+    return count === 1
+        ? plain('1 order needs closing in the Commerce Admin.')
+        : plainLine`${count} orders need closing in the Commerce Admin.`;
 }
 
-/** "Couldn't remove 2 of the products." */
-const refusedLine = (failed: WipeOutcome['failed'][number]): string =>
-    `Couldn't ${failed.what.replace('1', String(failed.count))}.`;
+/** "2 list settings need resetting in the Commerce Admin." */
+function settingsLeftLine(count: number): PlainText {
+    return count === 1
+        ? plain('1 list setting needs resetting in the Commerce Admin.')
+        : plainLine`${count} list settings need resetting in the Commerce Admin.`;
+}
+
+/** The ERP row's problem: what failed; why (an ERP's or a network's words) is in the outcome's sentence. */
+const ERP_NOT_IN_LINE = plain("The ERP wasn't brought in line with Commerce.");
+
 
 /** What the run tells its rows, and how they end. */
 export interface ClearRun {
@@ -121,9 +130,9 @@ export interface ClearRun {
     /** Whether a removal, or a wipe step, has begun: from then on the run has written, or may have. */
     writing: () => boolean;
     /** The rows as the removal at this place, not finishing, left them: those before it done, nothing after it run. */
-    stopped: (reason: string, at?: number) => OperationRow[];
-    /** The rows as the clearing ended; `leftInStore` says, per removal, whether it left part in Commerce on purpose. */
-    ended: (outcome: WipeOutcome, leftInStore: readonly boolean[]) => OperationRow[];
+    stopped: (reason: PlainText, at?: number) => OperationRow[];
+    /** The rows as the clearing ended; `kept` is, per removal, its line on what it kept, absent when it kept nothing. */
+    ended: (outcome: WipeOutcome, kept: ReadonlyArray<PlainText | undefined>) => OperationRow[];
 }
 
 /**
@@ -165,7 +174,7 @@ export function clearRun(
         if (stage === S.verifyingDemoData.label) return specs[0]?.kind;
         return specs.find((spec) => spec.stages.includes(stage))?.kind;
     };
-    const ending = (outcome: WipeOutcome): Map<string, string> => problemsOf(specs, outcome);
+    const ending = (outcome: WipeOutcome): Map<string, PlainText> => problemsOf(specs, outcome);
     return {
         report: (stage, step, position) => {
             if (RUN_ORDER.some((spec) => spec.stages.includes(stage))) wrote = true;
@@ -182,13 +191,13 @@ export function clearRun(
             rows.map((row, i) => {
                 if (i < at) return done(row);
                 return i === at
-                    ? { kind: row.kind, label: row.label, status: 'error', problem: { text: notYetPlain(reason), failed: true } }
+                    ? { kind: row.kind, label: row.label, status: 'error', problem: { text: reason, failed: true } }
                     : { kind: row.kind, label: row.label, status: 'pending', line: 'Not run' };
             }),
-        ended: (outcome, leftInStore) => {
+        ended: (outcome, kept) => {
             const problems = ending(outcome);
-            leftInStore.forEach((left, at) => {
-                if (left) problems.set(uninstallKind(at), 'Part of it was left in Commerce on purpose.');
+            kept.forEach((line, at) => {
+                if (line !== undefined) problems.set(uninstallKind(at), line);
             });
             return rows.map((row) => {
                 const text = problems.get(row.kind);
@@ -199,23 +208,19 @@ export function clearRun(
 }
 
 /** Each row's problem as the clearing ended, by kind. */
-function problemsOf(specs: readonly RowSpec[], outcome: WipeOutcome): Map<string, string> {
-    const problems = new Map<string, string>();
-    const add = (kind: string, text: string): void => {
-        problems.set(kind, problems.has(kind) ? `${problems.get(kind)} ${text}` : text);
+function problemsOf(specs: readonly RowSpec[], outcome: WipeOutcome): Map<string, PlainText> {
+    const problems = new Map<string, PlainText>();
+    const add = (kind: string, text: PlainText): void => {
+        const before = problems.get(kind);
+        problems.set(kind, before ? plainLine`${before} ${text}` : text);
     };
     for (const failed of outcome.failed) {
         const spec = specs.find((s) => s.steps.includes(failed.step));
-        if (spec) add(spec.kind, refusedLine(failed));
+        if (spec) add(spec.kind, failed.shown);
     }
-    if (outcome.leftOpen.length > 0)
-        add(ORDERS, adminLine(outcome.leftOpen.length, 'order', 'orders', 'closing'));
-    if (outcome.listSettings.length > 0)
-        add(
-            WEBSITE_SETTINGS,
-            adminLine(outcome.listSettings.length, 'list setting', 'list settings', 'resetting'),
-        );
-    if (outcome.erp?.problem) add(ERP_ROW, outcome.erp.problem);
+    if (outcome.leftOpen.length > 0) add(ORDERS, ordersLeftLine(outcome.leftOpen.length));
+    if (outcome.listSettings.length > 0) add(WEBSITE_SETTINGS, settingsLeftLine(outcome.listSettings.length));
+    if (outcome.erp?.problem) add(ERP_ROW, ERP_NOT_IN_LINE);
     return problems;
 }
 

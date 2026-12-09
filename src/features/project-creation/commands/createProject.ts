@@ -12,6 +12,8 @@ import { getLogger } from '@/core/logging/debugLogger';
 import { StepLogger } from '@/core/logging/stepLogger';
 import { readViewModeSetting } from '@/core/state/viewModePreference';
 import { showOneTimeTip } from '@/core/utils/oneTimeTip';
+import { plain } from '@/core/utils/plainText';
+import { showPlainWarning } from '@/core/vscode/plainNotice';
 // Prerequisites checking is handled by PrerequisitesManager
 import { getEndpoint as getEndpointHelper } from '@/features/mesh/services/meshEndpoint';
 // Handler utilities and handlers
@@ -388,8 +390,8 @@ export class CreateProjectWebviewCommand extends BundledPanelCommand<WizardIniti
 
             showOneTimeTip(this.context.globalState, {
                 stateKey: 'blockLibraries.defaultsTipShown',
-                message:
-                    'Tip: Save your block library selections as defaults for future EDS projects.',
+                message: plain(
+                    'Tip: Save your block library selections as defaults for future EDS projects.'),
                 actions: ['Save as Defaults', 'Open Settings'],
                 onAction: (selection) => {
                     if (selection === 'Save as Defaults') {
@@ -419,8 +421,8 @@ export class CreateProjectWebviewCommand extends BundledPanelCommand<WizardIniti
         // with changes asks before they are thrown away (owner, 2026-10-17).
         comm.on('open-configure', async (payload?: { discardsEdits?: boolean }) => {
             if (payload?.discardsEdits) {
-                const choice = await vscode.window.showWarningMessage(
-                    'Discard your changes in Edit and open project configuration?',
+                const choice = await showPlainWarning(
+                    plain('Discard your changes in Edit and open project configuration?'),
                     { modal: true },
                     DISCARD_AND_OPEN,
                 );
@@ -547,7 +549,7 @@ export class CreateProjectWebviewCommand extends BundledPanelCommand<WizardIniti
             // Ensure transition is ended even on error
             BaseWebviewCommand.endWebviewTransition();
             this.logger.error('Failed to create webview', error as Error);
-            await this.showError('Failed to create webview', error as Error);
+            await this.showError(plain('Failed to create webview'), error as Error);
         }
     }
 

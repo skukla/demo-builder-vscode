@@ -103,7 +103,7 @@ and the wizard called `login(force)` directly. They became three entry points:
 
 | Entry point | Job | Who calls it |
 |---|---|---|
-| `ensureAdobeIOAuth` (`core/auth/adobeAuthGuard.ts`) | a flow needs a sign-in partway: ask in a VS Code dialog, then sign in | ~15 flows, now including the creation mesh step |
+| `ensureAdobeIOAuth` (`core/auth/adobeAuthGuard.ts`) | a flow needs a sign-in partway: ask in a VS Code dialog, then sign in | every such flow, now including the creation mesh step |
 | `signInToAdobe` (`authentication/handlers/signInToAdobe.ts`) | someone pressed Sign In, or an agent asked; the caller (`'person'` or `'agent'`) is one mode, and `fresh` (a forced sign-in that renews the same account) the other | the `authenticate` handler (every screen; `fresh` is the wizard's Re-Authenticate Now), the Sign In command (`fresh` is its "Sign In Again" over a good session), the `sign_in` tool, the dashboard's expired-sign-in prompt |
 | `handleForcedOrgSwitch` / `signInThroughOrgChooser` (`authentication/handlers/orgSwitchHandler.ts`) | the org switch, forced to open the account chooser | `switchOrg`, the wizard's Switch IMS Org (one label, also on its no-App-Builder screen) |
 
@@ -121,6 +121,9 @@ Statuses: **PINNED** (audited, choke-point test in place) · **READY** (one
 code site measured; verify it's the intended spine, then pin) · **AUDIT**
 (multiple sites; run the full method) · **NOT A SPINE** (legitimately
 multi-site; skip).
+
+The Sites column is what each row's audit found, on the date of that audit;
+`tests/templates/spine-chokepoints.test.ts` holds the live allowlists.
 
 | Action | Primitive | Sites | Suspected spine | Status |
 |---|---|---|---|---|

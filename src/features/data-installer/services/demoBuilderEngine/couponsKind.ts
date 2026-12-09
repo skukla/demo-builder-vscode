@@ -34,6 +34,7 @@ import { createOne } from './pendingCreates';
 import { isNumeric } from './productLookups';
 import { tryRow } from './refusedRows';
 import { counted } from './rowCount';
+import { plain, PlainError, plainLine, plainName } from '@/core/utils/plainText';
 import { readAllPages } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceCoupon, CommerceSalesRule } from '@/types/commerceSalesRule';
 import type { CommerceGet, CommerceSend } from '@/types/commerceWire';
@@ -54,7 +55,7 @@ const couponRows = z.array(
 export type CouponRows = z.infer<typeof couponRows>;
 type PackCoupon = CouponRows[number]['coupon'];
 
-export const parseCouponRows = (records: unknown): CouponRows => parseRows(couponRows, records, 'coupons');
+export const parseCouponRows = (records: unknown): CouponRows => parseRows(couponRows, records, plain('coupons'));
 
 /** What only the store a coupon came from means: its id, its counter, when it was made. */
 const STORE_ONLY = new Set(['coupon_id', 'times_used', 'created_at']);
@@ -84,7 +85,7 @@ async function ruleIdOf(ctx: KindContext, coupon: PackCoupon): Promise<number | 
     const made = owned ?? ctx.recorder.byKey(CART_RULE_KIND, named)?.id;
     if (made !== undefined) return Number(made);
     const found = await ruleByName(ctx.get, named);
-    if (found?.rule_id === undefined) throw new MissingNameError(CART_RULE_KIND, named, `Commerce has no cart rule named ${named}, so the coupon ${coupon.code} has nothing to belong to.`);
+    if (found?.rule_id === undefined) throw new MissingNameError(CART_RULE_KIND, named, plainLine`Commerce has no cart rule named ${plainName(named)}, so the coupon ${plainName(coupon.code)} has nothing to belong to.`);
     return found.rule_id;
 }
 
@@ -109,7 +110,7 @@ async function installCoupon(ctx: KindContext, coupon: PackCoupon): Promise<void
         return createOne(ctx, { kind: COUPON_KIND, key: coupon.code }, async () => {
             const answer = (await ctx.send('POST', 'coupons', { coupon: { ...without(coupon), rule_id: ruleId } })) as CommerceCoupon | null;
             const id = Number(answer?.coupon_id);
-            if (!Number.isInteger(id)) throw new Error(`Commerce did not return the new coupon ${coupon.code}'s id.`);
+            if (!Number.isInteger(id)) throw new PlainError(plainLine`Commerce did not return the new coupon ${plainName(coupon.code)}'s id.`);
             return { kind: COUPON_KIND, id: String(id), key: coupon.code };
         });
     });

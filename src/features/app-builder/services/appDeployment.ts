@@ -32,14 +32,18 @@ import {
     fetchRuntimeCredentials,
     readRuntimeCredentials,
     type RuntimeCredentials,
+    WORKSPACE_CONFIG_NOT_DOWNLOADED,
 } from './runtimeCredentials';
-import type { AppDeploymentResult } from './types';
+import { APP_NOT_DEPLOYED, type AppDeploymentResult } from './types';
 import { buildComponent } from '@/core/shell/buildComponent';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
+import { agentDetailOf, failureSentence } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { plain, PlainError, plainJoin, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
+import { explainAdobeAccessFailure } from '@/features/authentication/services/authenticationErrorFormatter';
 import type { Logger } from '@/types/logger';
 import { toError } from '@/types/typeGuards';
 
@@ -78,7 +82,7 @@ async function importWorkspaceConfig(
         );
         if (download.code !== 0) {
             const detail = extractAioErrorDetail(download.stderr) || `exit code ${download.code}`;
-            throw new Error(`Could not download workspace configuration: ${detail}`);
+            throw new PlainError(WORKSPACE_CONFIG_NOT_DOWNLOADED, `Could not download workspace configuration: ${detail}`);
         }
         // The deploy's namespace and key are in this same file — read, not re-downloaded.
         const credentials = await readRuntimeCredentials(filePath, logger);
@@ -95,7 +99,10 @@ async function importWorkspaceConfig(
         );
         if (use.code !== 0) {
             const detail = extractAioErrorDetail(use.stderr) || `exit code ${use.code}`;
-            throw new Error(`Could not import workspace configuration: ${detail}`);
+            throw new PlainError(
+                plain('Could not import the workspace configuration into the app.'),
+                `Could not import workspace configuration: ${detail}`,
+            );
         }
         logger.debug('[App Builder] Workspace configuration imported for extension app');
         return credentials;
@@ -108,9 +115,9 @@ async function importWorkspaceConfig(
 }
 
 /** An app asks for the project credentials, and the workspace has none to give. */
-const NO_S2S_CREDENTIAL_MESSAGE =
-    "This app's actions ask Adobe for the project's credentials, but the workspace has no " +
-    'OAuth server-to-server credential. Add the app again so Demo Builder can create one.';
+const NO_S2S_CREDENTIAL_MESSAGE = plain(
+    "This app's actions ask Adobe for the project's credentials, but the workspace has no OAuth server-to-server credential. Add the app again so Demo Builder can create one.",
+);
 
 /** Per-deploy options for {@link deployAppComponent}. */
 export interface DeployAppOptions {
@@ -169,15 +176,13 @@ export function isToolchainStalenessError(error: string | undefined): boolean {
     return !!error && TOOLCHAIN_STALENESS_PATTERNS.some((pattern) => pattern.test(error));
 }
 
-/**
- * The remedy, spoken to whichever reader hits it: a human at the error state,
- * or an agent that can re-call with the flag.
- */
-const TOOLCHAIN_REMEDY_HINT =
-    ' This failure is usually an out-of-date Adobe CLI toolchain (its dependencies freeze at ' +
-    'install time, so even a version-current install can carry stale internals). Update it with ' +
-    '`npm install -g @adobe/aio-cli` and retry — from an AI agent, call again with ' +
-    '`refreshCli: true` to do that automatically.';
+/** The remedy for a stale Adobe CLI, for a person at the error state. */
+const TOOLCHAIN_REMEDY_HINT = plain(
+    'This is usually an out-of-date Adobe CLI: parts of it stay as they were when it was installed, even when its version is current. Update it with `npm install -g @adobe/aio-cli` and try again.',
+);
+
+/** The same remedy for an agent, which can have Demo Builder do it. */
+const TOOLCHAIN_AGENT_REMEDY = 'Call again with `refreshCli: true` to update the Adobe CLI and retry.';
 
 /**
  * Refresh the Adobe CLI — the hand-verified fix from 2026-08-27 (same CLI
@@ -220,7 +225,8 @@ export async function deployAppComponent(
     opts: DeployAppOptions = {},
 ): Promise<AppDeploymentResult> {
     const first = await deployAppComponentOnce(componentPath, commandManager, logger, opts);
-    if (first.success || !isToolchainStalenessError(first.error)) {
+    // Read the run's own words: the plain sentence may have replaced the signature (PL-124 slice 4).
+    if (first.success || !isToolchainStalenessError(first.agentDetail ?? first.error)) {
         return first;
     }
 
@@ -229,15 +235,22 @@ export async function deployAppComponent(
     // still succeeds on machines that needed healing (PL-6 bridge).
     const consented = await opts.confirmToolchainRefresh?.();
     if (!consented) {
-        return { ...first, error: `${first.error}${TOOLCHAIN_REMEDY_HINT}` };
+        return {
+            ...first,
+            error: plainJoin([first.error ?? APP_NOT_DEPLOYED, TOOLCHAIN_REMEDY_HINT]),
+            agentDetail: `${first.agentDetail ?? first.error} ${TOOLCHAIN_AGENT_REMEDY}`,
+        };
     }
 
     opts.onProgress?.(OPERATION_STAGES.updatingCli.label, 'npm install -g @adobe/aio-cli');
     const refreshed = await refreshGlobalAioCli(commandManager, logger);
     if (!refreshed.ok) {
+        const words = `Adobe CLI update failed: ${refreshed.error}. Original failure: ${first.agentDetail ?? first.error}`;
+        logger.warn(`[App Builder] ${words}`);
         return {
             success: false,
-            error: `Adobe CLI update failed: ${refreshed.error}. Original failure: ${first.error}`,
+            error: plain("The app didn't deploy, and the Adobe CLI it needs could not be updated."),
+            agentDetail: words,
         };
     }
     return deployAppComponentOnce(componentPath, commandManager, logger, opts);
@@ -279,7 +292,7 @@ async function deployAppComponentOnce(
         // the .env this pipeline never keeps. Only an app that asks is handed the secret.
         const asksForIms = await declaresIncludeImsCredentials(componentPath);
         if (asksForIms && !runtimeCreds.imsOAuthS2SEnv) {
-            throw new Error(NO_S2S_CREDENTIAL_MESSAGE);
+            throw new PlainError(NO_S2S_CREDENTIAL_MESSAGE);
         }
         const runtimeEnv = {
             // Caller-supplied extra env FIRST so the Runtime pair, which this
@@ -320,7 +333,7 @@ async function deployAppComponentOnce(
                 deployResult.stderr?.trim() ||
                 deployResult.stdout?.trim() ||
                 `aio app deploy exited with code ${deployResult.code}`;
-            throw new Error(`App deployment failed: ${detail}`);
+            throw new PlainError(APP_NOT_DEPLOYED, `App deployment failed: ${detail}`);
         }
         await rememberDeployTarget(componentPath, runtimeCreds.namespace, logger);
 
@@ -363,6 +376,20 @@ async function deployAppComponentOnce(
         return { success: true, data: fromGetUrl };
     } catch (error) {
         logger.error('[App Builder] Deployment failed', error as Error);
-        return { success: false, error: toError(error).message };
+        return deployFailed(error);
     }
+}
+
+/**
+ * A deploy that threw, as its result. Adobe's own refusal is read off the raw words first: the
+ * deploy's sentence says only that the app did not deploy, and the refusal says why. The raw words
+ * stay beside it, for an agent and the stale-CLI check.
+ */
+function deployFailed(error: unknown): AppDeploymentResult {
+    const said = explainAdobeAccessFailure(toError(error).message) ?? plainOf(error);
+    return {
+        success: false,
+        error: said ?? failureSentence(plain("The app didn't deploy"), error),
+        ...agentDetailOf(error),
+    };
 }

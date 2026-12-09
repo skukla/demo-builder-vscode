@@ -21,6 +21,7 @@ import {
     mockHasProject,
     mockGetCurrentProject,
 } from './extension.testUtils';
+import { resolveProjectsRoot } from '@/core/utils/projectsRoot';
 
 describe('Extension Activation - Navigation', () => {
     beforeEach(() => {
@@ -121,9 +122,7 @@ describe('Extension Activation - Navigation', () => {
     });
 
     describe('Given the window is anchored to a Demo Builder project on cold start', () => {
-        const os = jest.requireActual('os');
-        const path = jest.requireActual('path');
-        const PROJECT_PATH = path.join(os.homedir(), '.demo-builder', 'projects', 'my-demo');
+        const PROJECT_PATH = `${resolveProjectsRoot()}/my-demo`;
 
         beforeEach(() => {
             (vscode.workspace as unknown as { workspaceFolders: unknown }).workspaceFolders = [

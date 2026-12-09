@@ -95,7 +95,7 @@ export const TEST_SITE_CUSTOMERS: CommerceCustomer[] = [
     { id: 70, email: 'zz.shopper@example.com', firstname: 'Zz', lastname: 'Shopper', website_id: TEST_SITE_ID, extension_attributes: { company_attributes: { company_id: 0 } } },
     { id: 71, email: 'zz.admin@example.com', firstname: 'Zz', lastname: 'Admin', website_id: TEST_SITE_ID, extension_attributes: { company_attributes: { customer_id: 71, company_id: 28 } } },
     { id: 72, email: 'zz.made@example.com', firstname: 'Zz', lastname: 'Made', website_id: TEST_SITE_ID },
-    { id: 80, email: 'tailspin.buyer@example.com', firstname: 'Jr', lastname: 'Buyer', website_id: TAILSPIN_ID },
+    { id: 80, email: 'tailspin.buyer@example.com', firstname: 'Pat', lastname: 'Buyer', website_id: TAILSPIN_ID },
 ];
 
 /** Bodea's customers: made in each of its two stores, one with an order in the other, one made in the Admin. */

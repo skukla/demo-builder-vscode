@@ -18,7 +18,8 @@
  * @module features/data-installer/services/demoBuilderEngine/removalRuns
  */
 
-import { dataTypeLabel } from '../../ui/dataTypeLabel';
+import { nounOf } from '../../plainFailure';
+import { dataTypeWords } from '../../ui/dataTypeLabel';
 import { ASSIGNMENT_KINDS, type AssignmentKind } from './b2bKeys';
 import { type BulkRemovalAccess, removeProductsInBulk } from './bulkRemoval';
 import { impliedRemovals } from './impliedRemovals';
@@ -29,6 +30,7 @@ import { TakeBackRefused, takeBack } from './removers';
 import { removeAssignmentPairs } from './sharedCatalogKinds';
 import { LINK_KIND, removeStockSourceLinks } from './stockKinds';
 import { andList } from '@/core/utils/andList';
+import { PlainError, plainLine } from '@/core/utils/plainText';
 import { CommerceReadError } from '@/features/app-builder/services/erpFillReaders';
 import type { CommerceSend } from '@/types/commerceWire';
 
@@ -71,9 +73,13 @@ async function inOneCall(
             run.map((o) => o.id),
         );
     } catch (error) {
+        // rejected-words: not on screen (raw detail for the log)
         const what = `Could not take back ${run.length} ${run[0].kind}`;
         if (error instanceof CommerceReadError) throw new TakeBackRefused(what, error);
-        throw new Error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+        throw new PlainError(
+            plainLine`Could not uninstall ${run.length} ${nounOf(run[0].kind, run.length)}.`,
+            `${what}: ${error instanceof Error ? error.message : String(error)}`,
+        );
     }
 }
 
@@ -118,8 +124,11 @@ export async function takeBackAll(
 ): Promise<RefusedRemoval[]> {
     const implied = impliedRemovals(take);
     const refused: RefusedRemoval[] = [];
+    const went = new Set<CreatedObject>();
     const gone = async (objects: readonly CreatedObject[]) => {
-        const along = [...objects, ...objects.flatMap((o) => implied.takesWith.get(o) ?? [])];
+        // A link in a shared catalog goes with the catalog or its member, and is counted once.
+        const along = [...objects, ...objects.flatMap((o) => implied.takesWith.get(o) ?? [])].filter((o) => !went.has(o));
+        along.forEach((o) => went.add(o));
         await recorder.drop(...along);
         after(along);
     };
@@ -177,7 +186,7 @@ const NAMED_REFUSALS = 10;
  */
 export function refusedRemovalsLine(refused: readonly RefusedRemoval[], again: 'Installing' | 'Uninstalling'): string | undefined {
     if (refused.length === 0) return undefined;
-    const rows = refused.slice(0, NAMED_REFUSALS).map((row) => `${dataTypeLabel(row.kind).toLowerCase()} ${row.key} (${row.reason.replace(/\.$/u, '')})`);
+    const rows = refused.slice(0, NAMED_REFUSALS).map((row) => `${dataTypeWords(row.kind)} ${row.key} (${row.reason.replace(/\.$/u, '')})`);
     const count = refused.length === 1 ? '1 item' : `${refused.length.toLocaleString('en-US')} items`;
     // datapack-words: not on screen
     const more = refused.length > NAMED_REFUSALS ? `; and ${refused.length - NAMED_REFUSALS} more, each still on the record` : '';

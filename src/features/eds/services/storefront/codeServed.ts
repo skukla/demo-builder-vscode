@@ -22,6 +22,7 @@
 
 import { hlxIgnored, parseHlxIgnore } from './hlxIgnore';
 import { aemLiveBaseUrl } from './storefrontProbe';
+import { plain, plainLine, plainList, plainName, PlainError, type PlainText } from '@/core/utils/plainText';
 import { runInBatches } from '@/core/utils/promiseUtils';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -44,7 +45,7 @@ const CONCURRENCY = 8;
 /**
  * Two files every storefront's pages load. They come in the template's commit and no later
  * commit need touch them, so the changed-file check never looks at them. On
- * mrajkovich/bodea (2026-10-27, EDS-66) AEM accepted the publish of `/*` and never brought
+ * a colleague's storefront (2026-10-27, EDS-66) AEM accepted the publish of `/*` and never brought
  * the template's files: the site served no styles and no scripts, and nothing looked.
  */
 export const TEMPLATE_PROBES: readonly string[] = ['scripts/aem.js', 'styles/styles.css'];
@@ -152,7 +153,7 @@ export async function confirmCodeServed(changed: readonly string[], deps: CodeSe
 /**
  * Confirm the site serves the template's code, publishing ALL the code again when it does
  * not: a missing probe means the template is missing as a whole, which file by file would
- * not mend. Republish does the same, and it is what mended mrajkovich/bodea.
+ * not mend. Republish does the same, and it is what mended a colleague's storefront.
  *
  * @param deps - how to read both copies and publish
  * @returns the probe files the site still does not serve; empty when it serves them
@@ -179,11 +180,8 @@ async function confirmTemplateServed(deps: CodeServedDeps): Promise<string[]> {
  * @param missing - what {@link confirmTemplateServed} returned
  * @returns the sentence
  */
-function templateNotServedSentence(missing: readonly string[]): string {
-    return (
-        `The storefront's code did not reach the live site (${missing.join(', ')}), so its pages show ` +
-        'without styles or scripts. Select Republish on the project dashboard to publish the code again.'
-    );
+function templateNotServedSentence(missing: readonly string[]): PlainText {
+    return plainLine`The storefront's code did not reach the live site (${plainList(missing.map(plainName))}), so its pages show without styles or scripts. Select Republish on the project dashboard to publish the code again.`;
 }
 
 /**
@@ -192,13 +190,10 @@ function templateNotServedSentence(missing: readonly string[]): string {
  * @param stale - what {@link confirmCodeServed} returned
  * @returns the sentence, or undefined when there is nothing to say
  */
-export function codeNotServedSentence(stale: readonly string[]): string | undefined {
+export function codeNotServedSentence(stale: readonly string[]): PlainText | undefined {
     if (stale.length === 0) return undefined;
-    const files = stale.length === 1 ? '1 code file' : `${stale.length} code files`;
-    return (
-        `${files} did not reach the live site (${stale.join(', ')}), so it still runs the old code. ` +
-        'Select Republish on the project dashboard to publish the code again.'
-    );
+    const files = stale.length === 1 ? plain('1 code file') : plainLine`${stale.length} code files`;
+    return plainLine`${files} did not reach the live site (${plainList(stale.map(plainName))}), so it still runs the old code. Select Republish on the project dashboard to publish the code again.`;
 }
 
 /** The real reads of both copies of a file: the repository's at `head`, and the live site's. */
@@ -238,7 +233,7 @@ export async function codeServedNow(
     files: readonly string[],
 ): Promise<string[]> {
     const head = await githubFileOps.getLatestCommitSha(site.owner, site.repo);
-    if (!head) throw new Error(`Could not read the head of ${site.owner}/${site.repo}.`);
+    if (!head) throw new PlainError(plainLine`Could not read the head of ${plainName(`${site.owner}/${site.repo}`)}.`);
     return notServed(files, readers(githubFileOps, site, head));
 }
 
@@ -270,7 +265,7 @@ export function codeServedDeps(
 export interface CodeServedResult {
     files: string[];
     /** Present exactly when `files` is not empty. */
-    sentence?: string;
+    sentence?: PlainText;
 }
 
 /** The repository reads the whole check needs. */

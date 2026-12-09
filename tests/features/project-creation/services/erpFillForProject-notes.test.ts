@@ -5,6 +5,7 @@
  * published). The fill itself is driven through `loadErpDemoData` in erpFillHandler.test.ts.
  */
 
+import { plain } from '@/core/utils/plainText';
 import {
     fillNotes,
     fillWarnings,
@@ -13,8 +14,10 @@ import {
 } from '@/features/project-creation/services/erpFillForProject';
 
 const RESULT = { partners: 1, products: 2, skipped: 0 };
-const WARNING = 'Demo data loaded; prices were not published: boom. Fill ERPs from Commerce again to retry.';
-const NOTE = 'Demo data loaded. Prices are still being published and will finish by themselves in a few minutes.';
+// As the fill writes them (PL-124 slice 5): our sentences, typed `PlainText`.
+const WARNING = plain('Demo data loaded; prices were not published. Fill ERPs from Commerce again to retry.');
+const NOTE = plain('Demo data loaded. Prices are still being published and will finish by themselves in a few minutes.');
+const SIGN_IN = plain("Commerce didn't accept the sign-in. Sign in to Adobe again.");
 
 describe('fillWarnings', () => {
     it('answers nothing when no fill has a warning', () => {
@@ -57,9 +60,14 @@ describe('summarizeFills', () => {
     it('is failed, each failure by its ERP, when one did not fill', () => {
         const outcomes: ErpFillOutcomes = [
             { status: 'filled', result: RESULT, erpId: 'demo-erp', erp: 'demo-erp', name: 'A', warning: WARNING },
-            { status: 'failed', detail: 'Commerce answered 401', erp: 'demo-erp-2', name: 'B' },
+            { status: 'failed', detail: SIGN_IN, reason: 'Commerce answered 401', erp: 'demo-erp-2', name: 'B' },
         ];
 
-        expect(summarizeFills(outcomes)).toStrictEqual({ status: 'failed', detail: 'B: Commerce answered 401' });
+        // Our words by ERP for the screen; the raw words by ERP for an agent.
+        expect(summarizeFills(outcomes)).toStrictEqual({
+            status: 'failed',
+            detail: `B: ${SIGN_IN}`,
+            reason: 'B: Commerce answered 401',
+        });
     });
 });

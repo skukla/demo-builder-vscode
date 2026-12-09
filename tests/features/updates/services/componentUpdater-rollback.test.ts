@@ -20,6 +20,7 @@ import {
     setupUpdater,
     type UpdaterHarness,
 } from './componentUpdater.testUtils';
+import { plainOf } from '@/core/utils/plainText';
 
 describe('ComponentUpdater — the snapshot and the rollback', () => {
     let h: UpdaterHarness;
@@ -120,11 +121,15 @@ describe('ComponentUpdater — the snapshot and the rollback', () => {
         it('still reports the original failure, not the rollback', async () => {
             // The user needs to know why the update failed. A rollback that swallowed
             // that would leave them with a working component and no idea what happened.
+            // FAILURE is git's words, so the SC reads the plain sentence and the log keeps
+            // the original failure (PL-124 slice 2d).
             failDuringUpdate();
 
             await expect(
                 h.updater.updateComponent(h.project, 'test-component', TAG, '1.0.0')
-            ).rejects.toThrow(`Update failed and was rolled back: ${FAILURE}`);
+            ).rejects.toThrow('Update failed and was rolled back.');
+            const logged = h.logger.error.mock.calls.map(([, e]: unknown[]) => (e instanceof Error ? e.message : ''));
+            expect(logged).toContain(FAILURE);
         });
 
         it('does not abandon the rollback when the reinstall fails', async () => {
@@ -169,11 +174,33 @@ describe('ComponentUpdater — the snapshot and the rollback', () => {
         });
     });
 
+    it("says GitHub timed out when that is what git said, so the updates window still offers Retry", async () => {
+        h.moveToRelease.mockResolvedValueOnce({
+            status: 'failed',
+            detail: 'Could not fetch 1.0.0 from GitHub.',
+            agentDetail: 'fatal: the operation timed out',
+        });
+
+        const thrown = await h.updater
+            .updateComponent(h.project, 'test-component', TAG, '1.0.0')
+            .catch((error: unknown) => error);
+
+        expect(plainOf(thrown)).toBe('Update failed: GitHub timed out. Please try again with a better connection.');
+        expect((thrown as Error).message).toBe('fatal: the operation timed out');
+    });
+
+    it("reads no dropped connection into the name of an SC's own file", async () => {
+        const detail = 'The folder has changes of its own (src/network timeout.js). Save a copy of what you want to keep, undo the changes, then update again.';
+        h.moveToRelease.mockResolvedValueOnce({ status: 'refused', detail });
+
+        await expect(h.updater.updateComponent(h.project, 'test-component', TAG, '1.0.0')).rejects.toThrow(detail);
+    });
+
     describe("when the SC's own edits refuse the move", () => {
         // Nothing moved, so there is nothing to put back. A rollback here would delete a
         // folder holding the very edits the refusal exists to protect.
         const DETAIL =
-            'The folder has changes of its own (src/app.js). Commit or undo them, then update again.';
+            'The folder has changes of its own (src/app.js). Save a copy of what you want to keep, undo the changes, then update again.';
 
         let message: string;
 

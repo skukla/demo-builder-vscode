@@ -1,9 +1,9 @@
 /**
  * The two store-discovery hooks, stubbed to render benignly.
  *
- * SEPARATE FROM `ConfigureScreen.mocks` on purpose. That file holds what all
- * four ConfigureScreen suites agree on; these two are wanted by exactly two of
- * them. `ConfigureScreen-validation` mocks neither hook, and
+ * SEPARATE FROM `ConfigureScreen.mocks` on purpose. That file holds what every
+ * ConfigureScreen suite agrees on; these two are wanted by only some of them.
+ * `ConfigureScreen-validation` mocks neither hook, and
  * `ConfigureScreen-store-discovery` drives both for real — so putting them in
  * the shared file would impose doubles those suites must not have, with no way
  * to refuse: the imported wall wins over a suite's own.
@@ -28,8 +28,8 @@ jest.mock('@/features/components/ui/hooks/useAutoStoreDetect', () => ({
  * module it appears in, not across modules. Pinned by
  * `tests/sop/mock-wall-import-order.test.ts`.
  *
- * WHY FIVE AND NOT EIGHT. Four suites in this directory mock the same eight
- * modules. Comparing the BODIES with comments stripped (2026-09-02) says they
+ * WHY FIVE AND NOT EIGHT. On 2026-09-02, four suites in this directory mocked the
+ * same eight modules. Comparing the BODIES with comments stripped (2026-09-02) says they
  * agree on only some of them, and which ones depends on the pair. These two
  * agree on all five below and differ on PageHeader, PageFooter and
  * StoreConfigFieldRow, which stay in each suite.

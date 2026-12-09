@@ -8,7 +8,9 @@
 jest.mock('@/features/dashboard/handlers/destinationHandlers', () => ({
     applyDestination: jest.fn().mockResolvedValue({ success: true }),
 }));
+// The label is NOT mocked: an Edit names the destination as the Integrations screen does.
 
+import { plain } from '@/core/utils/plainText';
 import { applyDestination } from '@/features/dashboard/handlers/destinationHandlers';
 import {
     applyDestinationChange,
@@ -31,8 +33,8 @@ const moving: ProjectCreationConfig = {
     adobe: {
         organization: 'org-1',
         projectId: 'proj-2',
-        projectName: 'KuklaTailspin',
-        projectTitle: 'Kukla Tailspin',
+        projectName: 'AcmeTailspin',
+        projectTitle: 'Acme Tailspin',
         workspace: 'ws-2',
         workspaceName: 'Stage',
         workspaceTitle: 'Stage',
@@ -54,7 +56,7 @@ describe('planDestinationChange — asked before anything runs', () => {
 
         const plan = await planDestinationChange(project, moving, ['adobeProject', 'adobeWorkspace'], ['erp'], ask);
 
-        const next = { id: 'proj-2', name: 'KuklaTailspin', title: 'Kukla Tailspin' };
+        const next = { id: 'proj-2', name: 'AcmeTailspin', title: 'Acme Tailspin' };
         expect(ask).toHaveBeenCalledWith(
             expect.objectContaining({ appBuilderComponents: { kit: project.appBuilderComponents!.kit } }),
             next,
@@ -63,8 +65,19 @@ describe('planDestinationChange — asked before anything runs', () => {
             moves: true,
             project: next,
             workspace: { id: 'ws-2', name: 'Stage', title: 'Stage' },
-            target: 'Kukla Tailspin, workspace Stage',
+            target: 'Acme Tailspin, Stage',
         });
+    });
+
+    it('names a destination with no names in words, never by its ids', async () => {
+        const unnamed: ProjectCreationConfig = {
+            projectName: 'tailspin',
+            adobe: { organization: 'org-1', projectId: 'proj-2', workspace: 'ws-2' },
+        };
+
+        const plan = await planDestinationChange(project, unnamed, ['adobeProject'], [], jest.fn().mockResolvedValue(true));
+
+        expect(plan).toMatchObject({ target: 'the new Adobe project' });
     });
 
     it('changes nothing when the SC declines, and reads as cancelled', async () => {
@@ -85,9 +98,9 @@ describe('planDestinationChange — asked before anything runs', () => {
 describe('applyDestinationChange', () => {
     const plan = {
         moves: true as const,
-        project: { id: 'proj-2', name: 'KuklaTailspin', title: 'Kukla Tailspin' },
+        project: { id: 'proj-2', name: 'AcmeTailspin', title: 'Acme Tailspin' },
         workspace: { id: 'ws-2', name: 'Stage', title: 'Stage' },
-        target: 'Kukla Tailspin, workspace Stage',
+        target: plain('Acme Tailspin, Stage'),
     };
 
     it("runs the screen's own move, its question already answered", async () => {
@@ -113,6 +126,14 @@ describe('applyDestinationChange', () => {
 
         await expect(applyDestinationChange(createMockHandlerContext(), project, plan, jest.fn())).rejects.toThrow(
             'Could not move kit',
+        );
+    });
+
+    it('says where the project was not moved when the move gives no account of its own', async () => {
+        (applyDestination as jest.Mock).mockResolvedValueOnce({ success: false });
+
+        await expect(applyDestinationChange(createMockHandlerContext(), project, plan, jest.fn())).rejects.toThrow(
+            'The project was not moved to Acme Tailspin, Stage.',
         );
     });
 

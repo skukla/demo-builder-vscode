@@ -26,6 +26,17 @@ import type { CloudGrouping } from '@/types/adobeApis';
 /** The disabled-reason that means "you could subscribe, but you lack a product profile". */
 export const PROFILE_MISSING_REASON = 'USER_MISSING_PRODUCT_PROFILES';
 
+/**
+ * What the SC sees an Adobe API called: the name Adobe lists for it, else its code. The API
+ * picker's rows and the refusals that name an API both use this, so the two never disagree.
+ *
+ * @param service - the API's name, when Adobe lists one, and its code
+ * @returns the label
+ */
+export function apiLabel(service: { name?: string; code: string }): string {
+    return service.name ?? service.code;
+}
+
 /** A picker-ready row: deduped, entitlement-filtered, gating classified. */
 export interface ApiCatalogRow {
     /** The service sdkCode (subscriptions key on it). */
@@ -95,7 +106,7 @@ export function buildApiAccessCatalog(
         if (!enabled && !profileMissing && !forced) continue;
         rows.push({
             code: service.code,
-            name: service.name ?? service.code,
+            name: apiLabel(service),
             group: service.cloudGrouping,
             requiresReview: enabled && service.requiresApproval === true,
             requiresProfile: profileMissing,

@@ -5,20 +5,19 @@
  * suites test them.
  */
 
-jest.mock('@/features/projects-dashboard/services/projectDeletionService', () => ({ runProjectDelete: jest.fn() }));
-jest.mock('@/features/projects-dashboard/services/datapackDataRemoval', () => ({ hasRemovableData: jest.fn() }));
-jest.mock('@/features/data-installer/handlers/removalChanges', () => ({ readRemovalChangesOf: jest.fn() }));
-jest.mock('@/features/eds/services/storefront/sharedRepoProjects', () => ({ sharedOnlineOf: jest.fn() }));
-jest.mock('@/features/data-installer/handlers/ownDatapackNames', () => ({ ownNames: jest.fn() }));
-// The library, for a pack's display name: unreachable unless a test says otherwise.
-jest.mock('@/features/data-installer/handlers/libraryWriter', () => ({
-    openLibraryWriter: jest.fn(async () => ({ ok: false, reason: 'not in this test' })),
-    libraryDisplayName: jest.fn(async () => undefined),
-    heldDisplayName: jest.fn(async (_context: unknown, held: { name: string }) => held.name),
-}));
-
-import * as vscode from 'vscode';
-import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
+// The shared wall first: it owns the subject import (webview-test-authoring §3).
+import {
+    byOrganization,
+    contextWith,
+    prepareDeleteBatch,
+    prepareResetBatch,
+    runDeleteBatch,
+    runResetBatch,
+    saveNamesOf,
+    setting,
+    type ProjectsBatchRowStatus,
+} from './projectsBatch.testUtils';
+import { PlainError, plain } from '@/core/utils/plainText';
 import { createMockProject } from '../../../helpers/projectFake';
 import { libraryDisplayName } from '@/features/data-installer/handlers/libraryWriter';
 import { ownNames } from '@/features/data-installer/handlers/ownDatapackNames';
@@ -26,18 +25,9 @@ import { readRemovalChangesOf } from '@/features/data-installer/handlers/removal
 import { sharedOnlineOf } from '@/features/eds/services/storefront/sharedRepoProjects';
 import { hasRemovableData } from '@/features/projects-dashboard/services/datapackDataRemoval';
 import { runProjectDelete } from '@/features/projects-dashboard/services/projectDeletionService';
-import {
-    byOrganization,
-    prepareDeleteBatch,
-    prepareResetBatch,
-    runDeleteBatch,
-    runResetBatch,
-    saveNamesOf,
-} from '@/features/projects-dashboard/services/projectsBatch';
 import { FailedAfterDatapack } from '@/features/eds/services/reset/resetDatapackStep';
 import { CONTENT_KEPT_LINE } from '@/features/eds/services/reset/demoSourceCheck';
 import type { Project } from '@/types/base';
-import type { ProjectsBatchRowStatus } from '@/types/projectsBatch';
 
 const mockedShared = sharedOnlineOf as jest.MockedFunction<typeof sharedOnlineOf>;
 const mockedHasData = hasRemovableData as jest.MockedFunction<typeof hasRemovableData>;
@@ -59,14 +49,6 @@ const storefront = (name: string, org?: string): Project =>
             },
         },
     });
-
-function contextWith(...projects: Project[]) {
-    const context = createMockHandlerContext();
-    (context.stateManager.loadProjectFromPath as jest.Mock).mockImplementation(async (path: string) => projects.find((p) => p.path === path) ?? null);
-    return context;
-}
-
-const setting = (value: string) => (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({ get: () => value });
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -247,7 +229,7 @@ describe('saveNamesOf', () => {
     it("reads the SC's datapacks' names when a pack has changes, and the setting", async () => {
         mockedOwnNames.mockResolvedValue(['My Luma', 'My Bodea']);
         setting('save');
-        const context = createMockHandlerContext();
+        const context = contextWith();
 
         const names = await saveNamesOf(context, [{ datapack: { name: 'Bodea', changes: 'asks' } }]);
 
@@ -256,7 +238,7 @@ describe('saveNamesOf', () => {
     });
 
     it('asks the library nothing when no pack has changes a save could take', async () => {
-        const names = await saveNamesOf(createMockHandlerContext(), [
+        const names = await saveNamesOf(contextWith(), [
             { datapack: { name: 'Bodea' } },
             { datapack: { name: 'Unread', changes: 'unchecked' } },
             {},
@@ -277,7 +259,7 @@ describe('runDeleteBatch', () => {
                 report('Deleting the repository');
                 return {};
             })
-            .mockResolvedValueOnce({ stopped: 'Pages are still live.' })
+            .mockResolvedValueOnce({ stopped: plain('Pages are still live.') })
             .mockRejectedValueOnce(new Error('disk full'));
         const told: ProjectsBatchRowStatus[] = [];
         const answer = (p: Project) => ({ path: p.path, deleteGitHubRepo: true, deleteDaLiveSite: false, removeDatapackData: false });
@@ -311,11 +293,75 @@ describe('runDeleteBatch', () => {
     it('says where the changes were saved on a delete done row', async () => {
         const a = withData('a');
         const told: ProjectsBatchRowStatus[] = [];
-        mockedDelete.mockResolvedValue({ saved: 'Saved to My Luma.' });
+        mockedDelete.mockResolvedValue({ note: plain('Saved to My Luma.') });
 
         await runDeleteBatch(contextWith(a), [{ path: a.path, deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: true }], (s) => told.push(s), jest.fn());
 
         expect(told.at(-1)).toStrictEqual({ path: a.path, state: 'done', message: 'Saved to My Luma.' });
+    });
+
+    // EDS-73: what a delete could not remove online is said under its row, never dropped.
+    it('lists under a done row each online resource the delete left behind, by name', async () => {
+        const a = storefront('a');
+        const told: ProjectsBatchRowStatus[] = [];
+        mockedDelete.mockImplementationOnce(async (_ctx, _p, answered) => {
+            answered.cleanupResults.push(
+                { type: 'github', name: 'skukla/a', success: true },
+                {
+                    type: 'helix',
+                    name: 'site configuration, skukla/a',
+                    success: false,
+                    error: plain("The site's AEM configuration is still there after the delete."),
+                },
+            );
+            return {};
+        });
+
+        await runDeleteBatch(contextWith(a), [{ path: a.path, deleteGitHubRepo: true, deleteDaLiveSite: false, removeDatapackData: false }], (s) => told.push(s), jest.fn());
+
+        expect(told.at(-1)).toStrictEqual({
+            path: a.path,
+            state: 'done',
+            warnings: ["site configuration, skukla/a: The site's AEM configuration is still there after the delete."],
+        });
+    });
+
+    it('says why a delete stopped once, as the message, and what else was left under it', async () => {
+        const a = storefront('a');
+        const told: ProjectsBatchRowStatus[] = [];
+        const kept = plain('The repository was kept so its site code can still be removed. Sign in to DA.live and delete again.');
+        mockedDelete.mockImplementationOnce(async (_ctx, _p, answered) => {
+            answered.cleanupResults.push(
+                { type: 'helix', name: 'product pages, skukla/a', success: false, error: plain('2 product pages may still be live.') },
+                { type: 'github', name: 'skukla/a', success: false, error: kept },
+            );
+            return { stopped: kept };
+        });
+
+        await runDeleteBatch(contextWith(a), [{ path: a.path, deleteGitHubRepo: true, deleteDaLiveSite: true, removeDatapackData: false }], (s) => told.push(s), jest.fn());
+
+        expect(told.at(-1)).toStrictEqual({
+            path: a.path,
+            state: 'failed',
+            message: kept,
+            warnings: ['product pages, skukla/a: 2 product pages may still be live.'],
+        });
+    });
+
+    // PL-124 2e: a delete that throws our own sentence shows it on the row, its raw words in the log.
+    it("ends a delete that threw our own sentence with that sentence, the raw words logged", async () => {
+        const a = storefront('a');
+        const context = contextWith(a);
+        const told: ProjectsBatchRowStatus[] = [];
+        mockedDelete.mockRejectedValueOnce(
+            new PlainError(plain('Failed to delete project.'), 'Failed to delete project: EACCES permission denied'),
+        );
+
+        await runDeleteBatch(context, [{ path: a.path, deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: false }], (s) => told.push(s), jest.fn());
+
+        expect(told.at(-1)).toStrictEqual({ path: a.path, state: 'failed', message: 'Failed to delete project.' });
+        const logged = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
+        expect(logged.some((line) => line.includes('EACCES permission denied'))).toBe(true);
     });
 
     // The save question's answer goes in up front: the removal asks nothing in the window (walk F96).
@@ -390,7 +436,7 @@ describe('runResetBatch', () => {
     it('ends a reset that threw after its datapack step failed, with what the step did under it', async () => {
         const one = storefront('one');
         const told: ProjectsBatchRowStatus[] = [];
-        const runReset = jest.fn().mockRejectedValue(new FailedAfterDatapack(new Error('git clone failed'), { kept: 'Categories could not be removed.', partly: true }));
+        const runReset = jest.fn().mockRejectedValue(new FailedAfterDatapack(new Error('git clone failed'), { kept: plain('Categories could not be removed.'), partly: true }));
 
         await runResetBatch(contextWith(one), [{ path: one.path, removeDatapack: true }], { tell: (s) => told.push(s), report: jest.fn(), runReset });
 

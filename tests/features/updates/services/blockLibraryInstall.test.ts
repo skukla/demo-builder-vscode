@@ -126,7 +126,7 @@ function releasesListed(...tags: string[]): void {
 beforeEach(() => {
     jest.clearAllMocks();
     (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({ get: jest.fn(() => 'stable') });
-    releasesListed();
+    releasesListed('v0.1.0');
     fileOps.getRefCommit.mockResolvedValue('release-commit');
     fileOps.getBranchInfo.mockResolvedValue({ commitSha: 'src-commit-1', treeSha: 't' });
     fileOps.getBlobContent.mockImplementation(async (_o, _r, sha: string) => `content of ${sha}`);
@@ -217,7 +217,7 @@ describe('applyBlockLibraryInstall', () => {
 
         expect(GitHubFileOperationsCtor).toHaveBeenCalledWith(tokenService, ctx.logger);
         expect(fileOps.listRepoFiles).toHaveBeenCalledWith('me', 'demo-storefront', 'main');
-        expect(fileOps.listRepoFiles).toHaveBeenCalledWith(SRC.owner, SRC.repo, SRC.branch);
+        expect(fileOps.listRepoFiles).toHaveBeenCalledWith(SRC.owner, SRC.repo, 'v0.1.0');
         expect(fileOps.commitTreeToBranch).toHaveBeenCalledTimes(1);
         expect(fileOps.commitTreeToBranch).toHaveBeenCalledWith(
             'me',
@@ -255,14 +255,40 @@ describe('applyBlockLibraryInstall', () => {
             {
                 name: LIBRARY.name,
                 source: SRC,
-                commitSha: 'src-commit-1',
+                commitSha: 'release-commit',
+                version: '0.1.0',
                 blockIds: ['commerce-nav'],
                 installedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+                blocksCommit: 'release-commit',
             },
         ]);
         expect(ctx.stateManager.saveProject).toHaveBeenCalledWith(project);
         // Once installed, the check stops offering it.
         expect(findUninstalledBlockLibraries(project)).toStrictEqual([]);
+    });
+
+    describe('a library whose repository cannot be read (EDS-85)', () => {
+        const GONE = { name: 'Acme Blocks', source: { owner: 'acme', repo: 'blocks', branch: 'main' } };
+        const failure = (error: Error): Promise<unknown> => {
+            repos(['blocks/hero/hero.js'], []);
+            fileOps.getBranchInfo.mockRejectedValue(error);
+            return applyBlockLibraryInstall({ project: edsProject(), library: GONE }, makeCtx()).catch((e: unknown) => e);
+        };
+
+        it('says its repository is not found and what to do, and keeps GitHub’s words for the log', async () => {
+            const thrown = await failure(Object.assign(new Error('Not Found - https://docs.github.com'), { status: 404 }));
+
+            expect(thrown).toMatchObject({
+                plain: "Its GitHub repository, acme/blocks, can't be found, or has no main branch. Remove the library from this project in Configure, or get access to the repository.",
+                message: 'Not Found - https://docs.github.com',
+            });
+        });
+
+        it('does not blame the repository for a sign-in GitHub refused', async () => {
+            const refused = Object.assign(new Error('Bad credentials'), { status: 401 });
+
+            await expect(failure(refused)).resolves.toBe(refused);
+        });
     });
 
     it('never touches a block folder the storefront already has (ADR-013)', async () => {
@@ -289,7 +315,7 @@ describe('applyBlockLibraryInstall', () => {
 
         expect(fileOps.commitTreeToBranch).not.toHaveBeenCalled();
         expect(mockGetLatestBranchCommit).toHaveBeenCalledWith(
-            ctx.secrets, SRC.owner, SRC.repo, SRC.branch,
+            ctx.secrets, SRC.owner, SRC.repo, 'v0.1.0',
         );
         expect(outcome).toEqual({ name: LIBRARY.name, blockIds: [] });
         expect(project.installedBlockLibraries).toEqual([
@@ -321,16 +347,6 @@ describe('applyBlockLibraryInstall', () => {
             expect(project.installedBlockLibraries?.[0].version).toBe('0.2.0');
         });
 
-        it('reads its authoring files at that release too, so entries match the blocks', async () => {
-            repos([], ['blocks/commerce-nav/commerce-nav.js']);
-
-            await applyBlockLibraryInstall({ project: edsProject(), library: LIBRARY }, makeCtx());
-
-            expect(fileOps.getFileContent).toHaveBeenCalledWith(
-                SRC.owner, SRC.repo, 'component-definition.json', 'v0.2.0',
-            );
-        });
-
         it('records the release, not the branch, when it had no block to add', async () => {
             repos(['blocks/commerce-nav/commerce-nav.js'], ['blocks/commerce-nav/commerce-nav.js']);
             const ctx = makeCtx();
@@ -339,6 +355,21 @@ describe('applyBlockLibraryInstall', () => {
 
             expect(mockGetLatestBranchCommit).toHaveBeenCalledWith(ctx.secrets, SRC.owner, SRC.repo, 'v0.2.0');
         });
+    });
+
+    it('refuses when the release cannot be read, and writes and records nothing', async () => {
+        releasesListed();
+        repos([], ['blocks/commerce-nav/commerce-nav.js']);
+        const project = edsProject();
+        const ctx = makeCtx();
+
+        await expect(applyBlockLibraryInstall({ project, library: LIBRARY }, ctx)).rejects.toThrow(
+            `Could not read the newest release of ${SRC.owner}/${SRC.repo}`,
+        );
+
+        expect(fileOps.commitTreeToBranch).not.toHaveBeenCalled();
+        expect(project.installedBlockLibraries).toBeUndefined();
+        expect(ctx.stateManager.saveProject).not.toHaveBeenCalled();
     });
 
     it('fails without recording when the library has no blocks at all', async () => {

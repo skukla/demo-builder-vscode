@@ -140,9 +140,13 @@ describe('handleCheckDaLiveAuth', () => {
         // Then: The webview is told it is signed out, with the reason
         expect(context.sendMessage).toHaveBeenCalledWith('dalive-auth-status', {
             isAuthenticated: false,
-            error: 'vault locked',
+            error: "Couldn't check the DA.live sign-in.",
         });
-        expect(result).toEqual({ success: false, error: 'vault locked' });
+        expect(result).toEqual({
+            success: false,
+            error: "Couldn't check the DA.live sign-in.",
+            agentDetail: 'vault locked',
+        });
     });
 });
 
@@ -180,7 +184,11 @@ describe('handleOpenDaLiveLogin', () => {
         const result = await handleOpenDaLiveLogin(context);
 
         // Then: The caller learns why, and the webview is not told the page opened
-        expect(result).toEqual({ success: false, error: 'no browser' });
+        expect(result).toEqual({
+            success: false,
+            error: "Couldn't open DA.live in the browser.",
+            agentDetail: 'no browser',
+        });
         expect(context.sendMessage).not.toHaveBeenCalled();
     });
 });
@@ -232,7 +240,11 @@ describe('handleClearDaLiveAuth', () => {
         const result = await handleClearDaLiveAuth(context);
 
         // Then: The caller learns why, and no misleading status is pushed
-        expect(result).toEqual({ success: false, error: 'keychain busy' });
+        expect(result).toEqual({
+            success: false,
+            error: "Couldn't sign out of DA.live.",
+            agentDetail: 'keychain busy',
+        });
         expect(context.sendMessage).not.toHaveBeenCalled();
     });
 });

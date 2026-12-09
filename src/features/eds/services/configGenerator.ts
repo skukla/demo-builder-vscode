@@ -22,14 +22,15 @@
  */
 
 import configTemplate from '../config/config-template.json';
+import { applyStoreAnalytics, type StoreAnalytics } from './storeAnalytics';
+import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import componentsConfig from '@/features/components/config/components.json';
 import { resolveStorefrontForProject } from '@/features/components/services/storefrontResolver';
 import { buildConfigGeneratorParams } from '@/features/eds/services/storefrontConfigParams';
 import type { Project } from '@/types/base';
 import type { DemoPackage } from '@/types/demoPackages';
 import type { Logger } from '@/types/logger';
-
-// Bundled template - single source of truth
 
 // ==========================================================
 // Types
@@ -85,6 +86,8 @@ export interface ConfigGeneratorParams {
     demo?: Project['demo'];
     /** The catalog; injectable for tests, defaults to the bundled one. */
     packages?: readonly DemoPackage[];
+    /** The store the codes name, for config.json's analytics (EDS-123); the template's where absent. */
+    analytics?: StoreAnalytics;
 }
 
 /**
@@ -93,7 +96,9 @@ export interface ConfigGeneratorParams {
 export interface ConfigGeneratorResult {
     success: boolean;
     content?: string;
-    error?: string;
+    /** What failed, for the SC; the raw words are in `agentDetail` and the log. */
+    error?: PlainText;
+    agentDetail?: string;
 }
 
 // ==========================================================
@@ -338,6 +343,7 @@ export function generateConfigJson(
                 finalConfig.public.default['commerce-assets-enabled'] = false;
             }
 
+            applyStoreAnalytics(finalConfig.public.default.analytics, params.analytics);
             // Note: commerce-core-endpoint is preserved for ALL environment types,
             // even when it equals commerce-endpoint. The storefront uses its existence
             // to route cs headers (Magento-Website-Code, etc.) to catalog queries.
@@ -361,16 +367,14 @@ export function generateConfigJson(
         );
         logger.debug(`[ConfigGenerator] Config size: ${configContent.length} bytes`);
 
-        return {
-            success: true,
-            content: configContent,
-        };
+        return { success: true, content: configContent };
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         logger.error(`[ConfigGenerator] Failed to generate config.json: ${message}`);
         return {
             success: false,
-            error: message,
+            error: thenKnownCause(plain("The storefront's settings (config.json) couldn't be built."), error),
+            ...agentDetailOf(error),
         };
     }
 }

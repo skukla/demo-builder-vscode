@@ -16,6 +16,7 @@ import { selectedEntry } from './executorAppBuilderPhase';
 import type { ProgressTracker } from './shared';
 import { loadOtherProjects } from '@/core/state/otherProjects';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
+import { PlainError } from '@/core/utils/plainText';
 import { sleep } from '@/core/utils/sleep';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
@@ -89,7 +90,7 @@ export async function refuseSecondErpIntegration(
         componentConfigs: typedConfig.componentConfigs,
     };
     const holder = erpIntegrationHolder(source, catalog, await loadOtherProjects(context, typedConfig.editProjectPath));
-    if (holder) throw new Error(oneErpIntegrationPerInstance(holder));
+    if (holder) throw new PlainError(oneErpIntegrationPerInstance(holder));
 }
 
 export async function cleanupOrphanedDirectory(

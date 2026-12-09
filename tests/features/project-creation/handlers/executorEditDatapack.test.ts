@@ -25,6 +25,7 @@ jest.mock('@/features/project-creation/services/catalogMenuPhase', () => ({
     rewriteCatalogMenuPhase: jest.fn().mockResolvedValue(undefined),
 }));
 
+import { plain } from '@/core/utils/plainText';
 import {
     beginSampleDataRemovalCheck,
     removeProjectSampleDataOutcome,
@@ -49,7 +50,7 @@ import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 import type { ProjectCreationConfig } from '@/types/webviewRequests';
 import { REMOVAL_NO_TARGET } from '../../../helpers/datapackRemovalFixtures';
-import { LEFT_NOTE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
+import { DETACHED_LINE, LEFT_LINE, REMOVAL_LEFT_IN_STORE } from '../../../helpers/datapackRemovalFixtures';
 import { createMockHandlerContext } from '../../../helpers/handlerContextTestHelpers';
 import { createMockProject } from '../../../helpers/projectFake';
 import { createMockStateManager } from '../../../helpers/stateManagerFake';
@@ -132,7 +133,7 @@ describe('askSwitchInDialog — the Switch question, as the Datapacks screen ask
 
     it('asks "Switch to <new>?" with Switch, naming both packs as the SC knows them', async () => {
         const { project } = setup();
-        warning.mockResolvedValueOnce({ title: 'Switch' });
+        warning.mockResolvedValueOnce('Switch');
         const remembered = { citisignal: 'CitiSignal', bodea: 'Bodea' };
         const memory: NameMemory = { get: <T>() => remembered as T, update: async () => undefined };
 
@@ -140,7 +141,7 @@ describe('askSwitchInDialog — the Switch question, as the Datapacks screen ask
         expect(warning).toHaveBeenCalledWith(
             'Switch to Bodea?',
             { modal: true, detail: 'Uninstalls CitiSignal first, then installs Bodea. Your changes are saved first. Can take several minutes.' },
-            { title: 'Switch' },
+            'Switch',
         );
     });
 
@@ -152,7 +153,7 @@ describe('askSwitchInDialog — the Switch question, as the Datapacks screen ask
         expect(warning).toHaveBeenCalledWith(
             'Uninstall citisignal?',
             { modal: true, detail: 'Deletes what it installed in Commerce. Your changes are saved first. Can take several minutes.' },
-            { title: 'Uninstall' },
+            'Uninstall',
         );
     });
 });
@@ -242,6 +243,30 @@ describe('applyDatapackChange', () => {
         expect(saved).toBeUndefined();
     });
 
+    // Owner, 2026-12-04: another version of the same datapack leaves its shared catalog alone, so the removal is told what comes next.
+    it('tells the removal which datapack installs next, and where; nothing when the Edit chose none', async () => {
+        const { context, project, progress } = setup({
+            componentSelections: { backend: 'adobe-commerce-accs' },
+            componentConfigs: { 'adobe-commerce-accs': { ACCS_WEBSITE_CODE: 'base', ACCS_STORE_VIEW_CODE: 'default' } },
+        });
+        const pack = { name: NEW.name, version: NEW.version };
+
+        await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
+        await applyDatapackChange(context, project, { projectName: 'tailspin' }, { changes: true, removeOld: true }, progress);
+
+        expect(mockedRemove.mock.calls[0][4]).toEqual({ next: { pack, target: { websiteCode: 'base', storeCode: 'default' } }, added: 'ask' });
+        expect(mockedRemove.mock.calls[1][4]).toStrictEqual({ added: 'ask' });
+    });
+
+    it('says it is the same datapack by the name the project had, before its changes are saved under another', async () => {
+        const { context, project, progress } = setup();
+        const next = { ...OLD, version: 'newer' };
+
+        await applyDatapackChange(context, project, { projectName: 'tailspin', datapack: next }, { changes: true, removeOld: true }, progress);
+
+        expect(mockedRemove.mock.calls[0][4]?.next).toEqual({ pack: { name: OLD.name, version: 'newer' }, sameDatapack: true });
+    });
+
     it('keeps the old data when the SC chose Keep Data', async () => {
         const { context, project, progress } = setup();
 
@@ -294,19 +319,19 @@ describe('applyDatapackChange', () => {
     // stops; the rest of the Edit stands and the line goes into its warnings.
     // Owner 2026-11-14: short, cause first, naming the datapack as the SC knows it.
     it.each<[string, DatapackRemoval, string]>([
-        ['failed', { kept: 'Commerce refused 2 products.' }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: Commerce refused 2 products."],
-        ['stopped partway', { kept: 'Categories could not be removed.', partly: true }, 'Part of CitiSignal was uninstalled, so the datapack is still CitiSignal: Categories could not be removed.'],
-        ['went unanswered', { kept: 'You changed 2 things since it was installed. They were not answered.', unanswered: true }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: You changed 2 things since it was installed. They were not answered."],
-        ['left part in Commerce', REMOVAL_LEFT_IN_STORE, `Part of CitiSignal was left in Commerce, so the datapack is still CitiSignal: ${LEFT_NOTE}`],
+        ['failed', { kept: plain('Commerce refused 2 products.') }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: Commerce refused 2 products."],
+        ['stopped partway', { kept: plain('Categories could not be removed.'), partly: true }, 'Part of CitiSignal was uninstalled, so the datapack is still CitiSignal: Categories could not be removed.'],
+        ['went unanswered', { kept: plain('You changed 2 things since it was installed. They were not answered.'), unanswered: true }, "CitiSignal couldn't be uninstalled, so the datapack is still CitiSignal: You changed 2 things since it was installed. They were not answered."],
+        ['left part in Commerce', REMOVAL_LEFT_IN_STORE, `Part of CitiSignal was left in Commerce, so the datapack is still CitiSignal: ${LEFT_LINE}`],
         ['left part in Commerce with no note', { leftInStore: true }, 'Part of CitiSignal was left in Commerce, so the datapack is still CitiSignal.'],
     ])('keeps the old pack recorded and installs nothing when the removal %s', async (_case, removal, line) => {
         const { context, project, progress, stateManager } = setup();
         remembering(context, { citisignal: 'CitiSignal' });
         mockedRemove.mockResolvedValueOnce(removal);
 
-        const warning = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
+        const said = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
 
-        expect(warning).toBe(line);
+        expect(said).toEqual({ stopped: line });
         expect(project.datapack).toStrictEqual(OLD);
         expect(stateManager.saveProject).not.toHaveBeenCalled();
         expect(executeSampleDataPhase).not.toHaveBeenCalled();
@@ -317,11 +342,11 @@ describe('applyDatapackChange', () => {
 
     it("names the old pack by its id when its name was never read", async () => {
         const { context, project, progress } = setup();
-        mockedRemove.mockResolvedValueOnce({ kept: 'Commerce refused 2 products.' });
+        mockedRemove.mockResolvedValueOnce({ kept: plain('Commerce refused 2 products.') });
 
-        const warning = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
+        const said = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
 
-        expect(warning).toBe("citisignal couldn't be uninstalled, so the datapack is still citisignal: Commerce refused 2 products.");
+        expect(said.stopped).toBe("citisignal couldn't be uninstalled, so the datapack is still citisignal: Commerce refused 2 products.");
     });
 
     // Owner 2026-11-14 (item 6): no website and store view was ever recorded, so nothing was
@@ -330,9 +355,9 @@ describe('applyDatapackChange', () => {
         const { context, project, progress } = setup();
         mockedRemove.mockResolvedValueOnce(REMOVAL_NO_TARGET);
 
-        const warning = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
+        const said = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
 
-        expect(warning).toBeUndefined();
+        expect(said).toStrictEqual({});
         expect(project.datapack).toStrictEqual(NEW);
         expect(executeSampleDataPhase).toHaveBeenCalledWith(context, project, progress);
     });
@@ -340,6 +365,16 @@ describe('applyDatapackChange', () => {
     it('CONTROL: says nothing when the old data all came out', async () => {
         const { context, project, progress } = setup();
 
-        await expect(applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress)).resolves.toBeUndefined();
+        await expect(applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress)).resolves.toStrictEqual({});
+    });
+
+    // Owner, 2026-12-04: the result after a switch says what came out of the old datapack's catalog.
+    it("hands back what came out of the old datapack's shared catalog, as a note", async () => {
+        const { context, project, progress } = setup();
+        mockedRemove.mockResolvedValueOnce({ detached: DETACHED_LINE });
+
+        const said = await applyDatapackChange(context, project, toNew, { changes: true, removeOld: true }, progress);
+
+        expect(said).toEqual({ note: DETACHED_LINE });
     });
 });

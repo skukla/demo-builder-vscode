@@ -27,201 +27,16 @@
  * executor refuses anything that is not a git command.
  */
 
+// FIRST: the shared fixture owns the jest.mock calls the services under test must see.
+import {
+    BINARY_B, GitHubFileOperations, PATCH_SOURCE, REAL_GIT_TIMEOUT_MS, SC_CONFIG,
+    SC_CONFLICTING_A, TEMPLATE, TEMPLATE_A, buildFixture, git, gitEnv, merge, mockInstall404,
+    mockInstallQuickEdit, mockLedger, mockReadLkgSha, mockStorefront, originFile, originHead,
+    write, type Fixture, type RepoFileAccess,
+} from './templateMergeBase.testUtils';
 import { execFileSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
-import { pathToFileURL } from 'url';
-import type { ExecuteOptions } from '@/core/shell/types';
-import { GitHubFileOperations, type RepoFileAccess } from '@/features/eds/services/github/githubFileOperations';
-import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
-import type { Project } from '@/types/base';
-import { createMockCommandExecutor } from '../../../helpers/commandExecutorFake';
-import { createMockLogger } from '../../../helpers/loggerFake';
-import { createMockProject } from '../../../helpers/projectFake';
-import { githubAccessFor } from '../../../helpers/githubAccessFake';
-import { createMockSecretStorage, githubTokenSecret } from '../../../helpers/secretStorageFake';
-import { gitEnv } from '../../../helpers/realGit';
-
-
-// A thin-layer storefront's network reads (EDS-51), faked; none is reached by a
-// storefront with no lkgSource, so the cases above run exactly as before.
-// The tested (LKG) version the patches repo names.
-const mockReadLkgSha = jest.fn();
-jest.mock('@/features/eds/services/patches/lkgReader', () => ({
-    readLkgSha: (...args: unknown[]) => mockReadLkgSha(...args),
-}));
-// The patch ledger: the REAL engine applies it to the checkout's files.
-const mockLedger = jest.fn();
-jest.mock('@/features/eds/services/patches/externalPatchFetcher', () => ({
-    fetchExternalPatches: async () => mockLedger(),
-}));
-// The project's storefront settings: which patches it carries, and its reset params.
-const mockStorefront = jest.fn();
-jest.mock('@/features/eds/services/reset/edsResetParams', () => ({
-    resolveStorefrontConfig: () => mockStorefront(),
-    extractResetParams: () => ({
-        success: true,
-        params: { repoOwner: 'skukla', repoName: 'demo-storefront', daLiveOrg: 'skukla', daLiveSite: 'demo-storefront' },
-    }),
-}));
-// The 404 handling and Quick Edit write through GitHub's API; asserted, not run.
-const mockInstall404 = jest.fn().mockResolvedValue({ smart404: { installed: true }, current: true });
-const mockInstallQuickEdit = jest.fn().mockResolvedValue(undefined);
-jest.mock('@/features/eds/services/storefront/storefrontUpToDate', () => ({
-    bringStorefrontUpToDate: (...args: unknown[]) => mockInstall404(...args),
-}));
-jest.mock('@/features/eds/services/quickEditPublisher', () => ({
-    ...jest.requireActual('@/features/eds/services/quickEditPublisher'),
-    installQuickEdit: (...args: unknown[]) => mockInstallQuickEdit(...args),
-}));
-
-const REAL_GIT_TIMEOUT_MS = 60_000;
-const LKG_SOURCE = { owner: 'skukla', repo: 'eds-demo-patches', lkgFile: 'b2b/last-known-good' };
-const PATCH_SOURCE = { ...LKG_SOURCE, path: 'b2b' };
-const SC_REPO = 'skukla/demo-storefront';
-const TEMPLATE = { owner: 'adobe', repo: 'aem-boilerplate-commerce' };
-/** A GitHub https URL, with or without credentials in it, as the service builds it. */
-const GITHUB_URL = /https:\/\/(?:[^@\s"]+@)?github\.com\/([^/\s"]+)\/([^/\s"]+?)\.git/g;
-
-const BASE_A = 'line 1\nline 2\nline 3\n';
-const TEMPLATE_A = 'line 1\nline 2 from the template\nline 3\n';
-const SC_CONFLICTING_A = 'line 1\nline 2 from the SC\nline 3\n';
-const BINARY_B = Buffer.from([0, 1, 2, 255, 254, 0, 7]);
-const SC_CONFIG = '{"commerce-endpoint":"the SC\'s own"}\n';
-
-interface Fixture {
-    root: string;
-    home: string;
-    scBare: string;
-    t1: string;
-    t2: string;
-}
-
-function git(fx: Pick<Fixture, 'home'>, cwd: string, ...args: string[]): string {
-    return execFileSync('git', args, { cwd, env: gitEnv(fx.home), encoding: 'utf8' }).trim();
-}
-
-function write(dir: string, file: string, content: string | Buffer): void {
-    fs.writeFileSync(path.join(dir, file), content);
-}
-
-function bareRepo(fx: Pick<Fixture, 'root' | 'home'>, ownerRepo: string): string {
-    const bare = path.join(fx.root, 'github', `${ownerRepo}.git`);
-    fs.mkdirSync(bare, { recursive: true });
-    git(fx, bare, 'init', '-q', '--bare', '-b', 'main');
-    return bare;
-}
-
-/** The template: T1 (the recorded base) → T2 (changes A, adds binary B, changes config.json). */
-function buildTemplate(fx: Pick<Fixture, 'root' | 'home'>): { t1: string; t2: string } {
-    const work = path.join(fx.root, 'template-work');
-    fs.mkdirSync(work);
-    git(fx, work, 'init', '-q', '-b', 'main');
-    write(work, 'A.txt', BASE_A);
-    write(work, 'C.txt', 'c from the template\n');
-    write(work, 'config.json', '{"template":1}\n');
-    git(fx, work, 'add', '-A');
-    git(fx, work, 'commit', '-q', '-m', 'T1');
-    const t1 = git(fx, work, 'rev-parse', 'HEAD');
-    write(work, 'A.txt', TEMPLATE_A);
-    write(work, 'B.bin', BINARY_B);
-    write(work, 'config.json', '{"template":2}\n');
-    git(fx, work, 'add', '-A');
-    git(fx, work, 'commit', '-q', '-m', 'T2');
-    const bare = bareRepo(fx, `${TEMPLATE.owner}/${TEMPLATE.repo}`);
-    git(fx, work, 'push', '-q', bare, 'main');
-    return { t1, t2: git(fx, work, 'rev-parse', 'HEAD') };
-}
-
-/**
- * The storefront: its OWN root commit ("Initial commit", as GitHub writes it)
- * whose tree equals T1, then the SC's edits, pushed to a bare origin.
- */
-function buildStorefront(
-    fx: Pick<Fixture, 'root' | 'home'>,
-    scEdits: (work: string) => void,
-): string {
-    const work = path.join(fx.root, 'sc-work');
-    fs.mkdirSync(work);
-    git(fx, work, 'init', '-q', '-b', 'main');
-    write(work, 'A.txt', BASE_A);
-    write(work, 'C.txt', 'c from the template\n');
-    write(work, 'config.json', '{"template":1}\n');
-    git(fx, work, 'add', '-A');
-    git(fx, work, 'commit', '-q', '-m', 'Initial commit');
-    write(work, 'C.txt', 'c edited by the SC\n');
-    write(work, 'config.json', SC_CONFIG);
-    scEdits(work);
-    git(fx, work, 'add', '-A');
-    git(fx, work, 'commit', '-q', '-m', 'SC edits');
-    const bare = bareRepo(fx, SC_REPO);
-    git(fx, work, 'push', '-q', bare, 'main');
-    return bare;
-}
-
-function buildFixture(scEdits: (work: string) => void = () => undefined): Fixture {
-    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'template-merge-base-')));
-    const home = path.join(root, 'home');
-    fs.mkdirSync(home);
-    const { t1, t2 } = buildTemplate({ root, home });
-    const scBare = buildStorefront({ root, home }, scEdits);
-    return { root, home, scBare, t1, t2 };
-}
-
-/** A CommandExecutor that runs git for real, against the local bare repositories. */
-function realGitExecutor(fx: Fixture) {
-    const execute = async (command: string, options: ExecuteOptions = {}) => {
-        if (!command.startsWith('git ')) throw new Error(`not a git command: ${command}`);
-        const local = command.replace(GITHUB_URL, (_url, owner: string, repo: string) =>
-            pathToFileURL(path.join(fx.root, 'github', owner, `${repo}.git`)).href,
-        );
-        const run = spawnSync('/bin/bash', ['-c', local], {
-            cwd: options.cwd, env: gitEnv(fx.home), encoding: 'utf8',
-        });
-        return { code: run.status, stdout: run.stdout, stderr: run.stderr, duration: 0 };
-    };
-    return createMockCommandExecutor({ execute });
-}
-
-function storefrontProject(lastSyncedCommit: string | undefined, thinLayer = false): Project {
-    return createMockProject({
-        name: 'demo',
-        componentInstances: {
-            'eds-storefront': {
-                id: 'eds-storefront',
-                name: 'EDS Storefront',
-                status: 'ready',
-                metadata: {
-                    githubRepo: SC_REPO,
-                    templateOwner: TEMPLATE.owner,
-                    templateRepo: TEMPLATE.repo,
-                    lastSyncedCommit,
-                    ...(thinLayer ? { lkgSource: LKG_SOURCE } : {}),
-                },
-            },
-        },
-    });
-}
-
-function merge(
-    fx: Fixture,
-    lastSyncedCommit: string | undefined,
-    strategy: 'merge' | 'reset' = 'merge',
-    thinLayer = false,
-) {
-    const logger = createMockLogger();
-    const svc = new TemplateSyncService(
-        githubAccessFor(createMockSecretStorage(githubTokenSecret('gh-token')).secrets, logger),
-        logger,
-        realGitExecutor(fx),
-    );
-    return svc.syncWithTemplate(storefrontProject(lastSyncedCommit, thinLayer), { strategy });
-}
-
-const originHead = (fx: Fixture): string => git(fx, fx.scBare, 'rev-parse', 'main');
-const originFile = (fx: Fixture, file: string): string =>
-    git(fx, fx.scBare, 'show', `main:${file}`);
 
 describe('merging a template update from the recorded version (real git)', () => {
     let fx: Fixture;
@@ -268,6 +83,7 @@ describe('merging a template update from the recorded version (real git)', () =>
             success: false,
             strategy: 'merge',
             syncedCommit: '',
+            said: expect.stringMatching(/^The update stopped on 1 file/),
             conflicts: ['A.txt'],
             // The change that clashed, so it can be applied again where the clash is kept (EDS-57).
             clash: {
@@ -430,7 +246,7 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
         expect(mockReadLkgSha).not.toHaveBeenCalled();
     }, REAL_GIT_TIMEOUT_MS);
 
-    it('re-applies a fix in the SAME commit as the update, and says which it could not', async () => {
+    it('re-applies a fix in the SAME commit as the update, and says which it could not, never one not released yet', async () => {
         // Patch targets must sit under scripts/ or blocks/ (patchTargetPolicy).
         fx = buildFixture((work) => {
             fs.mkdirSync(path.join(work, 'scripts'));
@@ -441,7 +257,7 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
             { id: 'fix-a', target: 'scripts/app.js', description: '', precondition: 'const shown = false;', replacement: 'const shown = true;' },
             { id: 'fix-gone', target: 'scripts/app.js', description: '', precondition: 'not in the file', replacement: 'x' },
         ]);
-        mockStorefront.mockReturnValue({ codePatches: ['fix-a', 'fix-gone'], codePatchSource: PATCH_SOURCE });
+        mockStorefront.mockReturnValue({ codePatches: ['fix-a', 'fix-gone', 'fix-not-released'], codePatchSource: PATCH_SOURCE });
         const before = commitsOnOrigin(fx);
 
         const result = await merge(fx, fx.t1, 'merge', true);
@@ -451,7 +267,10 @@ describe('a thin-layer storefront updates to the TESTED version, with its fixes 
         expect(originFile(fx, 'scripts/app.js')).toBe('const shown = true;');
         expect(commitsOnOrigin(fx)).toBe(before + 1);
         expect(result.notes).toEqual([
-            expect.stringMatching(/^A Demo Builder fix could not be put back: fix-gone \(/),
+            {
+                line: 'A Demo Builder fix could not be put back.',
+                raw: expect.stringMatching(/^A Demo Builder fix could not be put back: fix-gone \(/),
+            },
         ]);
     }, REAL_GIT_TIMEOUT_MS);
 

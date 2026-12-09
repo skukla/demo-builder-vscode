@@ -19,7 +19,7 @@
  * the mid-pipeline checks still run. What it withholds is the *destructive*
  * default, never the user's ability to proceed.
  *
- * DEFAULT BRANCH. Reported 2026-08-19: `skukla/kukla-bodea` (default branch
+ * DEFAULT BRANCH. Reported 2026-08-19: `skukla/acme-bodea` (default branch
  * `master`, no `main`) was selected and Code Sync failed forever. Every EDS path
  * assumes `main` — the Helix status URL, `DEFAULT_BRANCH`, and the reset's
  * `git clone --depth 1 --branch main`. SOFTENED 2026-08-20 from a block to a
@@ -39,6 +39,7 @@ import type {
     RepoReadinessState,
 } from '@/features/eds/ui/steps/repoSelectionInline.helpers';
 import type { GitHubRepoItem } from '@/types/webview';
+import { plain } from '@/core/utils/plainText';
 
 // `id` is the fullName: GitHubRepoItem declares it a string, not GitHub's numeric id.
 const SELECTED: GitHubRepoItem = {
@@ -58,10 +59,10 @@ function valid(readiness: RepoReadinessState | undefined, resetOn: boolean) {
 /** A selected repo, on whichever branch. */
 function onBranch(defaultBranch?: string): GitHubRepoItem {
     return {
-        id: 'skukla/kukla-bodea',
-        name: 'kukla-bodea',
-        fullName: 'skukla/kukla-bodea',
-        htmlUrl: 'https://github.com/skukla/kukla-bodea',
+        id: 'skukla/acme-bodea',
+        name: 'acme-bodea',
+        fullName: 'skukla/acme-bodea',
+        htmlUrl: 'https://github.com/skukla/acme-bodea',
         defaultBranch,
     };
 }
@@ -103,7 +104,7 @@ describe('computeRepoValid — readiness gate', () => {
     it('does not block when readiness is undetermined', () => {
         // A GitHub blip must not stop setup. It withholds the destructive
         // default, not the user's ability to continue.
-        expect(valid({ kind: 'undetermined', reason: 'network' }, false)).toBe(true);
+        expect(valid({ kind: 'undetermined', reason: plain('network') }, false)).toBe(true);
     });
 
     it('does not block before readiness is known', () => {

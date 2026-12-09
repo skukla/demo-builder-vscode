@@ -4,21 +4,28 @@
  * `getNextButtonText`. Hidden on the steps that draw their own
  * (`shouldShowWizardFooter`, decided by the container).
  *
+ * A Continue that was refused says why right above the row, beside the button that tries again
+ * (PL-129).
+ *
  * Moved out of WizardContainer.tsx on 2026-10-08 (EDS-8).
  *
  * @module features/project-creation/ui/wizard/wizardFooter
  */
 
-import { Button, Flex } from '@adobe/react-spectrum';
+import { Button, Flex, View } from '@adobe/react-spectrum';
 import React from 'react';
 import { getNextButtonText } from './wizardHelpers';
+import { InlineNotice } from '@/core/ui/components/feedback/InlineNotice';
 import { PageFooter } from '@/core/ui/components/layout/PageFooter';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { WizardState } from '@/types/webview';
 
 export function WizardFooter(props: {
     canGoBack: boolean;
     canProceed: boolean;
     isConfirmingSelection: boolean;
+    /** Why Continue was refused, and what to do (`useWizardNavigation`). */
+    refusal: PlainText | undefined;
     currentStepIndex: number;
     stepCount: number;
     wizardMode: WizardState['wizardMode'];
@@ -31,6 +38,7 @@ export function WizardFooter(props: {
         canGoBack,
         canProceed,
         isConfirmingSelection,
+        refusal,
         currentStepIndex,
         stepCount,
         wizardMode,
@@ -41,45 +49,59 @@ export function WizardFooter(props: {
     } = props;
 
     return (
-        <PageFooter
-            leftContent={
-                <Button
-                    variant="secondary"
-                    onPress={onCancel}
-                    isQuiet
-                    isDisabled={isConfirmingSelection}
-                >
-                    Cancel
-                </Button>
-            }
-            rightContent={
-                <Flex gap="size-100">
-                    {canGoBack && (
-                        <Button
-                            variant="secondary"
-                            onPress={onBack}
-                            isQuiet
-                            isDisabled={isConfirmingSelection}
+        <>
+            {refusal && (
+                <View paddingX="size-400">
+                    <div className="footer-content-container">
+                        <InlineNotice
+                            title={plain("The Adobe project and workspace couldn't be confirmed")}
+                            testId="continue-refused"
                         >
-                            Back
-                        </Button>
-                    )}
+                            {refusal}
+                        </InlineNotice>
+                    </div>
+                </View>
+            )}
+            <PageFooter
+                leftContent={
                     <Button
-                        variant="accent"
-                        onPress={onNext}
-                        isDisabled={!canProceed || isConfirmingSelection}
+                        variant="secondary"
+                        onPress={onCancel}
+                        isQuiet
+                        isDisabled={isConfirmingSelection}
                     >
-                        {getNextButtonText(
-                            isConfirmingSelection,
-                            currentStepIndex,
-                            stepCount,
-                            wizardMode,
-                            currentStep,
-                        )}
+                        Cancel
                     </Button>
-                </Flex>
-            }
-            constrainWidth={true}
-        />
+                }
+                rightContent={
+                    <Flex gap="size-100">
+                        {canGoBack && (
+                            <Button
+                                variant="secondary"
+                                onPress={onBack}
+                                isQuiet
+                                isDisabled={isConfirmingSelection}
+                            >
+                                Back
+                            </Button>
+                        )}
+                        <Button
+                            variant="accent"
+                            onPress={onNext}
+                            isDisabled={!canProceed || isConfirmingSelection}
+                        >
+                            {getNextButtonText(
+                                isConfirmingSelection,
+                                currentStepIndex,
+                                stepCount,
+                                wizardMode,
+                                currentStep,
+                            )}
+                        </Button>
+                    </Flex>
+                }
+                constrainWidth={true}
+            />
+        </>
     );
 }

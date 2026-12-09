@@ -81,4 +81,6 @@ export async function updateMeshState(project: Project, endpoint?: string): Prom
         userDeclinedUpdate: undefined,
         declinedAt: undefined,
     });
+    // The status the projects list worked out before this deploy no longer holds.
+    project.meshStatusSummary = 'deployed';
 }

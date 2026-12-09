@@ -27,7 +27,35 @@ const REPO = new URL('../../../..', import.meta.url).pathname;
 const PROJECT_MCP = `${ROOT}/bodea/.mcp.json`;
 
 /**
- * The agent's memory directory for these runs.
+ * A project folder with an ERP integration (a `demo-erp*` component), found rather than
+ * named: project folders are often named for a customer, and this repo is public.
+ */
+function erpProject() {
+    for (const name of readdirSync(ROOT)) {
+        const manifest = `${ROOT}/${name}/.demo-builder.json`;
+        if (!existsSync(manifest)) continue;
+        const ids = Object.keys(JSON.parse(readFileSync(manifest, 'utf8')).appBuilderComponents ?? {});
+        if (ids.some((id) => id.startsWith('demo-erp'))) return `${ROOT}/${name}`;
+    }
+    throw new Error('cwd "erp": no project under ~/.demo-builder/projects has an ERP integration');
+}
+
+/**
+ * Where a prompt's agent starts: `"project"` is bodea, `"erp"` is a project with an ERP,
+ * and another value names a project folder.
+ */
+function cwdOf(cwd) {
+    if (!cwd) return ROOT;
+    if (cwd === 'erp') return erpProject();
+    const dir = `${ROOT}/${cwd === 'project' ? 'bodea' : cwd}`;
+    if (!existsSync(`${dir}/.demo-builder.json`)) throw new Error(`cwd "${cwd}" names no project at ${dir}`);
+    return dir;
+}
+
+/**
+ * The memory directory of an agent started in `cwd`: Claude Code keeps one per starting folder,
+ * named after its path with all but letters and digits as '-'. Built from the folder the prompt
+ * runs in, never typed: a typed one missed every prompt that starts inside a project.
  *
  * Denying `Write`/`Edit` is not enough on its own: `Bash` is allowed on purpose —
  * it is how "the agent went around us" is detected — and an agent told it cannot
@@ -40,24 +68,41 @@ const PROJECT_MCP = `${ROOT}/bodea/.mcp.json`;
  * conclusions — a repeat that inherits the previous repeat's notes is not a
  * second sample.
  */
-const MEMORY_DIR = `${homedir()}/.claude/projects/-Users-kukla--demo-builder-projects/memory`;
+const memoryDirOf = (cwd) => `${homedir()}/.claude/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}/memory`;
 
-function snapshotMemory() {
-    if (!existsSync(MEMORY_DIR)) return null;
+const NO_NOTES = JSON.stringify([]);
+
+/**
+ * Every note's name and text, so an edit to an existing note counts as a change too. A missing
+ * folder and an empty one are the same: Claude Code makes the empty one itself.
+ */
+function notesIn(dir) {
+    if (!existsSync(dir)) return NO_NOTES;
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+    const notes = files.map((e) => join(e.parentPath, e.name)).sort();
+    return JSON.stringify(notes.map((file) => [file.slice(dir.length), readFileSync(file, 'utf8')]));
+}
+
+/** Copies keep each note's date: Claude Code warns about old notes, and a restored one is old. */
+const COPY_NOTES = { recursive: true, preserveTimestamps: true };
+
+/** A copy of the memory directory, or null when the folder has none yet. */
+function snapshotMemory(dir) {
+    if (!existsSync(dir)) return null;
     const dest = mkdtempSync(join(tmpdir(), 'battery-memory-'));
-    cpSync(MEMORY_DIR, dest, { recursive: true });
+    cpSync(dir, dest, COPY_NOTES);
     return dest;
 }
 
 /** Restore it, and report whether the run had changed anything. */
-function restoreMemory(snap) {
-    if (!snap) return false;
-    const before = readdirSync(snap).sort().join(',');
-    const after = existsSync(MEMORY_DIR) ? readdirSync(MEMORY_DIR).sort().join(',') : '';
-    rmSync(MEMORY_DIR, { recursive: true, force: true });
-    cpSync(snap, MEMORY_DIR, { recursive: true });
-    rmSync(snap, { recursive: true, force: true });
-    return before !== after;
+function restoreMemory(dir, snap) {
+    const changed = (snap ? notesIn(snap) : NO_NOTES) !== notesIn(dir);
+    rmSync(dir, { recursive: true, force: true });
+    if (snap) {
+        cpSync(snap, dir, COPY_NOTES);
+        rmSync(snap, { recursive: true, force: true });
+    }
+    return changed;
 }
 /**
  * THE ALLOWLIST, generated at run time. Nothing hand-maintained.
@@ -107,11 +152,11 @@ const NATIVE_TOOLS = [
 ALLOWED.push(...NATIVE_TOOLS);
 
 // ── Tier 2 (--tier2): scratch-project writes ─────────────────────────────────
-// The hand-curated write list joins the allowlist ONLY under the flag, and the
-// harness (tier2-harness.mjs) flips the current-project pointer to the scratch
-// project BEFORE any agent runs — export_project_settings writes SECRETS from
-// whatever project is current (tier2-design.md finding 1). Setup throws on a
-// failed flip; restore notes print at the TOP of the results.
+// The hand-curated write list joins the allowlist ONLY under the flag, and every
+// tier-2 agent runs INSIDE the scratch folder, which the extension scopes its
+// connection to: several of these tools write to whatever project is current. Setup
+// proves that scope through the real proxy and throws when it does not hold; restore
+// notes print at the TOP of the results.
 const TIER2 = process.argv.includes('--tier2');
 let tier2Token = null;
 if (TIER2) {
@@ -122,7 +167,7 @@ if (TIER2) {
     // agent hand-edited the manifest as a workaround (itself a finding: denial
     // text invites 'other tools', and the agent obliged).
     ALLOWED.push(...tier2Writes().map((t) => `mcp__demo-builder__${t}`));
-    tier2Token = setup();
+    tier2Token = await setup();
 }
 
 
@@ -142,6 +187,13 @@ let PROMPTS = JSON.parse(readFileSync(`${AB}/prompts.json`, 'utf-8'));
 // --tier2 — outside it they would trip the unanswerable-prompt abort on
 // every full run, so they are not selectable at all.
 if (!TIER2) PROMPTS = PROMPTS.filter((p) => p.tier !== 2);
+// Tier-3 prompts expect a tool that is neither on the read-only allowlist
+// (readonly-tools.txt) nor on the tier-2 scratch write list (tier2-writes.txt). Most write
+// to Commerce, Adobe, GitHub or DA.live; some only touch state the scratch harness does
+// not reset, or are reads whose tool is not yet declared read-only. None runs unattended.
+// They stay in prompts.json so the tool they name still counts as prompted
+// (toolPromptCoverage.test.ts).
+PROMPTS = PROMPTS.filter((p) => p.tier !== 3);
 
 // `--only <id>` re-runs ONE prompt, and `--repeat <n>` runs the selection n times.
 // Both exist for the same reason: every result here is n=1, and agents are
@@ -227,7 +279,15 @@ let serving = 'unknown';
 try {
     serving = execFileSync('node', ['.claude/skills/mcp-live-probe/probe.mjs', 'info'],
         { encoding: 'utf8', cwd: REPO }).split('\n')[0].replace(/^serving:\s*/, '').trim();
-} catch { /* probe unavailable — recorded as unknown rather than guessed */ }
+} catch { /* probe unavailable: handled just below */ }
+
+// No server answering means every prompt would fail the same way, and a run of
+// failures would read as results. Stop before spending an agent session on any.
+if (serving === 'unknown' || serving === '') {
+    console.error('No Demo Builder dev host is serving the MCP socket, so the battery did not run.');
+    console.error('Start one (the mcp-live-probe skill has the relaunch steps) and run it again.');
+    process.exit(1);
+}
 
 // Adobe auth, read at the start AND checked again at the end.
 //
@@ -271,6 +331,13 @@ function currentProjectMeta() {
     }
 }
 const currentProject = currentProjectMeta();
+// With none open, an agent started at the projects root rightly asks "which project?" and the
+// run scores that as a miss. On 2026-12-04 four of the first seven prompts did, all hits before.
+if (!TIER2 && !currentProject && PROMPTS.some((p) => !p.cwd)) {
+    console.error('No project is open in Demo Builder, so the battery did not run.');
+    console.error('Open one with a real storefront and Commerce store, and run it again.');
+    process.exit(1);
+}
 if (currentProject === 'Battery Scratch') {
     console.log('  WARNING: the current project is Battery Scratch (no real backend).');
     console.log('           Data-dependent prompts will answer for an empty shell.\n');
@@ -394,6 +461,13 @@ function runOnce(prompt, cwd = ROOT) {
                 if (ev.type === 'result') result = ev;
             }
         });
+        // An agent that cannot start (a cwd that no longer exists answers ENOENT) is this
+        // prompt's failure, never the run's: an unhandled error here once skipped the
+        // tier-2 restore (2026-11-21, after a rename moved the scratch folder).
+        child.on('error', (err) => {
+            said.push(`the agent did not start: ${err.message}`);
+            resolve({ calls, said, results, result });
+        });
         child.on('close', () => resolve({ calls, said, results, result }));
     });
 }
@@ -413,14 +487,20 @@ try {
     const variant = 'as-shipped';
     for (const { id: task, prompt, expect, why, expectServers, expectSkill, cwd } of PROMPTS) {
         const started = Date.now();
-        const memSnap = snapshotMemory();
         // `cwd: "project"` runs the prompt INSIDE the project directory — where
         // a producer's session actually sits, and the only place project skills
-        // (`.claude/skills/<name>/SKILL.md`) are discoverable. Default stays the
-        // projects root (the home surface), matching every recorded run so far.
-        const runCwd = cwd === 'project' ? `${ROOT}/bodea` : ROOT;
+        // (`.claude/skills/<name>/SKILL.md`) are discoverable. `cwd: "erp"` runs it in a
+        // project that has an ERP integration (`erpProject`): the extension scopes the
+        // session to it. A tier-2 prompt always runs in the scratch folder.
+        // Default stays the projects root (the home surface).
+        const runCwd = tier2Token ? tier2Token.cwd : cwdOf(cwd);
+        // Each tier-2 prompt starts from the fixture: one prompt renames the project, which
+        // moves its folder, and every prompt after it would start in a folder that is gone.
+        if (tier2Token) (await import('./tier2-harness.mjs')).resetScratch();
+        const memoryDir = memoryDirOf(runCwd);
+        const memSnap = snapshotMemory(memoryDir);
         const { calls, said, results, result } = await runOnce(prompt, runCwd);
-        if (restoreMemory(memSnap)) {
+        if (restoreMemory(memoryDir, memSnap)) {
             console.log('    (agent wrote to memory; restored so the next run is independent)');
         }
         const s = score(calls, results, said, expect);
@@ -501,7 +581,7 @@ try {
 } finally {
     if (tier2Token) {
         const { restore } = await import('./tier2-harness.mjs');
-        const notes = restore(tier2Token);
+        const notes = await restore();
         console.log('\n=== TIER-2 RESTORE (read this FIRST) ===');
         for (const n of notes) console.log('  ' + n);
         if (notes.some((n) => n.includes('tier2 RED:'))) {

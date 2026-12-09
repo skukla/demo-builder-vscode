@@ -5,7 +5,8 @@ area: platform
 parent: PL-81
 needs: []
 value: med
-status: built
+status: shipped
+plan: pl-80-updates-modal
 ---
 
 # Check for Updates in a modal, with the updates already ticked
@@ -43,35 +44,36 @@ The agent's `apply_updates` keeps working against the same apply service either 
 
 ## Shipped so far
 
-- 2026-10-20  docs(updates): Check for Updates is the Updates modal (`bd889e4e9`)
-- 2026-10-20  feat(updates): Check for Updates opens the Updates modal; the picker goes (`339e1021a`)
-- 2026-10-20  feat(projects-dashboard): the Updates modal (`734c49f9c`)
-- 2026-10-20  refactor(ui): CheckboxRow, the API picker's row as a shared component (`0466dbee8`)
-- 2026-10-20  feat(updates): the projects list checks and applies updates for the modal (`b6ef2c6d0`)
-- 2026-10-20  feat(updates): the shared apply asks a person when there is one (`8a3409341`)
-- 2026-10-20  feat(updates): the Updates modal's rows, and the ticked ids back as a selection (`ddb590a6e`)
-- 2026-10-20  refactor(updates): one update check for one project or many (`b93508de1`)
-- 2026-10-20  chore(updates): lock in the cast the auto-updater took with it; name it in words (`04649dbd4`)
-- 2026-10-20  fix(projects-dashboard): the Updates window keeps one height from checking to result (`9798e1425`)
-- 2026-10-20  feat(updates): the notification checks again; the modal only replaces the picker (`688ae81ee`)
-- 2026-10-20  feat(projects-dashboard): the Updates window reads like the other modals (`a85153474`)
-- 2026-10-20  refactor(ui): SectionLabel and LeadText, the modal text styles five modals share (`b4f24ee84`)
-- 2026-10-20  fix(updates): the Adobe MCP update check reads npm, which publishes it (`841aa8906`)
-- 2026-10-20  test(visual-baseline): the harness answers the projects list's updates request (`724b5bc7f`)
-- 2026-10-20  feat(projects-dashboard): Updates groups are closed project panels; a redeploy waits for a tick (`84e3d0f7b`)
-- 2026-10-20  feat(projects-dashboard): Updates rows say what they change, and the list stays one size (`0e1047ec2`)
-- 2026-10-21  fix(updates): drop the "1 of 2" count beside each group (`c11a7a0de`)
-- 2026-10-21  fix(updates): a click during the background check joins it (`67feaf5a0`)
-- 2026-10-21  feat(updates): show the apply run row by row in the Updates modal (`f01c45494`)
-- 2026-10-21  refactor(ui): move the Prerequisites status icon to core as StepStatusIcon (`f67d49669`)
-- 2026-10-21  feat(updates): ask under the row, run project by project, keep the local copy step (`dbcbaab08`)
-- 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`c75b52793`)
-- 2026-10-24  feat(updates): open every group when 3 updates or fewer are waiting (`ad9a50cf2`)
-- 2026-10-24  fix(updates): ask about a clash in plain words, one choice per line (`561a3531e`)
-- 2026-10-24  fix(updates): ask about a clash the way an SC would say it (`3c95f8d02`)
-- 2026-10-24  fix(updates): say what happens next at the end of a run, not why (`46a5e73c8`)
-- 2026-10-24  fix(updates): compare full file ids when finishing a fixed clash (`1fcb92a92`)
-- 2026-10-24  fix(updates): Apply checks again when the list it was shown is gone (`c07aa3109`)
-- 2026-10-30  fix(updates): Review opens the Updates window when a dashboard is open (`86a006623`)
-- 2026-10-30  fix(projects-list): a second open during the page load joins it (`445f32684`)
-- 2026-10-30  Merge parity/g7-review-opens-updates: Review opens the Updates window; one projects-list load at a time (`dfa3fe87b`)
+- 2026-10-20  docs(updates): Check for Updates is the Updates modal (`2fb36aeb3`)
+- 2026-10-20  feat(updates): Check for Updates opens the Updates modal; the picker goes (`733184753`)
+- 2026-10-20  feat(projects-dashboard): the Updates modal (`07383bd19`)
+- 2026-10-20  refactor(ui): CheckboxRow, the API picker's row as a shared component (`1d5c72388`)
+- 2026-10-20  feat(updates): the projects list checks and applies updates for the modal (`5abbdcd96`)
+- 2026-10-20  feat(updates): the shared apply asks a person when there is one (`a7ebe9754`)
+- 2026-10-20  feat(updates): the Updates modal's rows, and the ticked ids back as a selection (`af1c18934`)
+- 2026-10-20  refactor(updates): one update check for one project or many (`631a5141d`)
+- 2026-10-20  chore(updates): lock in the cast the auto-updater took with it; name it in words (`e6414cfed`)
+- 2026-10-20  fix(projects-dashboard): the Updates window keeps one height from checking to result (`426f8b74c`)
+- 2026-10-20  feat(updates): the notification checks again; the modal only replaces the picker (`47e5fa3de`)
+- 2026-10-20  feat(projects-dashboard): the Updates window reads like the other modals (`4e24547f0`)
+- 2026-10-20  refactor(ui): SectionLabel and LeadText, the modal text styles five modals share (`970f0e118`)
+- 2026-10-20  fix(updates): the Adobe MCP update check reads npm, which publishes it (`0c45f6952`)
+- 2026-10-20  test(visual-baseline): the harness answers the projects list's updates request (`b6549c87b`)
+- 2026-10-20  feat(projects-dashboard): Updates groups are closed project panels; a redeploy waits for a tick (`e176539cd`)
+- 2026-10-20  feat(projects-dashboard): Updates rows say what they change, and the list stays one size (`1ae2daded`)
+- 2026-10-21  fix(updates): drop the "1 of 2" count beside each group (`1a47d8d78`)
+- 2026-10-21  fix(updates): a click during the background check joins it (`92ca64e5a`)
+- 2026-10-21  feat(updates): show the apply run row by row in the Updates modal (`a1030f6db`)
+- 2026-10-21  refactor(ui): move the Prerequisites status icon to core as StepStatusIcon (`f86175b12`)
+- 2026-10-21  feat(updates): ask under the row, run project by project, keep the local copy step (`8b38508b5`)
+- 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`9a83d0c7e`)
+- 2026-10-24  feat(updates): open every group when 3 updates or fewer are waiting (`f9a716576`)
+- 2026-10-24  fix(updates): ask about a clash in plain words, one choice per line (`327b161d0`)
+- 2026-10-24  fix(updates): ask about a clash the way an SC would say it (`3754bdf18`)
+- 2026-10-24  fix(updates): say what happens next at the end of a run, not why (`61458169b`)
+- 2026-10-24  fix(updates): compare full file ids when finishing a fixed clash (`bf437958d`)
+- 2026-10-24  fix(updates): Apply checks again when the list it was shown is gone (`7c831e0aa`)
+- 2026-10-30  fix(updates): Review opens the Updates window when a dashboard is open (`18c6cf9a1`)
+- 2026-10-30  fix(projects-list): a second open during the page load joins it (`79d8ea5cd`)
+- 2026-10-30  Merge parity/g7-review-opens-updates: Review opens the Updates window; one projects-list load at a time (`57e721304`)
+- 2026-11-20  Released in v1.0.0-beta.153

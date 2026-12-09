@@ -30,7 +30,7 @@ The regression net is the adapter's own `state store — writes must round-trip`
 
 The original investigation notes follow.
 
-## Evidence (2026-08-03, after `0807d1c4`)
+## Evidence (2026-08-03, after `3508d1f6`)
 
 Extension log:
 

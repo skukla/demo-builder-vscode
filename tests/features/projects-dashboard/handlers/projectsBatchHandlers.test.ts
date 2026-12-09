@@ -34,6 +34,7 @@ import { withOperationProgress } from '@/core/vscode/withOperationProgress';
 import { handlePrepareProjectsBatch, handleRunProjectsBatch } from '@/features/projects-dashboard/handlers/projectsBatchHandlers';
 import { prepareDeleteBatch, prepareResetBatch, runDeleteBatch, runResetBatch, saveNamesOf } from '@/features/projects-dashboard/services/projectsBatch';
 import type { BatchDeleteAnswer } from '@/types/projectsBatch';
+import { plain } from '@/core/utils/plainText';
 
 const ANSWER: BatchDeleteAnswer = { path: '/projects/a', deleteGitHubRepo: false, deleteDaLiveSite: false, removeDatapackData: false };
 
@@ -195,7 +196,7 @@ describe("runProjectsBatch's reset of a storefront project", () => {
             context,
             logPrefix: '[ProjectsBatch]',
             withinEdit: { report },
-            answered: { removeDatapack: true, changes: 'drop' },
+            answered: { removeDatapack: true, added: 'ask', changes: 'drop' },
         });
     });
 });
@@ -260,6 +261,18 @@ describe("runProjectsBatch's storefront reset, finished around something", () =>
         expect(result).toStrictEqual({ success: true, note: 'Saved to My Luma.' });
     });
 
+    // DI-25 final review F1: a clean storefront reset that took the SC's product out of a shared catalog
+    // ends green, the line its note, never a warning.
+    it('notes what the uninstall took out of a shared catalog on a green row', async () => {
+        const runReset = await wiredRunReset();
+        const said = plain('Took 1 product out of the shared catalog Gold; it stays in the store.');
+        (resetEdsProjectWithUI as jest.Mock).mockResolvedValue({ success: true, datapackRemoval: { detached: said } });
+
+        const result = await runReset(createMockHandlerContext(), createMockProject({ selectedStack: 'eds-paas' }), { path: '/p', removeDatapack: true }, jest.fn());
+
+        expect(result).toStrictEqual({ success: true, note: 'Took 1 product out of the shared catalog Gold; it stays in the store.' });
+    });
+
     // Owner walk Q6 (2026-11-13; plan step-07 I3): content kept on purpose is something to know, not
     // something that went wrong, so it is the row's note, green, beside where the changes were saved.
     it('says the content was kept as a note, never a warning, on a reset that finished', async () => {
@@ -311,7 +324,7 @@ describe("runProjectsBatch's reset of a headless project", () => {
         expect(runProjectResetAnswered).toHaveBeenCalledWith(
             { commandManager: undefined, authManager: undefined, project, context, logPrefix: '[ProjectsBatch]' },
             report,
-            { removeDatapack: true, changes: { saveAs: 'My Bodea' } },
+            { removeDatapack: true, added: 'ask', changes: { saveAs: 'My Bodea' } },
         );
         expect(result).toBe(outcome);
     });
@@ -322,6 +335,6 @@ describe("runProjectsBatch's reset of a headless project", () => {
 
         await runReset(createMockHandlerContext(), createMockProject({ selectedStack: 'headless-paas' }), { path: '/p', removeDatapack: false }, jest.fn());
 
-        expect((runProjectResetAnswered as jest.Mock).mock.calls[0][2]).toStrictEqual({ removeDatapack: false });
+        expect((runProjectResetAnswered as jest.Mock).mock.calls[0][2]).toStrictEqual({ removeDatapack: false, added: 'ask' });
     });
 });

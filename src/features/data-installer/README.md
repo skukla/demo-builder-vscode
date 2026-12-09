@@ -25,17 +25,18 @@ module it names, so one host-touching module can no longer poison every consumer
 of a shared barrel. What it costs is that nothing states the boundary in one
 place any more — hence this section.
 
-The four modules the wizard's Sample Data sub-step imports, and why each is
-shared rather than copied:
+The main modules the wizard's Datapacks step imports, and why each is shared rather than
+copied (the full set is whatever `src/features/project-creation/ui/steps/` imports from
+this feature):
 
 | Module | Why it is shared |
 |---|---|
-| `services/datapackCatalog` | `groupDatapacks` / `pickDefaultVersion` / `orderVersions`. The wizard renders the same 40-rows-for-25-names catalog and must fold it identically; a second grouping rule would be a second source of truth |
+| `services/datapackCatalog` | `groupDatapacks` / `pickDefaultVersion` / `orderVersions`. The wizard renders the same catalog, with more rows than pack names, and must fold it identically; a second grouping rule would be a second source of truth |
 | `ui/components/DatapackCard` | The wizard shows the same grid the panel does — a pack is a demo, with brand art, a version and a count of what it carries. A list of names asks the user to pick something they cannot see. One component with an optional `selected` beat a second, poorer card in project-creation |
 | `ui/hooks/useDataInstallerRequest` | A handler's reply reaches the webview WHOLE — `{success, data, error}` — because the communication manager sends the entire `HandlerResponse` as the payload. A caller reaching for `data.items` off a raw `useVSCodeRequest` reads a field the envelope does not have, and a guard refusal (`success: false`) arrives looking exactly like a success. The wizard hit both at once: its sample-data list was empty forever and said nothing about why |
 | `ui/dataInstallerFailure` | One failure treatment. Every surface calls the same guard, so every surface can be refused for the same reasons and must offer the same affordance for each. The wizard's sub-step grew its own copy first; sharing this is what retired it |
 
-All four are presentational or pure, so none pulls an extension-host module into a
+All of them are presentational or pure, so none pulls an extension-host module into a
 webview bundle. Importing anything else from this feature into webview-reachable
 code is the mistake described above.
 

@@ -21,6 +21,7 @@ import '@testing-library/jest-dom';
 // module level — the GitHubIcon mark among it — was attributed to that one test
 // and no later assertion could reach it.
 import { GitHubServiceCard } from '@/features/eds/ui/components/GitHubServiceCard';
+import { plain } from '@/core/utils/plainText';
 
 // Test wrapper with Spectrum provider
 const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -94,6 +95,27 @@ describe('GitHubServiceCard', () => {
 
             // Then: Should show user login and success indicator
             expect(screen.getByText('testuser')).toBeInTheDocument();
+        });
+
+        it.each([
+            ['jdoe_acme', 1],
+            ['testuser', 0],
+        ])('says what a company-managed account cannot do, and nothing for another: %s (AI-87)', (login, times) => {
+            render(
+                <TestWrapper>
+                    <GitHubServiceCard
+                        isChecking={false}
+                        isAuthenticating={false}
+                        isAuthenticated={true}
+                        user={{ login, email: null, name: null, avatarUrl: null }}
+                        onConnect={mockOnConnect}
+                        onChangeAccount={mockOnChangeAccount}
+                    />
+                </TestWrapper>
+            );
+
+            expect(screen.queryAllByText(/Your company manages this account/)).toHaveLength(times);
+            expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
         });
 
         it('should show change account button when authenticated', () => {
@@ -186,7 +208,7 @@ describe('GitHubServiceCard', () => {
                         isChecking={false}
                         isAuthenticating={false}
                         isAuthenticated={false}
-                        error="Authentication failed"
+                        error={plain('Authentication failed')}
                         onConnect={mockOnConnect}
                     />
                 </TestWrapper>

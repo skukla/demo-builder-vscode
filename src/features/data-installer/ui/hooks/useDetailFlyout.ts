@@ -22,6 +22,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { savesOf } from '../../packVersions';
 import type { DatapackGroup } from '../../services/datapackCatalog';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
+import { failureSentence } from '@/core/utils/failureSentence';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName, ProjectDatapack } from '@/types/datapack';
 
 /** Why the flyout opened on its version, as Debug Logs say it. */
@@ -120,15 +122,15 @@ function undoTarget(
  * Rename the SC's own library pack (step 07), the inline field's contract: null on success,
  * the reason otherwise. The field is the confirmation, so it is sent confirmed.
  */
-export async function requestDatapackRename(id: DatapackId, displayName: string): Promise<string | null> {
+export async function requestDatapackRename(id: DatapackId, displayName: string): Promise<PlainText | null> {
     try {
-        const response = await webviewClient.request<{ success: boolean; error?: string }>('rename-library-datapack', {
+        const response = await webviewClient.request<{ success: boolean; error?: PlainText }>('rename-library-datapack', {
             datapackName: id.name,
             displayName,
             confirm: true,
         });
-        return response?.success ? null : (response?.error ?? 'Rename failed');
+        return response?.success ? null : (response?.error ?? plain('Rename failed'));
     } catch (error) {
-        return error instanceof Error ? error.message : 'Rename failed';
+        return failureSentence(plain("Renaming didn't finish"), error);
     }
 }

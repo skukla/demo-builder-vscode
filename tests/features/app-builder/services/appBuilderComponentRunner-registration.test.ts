@@ -111,7 +111,7 @@ describe('the registration is still published after the undeploy', () => {
         expect(deps.deleteComponentWorkspace).toHaveBeenCalledWith(expect.anything(), OWN);
     });
 
-    it("stops, with Adobe's reason, when the unpublish itself is refused", async () => {
+    it("stops, with Adobe's reason for an agent, when the unpublish itself is refused", async () => {
         const deps = createDeps({
             workspaceExtensionPointsOf: jest.fn(async () => [ADMIN_UI_POINT]),
             removeWorkspaceExtensionPoints: jest.fn(async () => ({ error: '403 - Forbidden' })),
@@ -120,7 +120,9 @@ describe('the registration is still published after the undeploy', () => {
         const result = await removeAppBuilderComponent(project(), ID, deps);
 
         expect(result).toMatchObject({ success: false, code: ErrorCode.COMPONENT_REMOVAL_STOPPED });
-        expect(result.error).toContain('is still published (403 - Forbidden)');
+        expect(result.error).toContain('workspace is still published;');
+        expect(result.runtimeCleanup?.agentDetail).toBe('403 - Forbidden');
+        expect(result.agentDetail).toBe('403 - Forbidden');
         expect(deps.componentManager.removeComponent).not.toHaveBeenCalled();
     });
 });
@@ -135,7 +137,9 @@ describe('the registration cannot be read', () => {
         const result = await removeAppBuilderComponent(project(), ID, deps);
 
         expect(result).toMatchObject({ success: false, code: ErrorCode.COMPONENT_REMOVAL_STOPPED });
-        expect(result.error).toContain('could not be checked (503 - Service Unavailable)');
+        expect(result.error).toContain('workspace could not be checked;');
+        expect(result.runtimeCleanup?.agentDetail).toBe('503 - Service Unavailable');
+        expect(result.agentDetail).toBe('503 - Service Unavailable');
         expect(deps.removeWorkspaceExtensionPoints).not.toHaveBeenCalled();
         expect(deps.deleteComponentWorkspace).not.toHaveBeenCalled();
     });

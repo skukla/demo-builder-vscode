@@ -58,6 +58,14 @@ describe('AdobeAuthStep - what the error state hands StatusDisplay', () => {
         expect(props.actions?.map((a) => a.label)).toEqual(['Retry', 'Sign In Again']);
     });
 
+    // handleAuthenticate's failure branch sends UNKNOWN when the sign-in could not start at all.
+    it('is headed Sign-In Failed, not Connection Issue, when the sign-in could not start', () => {
+        const props = displayProps(ErrorCode.UNKNOWN);
+        expect(props.variant).toBe('error');
+        expect(props.title).toBe('Sign-In Failed');
+        expect(props.actions?.map((a) => a.label)).toEqual(['Retry', 'Sign In Again']);
+    });
+
     it('is an orange WARNING when the account merely lacks App Builder', () => {
         const props = displayProps(ErrorCode.AUTH_NO_APP_BUILDER);
         expect(props.variant).toBe('warning');

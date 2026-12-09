@@ -1,7 +1,8 @@
 /**
  * OperationQuestion — a question a paused run asks, drawn as the whole body of the window it is
- * asked in (owner, 2026-11-04, layout A): its sentence, the numbered steps that get the answer,
- * and the fields. The progress window asks every question with fields through
+ * asked in (owner, 2026-11-04, layout A): its sentence, the things it is about (a line each, in the
+ * house capped scroll, so however many there are the buttons stay in view; a host bundle imports
+ * `scroll-fade.css`), the numbered steps that get the answer, and the fields. The progress window asks every question with fields through
  * it; the Updates and projects batch runs ask a task through it (`questionTakesWindow`).
  *
  * Under the running row (the runs' `RunQuestion`) a sign-in read as that row's problem, when once
@@ -44,6 +45,15 @@ export function OperationQuestion({ prompt, onTyped }: OperationQuestionProps): 
         <div className="operation-question" role="group" aria-label="Question">
             <div className="operation-question-text">
                 <p className="dialog-line">{prompt.message}</p>
+                {prompt.items?.length ? (
+                    <div className="question-items scroll-fade scroll-fade--capped" role="list">
+                        {prompt.items.map((item, index) => (
+                            <p key={index} className="dialog-line" role="listitem">
+                                {item}
+                            </p>
+                        ))}
+                    </div>
+                ) : null}
                 {prompt.steps?.length ? (
                     <ol className="dialog-steps">
                         {prompt.steps.map((step) => (

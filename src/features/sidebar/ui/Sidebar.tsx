@@ -38,7 +38,7 @@ export interface SidebarProps {
     onOpenLogs?: () => void;
     /** Callback to open Claude chat — Chat button in AiZone. */
     onOpenAiChat?: () => void;
-    /** Callback to show the prompt picker — Prompts button in AiZone. */
+    /** Callback to open the Prompt Library — Prompts button in AiZone. */
     onShowPrompts?: () => void;
     onNewAiChat?: () => void;
     /** Opens Claude Code's picker of earlier chats — a Chat menu item (AI-4b). */

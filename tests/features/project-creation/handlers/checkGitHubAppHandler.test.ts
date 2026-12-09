@@ -179,7 +179,8 @@ describe('checkGitHubApp handler', () => {
 
         const result = await checkGitHubApp(context, REQUEST, SERVICES);
 
-        expect(String(result.reason)).toMatch(/401/);
+        // The status code is in the log, never in what the SC reads (PL-124).
+        expect(String(result.reason)).not.toMatch(/401/);
         expect(String(result.reason)).toMatch(/sign-in|credential/i);
     });
 
@@ -241,7 +242,7 @@ describe('checkGitHubApp handler', () => {
 
         /**
          * The trigger IS the remedy, so its whole value is that the answer
-         * changes. Measured on skukla/kukla-bodea, 2026-08-20:
+         * changes. Measured on skukla/acme-bodea, 2026-08-20:
          *
          *   11:20:07.940  Successfully previewed code            <- Helix accepted
          *   11:22:41.850  Code sync polling failed: Maximum ...  <- 154s, unrelated file
@@ -455,7 +456,8 @@ describe('checkGitHubApp handler — the call it makes and the answer it gives',
         expect(result).toEqual({
             success: false,
             isInstalled: false,
-            error: 'admin.hlx.page unreachable',
+            error: 'Demo Builder could not check the AEM Code Sync app.',
+            agentDetail: 'admin.hlx.page unreachable',
         });
     });
 
