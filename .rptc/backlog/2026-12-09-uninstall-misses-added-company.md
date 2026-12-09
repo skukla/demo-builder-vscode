@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: backlog
+status: built
 rechecked: 2026-12-09 pass (look at holderFamilies.company)
 ---
 

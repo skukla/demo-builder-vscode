@@ -536,7 +536,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-99` | fix | [Mesh removal reports success when the mesh delete failed](2026-12-08-mesh-removal-ignores-a-failed-delete.md) | — | med | built |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
-### data-installer  (42)
+### data-installer  (43)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -577,8 +577,9 @@ each item's own file; what has already landed against an item is in its
 | `DI-38` | fix | [Bodea from our library sells a 7,500 rack for 10 to its best customers](2026-12-04-bodea-percent-prices-as-amounts.md) | — | high | shipped |
 | `DI-39` | fix | [After an uninstall that kept something, uninstalling again asks about changes the uninstall made](2026-12-04-second-uninstall-asks-about-its-own-changes.md) | — | high | shipped |
 | `DI-40` | feature | [Uninstall offers to remove everything, and does it when the SC agrees](2026-12-04-uninstall-offers-to-remove-everything.md) | — | high | shipped |
-| `DI-41` | fix | [Uninstall never offers to remove a company the SC put in the datapack's shared catalog](2026-12-09-uninstall-misses-added-company.md) | — | high | backlog |
-| `DI-42` | fix | [A save still writes a shared category url key as the plain key (DI-9 not taking effect)](2026-12-09-save-writes-shared-category-key-plain.md) | — | med | backlog |
+| `DI-41` | fix | [Uninstall never offers to remove a company the SC put in the datapack's shared catalog](2026-12-09-uninstall-misses-added-company.md) | — | high | built |
+| `DI-42` | fix | [A save still writes a shared category url key as the plain key (DI-9 not taking effect)](2026-12-09-save-writes-shared-category-key-plain.md) | — | med | built |
+| `DI-43` | fix | [Uninstall keeps what the SC saved into their pack, as if the store had it before](2026-12-09-uninstall-keeps-what-a-save-took-in.md) | — | med | backlog |
 | `DI-15` | feature | └ [Several datapacks per project](2026-11-12-several-datapacks-per-project.md) | — | med | backlog |
 | `DI-16` | question | └ [Will a multi-site datapack still install through the Data Installer service?](2026-11-15-multisite-datapacks-and-the-data-installer-service.md) | — | high | open |
 | `DI-3` | question | └ [Spike: export a pack to the service through the item APIs, end to end](2026-09-11-spike-export-a-pack-through-the-item-apis.md) | — | low | superseded |
@@ -884,7 +885,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*484 item(s) sit outside the A–G chain.*
+*485 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

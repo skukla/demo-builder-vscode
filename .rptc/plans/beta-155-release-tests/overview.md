@@ -520,6 +520,8 @@ Agent run 2026-12-09: steps 1 to 7 through the tools, with the private copy. Ste
 
 Agent found: on the first try, with my company in the copy's catalog, the question left the company out, and once my product was deleted the uninstall ran without asking at all, keeping the catalog and group "because the shared catalog holds 1 company you added". Three later tries named the company correctly. Filed as DI-41.
 
+Agent run 2026-12-09 (build d4902e72c): run again in the order that failed, as 19.6 describes, with a fresh private copy. Step 4 named "Company: ZT Own Company Three (2 customers)" and "Product: ZT Own Product, in the category ZT Racks", nothing else, nothing deleted. Step 5 (late product in ZT Racks, `added: "remove"`): the company, both customers, the first product and the rest of the copy went; the late product stayed; the note said "Kept 3 items that hold what you added: the category ZT Racks, the category ZT Servers and Racks and the category ZT Products." Step 6 named only the late product; answered remove. Step 7: companies, customer groups, shared catalogs, attribute sets, the website's customers and products, the root's categories and the copy's attributes all as at the start; `get_datapack_import_target` names no datapack.
+
 It deletes a real company, its customers and a product, so it starts on the owner's go, on the empty test
 website only, with a private copy of the B2B datapack under its own names.
 
@@ -954,6 +956,10 @@ Agent run 2026-12-09: with the private copy installed, a category made by hand s
 
 Agent found: the save does not write a url key two categories share as a path. Filed as DI-42.
 
+Agent run 2026-12-09 (build d4902e72c): same setup, with the hand-made ZT Racks Too also put in the shared catalog ZT Platinum Buyer. Step 1: the save wrote my product's category as `zt-products/zt-racks` and each catalog entry for either category as its full path. Step 2: reinstalling the save changed nothing and checked 56 products as matching; my product stayed in ZT Racks Too. But it said "1 category and 1 product were already in your store, so they were left as they are. Uninstall leaves them there." Step 3: the uninstall left my category and product and kept ZT Products that holds them, without asking (Agent found, below). After deleting both by hand, the next uninstall called them "changed since install"; with `changes: "drop"` it emptied the website, though its note still said it "Left 1 category and 1 product".
+
+Agent found: after a Save, reinstalling the save treats what the save took in as the store's own, so the uninstall keeps it and the website is not back to empty. Filed as DI-43.
+
 Use case: an SC saves and reinstalls a datapack whose store has two categories with the same url key
 under one top category. On the empty test website only.
 
@@ -998,6 +1004,8 @@ Use case: the same as 19.2, run again on a build that holds DI-9. On the empty t
    `zt-products/zt-racks`), and each shared-catalog entry with that key as a path.
 3. Install the save into the empty website. Expect no "names 2 categories" line.
 
+Agent run 2026-12-09 (build d4902e72c): step 1, the live probe answered `develop@d4902e72c`, which holds the DI-9 merge. Step 2: the save wrote my product's category as `zt-products/zt-racks`; the shared-catalog entries were `zt-products/zt-racks` (ZT Platinum Buyer) and `zt-products/zt-servers-and-racks/zt-racks` (the other two). Step 3: installed into the empty website with no "names 2 categories" line, 57 products matching; my product went into ZT Racks Too, ZT Platinum Buyer got ZT Racks Too and the other catalogs got ZT Racks, as the save says. Uninstalled after; website empty.
+
 **Result:**
 
 #### 19.6 Uninstall names a company added right after a changes check (DI-41)
@@ -1017,5 +1025,7 @@ copy of the B2B datapack.
    "Company: <name> (2 customers)" and the product, and no "reusing what the changes check read" line in
    Debug Logs for it.
 4. Finish as 11.10 steps 5 to 7. Expect the website back to its start.
+
+Agent run 2026-12-09 (build d4902e72c): step 1 as written (the second install sent nothing). Step 2: within about a minute of the changes check, a customer, a company with it as admin, the company put in ZT Platinum Buyer, a second customer in the company, and a product in ZT Racks, all through `write_commerce_rest`. Step 3: `ADDED_NEED_ANSWER` with exactly "Company: ZT Own Company Three (2 customers)" and "Product: ZT Own Product, in the category ZT Racks"; nothing deleted. Debug Logs had no "reusing what the changes check read" line for that uninstall (the only ones were for the install right after the check, before the writes). Step 4: as recorded under 11.10; the website ended as at the start. One aside: Adobe sign-in had lapsed between the install and the changes check; a plain `sign_in` brought it back with no prompt.
 
 **Result:**
