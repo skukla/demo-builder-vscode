@@ -195,7 +195,7 @@ async function installCompany(ctx: KindContext, row: CompanyRows[number], { webs
     if (found) {
         ctx.log(`left company ${name} as it is: the store already has it`);
         // Walk F190: the store's own, on the record so a save follows it; no removal takes it.
-        await adoptFound(ctx.recorder, COMPANY_KIND, found.id, name);
+        await adoptFound(ctx, COMPANY_KIND, found.id, name);
         return;
     }
     // Step 14 item 3: a row Commerce refuses, or that needs a row skipped, is skipped; the rest go on.

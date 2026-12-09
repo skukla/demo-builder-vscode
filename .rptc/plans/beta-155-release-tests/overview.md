@@ -1029,3 +1029,34 @@ copy of the B2B datapack.
 Agent run 2026-12-09 (build d4902e72c): step 1 as written (the second install sent nothing). Step 2: within about a minute of the changes check, a customer, a company with it as admin, the company put in ZT Platinum Buyer, a second customer in the company, and a product in ZT Racks, all through `write_commerce_rest`. Step 3: `ADDED_NEED_ANSWER` with exactly "Company: ZT Own Company Three (2 customers)" and "Product: ZT Own Product, in the category ZT Racks"; nothing deleted. Debug Logs had no "reusing what the changes check read" line for that uninstall (the only ones were for the install right after the check, before the writes). Step 4: as recorded under 11.10; the website ended as at the start. One aside: Adobe sign-in had lapsed between the install and the changes check; a plain `sign_in` brought it back with no prompt.
 
 **Result:**
+
+#### 19.7 Uninstall asks about what the SC saved into their pack (DI-43)
+
+Added 2026-12-09. The cause, proven by a test: installing a save again found the SC's own saved
+category and product in Commerce and recorded them as "the store had it before", so the uninstall
+neither removed them nor asked. A reinstall over a record a finished install or a save left now leaves
+them as the SC's additions. The "Left N" line also counted items deleted since; it now counts only
+what is still there.
+
+Use case: the same as 19.2, run on a build that holds this fix. On the empty test website only, with a
+private copy of the B2B datapack.
+
+1. Check which build answers (`mcp-live-probe info`). Expect a build that holds the DI-43 fix.
+2. Repeat the DI-43 item's reproduction steps 1 to 3: install the copy, add a category under a datapack
+   category and a product in it with `write_commerce_rest`, put the category in a shared catalog, then
+   `save_store_changes_to_pack`.
+3. `install_datapack` the save. Expect no "already in your store" line.
+4. `uninstall_datapack` the save with `confirm: true` and no `added`. Expect `ADDED_NEED_ANSWER` naming
+   the category and the product. Answer remove. Expect the website back to empty, no "your store had
+   before the datapack" line, and `get_datapack_import_target` naming no datapack.
+5. A datapack Create made keeps what the store had. On the same empty website, add a parent category
+   and a child category under it with `write_commerce_rest`, then `create_datapack` from the child alone.
+   `install_datapack` that new datapack, then `uninstall_datapack` it with `confirm: true`. Expect no
+   `ADDED_NEED_ANSWER`, both categories still in the store, and no question offering the parent.
+   Afterwards delete the two categories by hand to leave the website empty.
+
+A record started before beta.153 (20 November 2026) keeps the old rule: what a reinstall finds counts
+as "the store had it before". No live step shows this; the suite proves it
+(`engine-saveThenUninstall.test.ts`).
+
+**Result:**

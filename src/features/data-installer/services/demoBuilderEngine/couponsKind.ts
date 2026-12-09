@@ -100,7 +100,7 @@ async function installCoupon(ctx: KindContext, coupon: PackCoupon): Promise<void
     if (found) {
         ctx.log(`left coupon ${coupon.code} as it is: the store already has it`);
         // Walk F190: the store's own, on the record so a save follows it; no removal takes it.
-        await adoptFound(ctx.recorder, COUPON_KIND, found.coupon_id, coupon.code);
+        await adoptFound(ctx, COUPON_KIND, found.coupon_id, coupon.code);
         return;
     }
     // Step 14 item 3: a code Commerce refuses, or whose rule was skipped, is skipped; the rest go on.

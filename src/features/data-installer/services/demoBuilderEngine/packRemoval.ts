@@ -9,19 +9,20 @@
 
 import { type KeptRootStep, PREPARING_UNINSTALL } from '../../types';
 import type { AlsoLeaving } from '../importRequest';
-import { adoptedCounts, type CountsByKind, leaveAdopted, madeByEngine } from './adoptedObjects';
+import { adoptedCounts, type CountsByKind, isAdopted, leaveAdopted, madeByEngine } from './adoptedObjects';
 import { type DetachedFrom, detachFromCatalogs, detachedSaid, planDetach } from './catalogDetach';
-import { type CreatedObject, type InstallRecord, type RecordFiles, forgetInstallRecord, openInstallRecord, readInstallRecord, removalOrder } from './installRecord';
+import { type CreatedObject, type InstallRecord, type InstallRecorder, type RecordFiles, forgetInstallRecord, openInstallRecord, readInstallRecord, removalOrder } from './installRecord';
 import { jobClock } from './jobClock';
-import type { SettingsDone } from './kindContext';
+import { type SettingsDone, newCatalogSession } from './kindContext';
 import { keptRootStep } from './packRootStep';
 import { settlePending } from './pendingFinders';
+import { productLookups } from './productLookups';
 import { removalCounter } from './removalProgress';
 import { type RefusedRemoval, takeBackAll } from './removalRuns';
 import { type KeptContainer, type RemovalAccess, decideRemovals } from './removers';
 import { INSTALLABLE_KINDS } from './runPack';
 import { STORE_CONFIG_KIND, putBackSettings } from './storeConfigKind';
-import { packKindOf } from './storeCopies';
+import { READABLE_KINDS, packKindOf, readCopies } from './storeCopies';
 import type { DatapackId } from '@/types/datapack';
 
 /** What a removal did. */
@@ -58,6 +59,24 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
 }
 
 /**
+ * What the store had before the datapack and has still (DI-43): one deleted since is not left by this
+ * removal, so its line does not count it. A kind that cannot be read back, or a read that fails, counts
+ * as there: unread is not proof it went.
+ */
+async function stillInStore(commerce: RemovalAccess, recorder: InstallRecorder, log: (line: string) => void): Promise<CreatedObject[]> {
+    const adopted = recorder.created.filter(isAdopted);
+    const ctx = { ...commerce, recorder, session: newCatalogSession(), log };
+    const lookups = productLookups(ctx);
+    const kept: CreatedObject[] = [];
+    for (const kind of new Set(adopted.map((o) => o.kind))) {
+        const ofKind = adopted.filter((o) => o.kind === kind);
+        const copies = READABLE_KINDS.includes(kind) ? await readCopies(ctx, lookups, kind, ofKind).catch(() => undefined) : undefined;
+        kept.push(...(copies ? ofKind.filter((o) => copies.has(o.id)) : ofKind));
+    }
+    return kept;
+}
+
+/**
  * Take back everything the record lists, newest first, dropping each from the record as it
  * goes; keep a container that holds what the engine did not make, and what stays with it
  * (`decideRemovals`, which decides all of it before the first write); delete the record once it
@@ -65,6 +84,7 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
  * (`leftInStore`, `importJobWatch.ts`).
  *
  * @param target.clearing - a wipe runs right after (Clear Demo Data, Clear Commerce Instance)
+ * @param target.replacing - another datapack installs right after, and says nothing of what was left
  * @param target.leaveCatalogs - take nothing of the SC's out of its shared catalogs first: one that holds
  *   their things stays (another version of the same datapack installs next, `engineRemoval.ts`)
  * @throws Error naming the object when Commerce refuses one; what was taken back stays off the
@@ -73,7 +93,7 @@ export function kindsOnRecord(record: Pick<InstallRecord, 'created' | 'pending'>
 export async function removePack(
     commerce: RemovalAccess,
     files: RecordFiles,
-    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving; clearing?: true; leaveCatalogs?: true },
+    target: { projectPath: string; pack: DatapackId; log?: (line: string) => void; progress?: (line: string) => void; alsoLeaving?: AlsoLeaving; clearing?: true; leaveCatalogs?: true; replacing?: boolean },
 ): Promise<RemovalResult> {
     const record = await readInstallRecord(files, target.projectPath, target.pack);
     if (!record) return { removed: 0, noRecord: true, kept: [], refused: [] };
@@ -87,7 +107,10 @@ export async function removePack(
     // What the store had before stays there (walk F187), counted for the SC (DI-20). It stays on the record while
     // part of the pack does, or a later question would offer it as the SC's (DI-40); not before a clearing's
     // wipe, which deletes it.
-    const leftAsFound = adoptedCounts(recorder.created);
+    // DI-43: what of it was deleted since is not counted. Before a wipe, which deletes it, or a replacing install, which
+    // says nothing of it, it is counted from the record as before, with no reads.
+    const unsaid = target.clearing || target.replacing === true;
+    const leftAsFound = adoptedCounts(unsaid ? recorder.created : await stillInStore(commerce, recorder, target.log ?? (() => undefined)));
     const created = target.clearing ? await leaveAdopted(recorder, [...recorder.created]) : madeByEngine(recorder.created);
     // Settings first: they went in last. Each leaves the record once put back or kept.
     const settingObjects = created.filter((o) => o.kind === STORE_CONFIG_KIND);

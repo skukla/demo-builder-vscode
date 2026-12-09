@@ -120,7 +120,7 @@ async function installCartRule(ctx: KindContext, lk: ProductLookups, rule: PackR
     if (found) {
         ctx.log(`left cart rule ${rule.name} as it is: the store already has it`);
         // Walk F190: the store's own, on the record so a save follows it; no removal takes it.
-        await adoptFound(ctx.recorder, CART_RULE_KIND, found.rule_id, rule.name);
+        await adoptFound(ctx, CART_RULE_KIND, found.rule_id, rule.name);
         return;
     }
     if (namesSegment(rule.condition) || namesSegment(rule.action_condition)) {

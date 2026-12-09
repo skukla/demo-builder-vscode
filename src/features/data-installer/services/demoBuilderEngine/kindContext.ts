@@ -85,6 +85,12 @@ export interface CatalogSession {
      */
     productsBefore?: ReadonlySet<string>;
     /**
+     * The data types the record of the version installing lists whole, left by a finished install or a
+     * save (DI-43, `kindsListedWhole`): a row of one of them the store has and the record does not list
+     * came after the datapack, the SC's, and is not recorded as the store's own (`adoptRows`).
+     */
+    foundCameAfter?: ReadonlySet<string>;
+    /**
      * What the store configuration kind did (step 09), for the install's one line: each change in the
      * settings fix's words, its lines for settings kept, and the keys of the ones kept.
      */
