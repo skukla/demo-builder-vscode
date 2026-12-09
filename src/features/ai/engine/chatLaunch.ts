@@ -9,6 +9,7 @@
  * | prompt | `claude -- '<p>'` |
  * | resume | `--continue` (Claude scopes it to the directory) |
  * | earlier chats | `claude --resume` |
+ * | `ask` permissions | `--permission-mode default` |
  * | `auto` permissions | `--permission-mode auto` |
  * | `full` permissions | `--dangerously-skip-permissions` |
  *
@@ -20,8 +21,18 @@ import type { TerminalLaunch } from './agentEngine';
 /** `demoBuilder.ai.permissions`: how much the agent may do without asking. */
 export type AgentPermissions = 'ask' | 'auto' | 'full';
 
+/**
+ * Every level names its mode (AI-77). With no flag Claude Code starts in its own built-in mode,
+ * which its permission-modes page gives as auto from v2.1.283, or in the `defaultMode` the SC's
+ * own Claude settings name; `default` is the mode that asks first (Manual). Newer CLIs list it
+ * as `manual` and still take `default` (2.1.339 does); `default` is kept for the older ones.
+ */
 const PERMISSION_FLAGS: Record<TerminalLaunch['command'], Record<AgentPermissions, string>> = {
-    claude: { ask: '', auto: ' --permission-mode auto', full: ' --dangerously-skip-permissions' },
+    claude: {
+        ask: ' --permission-mode default',
+        auto: ' --permission-mode auto',
+        full: ' --dangerously-skip-permissions',
+    },
 };
 
 /** Where saved conversations are looked up. Handed in, so tests can say. */
