@@ -50,3 +50,16 @@ product's category links some other way, was not established.
 
 A datapack saved from a store with two same-named categories under one top category can put products in
 the wrong one when installed on another store, which is the bug DI-9 was meant to end.
+
+## Cause (2026-12-09)
+
+The live run did not test the DI-9 code. The MCP server answering it reports `develop@4c101e230`,
+built 8 December at 21:48, and `eab8ab19d` is not an ancestor of that commit; the main checkout's
+`dist/extension.js` also lacks DI-9's own installer-form line. The save path itself is right:
+`saveStore-sharedUrlKey.test.ts` replays these steps on `memoryStore` through `saveStoreChanges` and
+gets `products/racks` for the SC's product.
+
+One pack-writing path did bypass DI-9: a pack built from an export over a base pack
+(`exportCategories.ts` `categoryUrlKeys`) linked products by the plain key even when the base pack's
+tree shares it. It now writes the url path, as a save does. Branch `fix/di-42-save-shared-category-key`.
+Release test 19.5 repeats 19.2 on a build that holds DI-9.

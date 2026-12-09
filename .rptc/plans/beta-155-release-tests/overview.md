@@ -983,3 +983,19 @@ Use case: an SC removes an API Mesh that Adobe refuses to delete, and must not b
 2. Remove a project whose mesh is already gone in Adobe. Expect it treated as removed.
 
 **Result:**
+
+#### 19.5 A save of a shared category key, on a build that has the fix (DI-42)
+
+Added 2026-12-09. The 19.2 run that found DI-42 ran on a build from before the DI-9 fix (the running
+server answered `develop@4c101e230`, built 8 December). On a faithful test store the save writes the
+path. A pack built from an export over a base pack now writes the path too.
+
+Use case: the same as 19.2, run again on a build that holds DI-9. On the empty test website only.
+
+1. Before anything, check which build answers (`mcp-live-probe info`). Expect a build that holds
+   the DI-9 merge (`1ef3c0b17`) or later.
+2. Repeat 19.2 step 1. Expect the SC's product's category saved as a path (for example
+   `zt-products/zt-racks`), and each shared-catalog entry with that key as a path.
+3. Install the save into the empty website. Expect no "names 2 categories" line.
+
+**Result:**
