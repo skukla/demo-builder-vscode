@@ -417,7 +417,12 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v73 (2026-12-04, DI-40): the datapacks skill says what ADDED_NEED_ANSWER asks (what the user added that
 // keeps part of a datapack in Commerce) and how `added` answers it. Existing bundles would not know the
 // question, whose answer deletes the user's own things.
-export const AI_CONTEXT_VERSION = 73;
+// v74 (2026-12-09, EDS-131): the git-sync hook pushes through dist/storefront-push.js, the entry
+// point sync_storefront uses: the copy is brought up to GitHub first, a Demo Builder fix an npm
+// install undid is put back, and a change that needs the user's answer stops the push. The hook
+// itself reaches existing projects on the activation sweep's tier 1; sync-changes.md says what the
+// agent is now told and what to do, and existing bundles would describe the old bare git push.
+export const AI_CONTEXT_VERSION = 74;
 
 /**
  * Component IDs for standardized component instance access

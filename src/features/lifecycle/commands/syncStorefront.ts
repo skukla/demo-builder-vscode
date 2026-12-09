@@ -48,6 +48,7 @@ import {
     syncAndPublish,
     type SyncAndPublishResult,
 } from '@/features/eds/services/storefront/storefrontSyncService';
+import { describePatchesPutBack } from '@/features/eds/services/storefront/undonePatches';
 import type { Project } from '@/types/base';
 
 const execFile = promisify(childProcess.execFile);
@@ -158,6 +159,9 @@ export class SyncStorefrontCommand extends BaseCommand {
                     githubToken,
                     daLiveToken,
                     onStep: stepOn(progress),
+                    // This surface resolves a clash with GitHub in the merge editor, on the
+                    // push rejection below; an agent's push stops and asks instead (EDS-131).
+                    refreshClash: 'push-and-resolve',
                 });
             } catch (err) {
                 if (err instanceof PushRejectedError && err.reason === 'ruleset') {
@@ -180,6 +184,7 @@ export class SyncStorefrontCommand extends BaseCommand {
                         githubToken,
                         daLiveToken,
                         githubRepo,
+                        putBack: describePatchesPutBack(err.patchesPutBack, true),
                     });
                     return null; // the rebase path reports its own outcome
                 }
@@ -218,8 +223,10 @@ export class SyncStorefrontCommand extends BaseCommand {
         githubToken?: string;
         daLiveToken?: string;
         githubRepo?: { owner: string; site: string; branch?: string };
+        /** The sentence saying a fix was put back before the refused push (EDS-131). */
+        putBack?: string;
     }): Promise<void> {
-        const { storefrontPath, progress, githubToken, daLiveToken, githubRepo } = args;
+        const { storefrontPath, progress, githubToken, daLiveToken, githubRepo, putBack } = args;
 
         // Plain words: a producer syncing a storefront has never heard of a
         // rebase, and this fires during an operation they cannot cancel.
@@ -234,6 +241,7 @@ export class SyncStorefrontCommand extends BaseCommand {
                 githubToken,
                 daLiveToken,
                 githubRepo,
+                putBack,
             });
             return;
         }
@@ -252,6 +260,7 @@ export class SyncStorefrontCommand extends BaseCommand {
                     githubToken,
                     daLiveToken,
                     githubRepo,
+                    putBack,
                     autoResolvedManaged: true,
                 });
                 return;
@@ -320,6 +329,7 @@ export class SyncStorefrontCommand extends BaseCommand {
             githubToken,
             daLiveToken,
             githubRepo,
+            putBack,
         });
     }
 
@@ -397,6 +407,7 @@ export class SyncStorefrontCommand extends BaseCommand {
         githubToken?: string;
         daLiveToken?: string;
         githubRepo?: { owner: string; site: string; branch?: string };
+        putBack?: string;
         autoResolvedManaged?: boolean;
     }): Promise<void> {
         const {
@@ -405,6 +416,7 @@ export class SyncStorefrontCommand extends BaseCommand {
             githubToken,
             daLiveToken,
             githubRepo,
+            putBack,
             autoResolvedManaged,
         } = args;
 
@@ -443,20 +455,25 @@ export class SyncStorefrontCommand extends BaseCommand {
             return;
         }
 
-        if (result.helixPublished) {
-            await this.showSuccessMessage(
-                autoResolvedManaged
-                    ? 'Storefront synced. Preview + live updated. Resolved a configuration update automatically.'
-                    : 'Storefront synced. Preview + live updated.',
-            );
-            return;
-        }
-        // Pushed; Helix step was deliberately skipped (tokens or repo coordinates absent).
-        await this.showSuccessMessage(
+        // Helix skipped means tokens or repo coordinates were absent, on purpose.
+        const synced = result.helixPublished
+            ? 'Storefront synced. Preview + live updated.'
+            : 'Storefront synced.';
+        await this.showOutcome(
             autoResolvedManaged
-                ? 'Storefront synced. Resolved a configuration update automatically.'
-                : 'Storefront synced.',
+                ? `${synced} Resolved a configuration update automatically.`
+                : synced,
+            putBack,
         );
+    }
+
+    /**
+     * A sync's outcome. With a fix put back it is a message that stays, since a status-bar line
+     * vanishes before anyone reads the note (EDS-131).
+     */
+    private async showOutcome(message: string, putBack: string | undefined): Promise<void> {
+        if (putBack) await this.showInfo(`${message} ${putBack}`);
+        else await this.showSuccessMessage(message);
     }
 
     private async attemptRebase(storefrontPath: string): Promise<'clean' | 'conflicts'> {
@@ -617,14 +634,16 @@ export class SyncStorefrontCommand extends BaseCommand {
     }
 
     private async reportSyncResult(result: SyncAndPublishResult, project: Project): Promise<void> {
+        const putBack = describePatchesPutBack(result.patchesPutBack, result.pushed);
+        const note = putBack ? ` ${putBack}` : '';
         if (!result.committed && !result.pushed) {
-            await this.showInfo('Storefront is already up to date — nothing to commit.');
+            await this.showInfo(`Storefront is already up to date — nothing to commit.${note}`);
             return;
         }
         const liveUrl = this.deriveLiveUrl(project);
         if (result.helixPublished && liveUrl) {
             const action = await vscode.window.showInformationMessage(
-                `Storefront synced and published. View at ${liveUrl}`,
+                `Storefront synced and published. View at ${liveUrl}${note}`,
                 'Open',
             );
             if (action === 'Open') {
@@ -632,11 +651,10 @@ export class SyncStorefrontCommand extends BaseCommand {
             }
             return;
         }
-        if (result.helixPublished) {
-            await this.showSuccessMessage('Storefront synced and published.');
-            return;
-        }
-        await this.showSuccessMessage('Storefront synced.');
+        await this.showOutcome(
+            result.helixPublished ? 'Storefront synced and published.' : 'Storefront synced.',
+            putBack,
+        );
     }
 
     private deriveLiveUrl(project: Project): string | undefined {

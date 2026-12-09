@@ -16,8 +16,11 @@
  * `.claude/hooks/`. It previously read a `$CLAUDE_TOOL_INPUT` env var that
  * Claude Code never sets, so it silently did nothing; the extractor is now
  * pinned by tests that EXECUTE it rather than grep the command string.
+ * The hook decides WHETHER to push; the push is `dist/storefront-push.js`, the
+ * entry point `sync_storefront` uses (EDS-131; see `buildPushCall`).
  */
 
+import * as path from 'path';
 import { projectNeedsAppBuilderTooling } from './aiToolingGate';
 import { COMPONENT_IDS } from '@/core/constants';
 import { KEPT_CLASH_MARK } from '@/features/eds/services/storefront/keptClashMark';
@@ -120,14 +123,16 @@ function isAioGuardHook(entry: HookMatcher | undefined): boolean {
  * metacharacters.
  *
  * `nodePath` is the already-resolved Node binary (see `resolveNodePath` in
- * `mcpConfigWriter`) used by the hook's `node -e` tool-input extractor.
+ * `mcpConfigWriter`) used by the hook's `node -e` tool-input extractor and to
+ * run the push program in `distPath` (the extension's `dist`, as `.mcp.json`'s
+ * proxy entry uses; the activation sweep rewrites both when it moves).
  */
-export function generateClaudeSettings(project: Project, nodePath: string): ClaudeSettings {
+export function generateClaudeSettings(project: Project, nodePath: string, distPath: string): ClaudeSettings {
     const hooks: NonNullable<ClaudeSettings['hooks']> = {};
 
     const storefrontPath = resolveStorefrontPath(project);
     if (storefrontPath) {
-        const command = buildGitSyncCommand(storefrontPath, nodePath);
+        const command = buildGitSyncCommand(storefrontPath, nodePath, distPath);
         if (command) {
             hooks.PostToolUse = [
                 {
@@ -233,9 +238,10 @@ function mergeHookList(
  * not become part of an executed shell command.
  *
  * `nodePath` is the already-resolved Node binary (see `resolveNodePath` in
- * `mcpConfigWriter`) used by the hook's `node -e` tool-input extractor.
+ * `mcpConfigWriter`) used by the hook's `node -e` tool-input extractor, and
+ * `distPath` holds the push program (see {@link generateClaudeSettings}).
  */
-export function generateHomeClaudeSettings(projectsRoot: string, nodePath: string): ClaudeSettings {
+export function generateHomeClaudeSettings(projectsRoot: string, nodePath: string, distPath: string): ClaudeSettings {
     const hooks: NonNullable<ClaudeSettings['hooks']> = {
         // The home Chat can address ANY project by name, including ones with
         // App Builder tooling, so the aio-global guard ships unconditionally
@@ -243,7 +249,7 @@ export function generateHomeClaudeSettings(projectsRoot: string, nodePath: strin
         PreToolUse: [buildAioGlobalGuardHook()],
     };
 
-    const command = buildHomeGitSyncCommand(projectsRoot, nodePath);
+    const command = buildHomeGitSyncCommand(projectsRoot, nodePath, distPath);
     if (command) {
         hooks.PostToolUse = [
             {
@@ -342,6 +348,22 @@ function buildToolFileExtraction(nodePath: string): string {
 }
 
 /**
+ * The push, as the hook runs it: Demo Builder's push program on the (already quoted) storefront
+ * with the fixed message {@link isGitSyncHook} finds. It used to be a bare `git add -A && git
+ * commit && git push`, which skipped bringing the copy up to GitHub and pushed whatever an
+ * `npm install` put back over a Demo Builder fix (EDS-131). Callers guard every path first.
+ */
+function buildPushCall(nodePath: string, distPath: string, quotedTarget: string): string {
+    const program = path.join(distPath, 'storefront-push.js');
+    return `"${nodePath}" "${program}" ${quotedTarget} "${GIT_SYNC_SIGNATURE}"`;
+}
+
+/** True when any value interpolated into a hook command could break out of its quotes. */
+function anyUnsafe(...values: string[]): boolean {
+    return values.some((value) => SHELL_METACHAR_RE.test(value));
+}
+
+/**
  * Build the PostToolUse git sync shell command for the storefront path.
  *
  * Returns an empty string (no hook installed) if `storefrontPath` contains
@@ -359,8 +381,8 @@ function buildToolFileExtraction(nodePath: string): string {
  * `nodePath` is interpolated into the extractor command, so it is subject to
  * the same `SHELL_METACHAR_RE` guard as `storefrontPath`.
  */
-function buildGitSyncCommand(storefrontPath: string, nodePath: string): string {
-    if (SHELL_METACHAR_RE.test(storefrontPath) || SHELL_METACHAR_RE.test(nodePath)) {
+function buildGitSyncCommand(storefrontPath: string, nodePath: string, distPath: string): string {
+    if (anyUnsafe(storefrontPath, nodePath, distPath)) {
         // Unsafe path — skip hook rather than risk shell injection
         return '';
     }
@@ -376,9 +398,7 @@ function buildGitSyncCommand(storefrontPath: string, nodePath: string): string {
         // holds the half-applied update, and the first edit pushed all of it (2026-10-21).
         `case "$TOOL_FILE" in ${quoted}*) ` +
         `if [ ! -e ${quoted}/.git/${KEPT_CLASH_MARK} ]; then ` +
-        `git -C ${quoted} add -A && ` +
-        `git -C ${quoted} commit -m "${GIT_SYNC_SIGNATURE}" && ` +
-        `git -C ${quoted} push; fi ;; esac`
+        `${buildPushCall(nodePath, distPath, quoted)}; fi ;; esac`
     );
 }
 
@@ -443,13 +463,15 @@ function buildOwnStorefrontGuard(quotedRoot: string, nodePath: string): string {
  *      for fixing (`keptClashMark`). The copy then holds the whole half-applied update,
  *      and an agent's first edit to the clashed file committed and pushed all of it,
  *      past `finish_storefront_update`'s check (2026-10-21, Tailspin).
- *   8. Commit + push the resolved repo top.
+ *   8. Push the resolved repo top through Demo Builder's push program (EDS-131).
+ *      The guards above decide WHETHER; the program brings the copy up to GitHub,
+ *      puts back a fix an `npm install` undid, and commits and pushes.
  *
  * The root is double-quoted everywhere it is interpolated. The metachar guard
  * already rejects quotes, so quoting is purely to preserve spaces in the path.
  */
-export function buildHomeGitSyncCommand(projectsRoot: string, nodePath: string): string {
-    if (SHELL_METACHAR_RE.test(projectsRoot) || SHELL_METACHAR_RE.test(nodePath)) {
+export function buildHomeGitSyncCommand(projectsRoot: string, nodePath: string, distPath: string): string {
+    if (anyUnsafe(projectsRoot, nodePath, distPath)) {
         // Unsafe root — skip hook rather than risk shell injection
         return '';
     }
@@ -468,8 +490,6 @@ export function buildHomeGitSyncCommand(projectsRoot: string, nodePath: string):
         buildOwnStorefrontGuard(quotedRoot, nodePath) +
         // 7. KEPT-CLASH guard: see buildGitSyncCommand.
         `[ -e "$TOP/.git/${KEPT_CLASH_MARK}" ] && exit 0; ` +
-        `git -C "$TOP" add -A && ` +
-        `git -C "$TOP" commit -m "${GIT_SYNC_SIGNATURE}" && ` +
-        `git -C "$TOP" push`
+        buildPushCall(nodePath, distPath, '"$TOP"')
     );
 }

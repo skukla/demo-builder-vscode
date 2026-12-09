@@ -101,7 +101,7 @@ export async function ensureHomeAiContext(
             // buildHomeGitSyncCommand).
             fsPromises.writeFile(
                 path.join(claudeDir, 'settings.json'),
-                JSON.stringify(generateHomeClaudeSettings(projectsRoot, resolvedNode), null, 2),
+                JSON.stringify(generateHomeClaudeSettings(projectsRoot, resolvedNode, extensionDistPath), null, 2),
                 'utf-8',
             ),
             fsPromises.writeFile(

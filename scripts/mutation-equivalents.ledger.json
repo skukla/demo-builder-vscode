@@ -1102,7 +1102,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 614,
+            "line": 631,
             "near": "return (await getDaLiveAuthService(this.context).getAccessToken()) ?? undefined;",
             "mutants": 1,
             "category": "block",
@@ -3892,7 +3892,7 @@
             "anchors": [
                 "const hooks = Array.isArray(entry?.hooks) ? entry.hooks : [];"
             ],
-            "line": 165,
+            "line": 170,
             "near": "// not throw and abort the whole regenerate.",
             "mutants": 1,
             "category": "other",
@@ -11569,19 +11569,6 @@
             "source": "PL-22 MUT-07, planted 2026-09-06"
         },
         {
-            "module": "src/features/eds/services/storefront/storefrontSyncService.ts",
-            "anchors": [
-                "return [injectTokenIntoUrl(remoteRaw.trim(), githubToken), 'HEAD'];",
-                "const tokenizedUrl = injectTokenIntoUrl(remoteRaw.trim(), githubToken);"
-            ],
-            "mutants": 2,
-            "category": "other",
-            "reason": "Stryker drops the .trim() from the remote URL before injectTokenIntoUrl sees it. That helper parses with `new URL`, and the WHATWG parser strips leading/trailing ASCII whitespace and removes every tab/CR/LF inside, so 'https://github.com/owner/repo.git\\n' and its trimmed form produce the same tokenized string character for character. No input git can produce distinguishes them. Verified by planting the removal at BOTH sites: the suite passes, while a planted control fails.",
-            "decision": "none \u2014 the trim guards against injectTokenIntoUrl ever parsing more loosely, and asserting the exact argv (which these tests now do) cannot separate the two forms",
-            "recorded": "2026-09-06",
-            "source": "PL-22 MUT-07, planted 2026-09-06"
-        },
-        {
             "module": "src/features/projects-dashboard/ui/components/ProjectActionsMenu.tsx",
             "anchors": [
                 "actionMap[actionKey]?.(project);"
@@ -13886,7 +13873,7 @@
             "anchors": [
                 "const hooks = Array.isArray(entry?.hooks) ? entry.hooks : [];"
             ],
-            "line": 110,
+            "line": 113,
             "near": "function isAioGuardHook(entry: HookMatcher | undefined): boolean {",
             "mutants": 1,
             "category": "other",
@@ -14692,6 +14679,30 @@
             "decision": "none - a guard for an unreachable case, not a defect",
             "recorded": "2026-12-07",
             "source": "EDS-75 own-sitemap leftovers (kept from the 2026-10-08 EDS-8 entry when its other anchor was removed)"
+        },
+        {
+            "module": "src/features/eds/services/storefront/localCopyRefresh.ts",
+            "anchors": [
+                "return [injectTokenIntoUrl(remoteRaw.trim(), githubToken), 'HEAD'];"
+            ],
+            "mutants": 1,
+            "category": "other",
+            "reason": "Stryker drops the .trim() from the remote URL before injectTokenIntoUrl sees it. That helper parses with `new URL`, and the WHATWG parser strips leading/trailing ASCII whitespace and removes every tab/CR/LF inside, so 'https://github.com/owner/repo.git\\n' and its trimmed form produce the same tokenized string character for character. No input git can produce distinguishes them. Verified by planting the removal at BOTH sites: the suite passes, while a planted control fails. (remoteArgs moved here from storefrontSyncService.ts, EDS-131; its twin there keeps its own row.)",
+            "decision": "none \u2014 the trim guards against injectTokenIntoUrl ever parsing more loosely, and asserting the exact argv (which these tests now do) cannot separate the two forms",
+            "recorded": "2026-09-06",
+            "source": "PL-22 MUT-07, planted 2026-09-06"
+        },
+        {
+            "module": "src/features/eds/services/storefront/storefrontSyncService.ts",
+            "anchors": [
+                "const tokenizedUrl = injectTokenIntoUrl(remoteRaw.trim(), githubToken);"
+            ],
+            "mutants": 1,
+            "category": "other",
+            "reason": "Stryker drops the .trim() from the remote URL before injectTokenIntoUrl sees it. That helper parses with `new URL`, and the WHATWG parser strips leading/trailing ASCII whitespace and removes every tab/CR/LF inside, so 'https://github.com/owner/repo.git\\n' and its trimmed form produce the same tokenized string character for character. No input git can produce distinguishes them. Verified by planting the removal at BOTH sites: the suite passes, while a planted control fails. (Its twin in remoteArgs moved to localCopyRefresh.ts, EDS-131, and keeps its own row.)",
+            "decision": "none \u2014 the trim guards against injectTokenIntoUrl ever parsing more loosely, and asserting the exact argv (which these tests now do) cannot separate the two forms",
+            "recorded": "2026-09-06",
+            "source": "PL-22 MUT-07, planted 2026-09-06"
         }
     ]
 }

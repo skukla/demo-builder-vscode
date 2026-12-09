@@ -428,9 +428,9 @@
                     "verdict": "same-policy",
                     "reason": "The palette command and the dashboard tile."
                 },
-                "mcp/storefrontSyncHandler.ts": {
+                "features/eds/services/storefront/agentStorefrontSync.ts": {
                     "verdict": "same-policy",
-                    "reason": "Read 2026-11-18; the audit's lead was stale. `sync_storefront` gets its tokens from the same session as the command (GitHubTokenService and DaLiveAuthService, injected at extension.ts:723-728, not env vars), reads the same githubRepo/edsBranch fields, and skips the Helix publish only when syncAndPublish itself has no token, as the command does. Conflicts differ by surface: one rebase-and-retry, no merge editor."
+                    "reason": "EDS-131 (2026-12-09): the agent's one door, shared by `sync_storefront` (mcp/storefrontSyncHandler.ts, read 2026-11-18: tokens from the same session as the command, the same githubRepo/edsBranch fields) and the git-sync hook (dist/storefront-push.js via storefrontPushHook.ts), which until then ran its own bare `git add -A && git commit && git push` past this spine. Conflicts differ by surface, as a parameter of the one path: the agent's push stops on a clash with GitHub (refreshClash 'stop') and retries one rebase; the button passes 'push-and-resolve' and opens the merge editor."
                 },
                 "mcp/blockLibraryPublish.ts": {
                     "verdict": "same-policy",

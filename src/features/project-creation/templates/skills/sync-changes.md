@@ -31,7 +31,22 @@ read this before assuming a change is live.
 - the edited file is anywhere under the storefront directory — not only `blocks/`, and not
   only `.js`/`.css`.
 
-It then runs `git add -A && git commit -m "AI: sync files" && git push` in that directory.
+It then pushes through the same path as `sync_storefront`: it brings the local copy up to
+GitHub first, then commits every change in the storefront as "AI: sync files" and pushes.
+
+Before the push, two things can happen, and the hook tells you either way:
+
+- **A Demo Builder fix put back.** An `npm install` in the storefront copies Adobe's
+  original dropin files over files Demo Builder patched. When a file is exactly that
+  original, the fix is put back before the push and you are told which file. Nothing to do.
+- **Nothing pushed.** Nothing is pushed and nothing is discarded; your edit stays in the
+  local copy. The message names the file and says why:
+  - GitHub has newer changes to a file that is also changed locally. Tell the user; they
+    choose which version to keep by running Sync Storefront on the Demo Builder dashboard,
+    which opens the merge editor.
+  - A patched file lost its fix and has other changes too. Tell the user which file and ask
+    whether to add the fix back or undo the file's local changes. Do neither unasked.
+  - Demo Builder could not read its list of fixes (GitHub unreachable). Sync again later.
 
 **It does NOT:**
 
@@ -53,10 +68,11 @@ take effect after restarting the dev server or redeploying.
 ## Notes
 
 - `republish` calls Helix preview first, then publish. Both steps are required.
-- `sync_storefront` runs `git add -A && git commit && git push` in the storefront directory,
-  then Helix preview+publish of the home page (`/`) when both Helix tokens and the GitHub
-  repo are known. The commit
-  step is skipped cleanly when there is nothing staged, so calling it again is safe.
+- `sync_storefront` brings the storefront up to GitHub, commits every change and pushes,
+  then runs Helix preview+publish of the home page (`/`) when both Helix tokens and the
+  GitHub repo are known. It puts back a Demo Builder fix an `npm install` undid, and stops
+  without pushing when a change needs the user's answer, exactly as the hook does. The
+  commit step is skipped cleanly when there is nothing staged, so calling it again is safe.
 - `deploy_mesh` spawns `aio api-mesh:update` (falling back to `api-mesh:create` when no mesh
   exists yet) — requires Adobe I/O CLI to be authenticated. Note the hyphen: the topic is
   `api-mesh`, not `api:mesh`.

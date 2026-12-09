@@ -19,6 +19,10 @@ import {
 
 // ─── toolHandlers.syncStorefront ─────────────────────────────────────────────
 
+/** `git diff --name-only HEAD` with nothing changed locally, in the `{stdout}` shape promisify hands back. */
+const NO_LOCAL_CHANGES = (_cmd: string, _args: string[], cb: (...args: unknown[]) => void): void =>
+    cb(null, { stdout: '', stderr: '' });
+
 describe('toolHandlers.syncStorefront', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -43,10 +47,13 @@ describe('toolHandlers.syncStorefront', () => {
     // syncAndPublish now runs a best-effort `git pull --ff-only` BEFORE staging
     // (pre-sync fast-forward, so the push fast-forwards instead of being
     // rejected). With no token in the MCP path that adds one leading call, so
-    // the sequence is: pull → add → commit → push.
-    it('calls execFile for git pull --ff-only, add, commit, push in sequence', async () => {
+    // the sequence is: pull → add → commit → push. Before the pull, `git diff
+    // --name-only HEAD` lists local changes, to put back a Demo Builder fix an
+    // npm install undid (EDS-131); with none, no patch ledger is read.
+    it('calls execFile for git diff, pull --ff-only, add, commit, push in sequence', async () => {
         mockManifestWithStorefront();
         (childProcess.execFile as unknown as jest.Mock)
+            .mockImplementationOnce(NO_LOCAL_CHANGES)
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
@@ -59,20 +66,22 @@ describe('toolHandlers.syncStorefront', () => {
 
         const result = await toolHandlers.syncStorefront(PROJECTS_DIR, PROJECT_NAME, 'AI: update config');
 
-        // pull → add → commit → push → rev-parse (the sha reported back).
-        expect(childProcess.execFile as unknown as jest.Mock).toHaveBeenCalledTimes(5);
+        // diff → pull → add → commit → push → rev-parse (the sha reported back).
+        expect(childProcess.execFile as unknown as jest.Mock).toHaveBeenCalledTimes(6);
         const calls = (childProcess.execFile as unknown as jest.Mock).mock.calls;
-        expect(calls[0][1]).toContain('pull');
-        expect(calls[1][1]).toContain('add');
-        expect(calls[2][1]).toContain('commit');
-        expect(calls[3][1]).toContain('push');
-        expect(calls[4][1]).toContain('rev-parse');
+        expect(calls[0][1]).toEqual(expect.arrayContaining(['diff', '--name-only', 'HEAD']));
+        expect(calls[1][1]).toContain('pull');
+        expect(calls[2][1]).toContain('add');
+        expect(calls[3][1]).toContain('commit');
+        expect(calls[4][1]).toContain('push');
+        expect(calls[5][1]).toContain('rev-parse');
         expect(result).toContain('success');
     });
 
     it('strips newlines from commit message before passing to git', async () => {
         mockManifestWithStorefront();
         (childProcess.execFile as unknown as jest.Mock)
+            .mockImplementationOnce(NO_LOCAL_CHANGES)
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', '')) // pull --ff-only
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
@@ -86,7 +95,7 @@ describe('toolHandlers.syncStorefront', () => {
         await toolHandlers.syncStorefront(PROJECTS_DIR, PROJECT_NAME, 'AI: sync\nline2');
 
         const calls = (childProcess.execFile as unknown as jest.Mock).mock.calls;
-        const commitArgs: string[] = calls[2][1];
+        const commitArgs: string[] = calls[3][1];
         const messageIndex = commitArgs.indexOf('-m') + 1;
         expect(commitArgs[messageIndex]).not.toContain('\n');
         expect(commitArgs[messageIndex]).toBe('AI: sync line2');
@@ -99,6 +108,7 @@ describe('toolHandlers.syncStorefront', () => {
             { stderr: 'nothing to commit, working tree clean' },
         );
         (childProcess.execFile as unknown as jest.Mock)
+            .mockImplementationOnce(NO_LOCAL_CHANGES)
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', '')) // pull --ff-only
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) =>
@@ -113,6 +123,7 @@ describe('toolHandlers.syncStorefront', () => {
     it('uses the default commit message when commitMessage collapses to empty after trim', async () => {
         mockManifestWithStorefront();
         (childProcess.execFile as unknown as jest.Mock)
+            .mockImplementationOnce(NO_LOCAL_CHANGES)
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', '')) // pull --ff-only
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', ''))
@@ -126,7 +137,7 @@ describe('toolHandlers.syncStorefront', () => {
         await toolHandlers.syncStorefront(PROJECTS_DIR, PROJECT_NAME, '  \n\r  ');
 
         const calls = (childProcess.execFile as unknown as jest.Mock).mock.calls;
-        const commitArgs: string[] = calls[2][1];
+        const commitArgs: string[] = calls[3][1];
         const messageIndex = commitArgs.indexOf('-m') + 1;
         expect(commitArgs[messageIndex]).toBe('AI: sync files');
     });
@@ -146,6 +157,7 @@ describe('toolHandlers.syncStorefront', () => {
     it('throws when git push fails with a real error', async () => {
         mockManifestWithStorefront();
         (childProcess.execFile as unknown as jest.Mock)
+            .mockImplementationOnce(NO_LOCAL_CHANGES)
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', '')) // pull --ff-only
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', '')) // add
             .mockImplementationOnce((_cmd: string, _args: string[], cb: (...args: unknown[]) => void) => cb(null, '', '')) // commit

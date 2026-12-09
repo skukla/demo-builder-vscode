@@ -13,6 +13,11 @@
  * the generated command, and reads the bare repository to see whether a push
  * landed. Nothing leaves the machine. The project's own hook is run the same way for
  * the one guard both share: a storefront update's clash kept in the copy.
+ *
+ * The hook's guards decide WHETHER to push; the push itself is Demo Builder's push
+ * program, `dist/storefront-push.js` (EDS-131), tested on its own in
+ * `storefrontPushHook.test.ts`. Here it is a stand-in that commits and pushes what it is
+ * pointed at with the message it is handed, so these cases read only the routing.
  */
 
 import { execFileSync, spawnSync } from 'child_process';
@@ -49,6 +54,19 @@ const GIT_ENV = {
  */
 const POSIX_SH = fs.existsSync('/bin/dash') ? '/bin/dash' : '/bin/sh';
 
+/** A dist folder holding the stand-in push program: `node storefront-push.js <dir> <message>`. */
+const STUB_DIST = fs.mkdtempSync(path.join(os.tmpdir(), 'hook-dist-'));
+fs.writeFileSync(
+    path.join(STUB_DIST, 'storefront-push.js'),
+    [
+        "const { execFileSync } = require('child_process');",
+        'const [dir, message] = process.argv.slice(2);',
+        "for (const args of [['add', '-A'], ['commit', '-q', '-m', message], ['push', '-q']]) {",
+        "    execFileSync('git', ['-C', dir, ...args]);",
+        '}',
+    ].join('\n'),
+);
+
 function git(cwd: string, ...args: string[]): string {
     return execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
 }
@@ -72,7 +90,7 @@ function repoWithOrigin(root: string, dir: string): string {
  * that edit. The hook's exit code is not the question (a refused push exits
  * non-zero); what reached `origin` is.
  */
-function editAndRunHook(root: string, dir: string, command = buildHomeGitSyncCommand(root, process.execPath)): void {
+function editAndRunHook(root: string, dir: string, command = buildHomeGitSyncCommand(root, process.execPath, STUB_DIST)): void {
     const file = path.join(dir, 'edited.txt');
     fs.writeFileSync(file, 'an agent edit\n');
     expect(command).not.toBe('');
@@ -133,7 +151,7 @@ describe('the home git-sync hook, run against real repositories', () => {
         const withStorefront = createMockProject({
             componentInstances: { 'eds-storefront': { ...edsStorefrontInstance(), path: storefront } },
         });
-        const settings = generateClaudeSettings(withStorefront, process.execPath);
+        const settings = generateClaudeSettings(withStorefront, process.execPath, STUB_DIST);
         const command = settings.hooks?.PostToolUse?.[0].hooks[0].command ?? '';
         const mark = path.join(storefront, '.git', 'demo-builder-kept-clash');
         fs.writeFileSync(mark, '{}\n');
