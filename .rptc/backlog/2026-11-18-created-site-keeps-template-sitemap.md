@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: shipped
 ---
 
 # A created storefront's sitemap is the template's, unchanged
@@ -32,3 +32,7 @@ After the content copy, write the site's own sitemap from the pages actually cop
 Helix generate it from the site's index), never the template's. Check the reset path writes the
 same. Open question to settle first: why the DA.live list API returned no files for the sender's
 site on 2026-11-18 (it is what sent the copy to the fallback); not checked without a token.
+
+## Shipped so far
+
+- 2026-12-09  Shipped in v1.0.0-beta.154. Seen live 2026-12-08 on a new throwaway storefront: 70 sitemap rows, no French row, every address on its own site, all 70 open.

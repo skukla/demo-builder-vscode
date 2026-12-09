@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: shipped
 ---
 
 # Deleting a storefront leaves its AEM Configuration Service site behind
@@ -56,3 +56,7 @@ Both doors get it at once, since both go through `performEdsCleanup`. The agent'
 Implement EDS-73: give `performEdsCleanup` a Configuration Service delete after a repository
 delete, guarded for shared repositories, verified by re-read, counted in `edsCleanupSteps`. TDD
 against `tests/features/projects-dashboard/services/`. No live calls without the owner.
+
+## Shipped so far
+
+- 2026-12-09  Shipped in v1.0.0-beta.154 (589da54d6; merge 0541d438b). Live test 17.2 moved to the beta.155 plan.

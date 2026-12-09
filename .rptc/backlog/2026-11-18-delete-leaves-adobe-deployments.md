@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: backlog
+status: shipped
 ---
 
 # Deleting a project leaves its mesh and App Builder integrations deployed
@@ -54,3 +54,7 @@ undo an ERP store setup in Commerce. It can stop part way.
 3. **The default.** Recommended: the new row, "Remove the API Mesh and Integrations", is
    ticked by default. It is kept, and the window says so, when another local project uses
    the same Adobe workspace.
+
+## Shipped so far
+
+- 2026-12-09  Shipped in v1.0.0-beta.154 (04aad2671, af3756e75; merge 2e1070aab). Live test 18.x moved to the beta.155 plan.
