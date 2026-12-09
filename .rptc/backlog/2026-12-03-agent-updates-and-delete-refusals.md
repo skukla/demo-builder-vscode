@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Three more agent refusals still flash "done"
@@ -23,3 +23,4 @@ for the SC as `asText`'s second argument.
 ## Shipped so far
 
 - 2026-12-03  Built. Applying updates to a running demo, a delete with no name, and a delete confirmed under another name now read as failed in the window, with a sentence for the SC. So does applying updates with no project open. The delete that has not confirmed yet answers as before. Not seen live. The rest of the same kind is AI-91.
+- 2026-12-09  Released in v1.0.0-beta.154

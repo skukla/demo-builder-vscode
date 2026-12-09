@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Uninstall leaves the datapack's containers behind for what the SC linked to them
@@ -30,6 +30,7 @@ On develop since 2026-12-04, for beta.154 (owner: in the release once it has pas
 **Left for the owner's walk:** section 11 of `.rptc/plans/beta-154-release-tests/overview.md`. The Reset
 window (11.4, step 4), Delete (11.5), what still stays (11.6) and one's own copy and back (11.9) have not
 been run live.
+- 2026-12-09  Released in v1.0.0-beta.154
 
 ## The live cycle
 

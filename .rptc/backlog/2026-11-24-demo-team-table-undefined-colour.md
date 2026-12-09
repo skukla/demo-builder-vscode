@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: active
 ---
 
 # Demo Team's Table uses a colour the template never defines
@@ -30,3 +30,4 @@ and out of scope.
   the patch; Starter gets it from the step that applies every shipped patch wherever its text fits
   once. Ships when the patches branch is merged (that publishes a patches release) and an extension
   release carries this branch.
+- 2026-12-08  fix(storefront): the demo team's striped tables show their stripes (`dd6f31561`)

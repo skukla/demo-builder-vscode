@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # config.json's analytics section names the template store, not the project's
@@ -41,3 +41,8 @@ on. No Commerce write is added.
 An agent's create on a PaaS backend still reads no list: the read needs Commerce admin credentials a
 creation does not hold yet. Its analytics keeps the template values until Configure's store
 discovery saves a list, and the next republish or reset writes them.
+
+## Shipped so far
+
+- 2026-12-07  fix(eds): config.json analytics names the project's store (`801a074a9`)
+- 2026-12-09  Released in v1.0.0-beta.154

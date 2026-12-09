@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Finished items still naming work
@@ -26,3 +26,4 @@ in the same pass.
 - 2026-11-22  docs(backlog): 12 more items name their plans; 14 finished plans move to complete (`1452fa442`)
 - 2026-11-21  docs(backlog): items name their plans; finished plans move to complete (`181a58b51`)
 - 2026-11-21  docs(backlog): reconcile every item against the code (`4376c2edc`)
+- 2026-12-09  Released in v1.0.0-beta.154

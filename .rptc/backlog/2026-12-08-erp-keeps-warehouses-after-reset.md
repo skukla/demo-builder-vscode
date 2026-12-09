@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # An ERP remembers every warehouse it ever received stock for, and a reset keeps it
@@ -33,3 +33,7 @@ remembered. Check which fits the demo ERP's "standard ERP features only" rule.
 
 - 2026-12-08  Fix built with the owner's choice (a reset clears the remembered warehouses; the next stock that arrives teaches them again): demo-erp branch fix/reset-forgets-warehouses, 4b32f98, pushed. Full ERP suite green after the screen build. Needs a demo-erp release, then an ERP integration update, with the owner's yes.
 - 2026-12-08  Released in demo-erp v1.0.0-beta.2 (owner's yes, 2026-12-08). check_integration_updates offers it on a project with three ERPs; SCs get it with Update.
+- 2026-12-08  docs(backlog): EDS-126 and AB-96 done, file EDS-128 (`e16669a6f`)
+- 2026-12-08  feat(ai): read a page's saved versions in DA.live (`a691c758f`)
+- 2026-12-08  docs(backlog): ERP fixes released, Bodea blocks released, file AB-96 (`5c5bfefc5`)
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Bodea from our library sells a 7,500 rack for 10 to its best customers
@@ -38,3 +38,4 @@ the owner's Mac.
 ## Shipped so far
 
 - 2026-12-04  Library's bodea@main corrected with the owner's yes (products and customer_groups only), read back equal to the corrected file, nothing else changed. A private copy installed live: the rack has 10 percent off for the Platinum group. Left: a line in the beta.154 notes, and whether the check should compare such prices.
+- 2026-12-09  Released in v1.0.0-beta.154

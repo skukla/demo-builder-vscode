@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # The log still says an Adobe project "was not deleted" when nobody knows
@@ -20,3 +20,4 @@ What to do: write "Could not delete Adobe project <id>: <reasons>" there.
 ## Shipped so far
 
 - 2026-12-03  Built. The log line says "Could not delete Adobe project", as the warning does.
+- 2026-12-09  Released in v1.0.0-beta.154

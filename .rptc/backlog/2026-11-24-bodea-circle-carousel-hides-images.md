@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Bodea's Circle Carousel hides its images
@@ -23,3 +23,4 @@ Fix in `bodea-source`: drop the `display: none`, or say in the README that the b
 
 - 2026-12-03  Built, not pushed (bodea-source branch fix/block-text-and-carousel-images). The photos were hidden on purpose: the repository the block was ported from hid them in a restyle on 2026-03-04, five months before the port. The circle styles from before that are back; a carousel with no photos looks as before. Waits for the owner's yes.
 - 2026-12-03  Out (owner: "Yes, with the photos"): pushed to bodea-source (abc3e21) and released in v1.0.0-beta.2. The carousel's example page on Bodea's site has real photos. A storefront that exists today gets it once EDS-91 is in, or with a reset.
+- 2026-12-09  Released in v1.0.0-beta.154

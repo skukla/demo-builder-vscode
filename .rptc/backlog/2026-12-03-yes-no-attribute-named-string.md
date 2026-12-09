@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Datapacks hold yes/no attributes whose only option is the word "string"
@@ -87,3 +87,7 @@ Tests: `attributesKind-sampleText.test.ts`, with the real rows in `commerceSampl
 - **Products the store already has are left as they are,** and only the log says so. An SC who installs ours
   over a service install is not told that those products kept the old values.
 - [[DI-13]] asks which of two copies of the same pack an SC should get.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

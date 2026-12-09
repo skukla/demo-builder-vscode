@@ -5,7 +5,7 @@ area: app-builder
 parent: AB-16k
 needs: []
 value: low
-status: built
+status: shipped
 plan: several-erps
 ---
 
@@ -23,3 +23,4 @@ it was decided.
 ## Shipped so far
 
 - 2026-11-23  docs(several-erps): the Admin page section describes the tabbed page that shipped (`ad4b63901`)
+- 2026-12-09  Released in v1.0.0-beta.154

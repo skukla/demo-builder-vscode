@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # An AEM answer with no code status reads as "no response"
@@ -21,3 +21,4 @@ What to do: hand on the answer's own status (`httpStatus: response.status`) ther
 ## Shipped so far
 
 - 2026-12-03  Built. An AEM answer that leaves out the code's status, or is not JSON at all, hands on its own HTTP status, so the SC reads "AEM couldn't answer. Wait a minute, then re-run setup." An answer that was cut off still reads as no response. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # A failed prerequisite install leaves Install and Recheck switched off
@@ -25,3 +25,4 @@ one today, so the row keeps reading "Installing".
 ## Shipped so far
 
 - 2026-12-03  Built. Any status of the installing row but "checking" turns Install and Recheck back on. An install whose check afterwards answers with nothing now ends the row too: "Installation verification failed. Click Recheck to verify." Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

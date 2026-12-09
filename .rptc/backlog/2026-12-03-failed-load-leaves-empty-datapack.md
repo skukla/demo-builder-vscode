@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Add from File can leave an empty datapack in the Data Installer
@@ -28,3 +28,4 @@ created, where nothing landed and the Data Installer says it is empty."
 ## Shipped so far
 
 - 2026-12-03  Built. A file load into the Data Installer where nothing landed deletes the empty datapack it created, through the copy's own function and rules (emptyInstallerCopy.ts). When that can't be told, the datapack stays and the SC reads that it may still be there. A load or a copy that the Data Installer refuses to start no longer says one may be left. Tests only: no live call was made, and nobody meets it until the switch is on.
+- 2026-12-09  Released in v1.0.0-beta.154

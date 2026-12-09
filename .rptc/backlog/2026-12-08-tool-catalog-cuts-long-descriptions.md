@@ -24,3 +24,7 @@ server, not from this file.
 Fix: make the generator join the whole description and drop the length cut, or cut at the
 end of a sentence. Then regenerate with the `docs_tools` tool and check that no row ends
 mid-sentence.
+
+## Shipped so far
+
+- 2026-12-08  feat(ai): read a page's saved versions in DA.live (`a691c758f`)

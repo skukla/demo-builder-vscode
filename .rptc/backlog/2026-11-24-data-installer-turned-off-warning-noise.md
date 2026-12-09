@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # "Refused: the Data Installer is turned off" warns every time the Datapack Library opens
@@ -38,3 +38,4 @@ Filed 2026-11-24 from a colleague's bug report.
 ## Shipped so far
 
 - 2026-12-03  Built. With the Data Installer turned off, or never set up, the line that says so is now a [debug] line in Debug Logs instead of a warning. An address that can't be used still warns. The screens and the agent's answers are unchanged.
+- 2026-12-09  Released in v1.0.0-beta.154

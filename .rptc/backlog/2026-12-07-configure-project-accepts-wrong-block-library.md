@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # configure_project accepts a block library the storefront cannot take, and says nothing
@@ -33,3 +33,8 @@ repository but not the palette until Refresh Blocks.
 
 Refuse (or name) a library the project's package cannot take, at `configure_project`, with the
 package that can. Have the install path rebuild the palette sheet the way Configure does.
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): mark the beta.154 fixes merged to develop as built (`9fa0f8844`)
+- 2026-12-09  Released in v1.0.0-beta.154

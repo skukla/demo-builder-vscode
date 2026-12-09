@@ -24,3 +24,8 @@ Fix: the undeploy never runs without the component's own folder. With no folder,
 run, and the removal says the integration's code could not be removed from here and may be
 left in Adobe, naming the namespace, so it can be cleaned with
 `delete_undeclared_runtime_code`. The reporting half is AB-98.
+
+## Shipped so far
+
+- 2026-12-08  fix(mesh): delete a mesh from an empty folder, never the project's (`265bbd09b`)
+- 2026-12-08  fix(app-builder): never undeploy an integration without its folder (`9e9937c05`)

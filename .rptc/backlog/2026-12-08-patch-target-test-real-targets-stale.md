@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # The patch target test's list of real targets is out of date
@@ -20,3 +20,8 @@ and lacks targets added since, such as `scripts/initializers/pdp.js`,
 
 Fix: re-read the live ledgers in `skukla/eds-demo-patches` at its latest release and make the list
 match, or drop the "every target" claim. The patches repo's own validator test has the same list.
+
+## Shipped so far
+
+- 2026-12-08  test(patches): the sample of real patch targets matches today's ledgers (`8b9d22c93`)
+- 2026-12-09  Released in v1.0.0-beta.154

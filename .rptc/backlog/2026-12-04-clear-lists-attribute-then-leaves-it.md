@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Clear Demo Data lists an attribute as removed, leaves it, and says everything is done
@@ -38,3 +38,7 @@ Checked for the same fault: companies, customers, categories, cart rules, produc
 found through the website or the category tree, so an uninstall does not hide one.
 
 **Left:** the live test, 4.4 in `.rptc/plans/beta-154-release-tests/overview.md`.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

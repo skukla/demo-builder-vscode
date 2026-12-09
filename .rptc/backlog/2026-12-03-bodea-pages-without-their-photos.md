@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Bodea's home page and examples have no photos, and two heroes have dead buttons
@@ -31,3 +31,4 @@ live pages: save each one first, and ask the owner.
 
 - 2026-12-03  Repaired on the live site (owner: "Yes, repair them now"). The home page's six photos, the blog post's cover and the two enrichment banners come from the site Bodea was ported from, now stored in DA.live beside their pages. The seven example pages have photos from the Bodea catalog. The two heroes' and the catalog list's dead buttons go to /customer/account, /support and /racks. Each page was saved first, published, read back and looked at live. New Bodea projects copy the repaired pages; a project that exists today keeps its own copies until its content is copied again.
 - 2026-12-03  The joke video on the Embed example is now Google's data center tour, checked playing, and the flamingo on the blog post and the video example is a photo from the Bodea catalog (owner: "Replace the joke video", "Replace the flamingo"). Saved first, published, read back and looked at live.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: [PL-125]
 value: med
-status: built
+status: shipped
 ---
 
 # Teach the Hand-Count Scanner the Words It Misses
@@ -44,3 +44,4 @@ the suite cannot keep them out either.
 ## Shipped so far
 
 - 2026-12-01  The scanner now reads "suites" in code comments too and has a "tests" row; 159 sites in 127 files cleared in the same change (dropped, or kept as history with the event's date). The broader words (cases, flags, actions, pushes, declarations, categories) were measured and left out on the owner's choice.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # An agent's creation goes silent while it waits for the AEM Code Sync app
@@ -33,3 +33,8 @@ same pause other failed steps use (F307): `paused:true`, a reason saying the SC 
 Code Sync app on the named repository, the install page, and Check Again as the answer. The wait goes
 on meanwhile, so the run still resumes by itself; Check Again checks once at once and pauses again
 when the app is still missing. The wizard is unchanged.
+
+## Shipped so far
+
+- 2026-12-07  fix(ai): create_project answers paused while setup waits for AEM Code Sync (`10a3c645e`)
+- 2026-12-09  Released in v1.0.0-beta.154

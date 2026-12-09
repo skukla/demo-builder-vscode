@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Batch question table shell
@@ -30,3 +30,4 @@ three times.
 
 - 2026-11-23  Loop 2026-11-23: built (513d57e48, on loop/2026-11-23-backlog). BatchQuestionTable in projects-dashboard owns the wrapper, lead, capped scroll and Project head; the three windows pass columns and rows. 978 tests pass unchanged plus one new assertion (Reset draws no head with no datapack column; proven to fail when the head is forced). core BatchSaveTable considered and left (a different question, two features). Reviewed (opus, 2 low fixed); the stylesheet check's dynamic-class ceiling caught a template-string class and it is now cn().
 - 2026-11-23  docs(backlog): loop notes for PL-98; the report so far (`f6dfea505`)
+- 2026-12-09  Released in v1.0.0-beta.154

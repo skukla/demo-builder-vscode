@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # A mutation ledger entry can point at the wrong copy of a repeated line
@@ -27,3 +27,5 @@ neighbouring line, when the anchor text occurs more than once in the module.
 ## Shipped so far
 
 - 2026-12-08  All 185 entries on a repeated line read against their reasons: 3 moved to the right copy (VersionSatisfactionChecker try-path duration; appBuilderRemovalState's two caller-sync guards), 1 stale entry removed (mcpDriftDetector user-config catch, whose code is gone), 33 left ambiguous because their reason fits several copies. Every such entry now carries `near`, a unique line beside it, and the enforcer refuses one without (fix/diagnostics-ledger-and-link).
+- 2026-12-08  fix(mutation): ledger reasons quote code, and entries on repeated lines say which copy (`6b582d1de`)
+- 2026-12-09  Released in v1.0.0-beta.154

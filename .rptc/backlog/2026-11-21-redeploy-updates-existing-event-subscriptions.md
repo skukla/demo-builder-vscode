@@ -5,7 +5,7 @@ area: app-builder
 parent: AB-41
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Redeploying the ERP integration updates its Commerce event fields on existing projects
@@ -99,3 +99,4 @@ through a live demo website's storefront.
 - 2026-12-03  Built on commerce-erp-integration branch fix/warehouses-and-event-fields (b90de8b, pushed, not merged, released or deployed). Version 0.14.0 and a check that a changed registration always comes with a higher version. Proved by running Adobe's own installer against an in-memory Commerce (test/installation/event-fields-upgrade.test.js): added in place, a refused update leaves the event as it was, the next deploy finishes it. One review; its two findings here (a changed provider, regenerating before recording) fixed. Not checked on a real store.
 - 2026-12-08  Live check passed on a real store (above).
 - 2026-12-08  Merged (commerce-erp-integration PR #2, merge commit d45e454, CI `checks` passed on the branch and on main) and released as v1.0.0-beta.2 through `component-release`, on the owner's yes. The test project's folder was moved to the release tag (`git fetch origin refs/tags/v1.0.0-beta.2` + `git reset --hard FETCH_HEAD`) and not redeployed: the release differs from the deployed branch only in `package.json`'s version. Demo Builder therefore shows an update available on that project until its next Update or redeploy.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Move the testing tool's `tar` to a patched version
@@ -39,3 +39,7 @@ version (macOS, Node 24). Both kept the executable bit and the symlink, the unpa
 both refused a damaged archive with the same error. The UI tests were not run.
 
 The override can go when the tester asks for `tar` 8 itself.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

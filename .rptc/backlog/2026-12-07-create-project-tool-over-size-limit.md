@@ -33,3 +33,7 @@ Use the `decompose-god-file` skill. The Edge Delivery path and the creation conf
 largest pieces and have the clearest edges. `createProjectFromFileTool.ts` imports
 `runProjectCreation`, `NEW_PROJECT_NAME`, `parseStoreScope` and `CreationSeed` from this file, so those
 must stay importable from where they are or move with their importers updated.
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): file the Bodea home page title and the create_project size items (`14fbc9960`)

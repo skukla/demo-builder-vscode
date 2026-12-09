@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # A cancelled creation can leave the AEM site entry, and nothing can remove it after
@@ -46,3 +46,8 @@ re-registers. `deleteSiteConfig` has no other caller.
 Remove the entry whenever this run registered it, whatever the repository holds. Give the agent a way
 to remove an orphaned entry by owner/repo (with consent, property 5): every create needs its undo
 (property 1).
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): mark the beta.154 fixes merged to develop as built (`9fa0f8844`)
+- 2026-12-09  Released in v1.0.0-beta.154

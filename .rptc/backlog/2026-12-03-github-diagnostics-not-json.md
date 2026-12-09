@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Diagnostics says AEM can't be reached when it answered with something that is not JSON
@@ -21,3 +21,4 @@ so it does not fall through to "Credential is healthy".
 ## Shipped so far
 
 - 2026-12-03  Built. When AEM answers with something that is not JSON, or leaves the code's status out, Diagnostics says that AEM answered and to run it again in a minute. It used to say AEM couldn't be reached, or that all was well. An answer that was cut off still reads as not reached. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

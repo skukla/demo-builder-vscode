@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # The preview before an install counts records the store already has as new, for B2B and customers
@@ -41,3 +41,7 @@ left as it is, so each belongs under `inStore`.
   starts using Bodea." A switch says "Bodea adds nothing new." Both used to show an empty table.
 
 **Left:** the live test, 2.4 in `.rptc/plans/beta-154-release-tests/overview.md`.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

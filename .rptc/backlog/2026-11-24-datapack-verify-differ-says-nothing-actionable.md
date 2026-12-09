@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set
@@ -58,3 +58,4 @@ Filed 2026-11-24 from a colleague's bug report.
 
 - 2026-11-30  fix(datapacks) 92f476656 on fix/di-22-bodea-install (pushed, not merged): products the store had before are left out and counted (check.alreadyThere); the end-of-install check checks every asked product, so skipped rows count as missing; a later check (verify_datapack_install) keeps to the record, since records before beta.153 never listed pre-existing products; the Verify row names which products differ and how, with 'Check them in the Commerce Admin.'. AI_CONTEXT_VERSION 70. Left: live check.
 - 2026-11-29  docs(backlog): DI-19, DI-20, DI-21 built; DI-22 records the pack fix and what is left (`8ef157225`)
+- 2026-12-09  Released in v1.0.0-beta.154

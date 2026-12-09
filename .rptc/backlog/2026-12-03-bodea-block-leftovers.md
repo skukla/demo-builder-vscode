@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Small older faults in Bodea's blocks
@@ -55,3 +55,7 @@ SCs get it on their next Check for Updates (or the `apply_updates` tool): the Bo
 update reads the newest release. Not yet confirmed on a live project.
 
 Still open: the empty glow where the cabinet was (design call).
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

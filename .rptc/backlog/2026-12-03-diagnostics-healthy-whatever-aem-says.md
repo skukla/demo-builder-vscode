@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Diagnostics says a Code Sync check should succeed when AEM says it won't
@@ -23,3 +23,5 @@ status, say that AEM answered and cannot serve the code yet, with the number.
 ## Shipped so far
 
 - 2026-12-08  Diagnostics reads AEM's inner code status the way the real check does: 200 healthy, 404 not installed, anything else 'cannot serve the code yet' with the number (fix/diagnostics-ledger-and-link).
+- 2026-12-08  fix(eds): Diagnostics reads AEM's code status the way Code Sync does (`d6b828126`)
+- 2026-12-09  Released in v1.0.0-beta.154

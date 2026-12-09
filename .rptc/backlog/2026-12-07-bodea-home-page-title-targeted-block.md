@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # The Bodea storefront home page is titled "Targeted Block"
@@ -58,3 +58,6 @@ and needs a look before writing.
 ## Shipped so far
 
 - 2026-12-08  2026-12-08: bodea-source home page given Title Bodea and published (live title reads Bodea); the owner's project page fixed 2026-12-07. The source's catalog link was already /racks; the bad link on the project copy is EDS-126. Tool merged to develop 46ee1258c.
+- 2026-12-08  docs(backlog): Bodea title fixed at the source; file the stray catalog link (`3f4fb49c1`)
+- 2026-12-07  docs(backlog): file the Bodea home page title and the create_project size items (`14fbc9960`)
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: feature
 area: data-installer
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # The result window's outcome line is the data installer's last unmarked sentence
@@ -30,3 +30,7 @@ not alone.
 
 - No `notYetPlain` under `src/features/data-installer/`.
 - The debt ceiling drops by one, with a dated line.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

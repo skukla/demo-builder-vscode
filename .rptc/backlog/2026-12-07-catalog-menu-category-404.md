@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Catalog menu: every category page 404s on one site
@@ -79,3 +79,4 @@ misleading message is fixed (`ba7ef8fe5`).
 ## Shipped so far
 
 - 2026-12-07  Root cause is EDS-120. Issue #3's run was an agent create of Bodea (same 5 pages as issue #4). The product page service looks categories up with the served config.json's cs headers (accs-discovery-service category-page.js loadCategories, pdp-product.js fetchStorefrontConfig); Demo Builder plans the pages with the project's (catalogMenuSiteDeps.ts catalogQuery -> buildCommerceEndpoints). beta.153's config.json named base/default/default, so every planned Bodea path was absent. Pinned by creationConfigDefaults.test.ts and configJsonFatalFailure.test.ts.
+- 2026-12-09  Released in v1.0.0-beta.154

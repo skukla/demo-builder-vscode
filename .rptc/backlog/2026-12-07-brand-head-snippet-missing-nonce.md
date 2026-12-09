@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # A package's head.html script is blocked by the storefront's security policy
@@ -22,3 +22,8 @@ Possibly related, unconfirmed: the home page's targeted-block heroes render empt
 
 Fix: add the nonce to the package snippets, and have the step that inserts snippets into
 head.html add `nonce="aem"` to any script tag it writes, so a future package cannot repeat it.
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): mark the beta.154 fixes merged to develop as built (`9fa0f8844`)
+- 2026-12-09  Released in v1.0.0-beta.154

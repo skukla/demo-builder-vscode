@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Install on a tool that is already there leaves its row reading "Installing"
@@ -27,3 +27,4 @@ third place can also mean that the Node version the tool needs is missing.
 ## Shipped so far
 
 - 2026-12-03  Built. When Install finds nothing left to install, the check that follows starts at that row, so it gets its real answer. The earlier 'not installed' was also kept for five minutes, so it is dropped first. Tests only: not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

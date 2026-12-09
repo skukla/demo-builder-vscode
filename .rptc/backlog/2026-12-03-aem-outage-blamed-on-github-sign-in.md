@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # An AEM outage tells the SC to change their GitHub account
@@ -23,3 +23,4 @@ the same as a 401".
 ## Shipped so far
 
 - 2026-12-03  Built. Only a 401 or a 403 says AEM rejected the GitHub sign-in. Any other status says "AEM couldn't answer. Wait a minute, then re-run setup." Both rules read the status AEM gives inside its answer too, which used to say there was no response and to check the connection. An answer with no status at all still says that (EDS-88). The wizard's own check (checkGitHubAppHandler) uses the same sentence. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: built
+status: shipped
 plan: no-hand-maintained-counts
 ---
 
@@ -58,3 +58,4 @@ but CI never runs it. Unverified.
 ## Shipped so far
 
 - 2026-12-01  Batch (j) cleared the last counts (src/ comments, handbook, .rptc/CLAUDE.md); the worklist ledger reached zero and was deleted with its code path (step 5), so the ban is flat. Follow-up for nouns the scanner misses: PL-126.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # A confirmed agent call refused before it starts still flashes "done"
@@ -25,3 +25,4 @@ they are.
 ## Shipped so far
 
 - 2026-12-03  Built. Resetting a running demo or with no project open, deleting a project that is not there or will not open, and creating, copying or importing a project that is refused before it starts now read as failed in the window, with a sentence for the SC. So does any call refused because the Adobe sign-in is for another organization. The answers that only ask for confirm:true are as before. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -24,3 +24,8 @@ unverified leftover (card, workspace and project kept; a project delete stops an
 project), saying in plain words that the code could not be undeployed from here and may
 still be in the named namespace. Remove anyway (the card, or `remove_integration` with
 `force:true`) then finishes and its result says what may be left.
+
+## Shipped so far
+
+- 2026-12-08  fix(mesh): delete a mesh from an empty folder, never the project's (`265bbd09b`)
+- 2026-12-08  fix(app-builder): never undeploy an integration without its folder (`9e9937c05`)

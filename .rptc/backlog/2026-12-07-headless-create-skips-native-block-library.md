@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Headless create skips a package's native block library
@@ -27,3 +27,4 @@ doors (wizard and agent). Find the one place that decides it and use it in both.
 ## Shipped so far
 
 - 2026-12-07  projectBlockLibraries (was withAlwaysIncludedBlockLibraries, blockLibraryLoader.ts) now adds the package's native libraries too. Every path reads it: storefront setup for both doors, reset, refresh, Check for Updates and removal, so an existing agent-made Bodea project is offered Bodea Blocks by Check for Updates.
+- 2026-12-09  Released in v1.0.0-beta.154

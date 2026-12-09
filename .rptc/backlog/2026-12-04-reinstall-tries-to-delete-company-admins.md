@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Installing an unchanged B2B datapack again tries to delete its company admins
@@ -47,3 +47,7 @@ Known and left as it was: a company's row holds its admin's name, so an SC who r
 of two changes, the customer and the company.
 
 **Left:** the live test, 2.3 in `.rptc/plans/beta-154-release-tests/overview.md`.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

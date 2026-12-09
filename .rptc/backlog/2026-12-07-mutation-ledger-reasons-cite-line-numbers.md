@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Mutation ledger reasons that name another line by number go stale
@@ -23,3 +23,5 @@ and consider having the enforcer refuse `line \d+` in those fields.
 ## Shipped so far
 
 - 2026-12-08  All 45 entries that cited a line number now quote the code; the enforcer and `ledger check` refuse a new citation. `ledger set` rewrites a field in place (fix/diagnostics-ledger-and-link).
+- 2026-12-08  fix(mutation): ledger reasons quote code, and entries on repeated lines say which copy (`6b582d1de`)
+- 2026-12-09  Released in v1.0.0-beta.154

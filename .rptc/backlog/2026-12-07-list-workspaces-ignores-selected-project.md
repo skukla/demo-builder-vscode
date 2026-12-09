@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # list_workspaces lists another Adobe project's workspaces, not the one just selected
@@ -33,3 +33,8 @@ project. An agent that then creates or picks a workspace acts in the wrong proje
 
 Pass the stored target into `getWorkspaces({ orgId, projectId })` from both tools (and check the other
 Adobe tools that read the cache the same way). Assert the argument in the test, not the outcome.
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): mark the beta.154 fixes merged to develop as built (`9fa0f8844`)
+- 2026-12-09  Released in v1.0.0-beta.154

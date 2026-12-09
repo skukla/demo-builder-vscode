@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: backlog
+status: active
 ---
 
 # Demo Team's Tabs shows inactive tab labels white on white
@@ -41,3 +41,4 @@ Fix in the library: use a colour the template defines (such as `--color-brand-70
   applies every shipped patch wherever its text fits once. Kept out of the `b2b` ledger because
   the canary storefront has no demo-team blocks. Ships when the patches branch is merged (that
   publishes a patches release) and an extension release carries this branch.
+- 2026-12-08  fix(storefront): the demo team's inactive tabs get a background (`c14c4b7dd`)

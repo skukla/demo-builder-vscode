@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # The record scan should take a second or two
@@ -22,3 +22,4 @@ findings as the old one on today's tree before replacing it.
 
 - 2026-11-20  docs(backlog): file the pipeline review's Demo Builder items (`6337dc622`)
 - 2026-11-23  Loop 2026-11-23: built (3e27716b9, on loop/2026-11-23-backlog). 16 s to 1.5 s; output identical to the old scan on today's tree, for planted finished files, and with the folder given as an absolute or ./ path. Reviewed (opus, 4 findings fixed).
+- 2026-12-09  Released in v1.0.0-beta.154

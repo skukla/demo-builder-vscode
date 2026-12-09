@@ -5,7 +5,7 @@ area: ai
 parent: AB-1d
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Debug log search can match several words at once
@@ -22,3 +22,4 @@ Done when the filter takes several terms (any or all), with the tool's descripti
 
 - 2026-11-23  Loop 2026-11-23: built (ea4097646, on loop/2026-11-23-backlog): filter takes a string or up to ten terms, matchAll for every term, echoed terms counted against the byte budget. Reviewed (opus, 2 low findings fixed). Live check after merge: the running build is develop's.
 - 2026-11-23  docs(backlog): loop notes for PL-110, PL-72 and AI-80 (`d479a4706`)
+- 2026-12-09  Released in v1.0.0-beta.154

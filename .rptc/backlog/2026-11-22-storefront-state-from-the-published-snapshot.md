@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Reset and creation record the storefront's state from what they published
@@ -43,3 +43,4 @@ remove them.
 - 2026-11-22  2026-11-22: set back to backlog. The ca252478e log made it active, but that commit only pointed a source comment at this item; no work has started.
 - 2026-11-23  Loop 2026-11-23: checked true (edsResetFinalize.ts:118 and executorEdsPhase.ts:310 still pass project.componentConfigs). Not built: the fix is not a one-line snapshot. Design found: (1) Creation: config.json is generated in componentConfigFiles.ts generateEdsConfigJson from context.getComponentConfigs() (the wizard's answers) during finalization, and the state is recorded later in Phase 5, so the snapshot must be taken in generateEdsConfigJson and carried on the setup context to Phase 5. (2) Reset: finalizeReset may run redeployApiMesh, whose republish (deployMeshWithFeedback republishStorefront -> storefrontRepublishService.recordPublished) records its OWN published configs; replacing line 118's read with an earlier step-7 snapshot would then overwrite that newer record with an older one. So the reset must record only when no later publish recorded, or take the snapshot from whichever publish ran last. Next: build both with a test per path that changes componentConfigs between the config write and the record and asserts the recorded state matches what was written.
 - 2026-12-03  Built. Both paths record the settings config.json was made from. Reset copies them when it makes the file, and records them before the mesh redeploy, so a mesh that fails no longer loses the record. (The reset's mesh step does not republish any more, so the 2026-11-23 worry about a newer record is gone.) Creation had a worse case: an agent's project was saved with the brand's store codes and other defaults, but its config.json was written without them (and its .env with the catalog's own defaults, another brand's store codes), and the saved ones were recorded as published. All of them now come from one set. A settings change saved while a reset or a republish runs leaves the storefront marked out of date. An address that differs only by its last slash no longer counts as a change. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

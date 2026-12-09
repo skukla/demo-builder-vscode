@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # A failed Adobe project delete says too much, and names a workspace by its id
@@ -23,3 +23,4 @@ Both fixes were written with their tests and taken back out (old minor bugs go t
 ## Shipped so far
 
 - 2026-12-03  Built. The warning no longer says "The project was NOT deleted.", and a workspace is named by its name, with its id only when Adobe gave no name. The agent tool delete_adobe_project names its failed steps the same way and no longer claims the project is still there. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

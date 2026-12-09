@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Clear Demo Data leaves a datapack's company, and the SC's buyer in it
@@ -61,3 +61,5 @@ additions in Commerce), so the SC is never asked about them. The owner decides w
 
 - 2026-11-30  fix(datapacks): Clear finishes what other datapacks freed; every removal screen shows plain words (`0fcf2da05`)
 - 2026-11-30  fix(datapacks): Clear takes a datapack's container that holds only what Clear deletes (`e6e943531`)
+- 2026-12-08  docs(backlog): mark the datapack fixes seen live as built (`5910331b1`)
+- 2026-12-09  Released in v1.0.0-beta.154

@@ -5,7 +5,7 @@ area: app-builder
 parent: AB-16c
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Move stock offers only the warehouses the selected products' ERP holds
@@ -106,3 +106,4 @@ the move on the first ERP's own warehouses instead, or not at all. The rule is c
 - 2026-12-03  Built on commerce-erp-integration branch fix/warehouses-and-event-fields (7426c11, pushed, not merged, released or deployed). Tested with two real mock ERPs in process (test/box/move-stock-warehouses.test.js) and the page in a browser with made-up answers. One review; its two findings here (Default Source left out after the setup move, an empty row counted as stock) fixed with tests. Not checked on a real store.
 - 2026-12-08  Branch (86fcc59, which takes in main) deployed to the owner's three-ERP project from its own folder (`git fetch` + `git reset --hard FETCH_HEAD`, then `redeploy_integration`), with the owner's yes. Not merged, pushed or released. The warehouse lists wait for the owner to look in Admin (table above). The stock move was not run: an ERP never forgets a warehouse, and a reset does not clear it.
 - 2026-12-08  Released in commerce-erp-integration v1.0.0-beta.2 (PR #2, merge commit d45e454) on AB-90's live check alone. The Admin screen check above is still owed.
+- 2026-12-09  Released in v1.0.0-beta.154

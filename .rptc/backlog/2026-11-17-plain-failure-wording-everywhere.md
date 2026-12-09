@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: high
-status: built
+status: shipped
 plan: plain-failure-wording
 ---
 
@@ -145,3 +145,4 @@ Do it after the release, area by area, the way F221 did the data installer:
 - 2026-11-19  feat(errors): the windows show only plain words (PL-102 slice 2) (`8d7374123`)
 - 2026-11-21  Reconciled 2026-11-21: slices 1-2 in v1.0.0-beta.153; the notYetPlain ceiling is 15 and formatGitHubError has no production caller. Left: slices 3-6 of .rptc/plans/plain-failure-wording/overview.md.
 - 2026-12-03  Slices 3 to 6 were built as PL-124 (2026-11-30 to 2026-12-03): every field a screen draws a failure from takes only our own words, the words check covers all of src/, and the user-facing-errors rule and its list are retired for tests/sop/plain-text-ban.test.ts.
+- 2026-12-09  Released in v1.0.0-beta.154

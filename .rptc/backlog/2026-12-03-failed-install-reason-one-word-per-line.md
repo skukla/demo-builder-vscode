@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # A failed install's reason is squeezed to about one word per line
@@ -41,3 +41,7 @@ VS Code window.
 As proposed. The reason is now as wide as its column, and the whole list fits the window: 593 pixels
 high where it was 672 with a scrollbar (test browser, 900 to 1280 wide). No other pictured window
 moved. The live check is test 13.2 in `.rptc/plans/beta-154-release-tests/overview.md`.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

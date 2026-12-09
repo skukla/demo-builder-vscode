@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Build the nine accepted reflect proposals that are Demo Builder's
@@ -43,3 +43,4 @@ Each was checked against the code and the sessions since it was accepted. The ow
 ## Shipped so far
 
 - 2026-11-20  docs(backlog): file the pipeline review's Demo Builder items (`6337dc622`)
+- 2026-12-09  Released in v1.0.0-beta.154

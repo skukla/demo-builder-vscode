@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # A copy to the Data Installer where every data type fails names no reason
@@ -39,3 +39,4 @@ would decide the words in two places.
 ## Shipped so far
 
 - 2026-12-03  Built. The request hook keeps what a refusal carried (refused), and Copy to the Data Installer names every data type and why when none was copied. Add from File had the same gap (none could be stored) and now lists them too. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

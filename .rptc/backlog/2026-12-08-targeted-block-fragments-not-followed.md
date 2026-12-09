@@ -26,3 +26,7 @@ referenced. The new project's home page would show no hero, with no warning.
 
 Fix: make `extractReferencedPaths` also read the "Fragments" cell of a `targeted-block`
 (one path, or several), with a test built from the Bodea source page's real markup.
+
+## Shipped so far
+
+- 2026-12-08  docs(backlog): EDS-126 and AB-96 done, file EDS-128 (`e16669a6f`)

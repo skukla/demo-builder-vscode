@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Two wizard failures show the SC nothing
@@ -28,3 +28,4 @@ check as a request and read its answer.
 ## Shipped so far
 
 - 2026-12-03  Built. A refused Continue shows the reason above the Continue button, and Continue tries again. The prerequisites check is sent as a request (10-minute limit); when it stops, its sentence shows above the rows, the rows it never reached read "Not checked", and Recheck works. The check that follows an install had the same bug and the same fix. Not seen live.
+- 2026-12-09  Released in v1.0.0-beta.154

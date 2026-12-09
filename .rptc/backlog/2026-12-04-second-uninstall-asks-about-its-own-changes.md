@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # After an uninstall that kept something, uninstalling again asks about changes the uninstall made
@@ -43,3 +43,7 @@ A record an earlier version already left in this state still asks once. Answer t
 dropped, and the uninstall takes the ended assignments off the record, also when the catalog stays.
 
 **Left:** the live test, 3.3 in `.rptc/plans/beta-154-release-tests/overview.md`.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

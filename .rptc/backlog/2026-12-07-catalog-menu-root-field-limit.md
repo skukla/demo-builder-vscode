@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # The catalog menu block breaks a store with more than about 30 menu categories
@@ -40,3 +40,4 @@ library) and whether a release of that library is needed for SCs to get it.
 ## Shipped so far
 
 - 2026-12-07  Released in demo-builder-block-library v1.0.0-beta.2 (https://github.com/skukla/demo-builder-block-library/releases/tag/v1.0.0-beta.2): the menu checks categories in requests of at most 25 searches (library commit 613d84f).
+- 2026-12-09  Released in v1.0.0-beta.154

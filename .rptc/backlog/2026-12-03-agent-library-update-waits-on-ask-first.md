@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # Should an agent's confirmed update replace library blocks when the setting is Ask First?
@@ -26,3 +26,4 @@ hand. **Off** still changes nothing.
 ## Shipped so far
 
 - 2026-12-03  Built (owner: "Yes, that confirmation is enough"). With the setting on Ask First, an agent's confirmed apply_updates replaces the blocks nobody changed, with no second question; VS Code's confirmation now says so. Off still changes nothing, and is no longer counted as applied. The generated AI files said nothing about this. Live test 16.2.
+- 2026-12-09  Released in v1.0.0-beta.154

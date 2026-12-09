@@ -5,7 +5,7 @@ area: platform
 parent: PL-45
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # One rule decides which test suites belong to a module, in every mutation script
@@ -24,3 +24,4 @@ counted the same by both.
 
 - 2026-11-23  Loop 2026-11-23: built (db46456c3, on loop/2026-11-23-backlog). Both scripts read mirroringSuites from scripts/moduleSuites.mjs; tests/scripts/moduleSuites.test.ts checks a strayed suite and a same-named pair (fails on the old rule). 9 modules include to blocked, all same-name miscredits; checkAttributionEquality: 0 pinned rows moved. Reviewed (opus, 3 low findings fixed).
 - 2026-11-23  docs(backlog): loop notes for PL-116 (`4d21cbd5a`)
+- 2026-12-09  Released in v1.0.0-beta.154

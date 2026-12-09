@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # An agent cannot remove a catalog block library
@@ -37,3 +37,8 @@ So the agent surface has no door to the removal the human surface has. The only 
 Give the agent the same door: let an unticked catalog library reach `runPendingBlockLibraryWork`
 (from `configure_project`, or by letting `remove_custom_block_library` take catalog libraries). One
 path, per `call-path-audit`: reuse Configure's executor, do not add a second removal.
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): mark the beta.154 fixes merged to develop as built (`9fa0f8844`)
+- 2026-12-09  Released in v1.0.0-beta.154

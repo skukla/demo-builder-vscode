@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # A project's datapack install says the service holds no data when the Data Installer was never asked
@@ -23,3 +23,4 @@ What to do: have `inventory` hand the refusal's sentence on, and have the instal
 ## Shipped so far
 
 - 2026-12-03  Built: the install at creation and the removal at a reset say why the Data Installer could not be asked. Creation still goes on past the step, as it did. Not seen live, and no release test: it needs a project that recorded a datapack only the Data Installer holds.
+- 2026-12-09  Released in v1.0.0-beta.154

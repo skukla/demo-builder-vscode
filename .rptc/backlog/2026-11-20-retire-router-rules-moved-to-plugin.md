@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # Remove the router's pre-filter entries for the rules that moved to the plugin
@@ -26,3 +26,4 @@ old rules in comments and may probe them; update them in the same change.
 - 2026-11-23  Loop 2026-11-23: checked true (rules 12, 13, 14, 16 are gone; no remaining rule needs their tokens: rule 10 is admitted by *jest*, rule 11 excludes git commit). Not changed: the permission check refused editing the hook router while the owner is away, so the change waits for the owner. Ready to apply: drop the `git commit`, glob-flag, `=$(`/`; do`, `| head|tail|wc` and `grep -c` entries from router.sh's pre-filter, then update the two comments in tests/hooks/router.test.ts and rule-proofs.test.ts.
 - 2026-11-23  fix(hooks): new-script reminder reaches shell writes by relative path (`be2648bc9`)
 - 2026-11-23  chore(hooks): retire the gate rule and the router's dead pre-filter entries (`4515bf80f`)
+- 2026-12-09  Released in v1.0.0-beta.154

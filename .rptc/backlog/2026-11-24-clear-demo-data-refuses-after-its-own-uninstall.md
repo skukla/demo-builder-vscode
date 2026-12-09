@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"
@@ -65,3 +65,4 @@ Filed 2026-11-24 from a colleague's bug report.
 - 2026-11-30  fix(datapacks) 92f476656 on fix/di-22-bodea-install (pushed, not merged). Cause found in code: a setting a datapack writes store-wide is recorded path@default, and Clear's allowance for settings the uninstall puts back covered only website ones; putting a store-wide value back can leave a website's own value differing from the default, which Clear refused as new. Fits the report (the later check found 4 B2B website settings), not confirmed from that run's log. Clear Demo Data and Clear Commerce Instance now allow it on every website cleared; end-to-end test fails with the fix off. Refusal leads 'Nothing was cleared', names what was new, then what was uninstalled. Left: live check; whether Bodea writes store-wide settings needs a signed-in read of the pack.
 - 2026-11-30  fix(datapacks): say plainly when Clear stops after uninstalling, and offer Clear Again (`92fdbb1f5`)
 - 2026-11-29  docs(backlog): DI-19, DI-20, DI-21 built; DI-22 records the pack fix and what is left (`8ef157225`)
+- 2026-12-09  Released in v1.0.0-beta.154

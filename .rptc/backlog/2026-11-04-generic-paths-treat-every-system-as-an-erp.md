@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Five generic paths treat every bound system as an ERP
@@ -45,3 +45,4 @@ Add the negative case: a system whose type is not ERP gets no downtime and no ER
 ## Shipped so far
 
 - 2026-12-03  Built. A system gets the ERP's verbs, words and store clean-up only when its catalog row's type is ERP (ERP_SYSTEM_TYPE and isErp in appBuilderComponentLinks.ts). Two more places did the same and are gated with it: the removal's clearing of product tags (erpSetupTeardown.ts) and the ownership pass after a system leaves (appBuilderComponentRemove.ts). Left as they were on purpose: the detach, gated by the deployed action, and a system card's Open, which works for any system with a screen and says ERP only when the system is missing from the project. Nothing changes for an ERP. Not seen live: the catalog holds no other system yet.
+- 2026-12-09  Released in v1.0.0-beta.154

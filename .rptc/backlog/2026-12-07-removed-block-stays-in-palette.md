@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # A removed block stays in the DA.live palette for about a minute
@@ -36,3 +36,8 @@ The palette is registered against the DA.live source address
 the aem.page copy. So the minute may be caching of the source sheet rather than the missing publish.
 Falsify first: remove a block with the tool, then read both addresses at once and see which one is
 stale.
+
+## Shipped so far
+
+- 2026-12-07  docs(backlog): mark the beta.154 fixes merged to develop as built (`9fa0f8844`)
+- 2026-12-09  Released in v1.0.0-beta.154

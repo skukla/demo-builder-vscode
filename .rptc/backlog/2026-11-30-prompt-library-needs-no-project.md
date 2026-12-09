@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # The prompt library opens without a project, and prompts are not tied to one
@@ -52,3 +52,4 @@ Filed 2026-11-30 from a colleague's bug report.
 
 - 2026-11-30  docs(backlog): file the 2026-11-30 field reports (EDS-85, AI-85 to AI-87) (`ebb7e4e16`)
 - 2026-12-03  Built as the owner answered on 2026-12-03: one list for every project, pinned only means shown first, and exported files hold no prompts. Not seen live: release walk 14.5. Prompts in project files move at start-up, and when an older project is loaded later; what the SC deletes or changes is remembered, so that does not come back from a file that could not be written. An older exported file's prompts stay out of an import, as before. Fixed on the way: editing a pinned prompt unpinned it.
+- 2026-12-09  Released in v1.0.0-beta.154

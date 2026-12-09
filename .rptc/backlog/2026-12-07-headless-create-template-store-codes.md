@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Headless create writes the template's store codes into config.json
@@ -32,3 +32,4 @@ project's settings.
 ## Shipped so far
 
 - 2026-12-07  The cause was beta.153's executor.ts:308, which built the setup context from the raw request; EDS-76 (b3ed38ad4, on develop, not yet released) already builds it from the filled settings. Added: creation checks the written config.json names the project's store before pushing it (executorEdsPhase.ts checkConfigJsonStore), and a real-catalog test from the agent's request to the rendered config.json.
+- 2026-12-09  Released in v1.0.0-beta.154

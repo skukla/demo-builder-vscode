@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # A Bodea project's "Browse full catalog" link points at an app address
@@ -111,3 +111,7 @@ versions from DA.live, for the project's storefront or a demo package's source.
 
 - 2026-12-08  Owner's yes: the two stale fragments (hero-5, enterprise-platform-hero) on the owner's Bodea project were replaced with the repaired source pages and published; the live pages carry no app:// or vscode-file links. Open: whether new Bodea projects get /fragments at all.
 - 2026-12-08  New Bodea projects do get /fragments: the copy lists the whole source site through DA.live's list API. Only the index fallback would drop them; filed as EDS-128.
+- 2026-12-08  docs(backlog): EDS-126 and AB-96 done, file EDS-128 (`e16669a6f`)
+- 2026-12-08  feat(ai): read a page's saved versions in DA.live (`a691c758f`)
+- 2026-12-08  docs(backlog): EDS-126 traced; Demo Builder's copy cannot make that link (`e463f4d39`)
+- 2026-12-09  Released in v1.0.0-beta.154

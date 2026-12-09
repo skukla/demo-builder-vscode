@@ -4,7 +4,7 @@ kind: feature
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Uninstall offers to remove everything, and does it when the SC agrees
@@ -71,3 +71,7 @@ datapack's records, "Save Your Changes First?" comes after it.
 - Anything that could not be read.
 
 A company's orders on the datapack's own website do not keep it. They stay as they are.
+
+## Shipped so far
+
+- 2026-12-09  Released in v1.0.0-beta.154

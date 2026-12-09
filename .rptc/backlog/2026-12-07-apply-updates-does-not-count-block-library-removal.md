@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: built
+status: shipped
 ---
 
 # apply_updates says applied: 0 after it removed a block library
@@ -26,3 +26,8 @@ then said `applied: 0`, so the agent read the run as having done nothing.
 now uses, and `failed` adds the ones that did. Libraries are counted, not lines: a removal answers one
 line per library, plus one more when the DA.live block list was not refreshed, which the old check
 counted as a second removal.
+
+## Shipped so far
+
+- 2026-12-07  fix(ai): apply_updates counts the block libraries it removed (`e1247f1cf`)
+- 2026-12-09  Released in v1.0.0-beta.154

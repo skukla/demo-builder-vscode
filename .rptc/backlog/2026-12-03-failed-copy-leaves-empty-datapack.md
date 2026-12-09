@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: low
-status: built
+status: shipped
 ---
 
 # A copy to the Data Installer where nothing landed leaves an empty datapack behind
@@ -34,3 +34,4 @@ saying yes to putting this on develop (2026-12-03).
 ## Shipped so far
 
 - 2026-12-03  Built. A copy where nothing landed deletes the empty datapack it created, so it can be copied again (emptyInstallerCopy.ts). Only when this copy created it, the Data Installer itself refused every data type, and the Data Installer, asked again, says it holds nothing. Otherwise it stays, and the SC reads that it may still be there. Tests only: no live call was made.
+- 2026-12-09  Released in v1.0.0-beta.154
