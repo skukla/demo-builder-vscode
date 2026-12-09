@@ -960,6 +960,8 @@ Agent run 2026-12-09 (build d4902e72c): same setup, with the hand-made ZT Racks 
 
 Agent found: after a Save, reinstalling the save treats what the save took in as the store's own, so the uninstall keeps it and the website is not back to empty. Filed as DI-43.
 
+Agent run 2026-12-09 (build 6a5419526): the same run as 19.7 steps 2 to 4 below (a fresh private copy of the B2B datapack; ZT Racks Too made by hand under ZT Products with url key `zt-racks`, a product in it, the category put in ZT Platinum Buyer). Step 1: the save wrote my product's category as `zt-products/zt-racks` and the catalog entries as full paths. Step 2: installing the save checked 57 products as matching, every kind took under 6 seconds, and there was no "already in your store" line. Step 3: the uninstall asked first (`ADDED_NEED_ANSWER` naming the category and the product); answered remove, it ended with no note at all, and the website was empty (check_demo_data 0 rows; REST reads found no ZT categories, products, companies, catalogs, groups, attribute sets or attributes, and no customers on the website).
+
 Use case: an SC saves and reinstalls a datapack whose store has two categories with the same url key
 under one top category. On the empty test website only.
 
@@ -1058,5 +1060,7 @@ private copy of the B2B datapack.
 A record started before beta.153 (20 November 2026) keeps the old rule: what a reinstall finds counts
 as "the store had it before". No live step shows this; the suite proves it
 (`engine-saveThenUninstall.test.ts`).
+
+Agent run 2026-12-09 (build 6a5419526): step 1, the live probe answered `develop@6a5419526`, which holds the DI-43 fix. Step 2: installed a fresh private copy of the B2B datapack (56 products matching); with `write_commerce_rest` made ZT Racks Too under ZT Products (url key `zt-racks`), a product on the empty test website in it alone, and put the category in ZT Platinum Buyer; `save_store_changes_to_pack` made a new save holding both. Step 3: installing the save said nothing about "already in your store" (57 products matching). Step 4: the uninstall answered `ADDED_NEED_ANSWER` with "Product: ZT Own Product, in the category ZT Racks Too" and "Category: ZT Racks Too, in the category ZT Products"; with `added: "remove"` it ended with no note, so no "your store had before the datapack" line, `get_datapack_import_target` named no datapack, and the website was empty. Step 5: made ZT Parent Cat and ZT Child Cat under it by hand, `create_datapack` from the child alone (the save held both, the parent as what the child needs), installed it ("2 categories were already in your store, so they were left as they are. Uninstall leaves them there."), then uninstalled it: no `ADDED_NEED_ANSWER`, no question about the parent, both categories still in the store, note "Left 2 categories your store had before the datapack." Deleted both by hand after. Website empty at the end; the copy, the saves and the Create datapack deleted from My Datapacks; local zip files removed.
 
 **Result:**
