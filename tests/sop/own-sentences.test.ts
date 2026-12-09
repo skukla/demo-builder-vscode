@@ -117,12 +117,15 @@ import {
  * A fifteenth (2026-12-08, EDS-125): `handedOn` 336 -> 337, no new unmarked sentence: the page
  * tools' `demoPackage` refusal (`pageTarget`, `contentAuthoringTools.ts`) hands on whole the
  * `PlainText` sentence `packageSourceSite.ts` writes.
+ * A sixteenth (2026-12-08, AB-99): `handedOn` 337 -> 339, no new unmarked sentence: a mesh delete
+ * that did not go through stops the removal, and `meshRemoval.ts` hands on whole the `PlainText`
+ * reason it writes (to the stopped result and to the record the card reads).
  */
 const GAP_CEILINGS: Gaps = {
     uiWords: 5,
     modalWarnings: 0,
     messageFields: 121,
-    handedOn: 337,
+    handedOn: 339,
     callsNotFollowed: 38,
 };
 

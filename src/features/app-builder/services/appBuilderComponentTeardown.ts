@@ -22,7 +22,7 @@ import { commandFailure, runInNamespace, runtimeNamespaceEnv, type DeclaredRunti
 import type { SystemWipeResult } from './systemRecordsWipe';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
-import { MESH_DELETE_COMMAND, inMeshDeleteFolder } from '@/core/shell/meshDeleteCommand';
+import { MESH_DELETE_COMMAND, inMeshDeleteFolder, saysNoMeshFound } from '@/core/shell/meshDeleteCommand';
 import { withOrgContext, type OrgContextTarget } from '@/core/shell/orgContextEnv';
 import { inBrackets, knownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
@@ -325,7 +325,7 @@ export async function teardownRemote(
     deps: TeardownDeps,
 ): Promise<void> {
     if (kind === 'mesh') {
-        await withOrgContext(target, () =>
+        const result = await withOrgContext(target, () =>
             inMeshDeleteFolder(componentPath, (cwd) => deps.commandManager.execute(MESH_DELETE_COMMAND, {
                 cwd,
                 useNodeVersion: demoBuilderNode(),
@@ -335,6 +335,11 @@ export async function teardownRemote(
                 timeout: TIMEOUTS.LONG,
             })),
         );
+        // The executor rejects only on a timeout, so a refused delete is only its exit code (AB-99).
+        // "No mesh found" is the CLI's answer for a workspace with none: already gone.
+        if (result.code !== 0 && !saysNoMeshFound(`${result.stdout}${result.stderr}`)) {
+            throw new Error(commandFailure(MESH_DELETE_COMMAND, result));
+        }
         return;
     }
     // Never from anywhere else (AB-97): with no cwd the command runs in whatever folder the

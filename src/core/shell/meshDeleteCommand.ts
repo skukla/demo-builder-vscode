@@ -20,6 +20,9 @@
  * after their own confirmation (or as cleanup of something this session
  * created), so the CLI prompt would only hang a non-interactive execution.
  *
+ * It also holds {@link saysNoMeshFound}, the one reading of the CLI's "no mesh here" answer,
+ * which the deploy (`update`) and the status check (`get`) use as well as the delete.
+ *
  * @module core/shell/meshDeleteCommand
  */
 
@@ -28,6 +31,18 @@ import * as os from 'os';
 import * as path from 'path';
 
 export const MESH_DELETE_COMMAND = 'aio api-mesh:delete --autoConfirmAction';
+
+/**
+ * Whether an `aio api-mesh` answer says the workspace holds no mesh. The CLI's words, read from
+ * aio-cli-plugin-api-mesh 5.7.3: `delete` exits with "Unable to delete mesh. No mesh found for
+ * Org(…)", `update` with "Unable to update. No mesh found for Org(…)", `get` with "No mesh found".
+ *
+ * @param output - the command's stdout and stderr, together
+ * @returns true when the answer is "no mesh here"
+ */
+export function saysNoMeshFound(output: string): boolean {
+    return /no mesh found/i.test(output);
+}
 
 /**
  * Run a mesh delete from a folder that can hold nothing but the mesh's own: the given

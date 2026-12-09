@@ -143,3 +143,45 @@ describe('IntegrationsGrid — remove anyway', () => {
         expect(getClient().postMessage).not.toHaveBeenCalled();
     });
 });
+
+// A mesh whose delete Adobe refused stops like an integration (AB-99). Its Remove Anyway must
+// reach the removal: the mesh branch treats every other verb as "deploy".
+describe('IntegrationsGrid — remove anyway on the API Mesh card', () => {
+    const MESH_REASON = 'API Mesh was not deleted from the Adobe workspace Stage: the delete did not go through.';
+    function stoppedMesh(): IntegrationCardModel {
+        return {
+            id: 'mesh',
+            isMesh: true,
+            name: 'API Mesh',
+            kindLabel: 'API Mesh',
+            status: 'deployed',
+            statusLabel: 'Removal stopped',
+            dotVariant: 'warning',
+            urlLabel: 'Endpoint',
+            menuActions: ['redeploy', 'remove', 'remove-anyway'],
+            componentId: 'commerce-mesh',
+            canRename: false,
+            removalStopped: MESH_REASON,
+        };
+    }
+
+    it('confirming removes the mesh with force and never deploys it', async () => {
+        const user = setupUser();
+        const onDeployMesh = jest.fn();
+        renderCards([stoppedMesh()], { onDeployMesh });
+        const panel = await openPanel(user, 'API Mesh', 'Removal stopped');
+
+        await user.click(within(panel).getByRole('button', { name: /^remove anyway$/i }));
+        const dialog = removeAnywayDialog();
+        expect(dialog).toHaveTextContent(MESH_REASON);
+        expect(dialog).not.toHaveTextContent('subscriptions in Commerce');
+        await user.click(within(dialog!).getByRole('button', { name: /^remove anyway$/i }));
+
+        expect(onDeployMesh).not.toHaveBeenCalled();
+        expect(getClient().postMessage).toHaveBeenCalledWith('removeAppBuilderComponent', {
+            id: 'commerce-mesh',
+            force: true,
+            progress: 'modal',
+        });
+    });
+});

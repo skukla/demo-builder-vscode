@@ -257,6 +257,7 @@
         "src/features/ai/sessionMcpDetector.ts | new Error( `~/.claude.json is malformed: ${err instanceof Error ? err.message : String(err)}`, )": "ownTemplateRaw",
         "src/features/app-builder/services/appBuilderComponentTeardown.ts | new Error(commandFailure('aio app undeploy', result))": "passedOn",
         "src/features/app-builder/services/appBuilderComponentTeardown.ts | reason = toError(error).message": "rethrowRaw",
+        "src/features/app-builder/services/appBuilderComponentTeardown.ts | new Error(commandFailure(MESH_DELETE_COMMAND, result))": "passedOn",
         "src/features/app-builder/services/appBuilderDeployDispatch.ts | error: result.error ?? MESH_NOT_DEPLOYED": "passedOn",
         "src/features/app-builder/services/appBuilderDeployDispatch.ts | error: explainAdobeAccessFailure(toError(error).message) ?? failureSentence(plain(\"Couldn't read the app's Adobe credentials\"), error)": "rethrowRaw",
         "src/features/app-builder/services/appBuilderDeployDispatch.ts | error: result.error ?? APP_NOT_DEPLOYED": "passedOn",

@@ -198,6 +198,25 @@ describe('IntegrationsSummaryTile', () => {
         expect(screen.getByRole('tooltip')).toHaveTextContent('Removal stopped');
     });
 
+    // A mesh whose delete did not go through stops its removal like an integration (AB-99):
+    // its card says "Removal stopped", so the tile must too.
+    it('reads a stopped mesh removal as amber', () => {
+        const mesh = { ...DEPLOYED, kind: 'mesh' as const, removalStopped: 'API Mesh was not deleted.' };
+
+        render(<IntegrationsSummaryTile hasMesh meshStatus="deployed" appBuilderComponents={{ m: mesh }} />);
+
+        expect(screen.getByTestId('integrations-tile-dot')).toHaveAttribute('data-variant', 'warning');
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Removal stopped');
+    });
+
+    it('ignores a mesh record with no mesh card, as the surface does', () => {
+        const mesh = { ...DEPLOYED, kind: 'mesh' as const, removalStopped: 'API Mesh was not deleted.' };
+
+        render(<IntegrationsSummaryTile appBuilderComponents={{ a: { ...DEPLOYED }, m: mesh }} />);
+
+        expect(screen.queryByTestId('integrations-tile-dot')).toBeNull();
+    });
+
     describe('mesh health folds into the same dot', () => {
         // Without this the mesh could be broken and the dashboard would look
         // healthy — the regression the tile exists to prevent, since the mesh

@@ -35,6 +35,7 @@ import {
 import { catalogEntryFor } from './componentEntry';
 import { releaseWorkspaces } from './componentWorkspace';
 import type { CommerceDetachResult } from './erpDetach';
+import { deleteMeshRemotely, stopOnRefusedMeshDelete } from './meshRemoval';
 import type { RuntimeCleanupSummary } from './runtimeLeftoverCleanup';
 import type { DeclaredRuntime } from './runtimeNamespace';
 import { workspacesHeldBy, workspacesToRelease } from '@/core/state/appBuilderComponentState';
@@ -93,7 +94,10 @@ export async function removeAppBuilderComponent(
     const stopped = await stopIfUnfinished(project, state, cleanup, options, deps);
     if (stopped) return stopped;
 
-    const checked = await undeployAndCheck(project, id, state, deps);
+    // A mesh is not in Runtime: its delete either went through or stops the removal (AB-99).
+    const meshRefusal = state.kind === 'mesh' ? await deleteMeshRemotely(project, id, state, deps) : undefined;
+    if (meshRefusal && !options.force) return stopOnRefusedMeshDelete(project, state, meshRefusal, deps);
+    const checked = state.kind === 'mesh' ? undefined : await undeployAndCheck(project, id, state, deps);
     const runtimeCleanup = checked?.cleanup;
 
     const kept = await keepOrLetWorkspaceTake(
@@ -134,12 +138,14 @@ export async function removeAppBuilderComponent(
     await tidyAfterClear(project, cleared, removedEntry, provided, deps, options);
 
     const after = await removeBoundSystemsAfter(cleared, project, id, systems, deps, options);
-    const raw = [rawOf(cleanup.unfinished), ...released.reasons, ...after.reasons].filter(Boolean).join(' ');
+    const raw = [rawOf(cleanup.unfinished), meshRefusal?.raw, ...released.reasons, ...after.reasons]
+        .filter(Boolean)
+        .join(' ');
     return {
         ...removalResult(
             mergeCleanup(runtimeCleanup, after.runtimeCleanup),
             cleanup.commerceDetach,
-            [...leftBehind(cleanup), ...released.warnings, ...after.warnings],
+            [...leftBehind(cleanup), meshRefusal?.warning, ...released.warnings, ...after.warnings],
         ),
         ...withDeleted([...released.deleted, ...after.workspacesDeleted]),
         ...(raw ? { agentDetail: raw } : {}),
@@ -191,7 +197,7 @@ async function unlistFirst(
  * Undeploy a component and check what Runtime kept. The declared inventory is read BEFORE
  * the undeploy and the local delete — afterwards the config files it attributes by are
  * gone. Trust nothing: `aio app undeploy` exits 0 with packages still deployed (AB-7,
- * measured live). Meshes verify through their own status flow, so they answer undefined.
+ * measured live). Apps only: a mesh is deleted by `deleteMeshRemotely`.
  */
 async function undeployAndCheck(
     project: Project,
@@ -202,16 +208,12 @@ async function undeployAndCheck(
     const recorded = project.componentInstances?.[id]?.path;
     // Only a folder that is there: a recorded one that is gone is no folder at all.
     const componentPath = recorded && (await deps.componentFolderExists(recorded)) ? recorded : undefined;
-    const app = state.kind !== 'mesh';
     const shownName = shownNameOf(project, id, state);
-    // An app is undeployed only from its folder (AB-97). A mesh needs none: its delete is
-    // targeted by the org context and runs from an empty folder when its own is gone.
-    if (app && !componentPath) return notUndeployed(project, id, shownName, deps);
-    const declared =
-        app && componentPath ? await readDeclaredRuntime(componentPath) : NO_DECLARED_RUNTIME;
+    // An app is undeployed only from its folder (AB-97).
+    if (!componentPath) return notUndeployed(project, id, shownName, deps);
+    const declared = await readDeclaredRuntime(componentPath);
     // Read before the local delete too: the extensions map names what the deploy published.
-    const declaredPoints =
-        app && componentPath ? await listDeclaredExtensionPoints(componentPath).catch(() => []) : [];
+    const declaredPoints = await listDeclaredExtensionPoints(componentPath).catch(() => []);
     deps.onProgress?.(OPERATION_STAGES.removing.label, `Undeploying ${shownName}`);
     let undeployFailed = false;
     try {
@@ -226,7 +228,6 @@ async function undeployAndCheck(
             `[AppBuilderComponent Runner] remote teardown warning: ${toError(error).message}`,
         );
     }
-    if (!app) return undefined;
     deps.onProgress?.(
         OPERATION_STAGES.checkingLeftovers.label,
         // Packages, actions, triggers and rules: whatever is still deployed.
@@ -241,8 +242,6 @@ async function undeployAndCheck(
     );
     return withRegistration(checked, registration);
 }
-
-const NO_DECLARED_RUNTIME: DeclaredRuntime = { packages: [], triggers: [], rules: [] };
 
 /** The name a person reads for a component: its own, else its instance's, else its id. */
 function shownNameOf(project: Project, id: string, state: AppBuilderComponentState): string {

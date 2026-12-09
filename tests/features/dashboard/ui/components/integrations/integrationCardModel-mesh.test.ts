@@ -439,3 +439,30 @@ describe('buildIntegrationCards', () => {
         expect(cards[0]).toMatchObject({ id: 'erp-sync', status: 'deploying' });
     });
 });
+
+// A mesh whose delete Adobe refused (AB-99): the card says the removal stopped and why, and
+// offers Remove Anyway, only where Remove itself is offered.
+describe('deriveMeshCard — removal stopped', () => {
+    const REASON = 'API Mesh was not deleted from the Adobe workspace Stage: the delete did not go through.';
+
+    it('shows the stopped removal and offers Remove Anyway', () => {
+        const model = deriveMeshCard(display(), 'deployed', meshEntry({ removalStopped: REASON }), false, 'commerce-mesh');
+
+        expect(model).toMatchObject({ removalStopped: REASON, statusLabel: 'Removal stopped', message: REASON });
+        expect(model.menuActions).toContain('remove-anyway');
+    });
+
+    it('offers nothing while an operation is in flight', () => {
+        const model = deriveMeshCard(display(), 'deployed', meshEntry({ removalStopped: REASON }), true, 'commerce-mesh');
+
+        expect(model.removalStopped).toBeUndefined();
+        expect(model.menuActions).toStrictEqual([]);
+    });
+
+    it('a mesh with no stopped removal reads as before', () => {
+        const model = deriveMeshCard(display(), 'deployed', meshEntry(), false, 'commerce-mesh');
+
+        expect(model.removalStopped).toBeUndefined();
+        expect(model.menuActions).not.toContain('remove-anyway');
+    });
+});

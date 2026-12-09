@@ -173,6 +173,11 @@ export function IntegrationsGrid({
                 setPendingRemoveId(model.componentId ?? model.id);
                 return;
             }
+            // Same reason: a mesh whose delete Adobe refused offers Remove Anyway (AB-99).
+            if (action === 'remove-anyway') {
+                openRemoveAnyway(model);
+                return;
+            }
             if (model.isMesh && action === 'update' && model.hasNewerCode && model.componentId) {
                 operations.run(model.componentId, model.name, action);
                 return;
@@ -195,10 +200,6 @@ export function IntegrationsGrid({
             }
             if (action === 'reinstall') {
                 openReinstall(model);
-                return;
-            }
-            if (action === 'remove-anyway') {
-                openRemoveAnyway(model);
                 return;
             }
             if (action === 'add-erp') {

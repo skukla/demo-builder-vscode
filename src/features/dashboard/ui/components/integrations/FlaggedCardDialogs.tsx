@@ -94,7 +94,10 @@ function RemoveAnywayDialog({ dialog, onRun }: { dialog: FlaggedCardDialog; onRu
             onClose={dialog.close}
         >
             {dialog.pending?.removalStopped}
-            <>Removing anyway undeploys <strong>{name}</strong> and leaves the subscriptions in Commerce.</>
+            {/* A mesh has no Commerce subscriptions; its reason already says what stays (AB-99). */}
+            {!dialog.pending?.isMesh && (
+                <>Removing anyway undeploys <strong>{name}</strong> and leaves the subscriptions in Commerce.</>
+            )}
         </ConfirmActionDialog>
     );
 }
