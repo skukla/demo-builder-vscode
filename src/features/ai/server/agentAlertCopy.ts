@@ -179,6 +179,20 @@ function addedLines(args: unknown): PlainText | undefined {
 const addedWithDataLines = (args: unknown): PlainText | undefined =>
     (args as { removeData?: unknown } | null | undefined)?.removeData === true ? addedLines(args) : undefined;
 
+/**
+ * The files an `apply_updates` `replaceLocalChanges` replaces in the copy on this computer, each by
+ * name (EDS-130): the user's yes must name them, as the Updates window's question does.
+ */
+function replacedFilesLines(args: unknown): PlainText | undefined {
+    const files = (args as { replaceLocalChanges?: unknown } | null | undefined)?.replaceLocalChanges;
+    if (!Array.isArray(files) || files.length === 0) return undefined;
+    const names = files.filter((file): file is string => typeof file === 'string').map(plainName);
+    return plainLines([
+        plain("This call only replaces these files in the storefront's copy on this computer with GitHub's version, losing the changes made to them here:"),
+        ...names,
+    ]);
+}
+
 /** What a file load's Replace (`update`) or Keep Both (`saveAs`) does, in one sentence; nothing for a plain add. */
 function fileLoadChoiceLine(args: unknown): PlainText | undefined {
     const call = (args ?? {}) as { update?: unknown; saveAs?: unknown };
@@ -340,6 +354,7 @@ export const AGENT_ALERT_COPY: Record<string, AgentAlertCopy> = {
         consequence:
             plain("Rewrites the storefront's code, replaces library blocks and brand files you haven't changed, and redeploys components and integrations to their newer versions; with onClash reset, files that clash with your own edits are replaced."),
         target: [],
+        describe: replacedFilesLines,
         // Not repeatable on one approval: it rewrites code, and the conflict reset
         // discards the user's own edits (EDS-51).
         sessionGrant: false,

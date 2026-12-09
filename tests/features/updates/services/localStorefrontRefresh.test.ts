@@ -15,7 +15,13 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { refreshLocalStorefront, refreshLocalStorefronts } from '@/features/updates/services/localStorefrontRefresh';
+import {
+    checkLocalStorefront,
+    refreshLocalStorefront,
+    refreshLocalStorefronts,
+    replaceLocalChanges,
+} from '@/features/updates/services/localStorefrontRefresh';
+import { checkProjectLocalCopy, replaceProjectLocalChanges } from '@/features/updates/services/localCopyReplace';
 import type { GitStep } from '@/features/updates/services/templateMergeBase';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { Project } from '@/types/base';
@@ -136,6 +142,8 @@ describe('refreshLocalStorefront', () => {
             reason: 'it has a local change GitHub does not have (blocks/header/header.js)',
             // The SC's row names no file (owner, 2026-10-24); the log and the agent keep it.
             plain: 'it has a local change GitHub does not have',
+            // What Replace Changed Files would replace, after the SC's yes (EDS-130).
+            files: ['blocks/header/header.js'],
         });
 
         expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(head);
@@ -145,11 +153,31 @@ describe('refreshLocalStorefront', () => {
     it('drops nothing when any one change is not on GitHub, even if another is', async () => {
         commitOnGitHub({ 'config.json': '{"v":2}\n' }, 'chore: sync config.json');
         write(fx.local, 'config.json', '{"v":2}\n');
-        write(fx.local, 'notes.txt', 'only here\n');
+        write(fx.local, 'blocks/header/header.js', 'only here\n');
 
         await expect(refreshLocalStorefront(runInLocal, request())).resolves.toMatchObject({ kind: 'left' });
 
         expect(fs.readFileSync(path.join(fx.local, 'config.json'), 'utf8')).toBe('{"v":2}\n');
+        expect(fs.readFileSync(path.join(fx.local, 'blocks/header/header.js'), 'utf8')).toBe('only here\n');
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('names every changed file GitHub does not have, not just the first', async () => {
+        commitOnGitHub({ 'head.html': '<meta github>\n' }, 'chore: add head.html');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+        write(fx.local, 'head.html', '<meta local>\n');
+
+        const outcome = await refreshLocalStorefront(runInLocal, request());
+
+        expect(outcome).toMatchObject({ kind: 'left', files: ['blocks/header/header.js', 'head.html'] });
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('keeps a new file GitHub does not have, and refreshes around it', async () => {
+        const to = commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        // A file only on this computer: the fast-forward cannot touch it, so it blocks nothing.
+        write(fx.local, 'notes.txt', 'only here\n');
+
+        await expect(refreshLocalStorefront(runInLocal, request())).resolves.toMatchObject({ kind: 'refreshed', to });
+
         expect(fs.readFileSync(path.join(fx.local, 'notes.txt'), 'utf8')).toBe('only here\n');
     }, REAL_GIT_TIMEOUT_MS);
 
@@ -178,6 +206,29 @@ describe('refreshLocalStorefront', () => {
         });
     }, REAL_GIT_TIMEOUT_MS);
 
+    it('answers the outcome of a refresh it does not run, when the check finds a change', async () => {
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        const head = git(fx.local, 'rev-parse', 'HEAD');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+
+        await expect(checkLocalStorefront(runInLocal, request())).resolves.toMatchObject({
+            kind: 'left',
+            files: ['blocks/header/header.js'],
+        });
+
+        expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(head);
+        expect(fs.readFileSync(path.join(fx.local, 'blocks/header/header.js'), 'utf8')).toBe('an edit only here\n');
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('checks a clean copy behind GitHub without moving it', async () => {
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        const head = git(fx.local, 'rev-parse', 'HEAD');
+
+        await expect(checkLocalStorefront(runInLocal, request())).resolves.toBeUndefined();
+
+        expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(head);
+    }, REAL_GIT_TIMEOUT_MS);
+
     it('never writes the fetch URL into the copy\'s git config', async () => {
         commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
 
@@ -188,6 +239,53 @@ describe('refreshLocalStorefront', () => {
         expect(config).not.toContain(request().remoteUrl);
         // ...and, as a control that this reads the right file, the clone's own origin is.
         expect(config).toContain(fx.bare);
+    }, REAL_GIT_TIMEOUT_MS);
+});
+
+describe('replaceLocalChanges (Replace Changed Files, after the SC said yes)', () => {
+    it("replaces the changed files with GitHub's version, then refreshes the copy", async () => {
+        const to = commitOnGitHub({ 'head.html': '<meta github>\n' }, 'chore: add head.html');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+        write(fx.local, 'head.html', '<meta local>\n');
+
+        const outcome = await replaceLocalChanges(runInLocal, request(), ['blocks/header/header.js', 'head.html']);
+
+        expect(outcome).toMatchObject({ kind: 'refreshed', to });
+        expect(fs.readFileSync(path.join(fx.local, 'blocks/header/header.js'), 'utf8')).toBe('header 1\n');
+        expect(fs.readFileSync(path.join(fx.local, 'head.html'), 'utf8')).toBe('<meta github>\n');
+        expect(git(fx.local, 'status', '--porcelain')).toBe('');
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('touches no file the SC was not asked about', async () => {
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+        write(fx.local, 'config.json', '{"mine":true}\n');
+
+        const outcome = await replaceLocalChanges(runInLocal, request(), ['blocks/header/header.js']);
+
+        expect(outcome).toMatchObject({ kind: 'left', files: ['config.json'] });
+        expect(fs.readFileSync(path.join(fx.local, 'config.json'), 'utf8')).toBe('{"mine":true}\n');
+        expect(fs.readFileSync(path.join(fx.local, 'blocks/header/header.js'), 'utf8')).toBe('header 1\n');
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('keeps a new file GitHub has no version of, even when named: there is nothing to replace it with', async () => {
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        write(fx.local, 'blocks/mine/mine.js', 'only here\n');
+        git(fx.local, 'add', 'blocks/mine/mine.js');
+
+        const outcome = await replaceLocalChanges(runInLocal, request(), ['blocks/mine/mine.js']);
+
+        expect(outcome).toMatchObject({ kind: 'left', files: ['blocks/mine/mine.js'] });
+        expect(fs.readFileSync(path.join(fx.local, 'blocks/mine/mine.js'), 'utf8')).toBe('only here\n');
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('refreshes a copy whose change is already gone, replacing nothing', async () => {
+        const to = commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+
+        await expect(replaceLocalChanges(runInLocal, request(), ['blocks/header/header.js'])).resolves.toMatchObject({
+            kind: 'refreshed',
+            to,
+        });
     }, REAL_GIT_TIMEOUT_MS);
 });
 
@@ -249,6 +347,24 @@ describe('refreshLocalStorefronts (after an update)', () => {
         ]);
     }, REAL_GIT_TIMEOUT_MS);
 
+    it('tells a copy left as it is as done, with a quiet note and the changed files (EDS-130)', async () => {
+        mockGetToken.mockResolvedValue({ token: 'gh-token' });
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+        const project = storefrontProject(fx.local);
+        const onCopy = jest.fn();
+
+        await refreshLocalStorefronts([project], updateContext(), undefined, onCopy);
+
+        expect(onCopy).toHaveBeenLastCalledWith(project, {
+            state: 'done',
+            note:
+                "The storefront's copy on this computer was not refreshed because a file there was changed. " +
+                'The storefront itself is updated.',
+            changedFiles: ['blocks/header/header.js'],
+        });
+    }, REAL_GIT_TIMEOUT_MS);
+
     it('runs nothing without a GitHub token', async () => {
         mockGetToken.mockResolvedValue(undefined);
         const ctx = updateContext();
@@ -278,8 +394,62 @@ describe('refreshLocalStorefronts (after an update)', () => {
 
         expect(ctx.logger.warn).toHaveBeenCalled();
         expect(onCopy).toHaveBeenLastCalledWith(expect.anything(), {
-            state: 'skipped',
-            message: "Not brought up to date. Demo Builder couldn't tell what went wrong.",
+            state: 'done',
+            note:
+                "The storefront's copy on this computer was not refreshed. Demo Builder couldn't tell what went wrong. " +
+                'The storefront itself is updated.',
         });
     });
+});
+
+// The one path the Updates window's button and the agent's replaceLocalChanges take (EDS-130).
+describe('replaceProjectLocalChanges (after asking)', () => {
+    beforeEach(() => mockGetToken.mockResolvedValue({ token: 'gh-token' }));
+
+    it('asks with the changed files, and replaces only what the answer names', async () => {
+        const to = commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+        const ask = jest.fn(async () => ['blocks/header/header.js', 'not/asked/about.js']);
+
+        const answer = await replaceProjectLocalChanges(storefrontProject(fx.local), updateContext(), ask);
+
+        expect(ask).toHaveBeenCalledWith(['blocks/header/header.js']);
+        expect(answer).toEqual({ kind: 'replaced', outcome: { state: 'done' } });
+        expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(to);
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('changes nothing on a no', async () => {
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        const head = git(fx.local, 'rev-parse', 'HEAD');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+
+        const answer = await replaceProjectLocalChanges(storefrontProject(fx.local), updateContext(), async () => []);
+
+        expect(answer).toEqual({ kind: 'declined', files: ['blocks/header/header.js'] });
+        expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(head);
+        expect(fs.readFileSync(path.join(fx.local, 'blocks/header/header.js'), 'utf8')).toBe('an edit only here\n');
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('asks nothing when no file is changed, and refreshes as the update would have', async () => {
+        const to = commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        const ask = jest.fn(async () => []);
+
+        const answer = await replaceProjectLocalChanges(storefrontProject(fx.local), updateContext(), ask);
+
+        expect(ask).not.toHaveBeenCalled();
+        expect(answer).toEqual({ kind: 'nothingToReplace', outcome: { state: 'done' } });
+        expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(to);
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('checks without changing anything', async () => {
+        commitOnGitHub({ 'scripts/scripts.js': 'vendored\n' }, 'chore: vendor a snippet');
+        const head = git(fx.local, 'rev-parse', 'HEAD');
+        write(fx.local, 'blocks/header/header.js', 'an edit only here\n');
+
+        await expect(checkProjectLocalCopy(storefrontProject(fx.local), updateContext())).resolves.toMatchObject({
+            state: 'done',
+            changedFiles: ['blocks/header/header.js'],
+        });
+        expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(head);
+    }, REAL_GIT_TIMEOUT_MS);
 });

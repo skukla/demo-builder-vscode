@@ -74,13 +74,14 @@ token writes. Details below.
 | 28 | Pin project | `setProjectPinned` | no | button and descriptor | One door | |
 | 29 | Export project settings | `exportProjectSettings` | no | agent descriptor only | One door | |
 | 30 | VS Code settings writes | `getConfiguration().update` | negative pin | four single-site actions | One door each | |
+| 31 | Replace changed files in the local storefront copy (added 2026-12-09, EDS-130) | `replaceProjectLocalChanges` (`localCopyReplace.ts`) | doors | button `localCopyReplaceHandler.ts`; agent `apply_updates` `replaceLocalChanges` via `applyUpdatesLocalCopy.ts` | Same policy | The button asks the SC in a dialog naming the files; the agent names the files and passes confirm:true, and VS Code asks the user first unless they turned agent confirmations off (as for apply updates, row 21). Both replace only named files that are still changed |
 
 Not traced (named so the gap is visible): edit project (wizard edit vs `configure_project`),
 export or import demo bundle (EDS-72 just landed), copy project, ERP actions, block-library
 promote and remove, add or forget an added demo.
 
-Counts: 30 actions. 11 one door (13, 18, 19, 24 to 30). 5 same policy (3, 6, 20, 21, and
-row 19's doors). 14 drift: 13 verified (2, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 17, 23) plus
+Counts: 31 actions (row 31 added after the audit). 11 one door (13, 18, 19, 24 to 30). 6 same
+policy (3, 6, 20, 21, 31, and row 19's doors). 14 drift: 13 verified (2, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 17, 23) plus
 sign-in (1). 3 leads (16, 22, and the stale mesh-delete door label in 11). Row 19 is
 counted once, under one door.
 

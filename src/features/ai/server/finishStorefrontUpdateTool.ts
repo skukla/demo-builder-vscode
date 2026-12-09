@@ -28,13 +28,12 @@ import { z } from 'zod';
 import { NOT_FIXED_YET } from './agentOutcome';
 import { asText } from './mcpToolResult';
 import type { McpToolServer } from './mcpToolServer';
-import { ServiceLocator } from '@/core/di/serviceLocator';
 import { plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { projectByName } from '@/core/utils/projectByName';
 import { tellFixEnded } from '@/features/updates/handlers/fixEndedNotice';
+import { updateContextOf } from '@/features/updates/handlers/handlerUpdateContext';
 import { finishClash, leaveClash, previewClash } from '@/features/updates/services/pendingClashFinish';
 import { createFinishDeps } from '@/features/updates/services/pendingClashFinishDeps';
-import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
 
@@ -43,16 +42,6 @@ async function projectNamed(ctx: HandlerContext, asked: string): Promise<Project
     if ('said' in found) return found;
     const project = await ctx.stateManager.loadProjectFromPath(found.project.path);
     return project ?? { said: plainLine`The project "${plainName(asked)}" could not be opened.` };
-}
-
-function updateContextOf(ctx: HandlerContext): UpdateContext {
-    return {
-        secrets: ctx.context.secrets,
-        extensionPath: ctx.context.extensionPath,
-        stateManager: ctx.stateManager,
-        logger: ctx.logger,
-        commandManager: ServiceLocator.getCommandExecutor(),
-    };
 }
 
 /**

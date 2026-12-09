@@ -37,6 +37,8 @@ import type {
     FixUpdateWithAiRequest,
     PendingUpdateRow,
     RecheckUpdatesResponse,
+    ReplaceLocalChangesRequest,
+    ReplaceLocalChangesResponse,
     ShowUpdatesPayload,
     TakeUpdatesRequestResponse,
     UpdateRowStatus,
@@ -82,6 +84,13 @@ export interface RowFixControls {
     retry: (id: string) => void;
     fixWithAi: (id: string) => void;
     checkAgain: (id: string) => void;
+    /**
+     * Replace Changed Files under an update whose local copy was left as it is (EDS-130): the
+     * extension asks first, naming the files. Keyed by the project's path.
+     */
+    replaceLocalChanges: (projectPath: string) => void;
+    /** The projects whose Replace Changed Files is waiting on the SC's answer or the refresh. */
+    replacing: ReadonlySet<string>;
 }
 
 export interface UpdatesModalControls {
@@ -115,6 +124,7 @@ const CLOSED: UpdatesView = { phase: 'closed' };
 const NO_STATUSES: RowStatuses = {};
 const NO_FIXES: Readonly<Record<string, RowFix>> = {};
 const NO_FIX: RowFix = { retries: 0, withAi: false, checking: false };
+const NO_REPLACING: ReadonlySet<string> = new Set();
 
 /** Whether the run has ended, either way. */
 function hasEnded(progress: OperationProgressPayload | null): boolean {
@@ -251,7 +261,27 @@ export function useUpdatesModal(onApplied: () => void): UpdatesModalControls {
         },
         [fixRow],
     );
-    const rowFix = useMemo(() => ({ fixes, retry, fixWithAi, checkAgain }), [fixes, retry, fixWithAi, checkAgain]);
+    // Replace Changed Files: the question and the refresh are the extension's; the button waits.
+    const [replacing, setReplacing] = useState<ReadonlySet<string>>(NO_REPLACING);
+    const replaceLocalChanges = useCallback((projectPath: string) => {
+        const mark = (on: boolean) =>
+            setReplacing((previous) => {
+                const next = new Set(previous);
+                if (on) next.add(projectPath);
+                else next.delete(projectPath);
+                return next;
+            });
+        mark(true);
+        const request: ReplaceLocalChangesRequest = { projectPath };
+        webviewClient.request<ReplaceLocalChangesResponse>('replaceLocalChanges', request).then(
+            () => mark(false),
+            () => mark(false),
+        );
+    }, []);
+    const rowFix = useMemo(
+        () => ({ fixes, retry, fixWithAi, checkAgain, replaceLocalChanges, replacing }),
+        [fixes, retry, fixWithAi, checkAgain, replaceLocalChanges, replacing],
+    );
 
     const back = useCallback(() => {
         setRechecking(true);

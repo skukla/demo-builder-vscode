@@ -404,6 +404,21 @@
                 }
             }
         },
+        "replace-local-changes": {
+            "auditRow": 31,
+            "entry": "\\breplaceProjectLocalChanges\\(",
+            "spine": ["features/updates/services/localCopyReplace.ts"],
+            "doors": {
+                "features/updates/handlers/localCopyReplaceHandler.ts": {
+                    "verdict": "same-policy",
+                    "reason": "The Updates window's Replace Changed Files button; asks the SC in a dialog naming the files."
+                },
+                "features/ai/server/applyUpdatesLocalCopy.ts": {
+                    "verdict": "same-policy",
+                    "reason": "The agent's apply_updates replaceLocalChanges; names the files and needs confirm:true. VS Code asks the user first unless they turned agent confirmations off; the tool description tells the agent to pass it only when the user agreed."
+                }
+            }
+        },
         "sync-storefront": {
             "auditRow": 22,
             "entry": "\\bsyncAndPublish\\(",

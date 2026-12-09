@@ -35,6 +35,7 @@ import { describeLibraryUpdate } from '@/features/updates/services/blockLibraryP
 import { ComponentUpdater } from '@/features/updates/services/componentUpdater';
 import { ForkSyncService } from '@/features/updates/services/forkSyncService';
 import { applyIntegrationUpdates } from '@/features/updates/services/integrationUpdates';
+import type { LocalCopyOutcome } from '@/features/updates/services/localCopyNote';
 import { hasLocalCopy, refreshLocalStorefronts } from '@/features/updates/services/localStorefrontRefresh';
 import { eachItem, watchingDone, type DescribeItem, type ItemObserver } from '@/features/updates/services/updateApplyEach';
 import { applyFinish } from '@/features/updates/services/updateApplyFinish';
@@ -47,7 +48,6 @@ import {
     recordFailure,
     type ApplyUpdatesResult,
     type CategoryResult,
-    type ItemOutcome,
 } from '@/features/updates/services/updateApplyResult';
 import {
     applyBoilerplate,
@@ -76,8 +76,8 @@ export interface ApplyUpdatesOptions {
     onItem?: ItemObserver;
     /** Project paths, first to last: the order the Updates modal lists them in. */
     projectOrder?: readonly string[];
-    /** Told as each project's local copy starts and ends being brought up to GitHub. */
-    onLocalCopy?: (project: Project, outcome: ItemOutcome) => void;
+    /** Told as each project's local copy starts and ends (a copy left as it is: done, with a note). */
+    onLocalCopy?: (project: Project, outcome: LocalCopyOutcome) => void;
     /**
      * Told as a project starts when its local copy will be brought up to GitHub after its
      * updates, so the window counts that step from the first ("Step 1/3", owner 2026-11-19).

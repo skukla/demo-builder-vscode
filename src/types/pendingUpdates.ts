@@ -86,6 +86,11 @@ export interface UpdateRowStatus {
     message?: PlainText;
     /** Failed: whether a retry can help (nothing answered, a busy server); else Fix with AI at once. */
     retryable?: boolean;
+    /**
+     * A local copy step left as it is because files there were changed: those files, so the row can
+     * offer Replace Changed Files (EDS-130). The row itself names none; the question before it does.
+     */
+    changedFiles?: string[];
 }
 
 /**
@@ -112,6 +117,22 @@ export interface ApplyUpdatesResponse {
      * then offers "Back to updates". A ticked row that did not apply is not counted.
      */
     remaining?: number;
+}
+
+/**
+ * `replaceLocalChanges` — Replace Changed Files under an update (EDS-130): asks the SC first, naming
+ * the files, then replaces them in the project's local copy with GitHub's version and refreshes it.
+ */
+export interface ReplaceLocalChangesRequest {
+    /** The project, as its panel is keyed. */
+    projectPath: string;
+}
+
+/** `replaceLocalChanges`'s answer: whether the SC said yes; the step's new status was pushed. */
+export interface ReplaceLocalChangesResponse {
+    success: boolean;
+    error?: PlainText;
+    data?: { replaced: boolean };
 }
 
 /** `fixUpdateWithAi` — open the SC's AI on an update the run could not apply, by its row id. */
