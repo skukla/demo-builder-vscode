@@ -976,7 +976,7 @@ making anything, because no workspace was selected.
 
 #### 14.5 One prompt list for every project (AI-85)
 
-Reached: steps 1 to 3 of 6 done, 2026-12-04, with W7 fixed. With no project open the list holds the saved prompts only: "Draft Block Examples" comes with an open storefront project (step 5).
+With no project open the list holds the saved prompts only: "Draft Block Examples" comes with an open storefront project (step 5).
 
 **Seen by the agent 2026-12-04:** after the update, a prompt saved in one project was in the list of
 another, once, and gone from the project's file.
@@ -993,7 +993,9 @@ them pinned. Before the update, note the prompts in each project.
 5. Open a storefront project. Expect "Draft Block Examples" in the list, and not with a headless project.
 6. Run **Export Project Settings** on a project and open the file. Expect no prompts in it.
 
-**Result:**
+**Result:** Passed by the owner, 2026-12-08. Step 5's headless half not tested (no headless project on
+the machine). Found on the way: the Prompts button showed a quick pick instead of the library; the owner
+asked for the library, fixed and merged the same day (`9305ac32f`).
 
 ## 15. Pop-up links on B2B storefronts (EDS-93)
 
@@ -1072,6 +1074,11 @@ Builder's tools are simply there. Nothing to turn on, no question asked (owner, 
 Needs a project. Look only, no cloud calls. Before starting, delete the `demo-builder` entry from
 `~/.copilot/mcp-config.json` and `~/.claude.json` by hand, keeping everything else.
 
+**Result:** Passed by the owner, 2026-12-08, except step 2 (skipped by the owner, not tested). Step 1:
+entry removed from Copilot's file by the agent, re-added on reload, no question. Step 3: Diagnostics
+line, no Turn On/Off commands. Step 4: Copilot's file untouched by a reload. Step 5: the uninstall
+script removed only Demo Builder's entry from both files (6 and 9 others kept); a reload put it back.
+
 1. Install the release and reload. Expect no question about AI tools. Expect `demo-builder` back in
    both files, pointing at this version's `dist/mcp-proxy.js`, and every other entry still there.
 2. Open a second VS Code window on a folder that is not a Demo Builder project. Start a new Copilot
@@ -1099,6 +1106,12 @@ not the chat.
 3. On a headless project, ask it to start the demo, then to stop it. Each ends with "done" once the
    demo is up, or down.
 4. With updates waiting, ask it what updates there are. The window says nothing about applying them.
+
+**Result so far (2026-12-08):** step 1 passed in substance: no "done" and no question about creating a
+project; the window could not be put in the "no project open" state, so the failure named the current
+project instead. Step 2 is waiting on a throwaway project (the first try found that Require Agent
+Consent was off, and the delete went through unasked; consent is now on). Step 3 not yet run. Step 4
+passed by the owner.
 
 ### 14.8 Deleting a project whose integration folder is gone (AB-97, AB-98)
 
@@ -1145,6 +1158,11 @@ replaced; (c) 7 of the 72 rows answer 404 on the live site (`/fr/`, `/customer/a
 `/customer/account/confirm/`, `/customer/company/accept-invitation/`, `/sales/guest/view/`,
 `/sales/order/view/`, `/docs/library/blocks/metadata`). Every other row is at this site's address.
 After reset_project the sitemap is identical, the same 72 rows with the same three faults.
+
+Reached: step 3 of 4. Throwaway "Delete Test 1208" (Starter, Edge Delivery + ACCS) created 2026-12-08 by
+the agent; it is also the project for 14.7 step 2 and 17.2. Checked by the agent at the owner's request:
+`/sitemap.json` has 70 rows, no French row, every address on this site (images included), and all 70
+paths answer 200 (control: a made-up path answers 404). The three faults of 2026-12-07 are gone.
 
 **Result:**
 
