@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: [EDS-130]
 value: high
-status: backlog
+status: built
 ---
 
 # An agent's push brings the local copy up to GitHub first

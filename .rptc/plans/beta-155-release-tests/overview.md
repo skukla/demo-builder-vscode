@@ -1109,3 +1109,48 @@ such as `scripts/aem.js` and leave the change uncommitted.
    GitHub.
 
 **Result:**
+
+## 22. An agent's push keeps Demo Builder's fixes (EDS-131)
+
+Added 2026-12-09 from an SC's report. An `npm install` in the storefront's local copy puts Adobe's
+original files back over Demo Builder's fixes. Before this fix, an agent's next push could send those
+originals to GitHub and take a fix off the live site. Now every push first brings the local copy up to
+GitHub and puts an undone fix back; anything else in the way stops the push and names the file.
+
+Use case: an SC who ran `npm install` in their storefront asks an agent to change the storefront, and
+needs the change to go live without losing a Demo Builder fix.
+
+Starting state: a storefront project whose local copy matches GitHub (`git status` clean). In a
+terminal in that copy, run `npm install`, then `git status`. It should list
+`scripts/__dropins__/tools/lib/aem/assets.js` as changed. If nothing changed, say so: tests 22.1 to
+22.3 then cannot run as written.
+
+### 22.1 Sync Storefront puts the fix back
+
+1. On the project's dashboard, press Sync Storefront.
+2. Expect: "Storefront is already up to date — nothing to commit. Demo Builder put its fix back in
+   scripts/__dropins__/tools/lib/aem/assets.js: the local copy had Adobe's original file again, which an
+   npm install does. Nothing anyone wrote was changed." Then `git status` in the copy is clean.
+
+**Result:**
+
+### 22.2 An agent's edit lands with the fix kept
+
+1. Run `npm install` in the copy again.
+2. Ask the project's agent to make a small visible change to one block's CSS and push it.
+3. Expect the change on the live site, and on GitHub `scripts/__dropins__/tools/lib/aem/assets.js` still
+   matches the version before `npm install` (no change to it in the new commit).
+
+**Result:**
+
+### 22.3 A hand-edited fixed file stops the push
+
+1. Run `npm install` in the copy again, then add a comment line to
+   `scripts/__dropins__/tools/lib/aem/assets.js`.
+2. Ask the agent to sync the storefront.
+3. Expect it to report: "Nothing was pushed: scripts/__dropins__/tools/lib/aem/assets.js in the local
+   copy is missing a Demo Builder fix and has other changes too. …" and the file still holds your
+   comment.
+4. Clean up: `git checkout -- scripts/__dropins__/tools/lib/aem/assets.js`.
+
+**Result:**

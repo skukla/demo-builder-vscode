@@ -386,7 +386,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-128` | fix | [Targeted-block fragments are not followed by the content copy](2026-12-08-targeted-block-fragments-not-followed.md) | — | low | backlog |
 | `EDS-129` | fix | [Template update: say who GitHub refused, and check before starting](2026-12-09-template-update-push-refused-says-why.md) | — | med | built |
 | `EDS-130` | fix | [An update that worked shows green; the local copy gets a quiet note](2026-12-09-update-local-copy-note-not-warning.md) | — | med | built |
-| `EDS-131` | fix | [An agent's push brings the local copy up to GitHub first](2026-12-09-agent-push-repairs-local-copy-first.md) | EDS-130 | high | backlog |
+| `EDS-131` | fix | [An agent's push brings the local copy up to GitHub first](2026-12-09-agent-push-repairs-local-copy-first.md) | EDS-130 | high | built |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (145)
