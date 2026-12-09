@@ -11,7 +11,9 @@
  * (DI-43, owner 2026-12-09): that record lists all the store had before the datapack of each type the
  * run that left it ran, so a row of such a type it does not list came after, and is the SC's. A save
  * takes such a row into the new version and leaves it off the record; installing that save again leaves it off too, so it stays the SC's
- * addition, and an uninstall asks about it (DI-40) rather than leave it as the store's.
+ * addition, and an uninstall asks about it (DI-40) rather than leave it as the store's. A record started
+ * before every install path listed what the store had (`LISTED_WHOLE_SINCE`) is not trusted to: a row it
+ * does not list may be one the store had, and a found row is the store's, as before (owner 2026-12-09).
  *
  * @module features/data-installer/services/demoBuilderEngine/adoptedObjects
  */
@@ -88,13 +90,31 @@ export const adoptedRow = (kind: string, id: string, key: string): CreatedObject
 });
 
 /**
- * The data types a record a finished install or a save left lists whole (DI-43): those it holds a hashed
- * row of (`recordFingerprints`, `rebaseRecord`), so the run that hashed them found what the store had of
- * that type before. An install that stopped part way hashed nothing, and one that ran only some types
- * hashed only those: a type it never ran is still found as the store's.
+ * When a record's list of what the store had became whole (DI-43): commit 6cda64598 (2026-11-16, walk
+ * F190) made every install path record a row the store already had, after 56691313e did it for
+ * categories and products (F187) minutes before; the first release holding both is v1.0.0-beta.153,
+ * tagged 2026-11-20T22:31:53Z. A record started before that, by beta.152 (2026-10-29) or a build of its
+ * time, is hashed but lists none of what the store had. The release, not the commit, so a record from a
+ * build of the days between is not read as whole. The record keeps no build, only its date: an older
+ * build still run after the release dates its record after it, and that record is read as whole. A
+ * record keeps the date it was started across reinstalls and saves, so one started before stays on the
+ * old rule: a found row is the store's.
  */
-export function kindsListedWhole(created: readonly CreatedObject[]): ReadonlySet<string> {
-    return new Set(created.filter((o) => o.fingerprint !== undefined).map((o) => o.kind));
+const LISTED_WHOLE_SINCE = Date.parse('2026-11-20T22:31:53Z');
+
+/**
+ * The data types a record a finished install or a save left lists whole (DI-43): those it holds a hashed
+ * row of that the engine made (`recordFingerprints`, `rebaseRecord`), so the install that made it found
+ * what the store had of that type before. An install that stopped part way hashed nothing, and one that
+ * ran only some types hashed only those: a type it never ran is still found as the store's. A type with
+ * only rows the store had is not listed whole: Create's record lists only the SC's picks, and its save
+ * pulled in more of the store's (a picked product's categories, its attribute set) that it does not
+ * list. None for a record started before `LISTED_WHOLE_SINCE`, or whose date does not read.
+ */
+export function kindsListedWhole(record: { created: readonly CreatedObject[]; startedAt?: string }): ReadonlySet<string> {
+    const started = Date.parse(record.startedAt ?? '');
+    if (!(started >= LISTED_WHOLE_SINCE)) return new Set();
+    return new Set(record.created.filter((o) => o.fingerprint !== undefined && !o.adopted).map((o) => o.kind));
 }
 
 /**

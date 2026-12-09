@@ -11,7 +11,7 @@
 import { PROJECT } from './demoBuilderEngine.testUtils';
 import { engineDemo, holdings } from './engineDemo.testUtils';
 import { B2B_ROWS } from './packCycle.testUtils';
-import { writeInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
+import { readInstallRecord, writeInstallRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecord';
 
 const rack = (sku: string, categoryId: number) => ({
     product: {
@@ -74,6 +74,124 @@ describe('added by hand, saved, installed again, uninstalled', () => {
         expect(done.note ?? '').not.toMatch(/had before the datapack/u);
         expect(holdings(d.store)).toEqual(before);
         expect(await d.record('mine')).toBeUndefined();
+    });
+});
+
+describe('a record written before every type was listed whole (before beta.153)', () => {
+    /** The save's record, dated as a build before beta.153 would have dated it. */
+    async function savedOn(startedAt: string) {
+        const { d } = await club();
+        await addByHand(d);
+        await d.save('club', 'mine');
+        const record = await d.record('mine');
+        if (!record) throw new Error('no record');
+        await writeInstallRecord(d.files, PROJECT, { ...record, startedAt });
+        return d;
+    }
+
+    it.each([
+        ['dated before beta.153', '2026-11-10T15:00:00.000Z'],
+        ['with no date that reads', 'not a date'],
+    ])("counts what a reinstall finds as the store's, %s", async (_case, startedAt) => {
+        const d = await savedOn(startedAt);
+
+        const again = await d.install('mine');
+
+        expect(again.failed).toBeUndefined();
+        expect(again.note).toMatch(/already in your store/u);
+        const created = (await d.record('mine'))?.created ?? [];
+        expect(created.find((o) => o.id === 'sc-corner')?.adopted).toBe(true);
+        expect((await d.ask('mine')).shown).toStrictEqual([]);
+    });
+
+    it('is not used for a record dated after beta.153 (the control)', async () => {
+        const d = await savedOn('2026-11-25T15:00:00.000Z');
+
+        const again = await d.install('mine');
+
+        expect(again.note ?? '').not.toMatch(/already in your store/u);
+    });
+});
+
+describe('a datapack Create made, installed again', () => {
+    it("keeps the parent category the save pulled in as the store's", async () => {
+        const d = engineDemo({});
+        const root = d.categoryId('Default Category');
+        const parent = await d.make('categories', { category: { name: 'Shelf', parent_id: root, is_active: true } });
+        const picked = await d.make('categories', { category: { name: 'Picked', parent_id: parent, is_active: true } });
+        const before = holdings(d.store);
+        await d.create('mine', { categories: [String(picked)] });
+        // The control: the save pulled the parent in, and its record lists only the pick.
+        expect((await d.record('mine'))?.created.map((o) => o.id)).toEqual([String(picked)]);
+        expect(JSON.stringify(d.packs.mine)).toContain('Shelf');
+
+        const again = await d.install('mine');
+
+        expect(again.failed).toBeUndefined();
+        const created = (await d.record('mine'))?.created ?? [];
+        expect(created.find((o) => o.id === String(parent))?.adopted).toBe(true);
+        expect((await d.ask('mine')).shown).toStrictEqual([]);
+        await d.uninstall('mine');
+        expect(holdings(d.store)).toEqual(before);
+    });
+
+    it("keeps the parent as the store's once the record holds a category the engine made", async () => {
+        const d = engineDemo({});
+        const root = d.categoryId('Default Category');
+        const parent = await d.make('categories', { category: { name: 'Shelf', parent_id: root, is_active: true } });
+        const picked = await d.make('categories', { category: { name: 'Picked', parent_id: parent, is_active: true } });
+        await d.create('mine', { categories: [String(picked)] });
+        const record = await d.record('mine');
+        if (!record) throw new Error('no record');
+        // What a reinstall leaves after putting back a pick deleted since: the engine made it.
+        await writeInstallRecord(d.files, PROJECT, { ...record, created: record.created.map(({ adopted: _a, ...o }) => o) });
+
+        expect((await d.install('mine')).failed).toBeUndefined();
+
+        expect((await d.record('mine'))?.created.find((o) => o.id === String(parent))?.adopted).toBe(true);
+    });
+
+    it("keeps the category a picked product sits in as the store's", async () => {
+        const d = engineDemo({});
+        const root = d.categoryId('Default Category');
+        const shelf = await d.make('categories', { category: { name: 'Shelf', parent_id: root, is_active: true } });
+        const aisle = await d.make('categories', { category: { name: 'Aisle', parent_id: root, is_active: true } });
+        await d.make('products', rack('old-rack', aisle));
+        const before = holdings(d.store);
+        await d.create('mine', { categories: [String(shelf)], products: ['old-rack'] });
+        // The control: the save pulled the product's category in, and its record lists only the picks.
+        expect((await d.record('mine'))?.created.map((o) => o.id).sort()).toEqual([String(shelf), 'old-rack'].sort());
+        expect(JSON.stringify(d.packs.mine)).toContain('Aisle');
+
+        expect((await d.install('mine')).failed).toBeUndefined();
+
+        const created = (await d.record('mine'))?.created ?? [];
+        expect(created.find((o) => o.id === String(aisle))?.adopted).toBe(true);
+        expect((await d.ask('mine')).shown).toStrictEqual([]);
+        await d.uninstall('mine');
+        expect(holdings(d.store)).toEqual(before);
+    });
+});
+
+describe('a newer version that replaces the one installed', () => {
+    it("keeps what the store had of the newer version's new rows as the store's", async () => {
+        const aisle = { category: { name: 'Old Aisle', path: 'Default Category', is_active: true } };
+        const categories = (B2B_ROWS.categories as { categories: unknown[] }).categories;
+        const v1 = { name: 'club', version: 'v1' };
+        const v2 = { name: 'club', version: 'v2' };
+        const d = engineDemo({ club: B2B_ROWS, 'club@v2': { ...B2B_ROWS, categories: { categories: [...categories, aisle] } } });
+        expect((await d.install('club')).failed).toBeUndefined();
+        // What the SC adds keeps the datapack's category in the store, so the removal hands it to v2's record.
+        await addByHand(d);
+        const old = await d.make('categories', { category: { name: 'Old Aisle', parent_id: d.categoryId('Default Category'), is_active: true } });
+
+        const replaced = await d.install('club', { id: v2, replaces: v1 });
+
+        expect(replaced.failed).toBeUndefined();
+        const record = await readInstallRecord(d.files, PROJECT, v2);
+        // The control: what the removal handed over is hashed, so the categories read as listed whole.
+        expect(record?.created.some((o) => o.kind === 'categories' && o.fingerprint !== undefined && !o.adopted)).toBe(true);
+        expect(record?.created.find((o) => o.id === String(old))?.adopted).toBe(true);
     });
 });
 

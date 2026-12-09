@@ -1049,5 +1049,14 @@ private copy of the B2B datapack.
 4. `uninstall_datapack` the save with `confirm: true` and no `added`. Expect `ADDED_NEED_ANSWER` naming
    the category and the product. Answer remove. Expect the website back to empty, no "your store had
    before the datapack" line, and `get_datapack_import_target` naming no datapack.
+5. A datapack Create made keeps what the store had. On the same empty website, add a parent category
+   and a child category under it with `write_commerce_rest`, then `create_datapack` from the child alone.
+   `install_datapack` that new datapack, then `uninstall_datapack` it with `confirm: true`. Expect no
+   `ADDED_NEED_ANSWER`, both categories still in the store, and no question offering the parent.
+   Afterwards delete the two categories by hand to leave the website empty.
+
+A record started before beta.153 (20 November 2026) keeps the old rule: what a reinstall finds counts
+as "the store had it before". No live step shows this; the suite proves it
+(`engine-saveThenUninstall.test.ts`).
 
 **Result:**

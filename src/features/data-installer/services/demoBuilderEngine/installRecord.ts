@@ -125,8 +125,8 @@ export interface RecordFiles {
 /** Writes an install's objects down as they are made, and drops them as they are removed. */
 export interface InstallRecorder {
     readonly created: readonly CreatedObject[];
-    /** Where the pack was installed, when the record says. */
-    readonly target?: TargetCodes;
+    /** Where the pack was installed, and when its record was started (DI-43), when it says. */
+    readonly target?: TargetCodes; readonly startedAt?: string;
     /** The Admin step the pack left, when it left one. */
     readonly rootStep?: PackRootStep;
     /** Write down where that step stands. */
@@ -305,7 +305,7 @@ export async function openInstallRecord(
         get created() {
             return record.created;
         },
-        target: record.target,
+        target: record.target, startedAt: record.startedAt,
         get rootStep() {
             return record.rootStep;
         },

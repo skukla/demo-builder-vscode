@@ -23,7 +23,7 @@
  */
 
 import { z } from 'zod';
-import { adoptFound } from './adoptedObjects';
+import { adoptFound, adoptedRow } from './adoptedObjects';
 import { deleteIfPresent, eachFewAtOnce, firstOfEach, type KindContext, ownedId, segment } from './kindContext';
 import { keyOf } from './packForm';
 import { createOne } from './pendingCreates';
@@ -111,7 +111,8 @@ async function findOrCreate(
     const existing = await findChild(ctx.get, parentId, category.name);
     if (existing !== undefined) {
         // Walk F187: the store's own, on the record so a save follows it; no removal takes it.
-        await adoptFound(ctx, CATEGORY_KIND, existing, key);
+        if (aboveRecorded(ctx, key)) await ctx.recorder.record(adoptedRow(CATEGORY_KIND, String(existing), key));
+        else await adoptFound(ctx, CATEGORY_KIND, existing, key);
         return Number(existing);
     }
     const made = await createOne(ctx, { kind: CATEGORY_KIND, key, find: { parentId, name: category.name } }, async () => {
@@ -122,6 +123,15 @@ async function findOrCreate(
     ctx.log(`created category ${category.name}`);
     return Number(made.id);
 }
+
+/**
+ * A category above one the record lists (DI-43): Create's save pulls a pick's parent categories into the
+ * datapack without listing them, and the store had them before. Once its record also holds a category
+ * the engine made (a reinstall put back a pick deleted since), categories read as listed whole
+ * (`kindsListedWhole`), and this keeps such a parent from reading as the SC's.
+ */
+const aboveRecorded = (ctx: KindContext, key: string): boolean =>
+    ctx.recorder.created.some((o) => o.kind === CATEGORY_KIND && (o.key ?? '').startsWith(`${key}/`));
 
 /** How deep a path is: `"Bodea/Products"` is 2. */
 function depth(path: string): number {

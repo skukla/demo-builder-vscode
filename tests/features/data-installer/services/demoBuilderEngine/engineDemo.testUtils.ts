@@ -119,6 +119,7 @@ export function engineDemo(packs: Record<string, PackItems>) {
     return {
         store,
         files,
+        packs,
         refusing,
         project,
         person,
@@ -135,6 +136,17 @@ export function engineDemo(packs: Record<string, PackItems>) {
             await saveStoreChanges(
                 storeDeps(name),
                 { pack: id(name), saveAs: { id: id(as), displayName: as } },
+                async (file) => {
+                    packs[as] = Object.fromEntries(file.items.map((i) => [i.dataType, i.records]));
+                    return { pack: 'created', stored: file.items.map((i) => i.dataType), failed: [] };
+                }
+            );
+        },
+        /** Create from nothing: the datapack `as` made of these picks from the store (DI-43). */
+        create: async (as: string, picks: Record<string, string[]>): Promise<void> => {
+            await saveStoreChanges(
+                storeDeps(as),
+                { saveAs: { id: id(as), displayName: as }, picks },
                 async (file) => {
                     packs[as] = Object.fromEntries(file.items.map((i) => [i.dataType, i.records]));
                     return { pack: 'created', stored: file.items.map((i) => i.dataType), failed: [] };

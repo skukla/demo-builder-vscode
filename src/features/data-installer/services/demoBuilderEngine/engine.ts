@@ -143,10 +143,11 @@ const nextOf = ({ id, target, sameDatapack }: ImportRequest): NextDatapack => ({
 /**
  * DI-43: this version installed again over its own finished record, or a save's: what that record does
  * not list, of a type it lists whole, came after the datapack. An update's record is the older version's,
- * whose new rows the store may have had before, so it lists no type whole.
+ * whose new rows the store may have had before, so it lists no type whole; so is the record a replace
+ * hands on, with what of the older version stayed (`carryWhatStayed`), dated the day it was handed on.
  */
-const foundCameAfter = (request: ImportRequest, created: Parameters<typeof kindsListedWhole>[0]): ReadonlySet<string> =>
-    request.updates ? new Set() : kindsListedWhole(created);
+const foundCameAfter = (request: ImportRequest, record: Parameters<typeof kindsListedWhole>[0]): ReadonlySet<string> =>
+    request.updates || request.replaces ? new Set() : kindsListedWhole(record);
 
 /** Install: the target, the rows, then each kind in order, its status moving as it runs. */
 async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, job: Job): Promise<void> {
@@ -172,7 +173,7 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
     if (packRootOf(items.categories)) session.storeRoot = await readStoreRoot(commerce.get, wanted);
     const now = deps.now ?? (() => new Date());
     const recorder = await openInstallRecord(deps.files ?? nodeRecordFiles, deps.projectPath, request.id, () => now().toISOString(), wanted, deps.instance);
-    session.foundCameAfter = foundCameAfter(request, recorder.created);
+    session.foundCameAfter = foundCameAfter(request, recorder);
     let current: string | undefined;
     const progress = (line: string): void => void (job.detail = line);
     const ctx = { ...commerce, recorder, session, log: deps.log, asker: deps.asker, progress };
