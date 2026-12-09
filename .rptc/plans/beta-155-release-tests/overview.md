@@ -1064,3 +1064,48 @@ as "the store had it before". No live step shows this; the suite proves it
 Agent run 2026-12-09 (build 6a5419526): step 1, the live probe answered `develop@6a5419526`, which holds the DI-43 fix. Step 2: installed a fresh private copy of the B2B datapack (56 products matching); with `write_commerce_rest` made ZT Racks Too under ZT Products (url key `zt-racks`), a product on the empty test website in it alone, and put the category in ZT Platinum Buyer; `save_store_changes_to_pack` made a new save holding both. Step 3: installing the save said nothing about "already in your store" (57 products matching). Step 4: the uninstall answered `ADDED_NEED_ANSWER` with "Product: ZT Own Product, in the category ZT Racks Too" and "Category: ZT Racks Too, in the category ZT Products"; with `added: "remove"` it ended with no note, so no "your store had before the datapack" line, `get_datapack_import_target` named no datapack, and the website was empty. Step 5: made ZT Parent Cat and ZT Child Cat under it by hand, `create_datapack` from the child alone (the save held both, the parent as what the child needs), installed it ("2 categories were already in your store, so they were left as they are. Uninstall leaves them there."), then uninstalled it: no `ADDED_NEED_ANSWER`, no question about the parent, both categories still in the store, note "Left 2 categories your store had before the datapack." Deleted both by hand after. Website empty at the end; the copy, the saves and the Create datapack deleted from My Datapacks; local zip files removed.
 
 **Result:**
+
+## 20. A template update says who GitHub refused (EDS-129)
+
+Added 2026-12-09 from an SC's report. Before this fix, a template update whose GitHub sign-in could not
+write to the storefront ran to the very end, then failed with only "Could not push the update to
+GitHub." Now it checks first and names the signed-in account and the repository.
+
+Use case: an SC whose storefront repository belongs to a different GitHub account than the one Demo
+Builder is signed in with runs a template update and needs to know why it failed and what to do.
+
+Starting state: a storefront project with a template update offered, and Demo Builder signed in to
+GitHub with an account that has read access but not write access to that storefront's repository (a
+second GitHub account, or a collaborator set to Read). Change nothing else.
+
+1. Open Updates and apply the template update for that project.
+2. Expect it to stop at once, before any copying: "GitHub is signed in as <account>, which cannot write
+   to <owner>/<repo>." followed by the two ways out (sign in to GitHub in VS Code as an account that can
+   write to it, or give this account write access on github.com) and "Nothing was changed."
+3. Give the account write access (or sign in with the owner) and apply the update again. Expect it to
+   finish.
+
+**Result:**
+
+## 21. An update that worked stays green when the local copy is left (EDS-130)
+
+Added 2026-12-09 from an SC's report. Before this fix, an update that reached GitHub showed an orange
+warning on its row when the storefront's copy on the SC's computer had a changed file, which read as a
+failed update.
+
+Use case: an SC whose local storefront copy has a changed file applies a storefront update and needs to
+see that the update worked, and to bring the local copy up to date without losing anything by surprise.
+
+Starting state: a storefront project with a storefront update offered. In its local copy, edit a file
+such as `scripts/aem.js` and leave the change uncommitted.
+
+1. Open Your Projects, then Updates, and apply the storefront update for that project.
+2. Expect the update row green, a grey note under it ("The storefront's copy on this computer was not
+   refreshed because a file there was changed. The storefront itself is updated.") and a Replace Changed
+   File button.
+3. Press the button. Expect a dialog titled "Replace the changed file with GitHub's version?" naming
+   `scripts/aem.js`. Press Cancel and confirm the file still holds your edit.
+4. Press the button again and choose Replace File. Expect the note to go away and the file to match
+   GitHub.
+
+**Result:**

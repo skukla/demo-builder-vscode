@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: active
+status: built
 rechecked: 2026-12-09 pass (look at checkRepoAccess)
 ---
 
