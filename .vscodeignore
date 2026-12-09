@@ -80,6 +80,9 @@ coverage/**
 .rptc/**
 .claude/**
 .githooks/**
+# The dev-pipeline's settings (checks, tools, periodic passes). Nothing in src/ or
+# the bundles reads it; beta.154's release check found it packaged.
+.pipeline.yaml
 
 # Measurement output. This said `report/**` — SINGULAR — and the directory has
 # always been `reports/`, so beta.145 packaged 625 mutation-report files, 144 MB

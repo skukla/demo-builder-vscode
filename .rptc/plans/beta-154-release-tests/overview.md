@@ -17,6 +17,82 @@ merges. Labels for section 1 read from the source on 2026-11-29: the dashboard's
 (`StorefrontZone.tsx`), the "How to use:" paragraph (`shippedBlockExamples.ts`), the promote refusal
 (`commercePages.ts`, `blockToolHandlers.ts`).
 
+## Summary
+
+One row per test, for the release check. A passed test keeps its result below; every other test moved
+to `.rptc/plans/beta-155-release-tests/overview.md` by the owner's decision of 2026-12-08.
+
+| Test | What | Result |
+|---|---|---|
+| 1.1 | A new storefront's palette | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.2 | Draft Examples and promote | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.3 | Remove a block, then bring it back | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.4 | Add and remove a library | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.5 | Reset | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.6 | The template update takes Adobe's deletion | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.7 | A new storefront from Adobe's current template | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 1.8 | The patch canary stays green | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 2.1 | Bodea installs through B2B Companies | passed (owner, 2026-12-07) |
+| 2.2 | Tier prices for all groups, and the orange ending | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 2.3 | Installing the same B2B datapack again (DI-37) | passed (owner, 2026-12-07) |
+| 2.4 | The preview knows what the store already has (DI-36) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 3.1 | Uninstall when the store already had some of the datapack's products | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 3.2 | Verify counts what it should | passed (owner, 2026-12-07) |
+| 3.3 | Uninstall twice, with a shared catalog kept the first time (DI-39) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 4.1 | Clear removes the SC's buyer from the datapack's company (DI-24) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 4.2 | Clear after its own uninstall (DI-21) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 4.3 | A Clear that stops offers Clear Again (DI-21) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 4.4 | Clear removes what the store had before the datapack (DI-35) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 5.1 | The window keeps moving | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 5.2 | A template update survives the template deleting files (EDS-71) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 6.1 | Reset one, then Delete several | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 7.1 | read_debug_logs takes several words | passed (owner, 2026-12-07) |
+| 7.2 | list_github_repos says whose repositories | passed (owner, 2026-12-07) |
+| 8.1 | Export strips it | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 9.1 | An ERP update reads the beta | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 9.2 | An ERP whose repository was made again still updates (AB-95) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 10.1 | Clear Commerce Instance clears a datapack that kept something | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 10.2 | A refused uninstall inside Clear offers Clear Again | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 10.3 | Reset and Delete use plain words | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.1 | Install, then install again | passed (owner, 2026-12-07) |
+| 11.2 | Your product and category stay, the catalog goes | passed (owner, 2026-12-07) |
+| 11.3 | A catalog that stays is left exactly as it was | passed (owner, 2026-12-07) |
+| 11.4 | Reset does the same | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.5 | Delete says it too | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.6 | What still stays | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.7 | Another version of the same datapack leaves the catalog alone | passed (owner, 2026-12-07) |
+| 11.8 | A switch to a different datapack clears the catalog away | passed (owner, 2026-12-07) |
+| 11.9 | To your own copy and back | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.10 | Uninstall offers to remove everything, and does it (DI-40) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.11 | Keep These, then uninstall again (DI-40) | passed (owner, 2026-12-07) |
+| 11.12 | A switch that kept something, finished by a later uninstall (DI-40) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 11.13 | Reset and Delete ask too (DI-40) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 12.1 | Carvello into an empty store, then again | passed (owner, 2026-12-07) |
+| 12.2 | Carvello over a store the Data Installer filled | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 12.3 | The old form of the datapack, then uninstall | passed (owner, 2026-12-07) |
+| 13.1 | The tabs take a second line | passed (owner, 2026-12-04) |
+| 13.2 | A failed install's reason can be read (DI-33) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 13.3 | The dashboard keeps one row of tiles | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 13.4 | The Prompt Library with the chat open | passed (owner, 2026-12-04) |
+| 14.1 | Opening Datapacks with the Data Installer turned off (DI-23) | passed (owner, 2026-12-04) |
+| 14.2 | A custom block library whose repository is gone (EDS-85) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 14.3 | A GitHub account your company manages (AI-87) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 14.4 | An agent's project has a name with spaces (AI-86) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 14.5 | One prompt list for every project (AI-85) | passed (owner, 2026-12-08); step 5's headless half untested, see below |
+| 15.1 | A new storefront, and one from before | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 16.1 | Untouched blocks are replaced, edited ones stay | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 16.2 | The same through the agent (EDS-112) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 16.3 | A brand's theme and other files (EDS-113) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 14.6 | Demo Builder's tools in every window (AI-84) | passed (owner, 2026-12-08); step 2 skipped by the owner, see below |
+| 14.7 | An agent's call that did nothing does not say "done" (AI-91) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 14.8 | Deleting a project whose integration folder is gone (AB-97, AB-98) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 17.1 | A new storefront's sitemap is its own (EDS-75) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 17.2 | Deleting the storefront removes its site configuration (EDS-73) | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 18.1 | Delete, keeping the storefront | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 18.2 | Delete everything | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 18.3 | A shared Adobe workspace | moved out to beta-155 by the owner's decision, 2026-12-08 |
+| 18.4 | Through the agent | moved out to beta-155 by the owner's decision, 2026-12-08 |
+
 ## Rules for every live run
 
 - Each run that writes to Commerce, GitHub or DA.live starts on the owner's go.
