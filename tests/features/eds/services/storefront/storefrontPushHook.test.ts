@@ -9,10 +9,12 @@
  * agent only on exit 2).
  */
 
+import * as childProcess from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { gitEnv, runGit } from '../../../../helpers/realGit';
+import { promisify } from 'util';
+import { runGit } from '../../../../helpers/realGit';
 import type { CodePatch } from '@/features/eds/services/patches/codePatchRegistry';
 import { runStorefrontPushHook } from '@/features/eds/services/storefront/storefrontPushHook';
 
@@ -27,10 +29,16 @@ const PATCH: CodePatch = {
 const ORIGINAL = 'export function a(raw) {\n  const sku = raw;\n  return sku;\n}\n';
 const PATCHED = ORIGINAL.replace(PATCH.precondition, PATCH.replacement);
 
+// SAFETY: the code under test runs git through execFile with no env of its own. Inside the
+// pre-push hook the real environment carries GIT_DIR, so every call must get gitEnv.
+let mockHome = '';
+jest.mock('child_process', () =>
+    jest.requireActual('../../../../helpers/realGit').childProcessWithGitEnv(() => mockHome)
+);
+
 let home: string;
 let origin: string;
 let copy: string;
-let savedEnv: NodeJS.ProcessEnv;
 let out: string[];
 let err: string[];
 
@@ -49,8 +57,7 @@ const run = (args: string[] = [copy, 'AI: sync files']) =>
 
 beforeEach(() => {
     home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'push-hook-')));
-    savedEnv = process.env;
-    process.env = gitEnv(home);
+    mockHome = home;
     out = [];
     err = [];
     origin = path.join(home, 'origin.git');
@@ -65,7 +72,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    process.env = savedEnv;
     fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -121,6 +127,14 @@ it('stops with exit 2 when a fixed file lost its fix AND changed otherwise, touc
     expect(said).toContain('The edit is saved in the local copy.');
     expect(fs.readFileSync(path.join(copy, TARGET), 'utf8')).toBe(edited);
     expect(runGit(home, origin, 'log', '-1', '--format=%s', 'main')).toBe('start');
+});
+
+it('CONTROL: the code under test runs its commands with the temp HOME and no GIT_DIR', async () => {
+    const exec = promisify(childProcess.execFile);
+
+    const { stdout } = await exec('sh', ['-c', 'echo "$HOME|${GIT_DIR:-none}"']);
+
+    expect(stdout.trim()).toBe(`${home}|none`);
 });
 
 it('does nothing without a storefront path', async () => {

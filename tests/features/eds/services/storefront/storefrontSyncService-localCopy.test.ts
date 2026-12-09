@@ -8,10 +8,12 @@
  * other local change in the way: stop and ask, never discard.
  */
 
+import * as childProcess from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { gitEnv, runGit } from '../../../../helpers/realGit';
+import { promisify } from 'util';
+import { runGit } from '../../../../helpers/realGit';
 import type { CodePatch } from '@/features/eds/services/patches/codePatchRegistry';
 import {
     GitOperationError,
@@ -31,10 +33,16 @@ const PATCH: CodePatch = {
 const ORIGINAL = 'export function a(raw) {\n  const sku = raw;\n  return sku;\n}\n';
 const PATCHED = ORIGINAL.replace(PATCH.precondition, PATCH.replacement);
 
+// SAFETY: the service runs git through execFile with no env of its own. Inside the pre-push
+// hook the real environment carries GIT_DIR, so every call must get gitEnv (realGit.ts).
+let mockHome = '';
+jest.mock('child_process', () =>
+    jest.requireActual('../../../../helpers/realGit').childProcessWithGitEnv(() => mockHome)
+);
+
 let home: string;
 let origin: string;
 let copy: string;
-let savedEnv: NodeJS.ProcessEnv;
 
 const git = (cwd: string, ...args: string[]): string => runGit(home, cwd, ...args);
 const write = (dir: string, file: string, text: string): void => {
@@ -65,10 +73,7 @@ const sync = (extra: Partial<Parameters<typeof syncAndPublish>[0]> = {}) =>
 
 beforeEach(() => {
     home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sync-local-copy-')));
-    // The service runs git with this process's environment: strip GIT_* (a pre-push hook sets
-    // GIT_DIR) and point HOME at the temp root, as tests/helpers/realGit.ts explains.
-    savedEnv = process.env;
-    process.env = gitEnv(home);
+    mockHome = home;
     origin = path.join(home, 'origin.git');
     copy = path.join(home, 'copy');
     git(home, 'init', '--bare', '-q', '-b', 'main', origin);
@@ -81,8 +86,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    process.env = savedEnv;
     fs.rmSync(home, { recursive: true, force: true });
+});
+
+it('CONTROL: the service runs its commands with the temp HOME and no GIT_DIR', async () => {
+    const exec = promisify(childProcess.execFile);
+
+    const { stdout } = await exec('sh', ['-c', 'echo "$HOME|${GIT_DIR:-none}"']);
+
+    expect(stdout.trim()).toBe(`${home}|none`);
 });
 
 describe('a Demo Builder fix that an npm install undid', () => {

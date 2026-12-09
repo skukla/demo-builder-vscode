@@ -31,6 +31,51 @@ export function gitEnv(home: string): NodeJS.ProcessEnv {
     };
 }
 
+/**
+ * A `child_process` for `jest.mock`, whose `execFile` always runs with `gitEnv(home())`.
+ *
+ * For a suite that drives PRODUCTION code calling `execFile` without an `env`. Replacing
+ * `process.env` in the test does not reach it: jest hands the test a copy of `process`, and
+ * the real `child_process` reads the real environment, so inside the pre-push hook git still
+ * sees `GIT_DIR` and works on this repository instead of the temp copy (it did, 2026-12-09:
+ * thirteen stray commits on a branch). Use it in a hoisted factory:
+ *
+ *     jest.mock('child_process', () =>
+ *         jest.requireActual('../helpers/realGit').childProcessWithGitEnv(() => mockHome));
+ *
+ * @param home - the temp root for the current test, read at each call
+ */
+export function childProcessWithGitEnv(home: () => string): typeof import('child_process') {
+    const actual = jest.requireActual<typeof import('child_process')>('child_process');
+    type Callback = (error: Error | null, stdout: string, stderr: string) => void;
+    function execFile(file: string, args: readonly string[], ...rest: unknown[]): unknown {
+        const callback = rest.find((arg): arg is Callback => typeof arg === 'function');
+        const given = rest.find((arg) => typeof arg === 'object' && arg !== null) ?? {};
+        // A caller's own env survives, minus any GIT_* it carries; gitEnv wins on overlap.
+        const callerEnv = Object.entries((given as { env?: NodeJS.ProcessEnv }).env ?? {}).filter(
+            ([key]) => !key.startsWith('GIT_'),
+        );
+        const env = { ...Object.fromEntries(callerEnv), ...gitEnv(home()) };
+        const options = { ...(given as object), env, encoding: 'utf8' as const };
+        return actual.execFile(file, args, options, (error, stdout, stderr) =>
+            callback?.(error, String(stdout), String(stderr)),
+        );
+    }
+    // `promisify(execFile)` answers `{ stdout, stderr }` and puts both on its error, as Node's does.
+    // `util` is required here, not imported: this runs while this module is still loading
+    // (its own `child_process` import is what calls the mock factory).
+    const { promisify } = jest.requireActual<typeof import('util')>('util');
+    Object.assign(execFile, {
+        [promisify.custom]: (file: string, args: readonly string[], options?: object) =>
+            new Promise((resolve, reject) => {
+                execFile(file, args, options ?? {}, (error: Error | null, stdout: string, stderr: string) =>
+                    error ? reject(Object.assign(error, { stdout, stderr })) : resolve({ stdout, stderr }),
+                );
+            }),
+    });
+    return { ...actual, execFile } as unknown as typeof import('child_process');
+}
+
 /** Run git in `cwd` and answer its trimmed stdout; git's own chatter on stderr is kept out of the run. */
 export function runGit(home: string, cwd: string, ...args: string[]): string {
     return execFileSync('git', args, { cwd, env: gitEnv(home), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
