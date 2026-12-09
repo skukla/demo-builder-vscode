@@ -63,3 +63,7 @@ One pack-writing path did bypass DI-9: a pack built from an export over a base p
 (`exportCategories.ts` `categoryUrlKeys`) linked products by the plain key even when the base pack's
 tree shares it. It now writes the url path, as a save does. Branch `fix/di-42-save-shared-category-key`.
 Release test 19.5 repeats 19.2 on a build that holds DI-9.
+
+## Shipped so far
+
+- 2026-12-09  Built on fix/di-42-save-shared-category-key (5adb26baf), pushed, not merged. Live failure was a build without DI-9; export-over-base-pack path fixed.
