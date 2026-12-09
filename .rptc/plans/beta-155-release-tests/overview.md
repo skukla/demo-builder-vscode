@@ -896,3 +896,48 @@ mesh. The window's own wording is for the owner, in the projects list.
    first.
 
 **Result:**
+
+## 19. Four bug fixes merged on 9 December (AI-77, DI-9, EDS-40, AB-99)
+
+Added 2026-12-09 when they merged to develop. None has been seen live.
+
+#### 19.1 Ask First asks (AI-77)
+
+Use case: an SC who wants to approve each action opens a project's AI chat in Claude Code with Ask First.
+
+1. Open a project with the AI permission set to Ask First, and open it in Claude Code.
+2. Ask it to do something that changes a file. Expect Claude Code to ask before acting.
+
+**Result:**
+
+#### 19.2 Categories that share a web address name (DI-9)
+
+Use case: an SC saves and reinstalls a datapack whose store has two categories with the same url key
+under one top category. On the empty test website only.
+
+1. Save the datapack. Expect the shared key saved as a path (for example `racks/racks`).
+2. Reinstall it. Expect nothing sent, and products in the right categories.
+3. Uninstall it. Expect the website back to empty.
+
+**Result:**
+
+#### 19.3 A reset that keeps the content keeps its label sheets (EDS-40)
+
+Use case: an SC resets a storefront whose demo source cannot be reached, and expects the storefront's
+own on-screen text to stay.
+
+1. Reset such a project. Expect no stub file where the project's DA.live content has a label sheet,
+   and those sheets showing their own text on the live site.
+2. Check one page right after the publish. Expect no stale "not found" from the cache.
+
+**Result:**
+
+#### 19.4 A failed mesh delete stops (AB-99)
+
+Use case: an SC removes an API Mesh that Adobe refuses to delete, and must not be told it is gone.
+
+1. Remove a mesh whose delete fails. Expect the removal to stop and offer **Remove Anyway**, not
+   "removed".
+2. Remove a project whose mesh is already gone in Adobe. Expect it treated as removed.
+
+**Result:**
