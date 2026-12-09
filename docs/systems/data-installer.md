@@ -557,6 +557,10 @@ root, so it always holds a slash, which a url key never does (`productLookups.ts
 before, and a pack's plain url key installs as it always did: the first match under the root, the
 install result naming both categories.
 
+A pack built from a Commerce product export over a base pack (`build_datapack_from_export`) links its
+products the same way: a key two categories in the base pack's tree share becomes that category's
+url path (`exportCategories.ts` `categoryUrlKeys`, DI-42).
+
 A record made before this hashed those objects with the url key; a reinstall, its preview and a
 removal still read them as unedited (`categoryUrlPaths.ts` `storeCopyFingerprint`).
 

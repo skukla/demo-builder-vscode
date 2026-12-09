@@ -7,9 +7,10 @@
  * own root.
  *
  * Two categories can share a name ("Jackets" under Men and under Women), and a pack links products
- * to categories by url key alone, so each gets its own key: the name, then the name with its
+ * to categories by url key, so each made here gets its own key: the name, then the name with its
  * top-level category (`jackets-men`), as the Data Installer's own Luma pack keys them. The converter
- * this was ported from gave both one key (2026-11-05).
+ * this was ported from gave both one key (2026-11-05). A base pack's tree can still share a key;
+ * products then link such a category by its url path (`categoryUrlKeys`, DI-42).
  *
  * The row shape is the one `categoriesKind.ts` installs and every rebuilt pack holds: `path` is the
  * parent's name path from the root, `parent_id` its depth past the root.
@@ -37,16 +38,42 @@ export interface PackCategories {
     categories: Array<{ category: PackCategory }>;
 }
 
-/** Each category's full path (`Luma Catalog/Men/Tops/Jackets`) → its url key, the root's included. */
+/**
+ * The url path of the category at `fullPath`: the url keys from below the root down to it, as
+ * Commerce builds it, written `/key` straight under the root so it holds a slash (DI-9,
+ * `productLookups.ts`). Undefined when a category on the way has no url key.
+ */
+function urlPathOf(fullPath: string, keys: ReadonlyMap<string, string>): string | undefined {
+    const parts = fullPath.split('/');
+    const path = parts.slice(1).map((_, at) => keys.get(parts.slice(0, at + 2).join('/')));
+    if (!path.every(Boolean)) return undefined;
+    return path.length === 1 ? `/${path[0]}` : path.join('/');
+}
+
+/**
+ * Each category's full path (`Luma Catalog/Men/Tops/Jackets`) → the key a product links it by, the
+ * root's included: its url key, or its url path when another category in the tree has that key, as
+ * a save writes it (DI-9, DI-42). A base pack's tree can hold two ("Servers and Racks" and its child
+ * "Racks", both `racks`), and the key alone would leave the install to guess.
+ */
 export function categoryUrlKeys(pack: PackCategories): Map<string, string> {
     const keys = new Map<string, string>();
     const root = urlKeyOf(pack.root_category);
     if (root) keys.set(pack.root_category.name, root);
+    const uses = new Map<string, number>();
     for (const { category } of pack.categories) {
         const key = urlKeyOf(category);
-        if (key) keys.set(`${category.path}/${category.name}`, key);
+        if (!key) continue;
+        keys.set(`${category.path}/${category.name}`, key);
+        uses.set(key, (uses.get(key) ?? 0) + 1);
     }
-    return keys;
+    const linked = new Map(keys);
+    for (const [fullPath, key] of keys) {
+        if ((uses.get(key) ?? 0) < 2) continue;
+        const path = urlPathOf(fullPath, keys);
+        if (path) linked.set(fullPath, path);
+    }
+    return linked;
 }
 
 /** A product's paths, their top segment replaced by the pack's root. */
