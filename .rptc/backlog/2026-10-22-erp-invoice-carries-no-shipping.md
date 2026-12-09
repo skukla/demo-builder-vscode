@@ -53,3 +53,10 @@ Timing: after the release. It changes the integration's order split, its riskies
 
 Code: demo-erp's invoice (`lib/fulfilment.js`, behind `actions/orders/index.js`) and the integration's order split, which
 today sends each ERP its lines and no shipping.
+
+## Shipped so far
+
+- 2026-12-09  Re-checked 2026-12-08: still true on both mains. demo-erp's invoice billed only the lines (lib/fulfilment.js createInvoice), and the integration sent a split order's parts no shipping (src/lib/order-sync.js partTotal, src/router/route-order.js). Cited files and names exist.
+- 2026-12-09  Fixed on branches, not merged: demo-erp fix/ab-81-shipping-on-invoice (c9e0f8e, contract 25) and commerce-erp-integration fix/ab-81-shipping-on-invoice (b75aa1e). Merge demo-erp first; the integration's contract check fails until it is on main. Owed: one live on-account order with shipping across two ERPs, paid and credited.
+- 2026-12-09  Owner 2026-12-09 asked both open points fixed properly. demo-erp 5205e50: shipping larger than the order's total is refused (400). commerce-erp-integration 08c6a6f: shipping read from Commerce's own order shipping fields (base_shipping_amount, base_shipping_discount_amount, base_shipping_tax_amount, base_shipping_discount_tax_compensation_amnt), app version 0.15.0; the old reading kept only for events from before a store is upgraded. Owed live: deploy the integration to an installed store so it upgrades to 0.15.0 (the subscription gains the fields), then place an order with shipping and check the event carries them.
+- 2026-12-09  commerce-erp-integration e23b602: each line's tax compensation (items[].base_discount_tax_compensation_amount) now counts in line totals, so a split order's part totals add up; field added to the same 0.15.0 subscription.

@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: med
-status: active
+status: backlog
 ---
 
 # One Adobe sign-in handler for a screen's Sign In button
@@ -49,3 +49,4 @@ sign-in.
 - 2026-11-18  refactor(auth): Adobe sign-in starts from three entry points, and a pin keeps it so (F248) (`9bd92c926`)
 - 2026-11-18  fix(auth): a sign-in Adobe refused counts as signed out, and Sign In makes a new one (F246, F247) (`eddba848f`)
 - 2026-11-21  Reconciled 2026-11-21: one sign-in door, no reAuthenticate message left (9bd92c926, 4fe0e0653). Left: the live check whether a refused token still needs a forced sign-in after F247, and two webview callbacks still named handleReAuthenticate.
+- 2026-12-09  Paused 2026-12-09: no work for over 14 days (stale check); back to backlog until picked up again.

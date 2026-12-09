@@ -4,7 +4,7 @@ kind: feature
 area: data-installer
 needs: []
 value: med
-status: active
+status: backlog
 ---
 
 # Datapack sources as adapters, and one setting for either or both
@@ -92,3 +92,4 @@ Not for beta.153: the release behaves sensibly with both sources on.
 - 2026-11-06  feat(datapacks): a pack copied to the Data Installer goes in its format, or not at all (`f6511ea67`)
 - 2026-11-07  fix(datapacks): hide Copy to the Data Installer until we can write to it (`9fb8c59e9`)
 - 2026-11-21  Reconciled 2026-11-21: the service engine is deleted (c3d501358). Left: part 1, one descriptor per source driving Copy (INSTALLER_WRITES_SHOWN in PackActions.tsx is still a code constant), and part 2, the Datapack Sources setting group.
+- 2026-12-09  Paused 2026-12-09: no work for over 14 days (stale check); back to backlog until picked up again.

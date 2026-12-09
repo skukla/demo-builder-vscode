@@ -28,3 +28,8 @@ Fix: a non-zero mesh delete is a failure, except "no mesh found", which means al
 way an unverified integration undeploy does (card, workspace and project kept), and Remove
 Anyway finishes with a warning saying the mesh may still be in the named workspace. Test it
 with a delete that exits 1.
+
+## Shipped so far
+
+- 2026-12-09  Re-checked 2026-12-08: still true. Only commit naming it (265bbd09b, in v1.0.0-beta.154) files it. teardownRemote still ignores the mesh delete's exit code and undeployAndCheck returns undefined for a mesh, so removal drops the record either way. Cited files and functions exist; nothing it waits on. CLI wording read from aio-cli-plugin-api-mesh 5.7.3 delete.js: 'Unable to delete mesh. No mesh found for Org(...)', exit non-zero.
+- 2026-12-09  2026-12-09: a third review was refused by the pipeline's round limit ([review-limit rounds] This change has had 2 reviews; 2 is the limit). Only the owner can lift it, with the question: May fix/ab-99-mesh-delete-failure have another review? The change stays uncommitted in its worktree, full checks passed.

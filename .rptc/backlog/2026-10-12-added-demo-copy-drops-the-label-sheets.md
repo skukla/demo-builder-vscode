@@ -75,6 +75,8 @@ in the stub list now (`d3026cf2b`).
 - 2026-10-23  feat(eds): every known fix reaches every storefront; the report is a window (`9a83d0c7e`)
 - 2026-11-21  Reconciled 2026-11-21: the title goal is done and in v1.0.0-beta.153 (cfb3ba667, 45321201e, f5cd14853, 97a9d8870). Left: stub areas chosen from the storefront's own code rather than PLACEHOLDER_STUB_PATHS, and keep-current-content resets with the source unreachable (placeholderStubs.ts still stubs every area).
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-23. Where it stopped is the 2026-11-21 reconcile line above.
+- 2026-12-09  Re-checked 2026-12-09 against v1.0.0-beta.154: two 'What is left' bullets are already done. ensureEdsContent reads the code paths (97a9d8870), and the enrichment pages are published (626f3c7ed). Still true: the stub candidates are the fixed PLACEHOLDER_STUB_PATHS (placeholderStubs.ts:59); a keep-content reset still asks the unreachable source (edsResetFileOverrides.ts:65 -> placeholderStubPathsFor), so it stubs every area; the CDN-404-after-publish question is not measured; no live run. Stopped on a design question, written into the item.
+- 2026-12-09  Keep-content reset fixed on branch fix/eds-40-label-sheet-stubs (3efebcde5), not merged. A reset that keeps the content because its source cannot be reached now reads the project's own DA.live placeholders folder and stubs only areas with no sheet there. The candidate list stays fixed (the listing shows which sheets exist, not which the code asks for). Reviewed (Opus, one round), full checks passed. Owed live: a keep-content reset of a real project (no stubs where its content has sheets, those sheets serve their rows); whether a sheet an old stub kept from publishing is served without a republish; whether a check right after a publish sees the CDN's old 404.
 
 ## The stub list cannot know an added demo's code (owner, 2026-10-12)
 
@@ -171,11 +173,24 @@ The ADR-008 prototype (`scripts/runtime-surfaces/`) was deleted: its logic is
   storefront's code needs the code in hand when the stubs are committed, which on reset
   is before the archive is downloaded.
 - **Keep-my-current-content resets.** With the source unreachable every area is stubbed,
-  which would block label sheets copied earlier. Not handled.
-- **`ensureEdsContent`** (project creation's own copy, when the site has no content) uses
-  the fixed lists, not the code.
-- `/enrichment/category-banner` and `/enrichment/product-banner` are in the source's
-  index and were missing on the copy; the cause is still not established.
+  which would block label sheets copied earlier. Not handled. Re-checked 2026-12-09:
+  still true. `buildResetFileOverrides` (`edsResetFileOverrides.ts`) asks
+  `placeholderStubPathsFor` about the content source even when the reset keeps the
+  content because that source is unreachable.
+
+  **Question for the owner:** on a keep-content reset, what should decide which areas
+  get a stub? The source cannot answer, and the storefront's own site cannot answer
+  cleanly either: a file in the repository is what the site serves, so asking the site
+  returns last run's stubs. **Recommendation:** read the project's own DA.live content
+  for each `placeholders/<area>` sheet (a read, with the DA.live token the reset already
+  holds), and stub only the areas with no sheet there. That answers from the content
+  itself, which is what the reset keeps. The cheaper choice, asking the storefront's
+  site and counting our stub's sentinel row as "no sheet", misses a sheet copied earlier
+  that a stub is already hiding, which is the case this bullet is about.
+- **`ensureEdsContent`** reads the code paths now (97a9d8870, in beta.154). Done.
+- `/enrichment/category-banner` and `/enrichment/product-banner`: the cause was the
+  publish skipping the enrichment folder, removed in 626f3c7ed (in beta.154). Done in
+  code; not re-run live.
 - A page check right after a publish can see the CDN's old 404 for a path that has just
   gone live. Not measured.
 

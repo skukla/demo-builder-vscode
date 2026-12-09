@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: active
+status: backlog
 ---
 
 # Retry only when it can help; Fix with AI when it cannot, everywhere
@@ -68,3 +68,4 @@ Retry label offered without it.
 
 - 2026-11-19  refactor(errors): one answer to "can a retry help?"; file the convention for everywhere (PL-106) (`fed53af8b`)
 - 2026-11-21  Reconciled 2026-11-21: only the Updates window and the data installer follow the rule; OperationProgressModal.tsx still offers Retry on every failure. Left: retryable in the shared failure shapes (with PL-102 slice 4), every listed screen on failedButtonLabel, and a rule check.
+- 2026-12-09  Paused 2026-12-09: no work for over 14 days (stale check); back to backlog until picked up again.
