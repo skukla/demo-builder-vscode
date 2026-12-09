@@ -180,12 +180,15 @@ describe('what is not taken out', () => {
 });
 
 describe('a record with no shared catalog the pack made', () => {
-    /** The shared-catalog reads a removal of this record makes. */
+    /**
+     * The reads of a shared catalog's contents a removal of this record makes. The list of catalogs is
+     * not one: it says whether a catalog the store had before is still there (DI-43).
+     */
     async function catalogReads(created: CreatedObject[]): Promise<string[]> {
         const ctx = await storeWithCatalog({ products: [], categories: [], companies: [] });
         const get = jest.fn(ctx.get);
         await removePack({ get, send: ctx.send }, await recordOf(created), { projectPath: PROJECT, pack: PACK });
-        return get.mock.calls.map(([path]) => String(path)).filter((path) => path.startsWith('sharedCatalog'));
+        return get.mock.calls.map(([path]) => String(path)).filter((path) => path.startsWith('sharedCatalog/'));
     }
 
     it('reads nothing to take out: the removal is as it was before DI-25', async () => {

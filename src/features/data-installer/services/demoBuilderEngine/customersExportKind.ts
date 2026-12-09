@@ -107,7 +107,7 @@ export async function installCustomersExport(
         if (found) {
             ctx.log(`left customer ${key} as it is: the website already has it`);
             // Walk F190: the store's own, on the record so a save follows it; no removal takes it.
-            await adoptFound(ctx.recorder, CUSTOMER_KIND, found.id, key);
+            await adoptFound(ctx, CUSTOMER_KIND, found.id, key);
             counting.count.settled(CUSTOMER_KIND, key);
             continue;
         }

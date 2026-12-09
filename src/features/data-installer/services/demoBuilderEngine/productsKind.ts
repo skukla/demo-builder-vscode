@@ -21,7 +21,7 @@
  */
 
 import { z } from 'zod';
-import { adoptedRow } from './adoptedObjects';
+import { adoptRows, adoptedRow } from './adoptedObjects';
 import { OPTION_INPUTS } from './attributeInputs';
 import { ATTRIBUTE_OPTION_KIND } from './attributesKind';
 import { ALL_GROUPS_ID, namesAllGroups } from './b2bKeys';
@@ -263,7 +263,7 @@ export async function installProducts(ctx: KindContext, rows: readonly ProductRo
     const had = todo.filter((row) => there.has(row.sku.toLowerCase()));
     for (const row of had) ctx.log(`left ${row.sku} alone: the store already has it`);
     // Walk F187: the store's own, on the record (one write) so a save follows them; no removal takes them.
-    if (had.length > 0) await ctx.recorder.confirm([], had.map((row) => adoptedRow(kind, row.sku, row.sku)));
+    await adoptRows(ctx, had.map((row) => adoptedRow(kind, row.sku, row.sku)));
     const run: BulkRun = {
         kind,
         noun: kind === GIFT_CARD_KIND ? 'gift cards' : 'products',

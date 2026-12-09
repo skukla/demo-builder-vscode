@@ -19,6 +19,8 @@ import {
 import { readRemovalRecord } from '@/features/data-installer/services/demoBuilderEngine/installRecordUpdate';
 import type { PackItems } from '@/features/data-installer/services/demoBuilderEngine/runPack';
 import { previewChanges } from '@/features/data-installer/services/demoBuilderEngine/storeChanges';
+import { saveStoreChanges } from '@/features/data-installer/services/demoBuilderEngine/saveStore';
+import type { StoreChangesDeps } from '@/features/data-installer/services/demoBuilderEngine/storeAccess';
 import {
     findHolders,
     membersOf,
@@ -55,7 +57,7 @@ export const holdings = (store: MemoryStore) => ({
     coupons: [...store.coupons.values()].map((c) => c.code).sort(),
 });
 
-/** An empty store, and these datapacks to install in it. */
+/** An empty store, and these datapacks to install in it: by name, or `name@version` for a version other than v1. */
 export function engineDemo(packs: Record<string, PackItems>) {
     const store = memoryStore();
     const real = commerce(store, configStore({ default: {} }));
@@ -74,7 +76,7 @@ export function engineDemo(packs: Record<string, PackItems>) {
     const project: { names?: DatapackId } = {};
     const engine = demoBuilderEngine({
         commerce: async () => access,
-        readPack: async (id) => packs[id.name] ?? {},
+        readPack: async (id) => packs[`${id.name}@${id.version}`] ?? packs[id.name] ?? {},
         projectPath: PROJECT,
         log: () => undefined,
         files,
@@ -104,6 +106,16 @@ export function engineDemo(packs: Record<string, PackItems>) {
         store.customers.set(made, { ...customer(made), ...more });
         return made;
     };
+    /** What a save or preview of `name` is handed: this store, this project's records. */
+    const storeDeps = (name: string): StoreChangesDeps => ({
+        commerce: async () => access,
+        readPack: async () => packs[name] ?? {},
+        describe: async () => ({ displayName: name }),
+        projectPath: PROJECT,
+        target: TARGET,
+        files,
+        log: () => undefined,
+    });
     return {
         store,
         files,
@@ -117,21 +129,18 @@ export function engineDemo(packs: Record<string, PackItems>) {
             runJob(engine, 'startDelete', request(name, more)),
         /** What the next uninstall would ask about as changed since the install. */
         changes: async (name: string) =>
-            changesFromPreview(
-                await previewChanges(
-                    {
-                        commerce: async () => access,
-                        readPack: async () => packs[name] ?? {},
-                        describe: async () => ({ displayName: name }),
-                        projectPath: PROJECT,
-                        target: TARGET,
-                        files,
-                        log: () => undefined,
-                    },
-                    id(name),
-                    'library'
-                )
-            ),
+            changesFromPreview(await previewChanges(storeDeps(name), id(name), 'library')),
+        /** Save the store's copy of `name` as the datapack `as`, which then installs like any other (DI-43). */
+        save: async (name: string, as: string): Promise<void> => {
+            await saveStoreChanges(
+                storeDeps(name),
+                { pack: id(name), saveAs: { id: id(as), displayName: as } },
+                async (file) => {
+                    packs[as] = Object.fromEntries(file.items.map((i) => [i.dataType, i.records]));
+                    return { pack: 'created', stored: file.items.map((i) => i.dataType), failed: [] };
+                }
+            );
+        },
         record: (name: string) => readInstallRecord(files, PROJECT, id(name)),
         /** The question's list, and what Remove Everything agrees to. */
         ask: async (name: string, others: InstallRecord[] = []) => {

@@ -23,7 +23,7 @@
  */
 
 import { z } from 'zod';
-import { adoptedRow } from './adoptedObjects';
+import { adoptFound } from './adoptedObjects';
 import { deleteIfPresent, eachFewAtOnce, firstOfEach, type KindContext, ownedId, segment } from './kindContext';
 import { keyOf } from './packForm';
 import { createOne } from './pendingCreates';
@@ -111,7 +111,7 @@ async function findOrCreate(
     const existing = await findChild(ctx.get, parentId, category.name);
     if (existing !== undefined) {
         // Walk F187: the store's own, on the record so a save follows it; no removal takes it.
-        await ctx.recorder.record(adoptedRow(CATEGORY_KIND, String(existing), key));
+        await adoptFound(ctx, CATEGORY_KIND, existing, key);
         return Number(existing);
     }
     const made = await createOne(ctx, { kind: CATEGORY_KIND, key, find: { parentId, name: category.name } }, async () => {

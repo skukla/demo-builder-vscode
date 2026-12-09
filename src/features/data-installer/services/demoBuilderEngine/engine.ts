@@ -23,6 +23,7 @@ import { plainRefusedRemovals, plainSkipped } from '../../plainRows';
 import { type DataTypeStatus, ENGINE_PHASES, type ImportStart, type ValidationResult } from '../../types';
 import type { DatapackEngine } from '../datapackEngine';
 import type { CredentialCheck, ImportRequest, NextDatapack } from '../importRequest';
+import { kindsListedWhole } from './adoptedObjects';
 import { addedKindsLine, askedRows, missingKinds } from './askedKinds';
 import { elsewhere } from './engineElsewhere';
 import { type Job, endKind, failRest, stopClock, whereItStands } from './engineJob';
@@ -139,6 +140,14 @@ function rowProblems(items: PackItems, lookup: LayerLookup, websiteCode: string)
 /** This import, as the removal of the pack it replaces is told of it. */
 const nextOf = ({ id, target, sameDatapack }: ImportRequest): NextDatapack => ({ pack: id, ...(target ? { target } : {}), ...(sameDatapack ? { sameDatapack } : {}) });
 
+/**
+ * DI-43: this version installed again over its own finished record, or a save's: what that record does
+ * not list, of a type it lists whole, came after the datapack. An update's record is the older version's,
+ * whose new rows the store may have had before, so it lists no type whole.
+ */
+const foundCameAfter = (request: ImportRequest, created: Parameters<typeof kindsListedWhole>[0]): ReadonlySet<string> =>
+    request.updates ? new Set() : kindsListedWhole(created);
+
 /** Install: the target, the rows, then each kind in order, its status moving as it runs. */
 async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, job: Job): Promise<void> {
     const wanted = request.target;
@@ -163,6 +172,7 @@ async function runInstall(deps: DemoBuilderEngineDeps, request: ImportRequest, j
     if (packRootOf(items.categories)) session.storeRoot = await readStoreRoot(commerce.get, wanted);
     const now = deps.now ?? (() => new Date());
     const recorder = await openInstallRecord(deps.files ?? nodeRecordFiles, deps.projectPath, request.id, () => now().toISOString(), wanted, deps.instance);
+    session.foundCameAfter = foundCameAfter(request, recorder.created);
     let current: string | undefined;
     const progress = (line: string): void => void (job.detail = line);
     const ctx = { ...commerce, recorder, session, log: deps.log, asker: deps.asker, progress };

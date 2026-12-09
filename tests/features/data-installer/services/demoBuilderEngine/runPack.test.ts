@@ -138,7 +138,8 @@ describe('removePack', () => {
         const recorder = await openInstallRecord(files, PROJECT, PACK, NOW);
         await recorder.record({ kind: 'categories', id: '41', key: 'Server Racks', adopted: true });
         await recorder.record({ kind: 'products', id: 'vrrack' });
-        const ctx = await fakeContext();
+        // Still in the store: one deleted since is not counted as left (DI-43).
+        const ctx = await fakeContext({ 'categories/41': { id: 41, name: 'Server Racks', parent_id: 2, path: '1/2/41' } });
 
         const result = await removePack(ctx, files, { projectPath: PROJECT, pack: PACK });
 

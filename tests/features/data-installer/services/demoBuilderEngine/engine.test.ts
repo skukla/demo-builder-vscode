@@ -420,10 +420,13 @@ describe('demoBuilderEngine removal', () => {
         expect(ctx.sent).toEqual([{ method: 'DELETE', path: 'products/attributes/material', body: undefined }]);
     });
 
+    /** The category the store had before the datapack, still there (DI-43: one gone since is not counted as left). */
+    const RACKS_THERE = { 'categories/41': { id: 41, name: 'Racks', parent_id: 2, path: '1/2/41' } };
+
     // DI-20 (field report 2026-11-24): an uninstall said nothing of the 92 records it left because the
     // store had them first, so "uninstalled" read as "the pack's data is gone".
     it('says what it left because the store had it first, and points to Clear Demo Data', async () => {
-        const { engine, ctx, files } = await engineWith({}, () => true);
+        const { engine, ctx, files } = await engineWith(RACKS_THERE, () => true);
         const recorder = await openInstallRecord(files, PROJECT, PACK, () => 'then');
         await recorder.record({ kind: 'categories', id: '41', key: 'Racks', adopted: true });
         await recorder.record({ kind: 'categories', id: '40' });
@@ -447,7 +450,7 @@ describe('demoBuilderEngine removal', () => {
                 if (call.method === 'DELETE' && call.path === 'categories/40') throw new CommerceReadError('Commerce answered 400 for categories/40: {"message":"Cannot delete"}', 400);
                 return true;
             };
-            const { engine, files } = await engineWith({}, refuse);
+            const { engine, files } = await engineWith(RACKS_THERE, refuse);
             const recorder = await openInstallRecord(files, PROJECT, PACK, () => 'then');
             await recorder.record({ kind: 'categories', id: '41', key: 'Racks', adopted: true });
             await recorder.record({ kind: 'categories', id: '40', key: 'Default Category/Gear' });
