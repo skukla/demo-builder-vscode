@@ -545,6 +545,21 @@ is saved with its region's name. Nothing reaches the Data Installer or its share
 trip (install a pack into an empty store, save it back, compare) is pinned by
 `tests/features/data-installer/services/demoBuilderEngine/roundTrip.test.ts`.
 
+### A url key two categories share (DI-9)
+
+A pack names a product's categories, a cart rule's category condition and a shared catalog's
+categories by url key, and Commerce lets a child reuse its parent's key (Bodea's "Servers and Racks"
+and its child "Racks" are both `racks`). So a save writes a key that two categories under one root
+share as the category's url path instead: the url keys from below the root down to it
+(`products/racks` and `products/racks/racks` for Bodea's two), or `/racks` for one straight under the
+root, so it always holds a slash, which a url key never does (`productLookups.ts`, owner
+2026-12-03). An install finds the category whose url path that is. Every other key is saved as
+before, and a pack's plain url key installs as it always did: the first match under the root, the
+install result naming both categories.
+
+A record made before this hashed those objects with the url key; a reinstall, its preview and a
+removal still read them as unedited (`categoryUrlPaths.ts` `storeCopyFingerprint`).
+
 ## The Data Installer service's engine and export (deleted 2026-11-06, DI-12)
 
 Until 2026-11-06 the SC could choose the Data Installer service to install and remove packs
@@ -571,6 +586,7 @@ three things differed:
 | A gift card names its attribute set ("Gift Card"); the service takes a number, which differs between stores | Sends the Default set's, 4 on a standard Commerce store, which holds every gift card attribute (owner's choice); the result's `changed` says so |
 | An import-form item's `allowed_error_count` as text | Sends it as a number |
 | An item over the service's 1 MB request limit (Luma's and Venia's products) | Refused before any write (`itemParts.ts`): those packs cannot go to the Data Installer |
+| A category saved by its url path (DI-9, above); the service looks a category up by url key alone | Sends the url key the path ends in (`installerCategoryKeys.ts`), and `changed` says so: there, a key two categories share goes to the first it finds |
 
 A data type the service has no schema for, store configuration, is refused before any write too.
 

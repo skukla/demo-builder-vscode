@@ -162,6 +162,7 @@ describe('cart_rules pack form', () => {
         const ctx = await fakeContext({
             'customerGroups/7': { id: 7, code: 'VIP' },
             'categories/41': { id: 41, name: 'Skincare', custom_attributes: [{ attribute_code: 'url_key', value: 'skincare' }] },
+            ...category('skincare', 41),
         });
         const stored: CommerceSalesRule = {
             ...(BEAUTY_PURCHASE.rule as CommerceSalesRule),
