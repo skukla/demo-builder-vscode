@@ -36,7 +36,7 @@ import { readBoilerplateBase } from '@/features/updates/services/boilerplateBase
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
 import type { Project } from '@/types/base';
-import { githubAccessFor } from '../../../helpers/githubAccessFake';
+import { githubAccessFor, withFixedToken } from '../../../helpers/githubAccessFake';
 import { createMockLogger } from '../../../helpers/loggerFake';
 import { createMockProject } from '../../../helpers/projectFake';
 import { realGitExecutor, runGit } from '../../../helpers/realGit';
@@ -107,7 +107,7 @@ function service(): TemplateSyncService {
     jest.spyOn(access.fileOperations, 'getFileContent').mockRejectedValue(new Error('no GitHub API in the replay'));
     jest.spyOn(access.fileOperations, 'createOrUpdateFile').mockRejectedValue(new Error('no GitHub API in the replay'));
     return new TemplateSyncService(
-        { ...access, tokenService: { getToken: async () => ({ token: 'gh-token', tokenType: 'bearer', scopes: [] }) } },
+        withFixedToken(access),
         logger,
         realGitExecutor(root, home),
     );

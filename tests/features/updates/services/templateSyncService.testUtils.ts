@@ -25,6 +25,10 @@ export const mockMkdir = jest.fn();
 export const mockRm = jest.fn();
 export const mockMkdtemp = jest.fn();
 export const mockGetToken = jest.fn();
+/** Can the sign-in write to the storefront (EDS-129). Resting answer: yes. */
+export const mockCheckAccess = jest.fn();
+/** Who is signed in, read only when the answer above is no. */
+export const mockValidateToken = jest.fn();
 
 jest.mock('fs/promises', () => ({
     readFile: (...a: unknown[]) => mockReadFile(...a),
@@ -69,7 +73,16 @@ export function service(logger = createMockLogger(), resolveOverlay?: OverlayRes
     // The token is the one call each case steers (signed in, or not).
     const access = githubAccessFor(createMockSecretStorage(githubTokenSecret('gh-token')).secrets, logger);
     return new TemplateSyncService(
-        { ...access, tokenService: { getToken: () => mockGetToken() } },
+        {
+            ...access,
+            tokenService: {
+                getToken: () => mockGetToken(),
+                validateToken: (o?: { clearInvalid?: boolean }) => mockValidateToken(o),
+            },
+            repoOperations: {
+                checkRepositoryAccess: (owner: string, repo: string) => mockCheckAccess(owner, repo),
+            },
+        },
         logger,
         createMockCommandExecutor({ execute: (...a: unknown[]) => mockExecute(...a) }),
         resolveOverlay,
@@ -139,6 +152,8 @@ export function resetFakes(): void {
     // A sync reads the patches release. Without this, that goes to GitHub.
     installSiteFetch([]);
     mockGetToken.mockResolvedValue({ token: 'gh-token' });
+    mockCheckAccess.mockResolvedValue({ hasAccess: true });
+    mockValidateToken.mockResolvedValue({ valid: true, user: { login: 'pat-demo' } });
     mockMkdtemp.mockResolvedValue(TEMP_DIR);
     mockMkdir.mockResolvedValue(undefined);
     mockWriteFile.mockResolvedValue(undefined);

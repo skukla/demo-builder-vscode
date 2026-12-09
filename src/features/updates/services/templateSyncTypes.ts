@@ -8,6 +8,7 @@
 
 import type { PlainText } from '@/core/utils/plainText';
 import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
+import type { GitHubRepoOperations } from '@/features/eds/services/github/githubRepoOperations';
 import type { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';
 
 /** Options for template sync operation */
@@ -87,13 +88,15 @@ export interface TemplateSyncResult {
 }
 
 /**
- * The GitHub access a sync needs: the token its git clone and push use, and the file
- * operations that put Demo Builder's pieces back. Handed in rather than fetched from
- * the extension's service cache, so the same code runs outside VS Code: the patch
- * canary brings its storefront up to date with it in CI (EDS-49).
+ * The GitHub access a sync needs: the token its git clone and push use (and who it signs
+ * in as), the check that it can write to the storefront before anything is cloned
+ * (EDS-129), and the file operations that put Demo Builder's pieces back. Handed in
+ * rather than fetched from the extension's service cache, so the same code runs outside
+ * VS Code: the patch canary brings its storefront up to date with it in CI (EDS-49).
  */
 export interface GitHubAccess {
-    tokenService: Pick<GitHubTokenService, 'getToken'>;
+    tokenService: Pick<GitHubTokenService, 'getToken' | 'validateToken'>;
+    repoOperations: Pick<GitHubRepoOperations, 'checkRepositoryAccess'>;
     fileOperations: GitHubFileOperations;
 }
 

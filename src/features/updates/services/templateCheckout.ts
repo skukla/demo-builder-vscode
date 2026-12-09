@@ -14,8 +14,9 @@ import type { CommandResult } from '@/core/shell/types';
 import { plain, plainLine, plainName, plainOf } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { injectTokenIntoUrl } from '@/features/eds/services/github/githubHelpers';
+import { cannotWriteSaid, readPushRefusal, writeAccessRefusal } from '@/features/updates/services/githubWriteAccess';
 import { backupPreservedFiles } from '@/features/updates/services/preservedFiles';
-import { describeStepFailure, failure } from '@/features/updates/services/templateSyncMessages';
+import { describeStepFailure, failure, refusal } from '@/features/updates/services/templateSyncMessages';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
 import type {
     Checkout,
@@ -25,11 +26,11 @@ import type {
 } from '@/features/updates/services/templateSyncTypes';
 import type { Logger } from '@/types/logger';
 
-/** What the checkout needs from its owner: a git runner, a logger, and the GitHub token. */
+/** What the checkout needs: a git runner, a logger, the GitHub token and its access check. */
 export interface SyncDeps {
     git: (cwd: string, command: string, timeout: number) => Promise<CommandResult>;
     logger: Logger;
-    github: Pick<GitHubAccess, 'tokenService'>;
+    github: Pick<GitHubAccess, 'tokenService' | 'repoOperations'>;
 }
 
 /** The step that failed, for the log line: a step error's own sentence, else nothing. */
@@ -60,6 +61,15 @@ export async function withCheckout(
     }
 
     const { repoOwner, repoName, templateOwner, templateRepo } = target;
+    // Ask before cloning: a sign-in that cannot write would otherwise learn it at the push (EDS-129).
+    const cannotWrite = await writeAccessRefusal(deps.github, repoOwner, repoName, deps.logger);
+    if (cannotWrite) {
+        deps.logger.warn(
+            `[TemplateSync] Stopped before cloning: the GitHub sign-in cannot write to ${repoOwner}/${repoName}`,
+        );
+        return refusal(strategy, cannotWrite);
+    }
+
     const branch = target.repoBranch ?? 'main';
     const templateBranch = target.templateBranch ?? 'main';
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'template-sync-'));
@@ -139,6 +149,9 @@ export async function commitAndPush(
     deps.logger.debug(`[TemplateSync] Pushing to origin`);
     const pushResult = await deps.git(repoDir, pushCommand, TIMEOUTS.LONG);
     if (pushResult.code !== 0) {
-        throw new TemplateSyncStepError(plain('Could not push the update to GitHub.'), pushResult.stderr);
+        // GitHub refusing this account says who and what to do, not the general sentence (EDS-129).
+        const refused = readPushRefusal(pushResult.stderr);
+        const said = refused ? cannotWriteSaid(refused) : plain('Could not push the update to GitHub.');
+        throw new TemplateSyncStepError(said, pushResult.stderr);
     }
 }

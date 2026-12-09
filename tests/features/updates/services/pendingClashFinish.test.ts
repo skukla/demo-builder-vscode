@@ -26,6 +26,9 @@ import {
     write,
 } from './keptClash.testUtils';
 import { execFileSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { pushRefusedReason } from '@/features/updates/services/githubWriteAccess';
 import { markKeptClash, readKeptClash } from '@/features/eds/services/storefront/keptClashMark';
 import { readBoilerplateBase, writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import type { PendingClash } from '@/features/updates/services/pendingClash';
@@ -292,6 +295,21 @@ describe('finishClash', () => {
         // Undone to the last commit GitHub has, the fix still staged.
         expect(git(fx.local, 'rev-parse', 'HEAD')).toBe(git(fx.scBare, 'rev-parse', 'main'));
         expect(read('blocks/header/header.js')).toBe(FIXED_HEADER);
+        expect(readPendingClash(project)).toBeDefined();
+    }, REAL_GIT_TIMEOUT_MS);
+
+    it('says who GitHub refused when the push is refused for the account (EDS-129)', async () => {
+        const { project, deps } = await keptProject();
+        write(fx.local, 'blocks/header/header.js', FIXED_HEADER);
+        // The remote answers as GitHub does when the signed-in account cannot write.
+        const hook = path.join(fx.scBare, 'hooks', 'pre-receive');
+        fs.writeFileSync(hook, '#!/bin/sh\necho "Permission to org-e/tailspin.git denied to pat-demo." >&2\nexit 1\n');
+        fs.chmodSync(hook, 0o755);
+
+        await expect(finishClash(project, deps)).resolves.toEqual({
+            kind: 'failed',
+            reason: pushRefusedReason({ account: 'pat-demo', repo: 'org-e/tailspin' }),
+        });
         expect(readPendingClash(project)).toBeDefined();
     }, REAL_GIT_TIMEOUT_MS);
 

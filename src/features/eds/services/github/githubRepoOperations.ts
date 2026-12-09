@@ -23,7 +23,7 @@ import { explainOrgRefusal } from './githubOrgRefusal';
 import { toGitHubRepo } from './githubRepoRecord';
 import type { GitHubTokenService } from './githubTokenService';
 import { getLogger } from '@/core/logging/debugLogger';
-import { plain, PlainError } from '@/core/utils/plainText';
+import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
 import type { Logger } from '@/types/logger';
 
 /** GitHub API repository response shape (subset used by this module) */
@@ -42,6 +42,23 @@ interface GitHubApiRepoResponse {
         pull?: boolean;
         admin?: boolean;
     };
+}
+
+/** Whether this sign-in can push to a repository, and why not when it cannot. */
+export interface RepositoryAccess {
+    hasAccess: boolean;
+    repo?: GitHubRepo;
+    /**
+     * Without access, why, as a code (`error` holds the words): GitHub said this sign-in
+     * cannot push (`no-write`); GitHub showed no permissions at all, as it may for a token
+     * that is not a person's (`unknown`); the repository is not there for this sign-in
+     * (`not-found`); an organization's own rule refused it, such as single sign-on or its
+     * approval of the app VS Code signs in through (`org-refusal`, with `error` saying what
+     * to do, from `explainOrgRefusal`); or GitHub refused the question itself (`refused`:
+     * a 403 can be a rate limit).
+     */
+    denial?: 'no-write' | 'unknown' | 'not-found' | 'org-refusal' | 'refused';
+    error?: PlainText;
 }
 
 export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
@@ -164,12 +181,13 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
      * Check if user has access to a repository
      * @param owner - Repository owner
      * @param repo - Repository name
-     * @returns Object with hasAccess boolean and optional repo info or error
+     * @returns Object with hasAccess boolean and optional repo info or error; without access,
+     *   `denial` says why (see {@link RepositoryAccess})
      */
     async checkRepositoryAccess(
         owner: string,
         repo: string,
-    ): Promise<{ hasAccess: boolean; repo?: GitHubRepo; error?: string }> {
+    ): Promise<RepositoryAccess> {
         const octokit = await this.ensureAuthenticated();
 
         try {
@@ -185,6 +203,7 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             if (!hasPushAccess) {
                 return {
                     hasAccess: false,
+                    denial: permissions ? 'no-write' : 'unknown',
                     error: plain('You need write access to this repository'),
                 };
             }
@@ -196,14 +215,17 @@ export class GitHubRepoOperations extends GitHubAuthenticatedOperations {
             if (apiError.status === 404) {
                 return {
                     hasAccess: false,
+                    denial: 'not-found',
                     error: plain('Repository not found'),
                 };
             }
 
             if (apiError.status === 403) {
+                const orgRefusal = explainOrgRefusal(error, owner);
                 return {
                     hasAccess: false,
-                    error: explainOrgRefusal(error, owner) ?? plain('Access denied to this repository'),
+                    denial: orgRefusal ? 'org-refusal' : 'refused',
+                    error: orgRefusal ?? plain('Access denied to this repository'),
                 };
             }
 

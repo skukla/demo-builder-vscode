@@ -41,6 +41,7 @@ import {
 } from '@/features/eds/services/storefront/keptClashMark';
 import { forgetEntriesOfFilesGone } from '@/features/updates/services/authoringFileDeletion';
 import { readBoilerplateBase, writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
+import { pushRefusedReason, readPushRefusal } from '@/features/updates/services/githubWriteAccess';
 import { checkoutLabelAccess, labelsPutBack, repairStubbedLabelFiles } from '@/features/updates/services/labelStubRepair';
 import { openLocalCopy, type LocalCopy } from '@/features/updates/services/localStorefrontRefresh';
 import {
@@ -199,7 +200,9 @@ async function commitAndPush(copy: LocalCopy, clash: PendingClash, project: Proj
     if (pushed.code !== 0) {
         // Not on GitHub, so not done: put the copy back to staged-and-fixed for another try.
         if (staged) await copy.git('git reset --soft --quiet HEAD~1', TIMEOUTS.QUICK);
-        return plain('GitHub refused the push');
+        // A refused account says who and what to do (EDS-129); any other refusal keeps its words.
+        const refused = readPushRefusal(pushed.stderr);
+        return refused ? pushRefusedReason(refused) : plain('GitHub refused the push');
     }
     const commit = (await copy.git('git rev-parse HEAD', TIMEOUTS.QUICK)).stdout.trim();
     return { commit, notes: [...labelsPutBack(labels), ...putBack, ...patchesNotPutBack(patched)] };

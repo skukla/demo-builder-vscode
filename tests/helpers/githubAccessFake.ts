@@ -13,5 +13,26 @@ import type { Logger } from '@/types/logger';
 
 export function githubAccessFor(secrets: vscode.SecretStorage, logger: Logger): GitHubAccess {
     const tokenService = new GitHubTokenService(secrets, logger);
-    return { tokenService, fileOperations: new GitHubFileOperations(tokenService, logger) };
+    return {
+        tokenService,
+        // The write check before a clone (EDS-129) answers yes here; a suite about a
+        // refused sign-in steers it (templateSyncService-writeAccess.test.ts).
+        repoOperations: { checkRepositoryAccess: async () => ({ hasAccess: true }) },
+        fileOperations: new GitHubFileOperations(tokenService, logger),
+    };
+}
+
+/**
+ * The same access with a token held in memory rather than read from the store: the suites
+ * that drive real git against a local remote. Nobody asks who is signed in, because the
+ * write check above answers yes.
+ */
+export function withFixedToken(access: GitHubAccess): GitHubAccess {
+    return {
+        ...access,
+        tokenService: {
+            getToken: async () => ({ token: 'gh-token', tokenType: 'bearer', scopes: [] }),
+            validateToken: async () => ({ valid: false }),
+        },
+    };
 }

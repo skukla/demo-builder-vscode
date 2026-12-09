@@ -242,6 +242,7 @@ describe('GitHubRepoOperations — Octokit paths', () => {
             // Then: a denial, not a throw
             expect(result).toEqual({
                 hasAccess: false,
+                denial: 'refused',
                 error: 'Access denied to this repository',
             });
         });
@@ -256,6 +257,7 @@ describe('GitHubRepoOperations — Octokit paths', () => {
             // Then: absent permissions default to no write access
             expect(result).toEqual({
                 hasAccess: false,
+                denial: 'unknown',
                 error: 'You need write access to this repository',
             });
         });

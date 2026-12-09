@@ -37,6 +37,7 @@ describe('GitHubRepoOperations — organization refusals', () => {
         mockRequest.mockRejectedValue(refusal(SAML));
         const result = await build().checkRepositoryAccess('acme', 'site');
         expect(result.hasAccess).toBe(false);
+        expect(result.denial).toBe('org-refusal');
         expect(result.error).toMatch(/acme requires single sign-on/);
     });
 

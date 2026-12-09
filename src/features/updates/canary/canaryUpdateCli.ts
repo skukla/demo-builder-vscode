@@ -25,6 +25,7 @@ import type * as vscode from 'vscode';
 import { runCanaryUpdate, type CanaryInputs } from './canaryUpdate';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
+import { GitHubRepoOperations } from '@/features/eds/services/github/githubRepoOperations';
 import { GitHubTokenService } from '@/features/eds/services/github/githubTokenService';
 import type { GitHubToken } from '@/features/eds/services/types';
 import type { Logger } from '@/types/logger';
@@ -95,7 +96,11 @@ async function main(): Promise<number> {
         lastSynced: required('CANARY_LAST_SYNCED'),
     };
     const tokenService = new GitHubTokenService(secretsHolding(required('CANARY_GITHUB_TOKEN')), logger);
-    const github = { tokenService, fileOperations: new GitHubFileOperations(tokenService, logger) };
+    const github = {
+        tokenService,
+        repoOperations: new GitHubRepoOperations(tokenService, logger),
+        fileOperations: new GitHubFileOperations(tokenService, logger),
+    };
 
     const result = await runCanaryUpdate(inputs, { github, logger, executor });
     say(JSON.stringify(result, null, 2));
