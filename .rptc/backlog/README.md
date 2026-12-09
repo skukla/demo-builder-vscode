@@ -263,7 +263,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (118)
+### eds  (119)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -384,6 +384,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-126` | fix | [A Bodea project's "Browse full catalog" link points at an app address](2026-12-08-bodea-project-catalog-link-app-url.md) | — | med | shipped |
 | `EDS-127` | fix | [The patch target test's list of real targets is out of date](2026-12-08-patch-target-test-real-targets-stale.md) | — | low | shipped |
 | `EDS-128` | fix | [Targeted-block fragments are not followed by the content copy](2026-12-08-targeted-block-fragments-not-followed.md) | — | low | backlog |
+| `EDS-130` | fix | [An update that worked shows green; the local copy gets a quiet note](2026-12-09-update-local-copy-note-not-warning.md) | — | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (145)
