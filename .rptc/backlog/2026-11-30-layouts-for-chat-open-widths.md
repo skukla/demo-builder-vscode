@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: active
+status: shipped
 ---
 
 # Every screen is designed for the width the chat panel leaves
@@ -74,3 +74,4 @@ them the chat-open case.
 ## Shipped so far
 
 - 2026-11-30  docs(rptc): PL-123 chat-open layouts, the beta.154 walk since beta.153, the plain-words completion plan (`944e08362`)
+- 2026-12-09  Shipped in v1.0.0-beta.154. Its live look (section 13) moved to the beta.155 plan by the owner's decision of 2026-12-08.

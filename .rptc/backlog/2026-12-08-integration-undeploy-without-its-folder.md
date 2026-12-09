@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: high
-status: active
+status: shipped
 ---
 
 # An integration's undeploy runs without its folder
@@ -29,3 +29,4 @@ left in Adobe, naming the namespace, so it can be cleaned with
 
 - 2026-12-08  fix(mesh): delete a mesh from an empty folder, never the project's (`265bbd09b`)
 - 2026-12-08  fix(app-builder): never undeploy an integration without its folder (`9e9937c05`)
+- 2026-12-09  Shipped in v1.0.0-beta.154. Its live test (14.8) moved to the beta.155 plan, untested, by the owner's decision of 2026-12-08.

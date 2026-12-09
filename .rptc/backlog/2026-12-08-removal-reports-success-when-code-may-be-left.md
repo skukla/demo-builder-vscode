@@ -4,7 +4,7 @@ kind: fix
 area: app-builder
 needs: []
 value: high
-status: active
+status: shipped
 ---
 
 # A removal reports success when the integration's code may be left in Adobe
@@ -29,3 +29,4 @@ still be in the named namespace. Remove anyway (the card, or `remove_integration
 
 - 2026-12-08  fix(mesh): delete a mesh from an empty folder, never the project's (`265bbd09b`)
 - 2026-12-08  fix(app-builder): never undeploy an integration without its folder (`9e9937c05`)
+- 2026-12-09  Shipped in v1.0.0-beta.154. Its live test (14.8) moved to the beta.155 plan, untested, by the owner's decision of 2026-12-08.

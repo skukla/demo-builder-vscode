@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: active
+status: shipped
 ---
 
 # Pop-up links do nothing on every B2B storefront
@@ -27,3 +27,4 @@ load the linked page with `loadFragment` from `blocks/fragment/fragment.js`, pas
 
 - 2026-12-03  Patch modal-links-open built on the branch fix/pop-up-links of skukla/eds-demo-patches, in both B2B ledgers, with a canary check that opens, closes and reopens the pop-up and fails without the patch. Proved on a local copy of the canary storefront. Held: the owner sees the before and after first. Left: merge (its gate then releases it), and add the id to the six codePatches lists in demo-packages.json, which the canary reads from this repo's master.
 - 2026-12-03  Owner: "Yes, with beta.154". The id is in the six codePatches lists, and an update no longer calls a listed patch that is not released yet a fix it could not put back. Correction to the note above: the lists do not decide who gets it. Creation, reset and update put in every released patch that fits (storefrontRepairs.ts, in beta.153 too), so its release reaches every SC at once. The merge and its live test are in the beta.154 release test plan.
+- 2026-12-09  Shipped 2026-12-08: eds-demo-patches PR 4 merged and released by its gate (v1.1.11) at the beta.154 cut.

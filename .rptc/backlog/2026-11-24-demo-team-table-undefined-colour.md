@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: active
+status: shipped
 ---
 
 # Demo Team's Table uses a colour the template never defines
@@ -31,3 +31,4 @@ and out of scope.
   once. Ships when the patches branch is merged (that publishes a patches release) and an extension
   release carries this branch.
 - 2026-12-08  fix(storefront): the demo team's striped tables show their stripes (`dd6f31561`)
+- 2026-12-09  Shipped 2026-12-08: the fix went into eds-demo-patches (PR 5), released by its gate as v1.1.12 at the beta.154 cut.

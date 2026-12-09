@@ -351,8 +351,8 @@ each item's own file; what has already landed against an item is in its
 | `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | shipped |
 | `EDS-80` | fix | [Bodea's Circle Carousel hides its images](2026-11-24-bodea-circle-carousel-hides-images.md) | — | low | shipped |
 | `EDS-81` | fix | [Four Bodea blocks carry wording authors cannot change](2026-11-24-bodea-blocks-with-fixed-wording.md) | — | low | shipped |
-| `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | active |
-| `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | active |
+| `EDS-82` | fix | [Demo Team's Tabs shows inactive tab labels white on white](2026-11-24-demo-team-tabs-labels-white-on-white.md) | — | med | shipped |
+| `EDS-83` | fix | [Demo Team's Table uses a colour the template never defines](2026-11-24-demo-team-table-undefined-colour.md) | — | low | shipped |
 | `EDS-84` | fix | [Isle5's pop-up links throw an error](2026-11-24-isle5-modal-links-throw.md) | — | low | shipped |
 | `EDS-85` | fix | [An agent cannot remove a custom block library, so a dead one blocks Apply Updates for good](2026-11-30-agents-cannot-remove-a-custom-block-library.md) | — | high | shipped |
 | `EDS-86` | fix | [A repair that stops on an unexpected error doesn't say which admins were lost](2026-12-02-repair-that-throws-drops-lost-admins.md) | — | low | shipped |
@@ -362,7 +362,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-90` | fix | [Diagnostics says a Code Sync check should succeed when AEM says it won't](2026-12-03-diagnostics-healthy-whatever-aem-says.md) | — | low | shipped |
 | `EDS-91` | fix | [A block library update never replaces a block the storefront already has](2026-12-03-library-update-never-replaces-a-changed-block.md) | — | high | shipped |
 | `EDS-92` | fix | [Small older faults in Bodea's blocks](2026-12-03-bodea-block-leftovers.md) | — | low | shipped |
-| `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | active |
+| `EDS-93` | fix | [Pop-up links do nothing on every B2B storefront](2026-12-03-b2b-template-pop-up-links-throw.md) | — | low | shipped |
 | `EDS-94` | fix | [Bodea's home page and examples have no photos, and two heroes have dead buttons](2026-12-03-bodea-pages-without-their-photos.md) | — | med | shipped |
 | `EDS-95` | fix | [A reset names lost site admins only in a progress line that moves on](2026-12-03-reset-says-lost-admins-only-in-passing.md) | — | low | shipped |
 | `EDS-96` | fix | [A site configuration written on a retry forgets the admins the first try lost](2026-12-03-site-config-retry-forgets-lost-admins.md) | — | low | shipped |
@@ -531,8 +531,8 @@ each item's own file; what has already landed against an item is in its
 | `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `AB-95` | fix | [A project's ERP, integration and mesh keep getting updates after their repository is made again](2026-12-04-update-follows-a-recreated-repository.md) | — | high | shipped |
 | `AB-96` | fix | [An ERP remembers every warehouse it ever received stock for, and a reset keeps it](2026-12-08-erp-keeps-warehouses-after-reset.md) | — | med | shipped |
-| `AB-97` | fix | [An integration's undeploy runs without its folder](2026-12-08-integration-undeploy-without-its-folder.md) | — | high | active |
-| `AB-98` | fix | [A removal reports success when the integration's code may be left in Adobe](2026-12-08-removal-reports-success-when-code-may-be-left.md) | — | high | active |
+| `AB-97` | fix | [An integration's undeploy runs without its folder](2026-12-08-integration-undeploy-without-its-folder.md) | — | high | shipped |
+| `AB-98` | fix | [A removal reports success when the integration's code may be left in Adobe](2026-12-08-removal-reports-success-when-code-may-be-left.md) | — | high | shipped |
 | `AB-99` | fix | [Mesh removal reports success when the mesh delete failed](2026-12-08-mesh-removal-ignores-a-failed-delete.md) | — | med | backlog |
 | `PL-24` | feature | [Component updates cannot follow an environment-variable rename](2026-08-30-env-var-rename-migration.md) | — | med | shipped |
 
@@ -558,7 +558,7 @@ each item's own file; what has already landed against an item is in its
 | `DI-19` | fix | [Verify Installation's "3 of 56 products differ" gives the SC nothing to act on, and checks the wrong set](2026-11-24-datapack-verify-differ-says-nothing-actionable.md) | — | high | shipped |
 | `DI-20` | fix | [Uninstall says "took everything back" while most of the pack's data stays in the store](2026-11-24-datapack-uninstall-leaves-adopted-records-silently.md) | — | high | shipped |
 | `DI-21` | fix | [Clear Demo Data uninstalls the datapack, then refuses to clear: "Commerce changed since the list was made"](2026-11-24-clear-demo-data-refuses-after-its-own-uninstall.md) | — | high | shipped |
-| `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | built |
+| `DI-22` | fix | [Bodea install stops at B2B Companies, and skips rows while still saying "Installed"](2026-11-24-bodea-install-skips-companies-groups-tier-prices.md) | — | high | shipped |
 | `DI-23` | fix | ["Refused: the Data Installer is turned off" warns every time the Datapack Library opens](2026-11-24-data-installer-turned-off-warning-noise.md) | — | med | shipped |
 | `DI-24` | fix | [Clear Demo Data leaves a datapack's company, and the SC's buyer in it](2026-11-30-clear-keeps-pack-containers.md) | — | high | shipped |
 | `DI-25` | fix | [Uninstall leaves the datapack's containers behind for what the SC linked to them](2026-11-30-uninstall-asks-about-additions.md) | — | high | shipped |
@@ -598,7 +598,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-56` | epic | └ [Project portability: export, import and copy carry the whole project](2026-09-11-project-portability.md) | — | high | backlog |
 | `PL-1` | chore | [Manifest write-back migration — retire the legacy-format read layer](2026-08-24-manifest-write-back-migration.md) | — | med | shipped |
 | `PL-2` | chore | [Regroup crowded service directories into subfolders — where measurement says so](2026-08-23-services-directory-regrouping.md) | — | low | shipped |
-| `PL-120` | chore | └ [authentication/services is past its own size bar again](2026-11-21-authentication-services-past-its-bar.md) | — | low | built |
+| `PL-120` | chore | └ [authentication/services is past its own size bar again](2026-11-21-authentication-services-past-its-bar.md) | — | low | shipped |
 | `PL-3` | chore | [Monorepo Support with Independent Release Tracking - Implementation Plan](monorepo-independent-release-tracking/overview.md) | — | low | dropped |
 | `PL-4` | chore | [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) | — | low | shipped |
 | `PL-5` | feature | [Adobe sign-in has no command palette entry](2026-08-26-adobe-sign-in-from-command-palette.md) | — | med | shipped |
@@ -696,7 +696,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-85` | feature | [Dialogs: one design for content, size and motion](2026-10-31-dialog-design-system.md) | — | high | backlog |
 | `PL-86` | fix | [The hook router's tests flake: old once-per-session markers survive and collide](2026-11-01-hook-router-tests-flake-on-stale-markers.md) | — | med | shipped |
 | `PL-88` | feature | [A mesh is released and updated like the other components](2026-11-01-mesh-updates-like-other-components.md) | — | high | shipped |
-| `PL-89` | feature | [Every component ships as a semantic-version release](2026-11-02-component-semantic-versions.md) | — | high | built |
+| `PL-89` | feature | [Every component ships as a semantic-version release](2026-11-02-component-semantic-versions.md) | — | high | shipped |
 | `PL-90` | fix | [Work through the dependency security alerts on the repositories we own](2026-11-02-dependency-security-alerts.md) | — | high | backlog |
 | `PL-91` | question | [Should the other libraries live outside the extension, the way datapacks now do?](2026-11-04-libraries-outside-the-extension.md) | — | med | spiked |
 | `PL-92` | question | [What plug-in contract lets an SC's own integration bring its extension behaviour?](2026-11-04-integration-plugin-mechanism.md) | — | med | open |
@@ -720,7 +720,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-110` | fix | [Remove the router's pre-filter entries for the rules that moved to the plugin](2026-11-20-retire-router-rules-moved-to-plugin.md) | — | low | shipped |
 | `PL-111` | chore | [Live checks and decisions the owner owes, from the 2026-11-21 reconciliation](2026-11-21-owner-checks-from-reconciliation.md) | — | med | backlog |
 | `PL-122` | feature | [Demo Builder has a process map the pipeline checks](2026-11-21-demo-builder-process-map.md) | — | med | backlog |
-| `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | active |
+| `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | shipped |
 | `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | shipped |
 | `PL-125` | feature | [No Hand-Maintained Counts](2026-12-01-no-hand-maintained-counts.md) | — | med | shipped |
 | `PL-126` | feature | [Teach the Hand-Count Scanner the Words It Misses](2026-12-01-hand-count-scanner-test-nouns.md) | PL-125 | med | shipped |
@@ -730,7 +730,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-130` | fix | [A failed prerequisite install leaves Install and Recheck switched off](2026-12-03-failed-install-locks-recheck.md) | — | med | shipped |
 | `PL-131` | fix | [The log still says an Adobe project "was not deleted" when nobody knows](2026-12-03-adobe-project-delete-log-line.md) | — | low | shipped |
 | `PL-132` | fix | [Install on a tool that is already there leaves its row reading "Installing"](2026-12-03-install-nothing-left-row-waits.md) | — | low | shipped |
-| `PL-133` | chore | [Walk the beta.154 release tests](2026-12-04-walk-beta-154.md) | — | high | active |
+| `PL-133` | chore | [Walk the beta.154 release tests](2026-12-04-walk-beta-154.md) | — | high | shipped |
 | `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | shipped |
 | `PL-135` | fix | [A mutation ledger entry can point at the wrong copy of a repeated line](2026-12-07-mutation-ledger-anchor-matches-twin-line.md) | — | low | shipped |
 | `PL-136` | fix | [The Headless + ACCS stack can be picked by no demo package](2026-12-09-headless-accs-stack-unreachable.md) | — | low | backlog |

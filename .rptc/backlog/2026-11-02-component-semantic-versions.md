@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: built
+status: shipped
 plan: component-semantic-versions
 ---
 
@@ -50,3 +50,4 @@ carrying the fix is out.
 - 2026-11-21  Final step done in 2a55b819d: the branch fallback for owned repositories is deleted; an unreadable release refuses (ReleaseUnreadableError). Full gate passed; pushed to develop.
 - 2026-11-21  docs(backlog): PL-89 built (`de275a31c`)
 - 2026-11-20  fix(release): the ERP integration's release reads demo-erp's betas (`0570cbf5f`)
+- 2026-12-09  Shipped in v1.0.0-beta.154: the branch fallback named as left was deleted in 2a55b819d, which is in the tag.

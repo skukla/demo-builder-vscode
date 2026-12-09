@@ -4,7 +4,7 @@ kind: fix
 area: data-installer
 needs: []
 value: high
-status: built
+status: shipped
 ---
 
 # Bodea install stops at B2B Companies, and skips rows while still saying "Installed"
@@ -68,3 +68,4 @@ Filed 2026-11-24 from a colleague's bug report.
 - 2026-11-29  docs(backlog): DI-19, DI-20, DI-21 built; DI-22 records the pack fix and what is left (`8ef157225`)
 - 2026-11-29  docs(backlog): DI-22 records the importer fix and what is left (`623066461`)
 - 2026-12-04  A save writes `ALL GROUPS` for a tier price of every group, and says nothing of it. It wrote Commerce's id, 32000, and said "1 id could not be turned into a name…" (seen live). An install record or a saved datapack from before still matches: both are compared as the id.
+- 2026-12-09  Shipped in v1.0.0-beta.154: every fix is in the tag (cba256602, ad418af7d); Bodea corrected in the library and seen live 2026-12-04.

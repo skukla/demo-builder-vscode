@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: med
-status: active
+status: shipped
 ---
 
 # Demo Team's Tabs shows inactive tab labels white on white
@@ -42,3 +42,4 @@ Fix in the library: use a colour the template defines (such as `--color-brand-70
   the canary storefront has no demo-team blocks. Ships when the patches branch is merged (that
   publishes a patches release) and an extension release carries this branch.
 - 2026-12-08  fix(storefront): the demo team's inactive tabs get a background (`c14c4b7dd`)
+- 2026-12-09  Shipped 2026-12-08: the fix went into eds-demo-patches (PR 5), released by its gate as v1.1.12 at the beta.154 cut.
