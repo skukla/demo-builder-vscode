@@ -420,3 +420,26 @@ describe('fixing an update that did not apply', () => {
         expect(result.current.rowFix.fixes).toStrictEqual({});
     });
 });
+
+// Replace Changed Files under an update whose local copy was left as it is (EDS-130): the extension
+// asks the SC, naming the files; the button waits until that and the refresh have answered.
+describe('replacing the changed files in a local copy', () => {
+    it('asks the extension for the project, and waits on the button until it answers', async () => {
+        let answer: (value: unknown) => void = () => undefined;
+        mockRequest.mockImplementation(
+            (type: string) =>
+                new Promise((resolve) => {
+                    if (type === 'replaceLocalChanges') answer = resolve;
+                    else resolve({ success: true, data: { rows: null } });
+                }),
+        );
+        const { result } = renderHook(() => useUpdatesModal(jest.fn()));
+
+        act(() => result.current.rowFix.replaceLocalChanges('/p/acme'));
+
+        expect(mockRequest).toHaveBeenCalledWith('replaceLocalChanges', { projectPath: '/p/acme' });
+        expect(result.current.rowFix.replacing.has('/p/acme')).toBe(true);
+        await act(async () => answer({ success: true, data: { replaced: true } }));
+        expect(result.current.rowFix.replacing.has('/p/acme')).toBe(false);
+    });
+});

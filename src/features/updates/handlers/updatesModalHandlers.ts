@@ -21,8 +21,10 @@
 import * as vscode from 'vscode';
 import { failedRow, forgetTried, recordOutcome, rememberTried, triedRow } from './failedUpdateRows';
 import { forgetKeptRows, watchKeptRows, type KeptRow } from './fixEndedNotice';
+import { updateContextOf } from './handlerUpdateContext';
+import { localCopyStatus } from './localCopyReplaceHandler';
 import { questionsInModal, stopRunningDemos } from './updateQuestionsInModal';
-import { ServiceLocator } from '@/core/di/serviceLocator';
+import { tellScreen } from './updateRowPush';
 import { classifyTransience } from '@/core/errors';
 import { createNonSwitchingStateManager } from '@/core/state/workingProjectStateManager';
 import { UPDATES_OPERATION_ID } from '@/core/utils/operationIds';
@@ -92,15 +94,6 @@ interface RowTeller {
      */
     tell: (id: string, state: UpdateRowState, message?: PlainText, agentDetail?: string) => void;
     notApplied: () => number;
-}
-
-/** Push one row's status. A screen closed mid-run cannot be told; never the run's problem. */
-async function tellScreen(context: HandlerContext, status: UpdateRowStatus): Promise<void> {
-    try {
-        await context.sendMessage('updateRowStatus', status);
-    } catch {
-        // See above.
-    }
 }
 
 /** @param shownId - the id the screen knows a row of the applied check by */
@@ -300,11 +293,9 @@ async function applyTicked(
         questions: questionsInModal,
         onItem,
         projectOrder,
-        // A step of its own, but not an update: told without counting toward "did not apply".
-        onLocalCopy: (project, outcome) => {
-            const message = lineOf(outcome);
-            void tellScreen(context, { id: localCopyRowId(project.path), state: outcome.state, ...(message ? { message } : {}) });
-        },
+        // A step of its own, but not an update: told without counting toward "did not apply". A copy
+        // left as it is ends done, with a quiet note under the update it follows (EDS-130).
+        onLocalCopy: (project, outcome) => void tellScreen(context, localCopyStatus(project.path, outcome)),
         // Ahead of it, so the project's steps are counted with it from the first.
         onLocalCopyAhead: (project) => void tellScreen(context, { id: localCopyRowId(project.path), state: 'waiting' }),
     });
@@ -404,11 +395,7 @@ function keptRowsOf(kept: KeptEntry[], screenIdOf: (entry: object) => string): K
 /** What the apply cores are built from, under this screen's context. */
 function updateContextFor(context: HandlerContext, report: ReportStage): UpdateContext {
     return {
-        secrets: context.context.secrets,
-        extensionPath: context.context.extensionPath,
-        stateManager: context.stateManager,
-        logger: context.logger,
-        commandManager: ServiceLocator.getCommandExecutor(),
+        ...updateContextOf(context),
         // The pair update the integration card's Update button runs.
         updateIntegrationPair: (project, id, say) => updateIntegrationPairFor(context, project, id, say),
         // Configure's DA.live block list refresh, so an installed library reaches the picker (EDS-116).

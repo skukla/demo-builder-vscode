@@ -16,6 +16,7 @@ import { ProjectsBatchModal } from '@/features/projects-dashboard/ui/components/
 import { UpdatesModal } from '@/features/projects-dashboard/ui/components/UpdatesModal';
 import { useProjectsBatch } from '@/features/projects-dashboard/ui/hooks/useProjectsBatch';
 import type { UpdatesModalControls } from '@/features/projects-dashboard/ui/hooks/useUpdatesModal';
+import { rowFixFake } from './rowFixFake';
 
 const underlay = (): Element | null => document.body.querySelector('[data-testid="spectrum-underlay"]');
 const dialog = (): Element | null => document.body.querySelector('[role="dialog"]');
@@ -40,7 +41,7 @@ const CLOSED_UPDATES: UpdatesModalControls = {
     remaining: 0,
     back: jest.fn(),
     rechecking: false,
-    rowFix: { fixes: {}, retry: jest.fn(), fixWithAi: jest.fn(), checkAgain: jest.fn() },
+    rowFix: rowFixFake(),
 };
 
 describe('closed windows open no dialog', () => {

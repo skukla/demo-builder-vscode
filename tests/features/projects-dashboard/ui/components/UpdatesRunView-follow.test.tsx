@@ -20,6 +20,7 @@ import { AI_HAS_IT } from '@/features/projects-dashboard/ui/components/UpdateRow
 import type { PendingUpdateRow } from '@/types/pendingUpdates';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 import { plain } from '@/core/utils/plainText';
+import { rowFixFake } from './rowFixFake';
 
 /** Three projects, one update each. */
 const ROWS: PendingUpdateRow[] = ['Scratch 1028', 'Bodea', 'Scratch 1028 C'].map((title, i) => ({
@@ -34,7 +35,7 @@ const ROWS: PendingUpdateRow[] = ['Scratch 1028', 'Bodea', 'Scratch 1028 C'].map
 const PROGRESS = { state: 'running' } as OperationProgressPayload;
 
 /** No row being fixed: the run's own buttons are its own suite's. */
-const ROW_FIX: RowFixControls = { fixes: {}, retry: jest.fn(), fixWithAi: jest.fn(), checkAgain: jest.fn() };
+const ROW_FIX: RowFixControls = rowFixFake();
 
 /** Row i running, the ones before it done, the rest waiting. */
 function at(i: number): RowStatuses {
@@ -336,12 +337,7 @@ describe('an update that did not apply carries its button once the run ends', ()
         'blockLibrary:0': { id: 'blockLibrary:0', state: 'failed', message: plain('Could not merge.') },
     };
     const ENDED = { state: 'succeeded', warning: '1 update did not apply.' } as OperationProgressPayload;
-    const fixing = (fixes: RowFixControls['fixes']): RowFixControls => ({
-        fixes,
-        retry: jest.fn(),
-        fixWithAi: jest.fn(),
-        checkAgain: jest.fn(),
-    });
+    const fixing = (fixes: RowFixControls['fixes']): RowFixControls => rowFixFake({ fixes });
     /** The failed row, told whether a retry can help it (the extension reads that off the raw words). */
     const draw = (rowFix: RowFixControls, progress = ENDED, retryable = false) =>
         render(

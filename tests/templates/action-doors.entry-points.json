@@ -419,6 +419,9 @@
         "handler:applyUpdates": [
             "apply-updates"
         ],
+        "handler:replaceLocalChanges": [
+            "replace-local-changes"
+        ],
         "handler:authenticate": [
             "adobe-sign-in"
         ],
@@ -498,7 +501,8 @@
             "sync-storefront"
         ],
         "tool:apply_updates": [
-            "apply-updates"
+            "apply-updates",
+            "replace-local-changes"
         ],
         "tool:cleanup_dalive_site": [
             "dalive-teardown-token"

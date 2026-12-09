@@ -35,6 +35,7 @@ import {
     handleOpenDebugLogs,
 } from '@/core/vscode/operationProgress';
 import { handleAnswerOperationPrompt } from '@/core/vscode/operationPrompt';
+import { handleReplaceLocalChanges } from '@/features/updates/handlers/localCopyReplaceHandler';
 import {
     handleApplyUpdates,
     handleCheckUpdateRows,
@@ -108,6 +109,8 @@ export const projectsListHandlers = defineHandlers({
     recheckUpdates: handleRecheckUpdates,
     fixUpdateWithAi: handleFixUpdateWithAi,
     checkUpdateRows: handleCheckUpdateRows,
+    // Replace Changed Files under an update whose local copy was left as it is (EDS-130).
+    replaceLocalChanges: handleReplaceLocalChanges,
 
     // The progress modal a reset narrates into (PL-59): where a reopened modal
     // asks how far the run got, and how a closed one hands over to a

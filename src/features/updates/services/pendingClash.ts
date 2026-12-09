@@ -222,6 +222,12 @@ export function parseRawDiff(output: string): Record<string, string | null> {
     return change;
 }
 
+/** Files in the copy git does not track (none is ignored here: `--untracked-files=all` lists each). */
+async function newFilesIn(copy: LocalCopy): Promise<string[]> {
+    const status = await copy.git('git status --porcelain=v1 -z --untracked-files=all', TIMEOUTS.QUICK);
+    return status.stdout.split('\0').filter((entry) => entry.startsWith('?? ')).map((entry) => entry.slice(3));
+}
+
 /**
  * Apply a stopped update's change in the project's local copy, keeping the clash, and
  * record it. The caller saves the project when the outcome is `kept`.
@@ -236,6 +242,13 @@ export async function keepClash(project: Project, request: KeepClashRequest, ctx
     const refreshed = await refreshLocalStorefront(copy.git, copy);
     if (refreshed.kind === 'left') {
         return notKept(plainLine`its local copy was left as it is: ${refreshed.plain}`, `its local copy was left as it is: ${refreshed.reason}`);
+    }
+    // A refresh goes round a new file GitHub does not have (EDS-130); a kept clash needs nothing but the
+    // update in the copy, since its finish refuses any other change.
+    const extra = await newFilesIn(copy);
+    if (extra.length > 0) {
+        const said = plain('it has a local change GitHub does not have');
+        return notKept(plainLine`its local copy was left as it is: ${said}`, `its local copy was left as it is: ${said} (${extra.join(', ')})`);
     }
     let prepared: SetAside;
     try {

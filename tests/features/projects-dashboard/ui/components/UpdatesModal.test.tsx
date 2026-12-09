@@ -64,6 +64,7 @@ import type {
 } from '@/features/projects-dashboard/ui/hooks/useUpdatesModal';
 import type { OperationProgressPayload } from '@/types/webviewPayloads';
 import { plain } from '@/core/utils/plainText';
+import { rowFixFake } from './rowFixFake';
 
 const ROWS: PendingUpdateRow[] = [
     {
@@ -121,7 +122,7 @@ function controls(view: UpdatesView, ticked: string[] = []): jest.Mocked<Updates
         remaining: 0,
         back: jest.fn(),
         rechecking: false,
-        rowFix: { fixes: {}, retry: jest.fn(), fixWithAi: jest.fn(), checkAgain: jest.fn() },
+        rowFix: rowFixFake(),
     };
 }
 
@@ -379,22 +380,24 @@ describe('UpdatesModal', () => {
         expect(tailspin.querySelector('.updates-run-header [role="progressbar"]')).not.toBeNull();
     });
 
-    it("says on the update's row why the local copy was left as it is", () => {
+    // The update reached GitHub, so it stays green; the copy says why in a quiet note (EDS-130).
+    it("keeps the update green and says in a grey note why the local copy was left as it is", () => {
+        const note = "The storefront's copy on this computer was not refreshed: it has commits GitHub does not have. The storefront itself is updated.";
         const c = running(
             {
                 'blockLibrary:0': { id: 'blockLibrary:0', state: 'done' },
-                'localCopy:/p/tailspin': {
-                    id: 'localCopy:/p/tailspin',
-                    state: 'skipped',
-                    message: plain('Left as it is — it has commits GitHub does not have.'),
-                },
+                'localCopy:/p/tailspin': { id: 'localCopy:/p/tailspin', state: 'done', message: plain(note) },
             },
             { state: 'succeeded' },
         );
         render(<UpdatesModal controls={c} />);
 
         expect(screen.queryByText('Your Local Copy')).toBeNull();
-        expect(screen.getByText('Left as it is — it has commits GitHub does not have.')).toHaveClass('text-notice');
+        expect(screen.getByText(note)).toHaveClass('work-row-note');
+        expect(screen.getByText(note)).not.toHaveClass('text-notice');
+        expect(screen.getByText(note).closest('.work-row')).toHaveAttribute('data-state', 'done');
+        // No changed files: nothing to replace, so no button.
+        expect(screen.queryByRole('button', { name: /Replace/ })).toBeNull();
     });
 
     // No sentence under the title unless a listed update reaches the live site, and the extension's

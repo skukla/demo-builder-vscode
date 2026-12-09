@@ -15,7 +15,8 @@
  * is running) sits above the list. After a project's updates, bringing its local copy up
  * to GitHub is one more step in its panel, told like a row and keeping its outcome, so
  * the window never looks finished while it is still going (owner, 2026-10-21: it was a
- * stage line, first under the list and then in the panel, that vanished once passed).
+ * stage line, first under the list and then in the panel, that vanished once passed). A copy left
+ * as it is keeps the update green with a grey note under it, and Replace Changed Files (EDS-130).
  * A run that ends with rows the SC unticked still waiting says how many above the list
  * (owner, 2026-10-22). Once it ends, the outcome sits over the rows under its large mark, the
  * shared `ResultBody`, in the same window (owner, 2026-11-17, walk F222).
@@ -27,7 +28,7 @@ import React, { useEffect } from 'react';
 import type { RowFixControls, RowStatuses } from '../hooks/useUpdatesModal';
 import { ICON_OF, RunQuestion } from './runWindowParts';
 import { groupsOf, type RowGroup } from './updateGroups';
-import { AI_HAS_IT, fixOf, UpdateRowFix } from './UpdateRowFix';
+import { AI_HAS_IT, fixOf, rowActionOf, type ReplaceOffer } from './UpdateRowFix';
 import { partOf, stepProgressOf, waitOf } from './updateRunLines';
 import { StepProgressBar } from '@/core/ui/components/feedback/StepProgressBar';
 import { StepStatusIcon, type StepStatus } from '@/core/ui/components/feedback/StepStatusIcon';
@@ -35,7 +36,7 @@ import { WorkRow } from '@/core/ui/components/feedback/WorkRow';
 import { useAutoScroll } from '@/core/ui/hooks/useAutoScroll';
 import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plainJoin, type PlainText } from '@/core/utils/plainText';
+import type { PlainText } from '@/core/utils/plainText';
 import { localCopyRowId, type PendingUpdateRow, type UpdateRowState, type UpdateRowStatus } from '@/types/pendingUpdates';
 import type { UnifiedProgress } from '@/types/webview';
 import type { OperationPosition, OperationProgressPayload, OperationPrompt } from '@/types/webviewPayloads';
@@ -106,9 +107,11 @@ interface StepProps {
     action?: React.ReactNode;
     /** In place of why it failed: the SC's AI has it, or why the AI did not open. */
     noteInstead?: string;
+    /** Under the row's own note, always grey: why the local copy was left as it is (EDS-130). */
+    copyNote?: string;
 }
 
-function Step({ label, detail, status, asking, onTyped, progress, wait, action, noteInstead }: StepProps) {
+function Step({ label, detail, status, asking, onTyped, progress, wait, action, noteInstead, copyNote }: StepProps) {
     const state = status?.state ?? 'waiting';
     // Red only for a failure: a row left alone carries its yellow icon, and says why in the
     // warning's orange (`WorkRow`; red until 2026-10-21, grey until decisions Phase 1b, J1-3d).
@@ -123,6 +126,7 @@ function Step({ label, detail, status, asking, onTyped, progress, wait, action, 
             state={state}
             action={action}
         >
+            {copyNote && <div className="work-row-note">{copyNote}</div>}
             {progress && <StepProgressBar progress={progress} detailBelow />}
             {wait && <div className="step-progress-detail">{wait}</div>}
             {asking && onTyped && <RunQuestion prompt={asking} onTyped={onTyped} />}
@@ -140,17 +144,34 @@ interface Place {
 interface LocalCopyPart {
     status: UpdateRowStatus;
     place: Place;
+    /** The project, as Replace Changed Files names it. */
+    projectPath: string;
 }
 
 /**
  * A row's status with its local copy folded in: running while the copy is brought up to GitHub,
- * and left alone, saying why, when the copy was left as it is. A failed update keeps its own.
+ * else the update's own. A copy left as it is changes nothing here: its note is drawn apart, grey
+ * (`copyPartOf`), since the update itself reached GitHub (EDS-130).
  */
 function withLocalCopy(own: UpdateRowStatus | undefined, copy: UpdateRowStatus | undefined, id: string): UpdateRowStatus | undefined {
-    if (!copy || own?.state === 'failed') return own;
-    if (copy.state === 'running') return { id, state: 'running' };
-    if ((copy.state !== 'skipped' && copy.state !== 'failed') || !copy.message) return own;
-    return { id, state: 'skipped', message: own?.message ? plainJoin([own.message, copy.message]) : copy.message };
+    if (copy?.state === 'running' && own?.state !== 'failed') return { id, state: 'running' };
+    return own;
+}
+
+/**
+ * The local copy's note under the update it follows, once it has ended (none under a failed
+ * update), and Replace Changed Files once the run has ended, when files there were changed.
+ */
+function copyPartOf(
+    own: UpdateRowStatus | undefined,
+    copy: LocalCopyPart | undefined,
+    live: Pick<Live, 'ended' | 'rowFix'>,
+): { copyNote?: string; replace?: ReplaceOffer } {
+    const message = copy?.status.message;
+    if (!copy || !message || copy.status.state === 'running' || own?.state === 'failed') return {};
+    const count = copy.status.changedFiles?.length ?? 0;
+    if (!live.ended || !live.rowFix || count === 0) return { copyNote: message };
+    return { copyNote: message, replace: { projectPath: copy.projectPath, count, controls: live.rowFix } };
 }
 
 /** The running row's bar: its place in the card, moved on by the part in flight when it has one. */
@@ -171,6 +192,7 @@ function RunRow({ row, statuses, live, place, localCopy }: { row: PendingUpdateR
     // With no count to show, the part in flight says more than the step's name.
     const detail = running && live.part && !copyRunning ? live.part : stepLine;
     const fixable = live.ended && statuses[row.id]?.state === 'failed' && live.rowFix ? live.rowFix : undefined;
+    const { copyNote, replace } = copyPartOf(statuses[row.id], localCopy, live);
     return (
         <Step
             label={row.label}
@@ -180,8 +202,9 @@ function RunRow({ row, statuses, live, place, localCopy }: { row: PendingUpdateR
             onTyped={live.onTyped}
             progress={progress}
             wait={running ? live.wait : undefined}
-            action={fixable && <UpdateRowFix id={row.id} controls={fixable} retryable={statuses[row.id]?.retryable === true} />}
+            action={rowActionOf(row.id, statuses[row.id], fixable, replace)}
             noteInstead={fixable && noteWhileFixing(fixOf(fixable, row.id))}
+            copyNote={copyNote}
         />
     );
 }
@@ -247,7 +270,7 @@ function RunGroup({ group, statuses, live, cardRef }: RunGroupProps) {
                         statuses={statuses}
                         live={live}
                         place={{ index, total }}
-                        {...(localCopy && index === host ? { localCopy: { status: localCopy, place: { index: group.rows.length, total } } } : {})}
+                        {...(localCopy && index === host ? { localCopy: { status: localCopy, place: { index: group.rows.length, total }, projectPath: group.key } } : {})}
                     />
                 ))}
             </div>

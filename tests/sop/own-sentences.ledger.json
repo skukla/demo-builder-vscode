@@ -720,9 +720,10 @@
         "src/features/authentication/services/consoleProjectTeardown.ts | error: `${failed.error} — ${said}`": "ownTemplateRaw",
         "src/features/authentication/services/consoleProjectTeardownEvents.ts | error: `${step}: ${raw}`": "ownLiteral",
         "src/features/authentication/services/consoleProjectTeardownEvents.ts | error: raw": "rethrowRaw",
-        "src/features/updates/services/localStorefrontRefresh.ts | left(plain('it has a local change GitHub does not have'), `it has a local change GitHub does not have (${change.file})`)": "ownLiteral",
         "src/features/updates/services/localStorefrontRefresh.ts | left(plain('a local change could not be reset'), `${change.file} could not be reset`)": "ownLiteral",
-        "src/features/eds/services/daLive/contentAccessManagerHeadless.ts | statusOf(raw, knownCause(error))": "rethrowRaw"
+        "src/features/updates/services/localStorefrontRefresh.ts | reason: `${said} (${blocking.join(', ')})`": "ownLiteral",
+        "src/features/eds/services/daLive/contentAccessManagerHeadless.ts | statusOf(raw, knownCause(error))": "rethrowRaw",
+        "src/features/updates/handlers/localCopyReplaceHandler.ts | error: PROJECT_NOT_FOUND": "passedOn"
     },
     "internalInvariants": {
         "src/commands/bundledPanelCommand.ts | new Error('Panel must be created before getting webview content')": "Wiring check: a service, panel or handler context used before Demo Builder set it up, or after it was disposed. Only a defect in our own code reaches it; nothing an SC does can.",

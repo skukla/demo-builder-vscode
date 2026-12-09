@@ -365,7 +365,7 @@ describe('apply_updates', () => {
             expect.anything(),
             expect.objectContaining({ extensionPath: '/ext' }),
             expect.any(Function),
-            { templateConflicts: 'stop', librariesConfirmed: true },
+            { templateConflicts: 'stop', librariesConfirmed: true, onLocalCopy: expect.any(Function) },
         );
     });
 
@@ -415,7 +415,7 @@ describe('apply_updates', () => {
         await s.call({ confirm: true, onClash: 'keep' });
         await s.call({ confirm: true, onClash: 'reset' });
 
-        expect(applyMock.mock.calls.map((c) => c[3])).toEqual([
+        expect(applyMock.mock.calls.map(({ 3: { onLocalCopy: _told, ...options } }) => options)).toEqual([
             { templateConflicts: 'stop', librariesConfirmed: true },
             { templateConflicts: 'keep', librariesConfirmed: true },
             { templateConflicts: 'reset', librariesConfirmed: true },

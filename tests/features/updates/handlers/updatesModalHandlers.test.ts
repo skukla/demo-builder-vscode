@@ -129,15 +129,15 @@ describe('applyUpdates', () => {
         ]);
     });
 
-    // A step of its own, not an update: a copy left as it is says why, and the run's
-    // end still counts only the updates (2026-10-21).
+    // A step of its own, not an update: a copy left as it is ends done with a quiet note and the
+    // changed files (EDS-130), and the run's end still counts only the updates (2026-10-21).
     it("tells the screen each project's local copy step, without counting it as an update", async () => {
         mockApplyUpdatesHeadless.mockImplementation(async (sel: UpdateSelections, _ctx, _report, options) => {
             const [library] = sel.blockLibrary;
             options.onLocalCopyAhead(library.project);
             options.onItem('blockLibrary', library, { state: 'done' });
             options.onLocalCopy(library.project, { state: 'running' });
-            options.onLocalCopy(library.project, { state: 'skipped', message: 'Left as it is: GitHub could not be reached.' });
+            options.onLocalCopy(library.project, { state: 'done', note: 'Not refreshed.', changedFiles: ['head.html'] });
             return applied();
         });
 
@@ -150,7 +150,7 @@ describe('applyUpdates', () => {
             { id: 'localCopy:/p/bodea', state: 'waiting' },
             { id: 'blockLibrary:1', state: 'done' },
             { id: 'localCopy:/p/bodea', state: 'running' },
-            { id: 'localCopy:/p/bodea', state: 'skipped', message: 'Left as it is: GitHub could not be reached.' },
+            { id: 'localCopy:/p/bodea', state: 'done', message: 'Not refreshed.', changedFiles: ['head.html'] },
         ]);
         expect(answer).toEqual({ success: true });
     });
