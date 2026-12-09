@@ -83,3 +83,7 @@ inside the five minutes it should have logged one; that log was not kept, so thi
 Fixed on `fix/di-41-uninstall-added-company`: the window also ends when the extension has sent any
 write to Commerce since the check began (`storeWrites.ts` `storeWriteCount`, which `write_commerce_rest`
 and the ERP calls already count). Release test 19.6 repeats the failing order.
+
+## Shipped so far
+
+- 2026-12-09  Built on fix/di-41-uninstall-added-company (49371f9fe), pushed, not merged. Cause: the changes check's kept reads survived write_commerce_rest.
