@@ -595,7 +595,9 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
             'later (data.workspaces says so; the extension confirms it). In a workspace something ' +
             'else still uses, leftovers or a namespace that cannot be checked stop the removal ' +
             'with COMPONENT_REMOVAL_STOPPED, keeping the integration, and a retry resumes at the ' +
-            'undeploy. ' +
+            'undeploy. An API Mesh whose delete does not go through stops the same way, keeping ' +
+            'its record; force:true then finishes and data.warning names the workspace it may ' +
+            'still be in. ' +
             'An app the user associated in Commerce App Management stays listed as Associated there, ' +
             'and this tool cannot clear it: have the user unassociate it in Commerce Admin ' +
             '(Apps > App Management) BEFORE removing. ' +

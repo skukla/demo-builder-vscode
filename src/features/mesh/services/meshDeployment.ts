@@ -7,6 +7,7 @@ import * as path from 'path';
 import { buildComponent } from '@/core/shell/buildComponent';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
+import { saysNoMeshFound } from '@/core/shell/meshDeleteCommand';
 import { agentDetailOf } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, PlainError, plainOf } from '@/core/utils/plainText';
@@ -94,7 +95,7 @@ function meshAlreadyExists(deployResult: { stdout?: string; stderr?: string }): 
  * Drives the one-shot update→create fallback (signature verified live 2026-07-16).
  */
 function meshNotFound(deployResult: { stdout?: string; stderr?: string }): boolean {
-    return /no mesh found/i.test(`${deployResult.stdout ?? ''}${deployResult.stderr ?? ''}`);
+    return saysNoMeshFound(`${deployResult.stdout ?? ''}${deployResult.stderr ?? ''}`);
 }
 
 async function handleDeployFailure(

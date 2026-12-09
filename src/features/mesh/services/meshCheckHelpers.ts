@@ -7,6 +7,7 @@
 
 import { CommandExecutor } from '@/core/shell/commandExecutor';
 import { demoBuilderNode } from '@/core/shell/demoBuilderNode';
+import { saysNoMeshFound } from '@/core/shell/meshDeleteCommand';
 import { getMeshStatusCategory, extractAndParseJSON } from '@/features/mesh/utils/meshHelpers';
 
 /**
@@ -173,7 +174,7 @@ export async function fallbackMeshCheck(
         }
 
         // Check for "No mesh found" without "unable to get" (API enabled, no mesh exists)
-        const noMeshOnly = /no mesh found/i.test(combined) && !unableToGet;
+        const noMeshOnly = saysNoMeshFound(combined) && !unableToGet;
         if (noMeshOnly) {
             return {
                 apiEnabled: true,
@@ -216,7 +217,7 @@ export async function fallbackMeshCheck(
         }
 
         // Check for "No mesh found" (API enabled, just no mesh)
-        const noMesh = /no mesh found/i.test(combined);
+        const noMesh = saysNoMeshFound(combined);
         if (noMesh) {
             return {
                 apiEnabled: true,

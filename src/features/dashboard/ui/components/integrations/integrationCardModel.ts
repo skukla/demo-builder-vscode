@@ -637,10 +637,11 @@ export function deriveSystemCard(
 /**
  * A removal that stopped on a clean-up that did not finish: the face says so,
  * the drawer says why, and the menu offers to go ahead. While a deploy or a
- * retried removal runs, the live status shows instead.
+ * retried removal runs, the live status shows instead. The mesh card too, whose
+ * removal stops on a delete Adobe refused (AB-99).
  */
 function withRemovalStopped(
-    entry: IdentifiedAppBuilderComponent,
+    entry: Pick<IdentifiedAppBuilderComponent, 'removalStopped'>,
     card: IntegrationCardModel,
 ): IntegrationCardModel {
     if (!entry.removalStopped || card.status === 'deploying') return card;
@@ -828,7 +829,7 @@ export function deriveMeshCard(
     const isTransient =
         cardStatus === 'checking' || cardStatus === 'needs-auth' || cardStatus === 'deploying';
 
-    return {
+    const card: IntegrationCardModel = {
         id: 'mesh',
         isMesh: true,
         name: 'API Mesh',
@@ -855,6 +856,9 @@ export function deriveMeshCard(
         // is already persisted, already correct, and already in hand.
         commerceScope: deriveCommerceScope(meshEntry?.envVars, storeStructure),
     };
+    // Remove Anyway only where Remove is offered: a real component, no op in flight.
+    if (!meshEntry || !meshComponentId || isActionDisabled) return card;
+    return withRemovalStopped(meshEntry, card);
 }
 
 /**

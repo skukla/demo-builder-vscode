@@ -133,9 +133,13 @@ export function IntegrationsSummaryTile({
     //
     // Wording comes from the SHARED vocabulary, so the tooltip cannot disagree
     // with the card the integrations surface shows for the same state.
+    // Every card that can say "Removal stopped": the mesh's too, when it has a card (AB-99).
+    const meshEntries = hasMesh
+        ? Object.values(appBuilderComponents ?? {}).filter((entry) => entry.kind === 'mesh')
+        : [];
     const worst = worstFace(
         reportable,
-        integrations.some((entry) => entry.removalStopped),
+        [...integrations, ...meshEntries].some((entry) => entry.removalStopped),
     );
 
     return (
