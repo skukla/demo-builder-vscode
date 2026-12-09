@@ -5,6 +5,7 @@ area: data-installer
 needs: []
 value: med
 status: backlog
+rechecked: 2026-12-09 pass
 ---
 
 # Uninstall keeps what the SC saved into their pack, as if the store had it before
@@ -59,3 +60,7 @@ reinstall should count items the save itself recorded as the pack's. Not read in
 
 Save, then install again, then uninstall leaves their own saved items and a datapack category behind,
 told only afterwards, and Clear Demo Data is the only way out.
+
+## Shipped so far
+
+- 2026-12-09  Owner 2026-12-09 chose option B: a reinstall of a save no longer marks the SC's saved additions as 'store had it before'; they stay the SC's additions, and uninstall asks about them when they keep part of the datapack in the store (DI-40 question). Also fix the 'Left N' line to count only items that still exist.
