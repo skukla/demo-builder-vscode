@@ -30,6 +30,7 @@ import {
     makeOpenInClaudeProject,
     makeStateManager,
     setupVscodeMocks,
+    CLAUDE_ASK,
 } from './openInClaude.testUtils';
 
 /** A machine with no `claude` anywhere the check looks. */
@@ -91,7 +92,7 @@ describe('Open in Claude Code when Claude Code IS installed', () => {
 
         await build(claudePresent()).execute();
 
-        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude');
+        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(CLAUDE_ASK);
         expect(mocks.showWarningMessageMock).not.toHaveBeenCalled();
     });
 });

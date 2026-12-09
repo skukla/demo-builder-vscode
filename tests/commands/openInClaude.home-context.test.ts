@@ -36,6 +36,7 @@ import {
     makeOpenInClaudeContext,
     makeOpenInClaudeProject,
     claudePresent,
+    CLAUDE_ASK,
 } from './openInClaude.testUtils';
 import { createMockStateManager } from '../helpers/stateManagerFake';
 import type { StateManager } from '@/core/state/stateManager';
@@ -190,7 +191,7 @@ describe('OpenInClaudeCommand — home AGENTS.md active project', () => {
         await command.execute({ fresh: true });
 
         const launched = mocks.terminalSendTextMock.mock.calls[0][0] as string;
-        expect(launched).toBe('claude');
+        expect(launched).toBe(CLAUDE_ASK);
         expect(launched).not.toContain('--continue');
     });
 
@@ -212,7 +213,7 @@ describe('OpenInClaudeCommand — home AGENTS.md active project', () => {
         // chat must retire it and spawn a replacement in its place.
         expect(mocks.existingTerminalShowMocks[0]).not.toHaveBeenCalled();
         expect(mocks.createTerminalMock).toHaveBeenCalledTimes(1);
-        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude');
+        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(CLAUDE_ASK);
     });
 
     it('leaves the resuming path untouched when fresh is not set', async () => {
@@ -227,7 +228,7 @@ describe('OpenInClaudeCommand — home AGENTS.md active project', () => {
 
         await command.execute();
 
-        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude --continue');
+        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(`${CLAUDE_ASK} --continue`);
     });
 
     it('still launches when the pointer cannot be read', async () => {

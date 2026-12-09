@@ -22,6 +22,9 @@ import type { Project } from '@/types/base';
 import { createMockExtensionContext } from '../helpers/extensionContextFake';
 import { createMockProject as createMockProjectBase } from '../helpers/projectFake';
 
+/** The Chat launch at the default level, Ask First (AI-77): Claude Code in its asking mode. */
+export const CLAUDE_ASK = 'claude --permission-mode default';
+
 /**
  * The command executor's answer for a machine WITH Claude Code installed — what
  * every suite but the missing-CLI one assumes. A fresh mock per call, so a suite
@@ -118,9 +121,9 @@ export function setupVscodeMocks(opts: {
     existingTerminals?: Array<{ name: string; exitStatus?: { code: number } | undefined }>;
     /**
      * Whether a prior Claude conversation exists for the project's cwd.
-     * Defaults to `false` (cold start — launch with bare `claude`).
+     * Defaults to `false` (cold start — launch with `CLAUDE_ASK` alone).
      * Set to `true` to exercise the warm-start path (launch with
-     * `claude --continue`).
+     * `${CLAUDE_ASK} --continue`).
      */
     hasClaudeConversation?: boolean;
 } = {}): {

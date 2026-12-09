@@ -49,9 +49,12 @@ two commands stay in the Command Palette for every agent.
 
 | Level | Claude Code |
 |---|---|
-| Ask First (default) | — |
+| Ask First (default) | `--permission-mode default` |
 | Auto | `--permission-mode auto` |
 | Full Access | `--dangerously-skip-permissions` |
+
+Ask First names its mode too: with no flag, Claude Code starts in its own built-in mode (auto in
+current versions) or in the `defaultMode` the SC's own Claude settings name (AI-77).
 
 VS Code's chat panel cannot be given a level at launch; it follows the permissions picker
 in the chat box (Default, Bypass Approvals, Autopilot), whose default is VS Code's

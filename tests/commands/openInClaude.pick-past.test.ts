@@ -26,6 +26,7 @@ import {
     makeOpenInClaudeContext,
     makeOpenInClaudeProject,
     claudePresent,
+    CLAUDE_ASK,
 } from './openInClaude.testUtils';
 
 const PROJECTS_ROOT = '/projects';
@@ -66,7 +67,7 @@ describe('OpenInClaudeCommand — pickPast (resume an earlier chat)', () => {
 
         expect(mocks.createTerminalMock).toHaveBeenCalledTimes(1);
         expect(mocks.terminalSendTextMock).toHaveBeenCalledTimes(1);
-        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude --resume');
+        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(`${CLAUDE_ASK} --resume`);
     });
 
     it('opens the picker as a tab beside the dashboard, at the projects root', async () => {
@@ -99,7 +100,7 @@ describe('OpenInClaudeCommand — pickPast (resume an earlier chat)', () => {
 
         expect(mocks.existingTerminalDisposeMocks[0]).toHaveBeenCalledTimes(1);
         expect(mocks.existingTerminalShowMocks[0]).not.toHaveBeenCalled();
-        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude --resume');
+        expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(`${CLAUDE_ASK} --resume`);
     });
 
     it('with no earlier chat, says so and opens nothing', async () => {

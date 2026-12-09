@@ -134,8 +134,8 @@ Copilot CLI stopped being a Chat choice on 2026-10-06 — same subscription and 
 panel, so a choice an SC should not have to make (owner); its `~/.copilot/mcp-config.json`
 registration stays, for SCs who run `copilot` themselves and because VS Code's chat
 discovers that file too, in any window (AI-84). `demoBuilder.ai.permissions`
-(`ask` | `auto` | `full`) adds Claude's own flags to the launch (`--permission-mode auto` /
-`--dangerously-skip-permissions`); VS Code's chat has no launch argument for it, so it follows VS Code's own `chat.permissions.default`.
+(`ask` | `auto` | `full`) adds Claude's own flags to the launch (`--permission-mode default` /
+`--permission-mode auto` / `--dangerously-skip-permissions`); VS Code's chat has no launch argument for it, so it follows VS Code's own `chat.permissions.default`.
 
 **Why there is no extension surface.** Launches once routed through the Claude Code
 VS Code extension's URI handler. That was retired because the handler opens a new

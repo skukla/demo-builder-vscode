@@ -17,6 +17,7 @@ import {
     makeOpenInClaudeContext,
     makeOpenInClaudeProject,
     claudePresent,
+    CLAUDE_ASK,
 } from './openInClaude.testUtils';
 // The CLASS, not the interface of the same name in `@/types/state`. This
 // consumer declares the class (private fields and all), which is exactly what
@@ -119,7 +120,7 @@ describe('OpenInClaudeCommand', () => {
 
             // Continued conversation → carries the re-home preamble before the prompt.
             expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(
-                `claude --continue -- '${REHOME}do the thing'`
+                `${CLAUDE_ASK} --continue -- '${REHOME}do the thing'`
             );
         });
 
@@ -138,7 +139,9 @@ describe('OpenInClaudeCommand', () => {
             });
 
             // Cold start self-homes from AGENTS.md → NO re-home preamble.
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith("claude -- 'do the thing'");
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(
+                `${CLAUDE_ASK} -- 'do the thing'`,
+            );
             expect(mocks.terminalSendTextMock.mock.calls[0][0]).not.toContain(REHOME);
         });
 
@@ -159,7 +162,7 @@ describe('OpenInClaudeCommand', () => {
             // POSIX single-quote escaping: ' becomes '\'' (close, escaped quote, reopen).
             // The re-home preamble (no quotes) precedes the prompt inside the same arg.
             expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(
-                `claude --continue -- '${REHOME}it'\\''s a test'`
+                `${CLAUDE_ASK} --continue -- '${REHOME}it'\\''s a test'`
             );
         });
 
@@ -179,7 +182,7 @@ describe('OpenInClaudeCommand', () => {
             });
 
             expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(
-                `claude --continue -- '${REHOME}${multiLine}'`
+                `${CLAUDE_ASK} --continue -- '${REHOME}${multiLine}'`
             );
         });
 
@@ -217,7 +220,7 @@ describe('OpenInClaudeCommand', () => {
 
             await command.execute(makeOpenInClaudeProject() as Project);
 
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude');
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(CLAUDE_ASK);
         });
 
         it('spawns with `claude --continue` when a prior conversation exists and no prompt', async () => {
@@ -231,7 +234,7 @@ describe('OpenInClaudeCommand', () => {
 
             await command.execute(makeOpenInClaudeProject() as Project);
 
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude --continue');
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(`${CLAUDE_ASK} --continue`);
         });
     });
 

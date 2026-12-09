@@ -464,7 +464,7 @@
                             "Full Access"
                         ],
                         "enumDescriptions": [
-                            "The agent asks before running tools or editing files.",
+                            "The agent asks before running tools or editing files (`--permission-mode default`).",
                             "Routine actions run without asking (`--permission-mode auto`).",
                             "Nothing is asked (`--dangerously-skip-permissions`)."
                         ],

@@ -67,7 +67,7 @@ root's `.mcp.json` in a trusted folder, and every start-up keeps a `demo-builder
 not the engine list).
 
 **`demoBuilder.ai.permissions` (`ask` | `auto` | `full`) sets how much Claude Code may do
-without asking**, as its own flags (`--permission-mode auto` /
+without asking**, as its own flags (`--permission-mode default` / `--permission-mode auto` /
 `--dangerously-skip-permissions`). VS Code's chat takes no launch argument for it, so the panel follows VS
 Code's own `chat.permissions.default`.
 

@@ -25,6 +25,7 @@ import {
     makeOpenInClaudeContext,
     makeOpenInClaudeProject,
     claudePresent,
+    CLAUDE_ASK,
 } from './openInClaude.testUtils';
 import type { StateManager } from '@/core/state/stateManager';
 
@@ -236,7 +237,7 @@ describe('OpenInClaudeCommand', () => {
             // and resuming is what makes a New Chat wear the old conversation.
             expect(mocks.existingTerminalDisposeMocks[0]).toHaveBeenCalled();
             expect(mocks.createTerminalMock).toHaveBeenCalledTimes(1);
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude');
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(CLAUDE_ASK);
         });
     });
 

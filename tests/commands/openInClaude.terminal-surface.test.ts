@@ -12,6 +12,7 @@ import type { Project } from '@/types/base';
 import {
     setupVscodeMocks, makeLogger, makeStateManager, makeGlobalState, makeOpenInClaudeContext, makeOpenInClaudeProject,
     claudePresent,
+    CLAUDE_ASK,
 } from './openInClaude.testUtils';
 import type { StateManager } from '@/core/state/stateManager';
 
@@ -70,7 +71,7 @@ describe('OpenInClaudeCommand', () => {
 
             await command.execute(makeOpenInClaudeProject() as Project);
 
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude');
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(CLAUDE_ASK);
         });
 
         it('uses `claude --continue` when a prior conversation exists for the cwd', async () => {
@@ -84,7 +85,7 @@ describe('OpenInClaudeCommand', () => {
 
             await command.execute(makeOpenInClaudeProject() as Project);
 
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude --continue');
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(`${CLAUDE_ASK} --continue`);
         });
 
         it('probes the session store using the projects root, not the project path', async () => {
@@ -172,7 +173,7 @@ describe('OpenInClaudeCommand', () => {
             await command.execute(makeOpenInClaudeProject() as Project);
 
             expect(mocks.createTerminalMock).toHaveBeenCalledTimes(1);
-            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith('claude --continue');
+            expect(mocks.terminalSendTextMock).toHaveBeenCalledWith(`${CLAUDE_ASK} --continue`);
         });
 
         it('ignores terminals with non-matching names', async () => {
