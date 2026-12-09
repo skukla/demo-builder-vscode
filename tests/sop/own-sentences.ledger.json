@@ -631,8 +631,6 @@
         "src/mcp/projectToolHandlers.ts | new Error( `${configRelPath} did not parse as JSON; refusing to return unsanitized content.`, )": "ownLiteral",
         "src/mcp/projectToolHandlers.ts | new Error( `Writing to ${configRelPath} is not permitted. Allowed: .demo-builder.json, .env files.`, )": "ownLiteral",
         "src/mcp/projectToolHandlers.ts | new Error( `Refusing to write ${configRelPath}: content is not valid JSON ` + `(${parseError instanceof Error ? parseError.message : String(parseError)}). ` + 'A malformed manifest would break every …": "ownTemplateRaw",
-        "src/mcp/storefrontSyncHandler.ts | new Error( 'git push was rejected because the remote has new commits, and rebasing onto them ' + 'conflicts. The rebase was aborted — your storefront is exactly as it was, and ' + 'nothing was lost. …": "ownLiteral",
-        "src/mcp/storefrontSyncHandler.ts | new Error( `${err.message} Demo Builder already rebased onto the remote once and the push ` + `was rejected again; it does not retry a second time. Your commits are ` + `intact locally.`, )": "ownTemplateRaw",
         "src/mcp/storefrontSyncHandler.ts | new Error(`storefrontPath must be an absolute path: ${storefrontPath}`)": "ownLiteral",
         "src/mcp/storefrontSyncHandler.ts | new Error(`storefrontPath is not a git repository root: ${storefrontPath}`)": "ownLiteral",
         "src/mcp/storefrontSyncHandler.ts | new Error(err.message)": "rethrowRaw",

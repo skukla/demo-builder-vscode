@@ -21,6 +21,8 @@ import type { ClaudeSettings } from '@/features/project-creation/services/aiBund
 import { makeEdsProject, makeHeadlessProject } from './aiBundleFixtures';
 
 const NODE_PATH = '/usr/local/bin/node';
+// The extension's dist, where the hook's push program lives (EDS-131).
+const DIST_PATH = '/ext/dist';
 
 const GUARD_SIGNATURE = 'Demo Builder targets Adobe orgs per-operation';
 const GIT_SYNC_SIGNATURE = 'AI: sync files';
@@ -69,7 +71,7 @@ describe('parseExistingSettings', () => {
 // ─── Malformed hook entries in the user's file ───────────────────────────────
 
 describe('mergeClaudeSettings — entries the user file can legally contain', () => {
-    const desired = (): ClaudeSettings => generateClaudeSettings(makeEdsProject(), NODE_PATH);
+    const desired = (): ClaudeSettings => generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH);
 
     it('survives a PreToolUse list holding a null entry', () => {
         const merged = mergeClaudeSettings(existingWith('PreToolUse', [null]), desired());
@@ -153,7 +155,7 @@ describe('mergeClaudeSettings — entries the user file can legally contain', ()
      */
     it('appends only our own entries from the desired list', () => {
         const foreign = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo foreign' }] };
-        const ours = generateClaudeSettings(makeEdsProject(), NODE_PATH);
+        const ours = generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH);
         const desiredWithForeign: ClaudeSettings = {
             hooks: {
                 PostToolUse: [...(ours.hooks?.PostToolUse ?? []), foreign],
@@ -179,13 +181,13 @@ describe('generateClaudeSettings — projects that get no hooks at all', () => {
     it('returns a bare object, not an empty hooks container', () => {
         // `{ hooks: {} }` would be written to disk and read back as a settings file
         // that declares a hooks section with nothing in it.
-        expect(generateClaudeSettings(makeHeadlessProject(), NODE_PATH)).toStrictEqual({});
+        expect(generateClaudeSettings(makeHeadlessProject(), NODE_PATH, DIST_PATH)).toStrictEqual({});
     });
 
     it('survives a project that has no componentInstances at all', () => {
         // Pre-keyed-instances projects on disk, and any project mid-creation.
         const project = makeHeadlessProject({ componentInstances: undefined });
 
-        expect(generateClaudeSettings(project, NODE_PATH)).toStrictEqual({});
+        expect(generateClaudeSettings(project, NODE_PATH, DIST_PATH)).toStrictEqual({});
     });
 });

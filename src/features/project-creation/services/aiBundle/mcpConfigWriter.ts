@@ -103,7 +103,7 @@ export async function writeMcpConfigs(
     // project just drops it (keeping the user's content).
     const settingsPath = path.join(projectPath, '.claude', 'settings.json');
     const existingSettings = parseExistingSettings(await readOrUndefined(settingsPath));
-    const desiredSettings = generateClaudeSettings(project, resolvedNode);
+    const desiredSettings = generateClaudeSettings(project, resolvedNode, extensionDistPath);
     const merged = mergeClaudeSettings(existingSettings, desiredSettings);
     await writer.writeMerged('.claude/settings.json', JSON.stringify(merged, null, 2));
 

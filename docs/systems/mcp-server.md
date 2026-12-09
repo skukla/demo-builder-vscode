@@ -1753,7 +1753,15 @@ config when a project is created (and on "Regenerate AI files"):
   `republish` / `sync_storefront`. It does nothing while a storefront update's clash
   is kept in the copy for fixing (`.git/demo-builder-kept-clash`, AI_CONTEXT_VERSION 42):
   the copy then holds the whole half-applied update, which `finish_storefront_update`
-  pushes once the fix checks out.
+  pushes once the fix checks out. Since AI_CONTEXT_VERSION 74 (EDS-131) the hook decides
+  only WHETHER to push; the push is `dist/storefront-push.js`, which goes through
+  `syncStorefrontForAgent`, the entry point `sync_storefront` uses. Both bring the copy
+  up to GitHub first, put back a Demo Builder code patch an `npm install` undid (when the
+  file is exactly the unpatched original), and stop with the file named, discarding
+  nothing, when a patched file has other changes too, GitHub's newer commits change a
+  file that is changed locally, or the list of fixes cannot be read while a file a fix
+  may target changed. The hook tells the agent through `additionalContext`
+  (a fix put back) or stderr with exit 2 (nothing pushed).
 - **`.claude/settings.json`** also carries a `PreToolUse` **aio-global guard**
   (AI_CONTEXT_VERSION 21) for every project that gets the App Builder tooling
   (`projectNeedsAppBuilderTooling`) and unconditionally for the home Chat. It

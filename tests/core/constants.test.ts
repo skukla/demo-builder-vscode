@@ -169,8 +169,9 @@ describe('AI_CONTEXT_VERSION', () => {
     // 71: sign_in switches the GitHub account, and what `enterpriseManaged` means (AI-87).
     // 72: a project's name may have spaces, and the tools take its title (AI-86).
     // 73: what ADDED_NEED_ANSWER asks, and how `added` answers it (DI-40).
-    it('is 73 (an uninstall asks about what the user added, DI-40)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(73);
+    // 74: the git-sync hook pushes through the agent entry point sync_storefront uses (EDS-131).
+    it('is 74 (the hook brings the copy up to GitHub and puts back an undone fix, EDS-131)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(74);
     });
 });
 

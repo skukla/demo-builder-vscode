@@ -24,6 +24,8 @@ import type { Project, ComponentInstance } from '@/types/base';
 // Already-resolved Node binary threaded into the git-sync hook's `node -e`
 // tool-input extractor (see resolveNodePath / buildToolFileExtraction).
 const NODE_PATH = '/usr/local/bin/node';
+// The extension's dist, where the hook's push program lives (EDS-131).
+const DIST_PATH = '/ext/dist';
 
 const hasGitSync = (settings: Record<string, unknown>): boolean =>
     (
@@ -34,7 +36,7 @@ const hasGitSync = (settings: Record<string, unknown>): boolean =>
 // ─── mergeClaudeSettings ──────────────────────────────────────────────────────
 
 describe('mergeClaudeSettings (edit-preserving)', () => {
-    const gitSyncDesired = () => generateClaudeSettings(makeEdsProject(), NODE_PATH);
+    const gitSyncDesired = () => generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH);
 
     it('adds the git-sync hook when no settings exist yet', () => {
         expect(hasGitSync(mergeClaudeSettings({}, gitSyncDesired()))).toBe(true);
@@ -119,7 +121,7 @@ describe('mergeClaudeSettings (edit-preserving)', () => {
 describe('generateClaudeSettings', () => {
     it('returns a hooks structure with PostToolUse for EDS projects', () => {
         const project = makeEdsProject();
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
 
         expect(settings.hooks).toBeDefined();
         expect(settings.hooks?.['PostToolUse']).toBeDefined();
@@ -128,7 +130,7 @@ describe('generateClaudeSettings', () => {
 
     it('PostToolUse hook matches Write and Edit tools', () => {
         const project = makeEdsProject();
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
         const hook = settings.hooks?.['PostToolUse']?.[0];
 
         expect(hook?.matcher).toMatch(/Write|Edit/);
@@ -138,27 +140,35 @@ describe('generateClaudeSettings', () => {
 
     it('PostToolUse hook command references the storefront local path', () => {
         const project = makeEdsProject();
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
         const hook = settings.hooks?.['PostToolUse']?.[0];
         const command = hook?.hooks?.[0]?.command ?? '';
 
         expect(command).toContain(EDS_STOREFRONT_PATH);
     });
 
-    it('PostToolUse hook command includes git commit and push', () => {
+    // EDS-131: the push goes through Demo Builder's push program, the entry point
+    // sync_storefront uses, not a bare `git add -A && git commit && git push`.
+    it('PostToolUse hook pushes through the push program, on the storefront, with the fixed message', () => {
         const project = makeEdsProject();
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
         const hook = settings.hooks?.['PostToolUse']?.[0];
         const command = hook?.hooks?.[0]?.command ?? '';
 
-        expect(command).toContain('git');
-        expect(command).toContain('commit');
-        expect(command).toContain('push');
+        expect(command).toContain(
+            `"${NODE_PATH}" "${DIST_PATH}/storefront-push.js" "${EDS_STOREFRONT_PATH}" "AI: sync files"`
+        );
+        expect(command).not.toMatch(/git -C \S+ (add|commit|push)/);
+    });
+
+    it('returns no PostToolUse hook when the dist path contains shell metacharacters', () => {
+        const settings = generateClaudeSettings(makeEdsProject(), NODE_PATH, '/ext/dist;rm -rf /');
+        expect(settings.hooks?.['PostToolUse']).toBeUndefined();
     });
 
     it('returns no PostToolUse hook for headless projects (no storefront path)', () => {
         const project = makeHeadlessProject();
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
 
         expect(settings.hooks?.['PostToolUse']).toBeUndefined();
     });
@@ -170,7 +180,7 @@ describe('generateClaudeSettings', () => {
                 'eds-storefront': { ...makeEdsStorefrontInstance(), path: dangerousPath },
             },
         });
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
 
         expect(settings.hooks?.['PostToolUse']).toBeUndefined();
     });
@@ -182,14 +192,14 @@ describe('generateClaudeSettings', () => {
                 'eds-storefront': { ...makeEdsStorefrontInstance(), path: dangerousPath },
             },
         });
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
 
         expect(settings.hooks?.['PostToolUse']).toBeUndefined();
     });
 
     it('PostToolUse hook uses a static commit message (no dynamic filename expansion)', () => {
         const project = makeEdsProject();
-        const settings = generateClaudeSettings(project, NODE_PATH);
+        const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
         const command = settings.hooks?.['PostToolUse']?.[0]?.hooks?.[0]?.command ?? '';
 
         // The commit -m value must be a static string — no $() in the -m argument
@@ -215,7 +225,7 @@ describe('generateClaudeSettings', () => {
         it('EXECUTES: pulls the edited path off stdin, the way Claude Code sends it', () => {
             const project = makeEdsProject();
             const command =
-                generateClaudeSettings(project, NODE_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
+                generateClaudeSettings(project, NODE_PATH, DIST_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
                     ?.command ?? '';
             const script = command.slice(
                 command.indexOf("-e '") + 4,
@@ -238,7 +248,7 @@ describe('generateClaudeSettings', () => {
         it('EXECUTES: takes the camelCase filePath spelling too, at any depth', () => {
             const project = makeEdsProject();
             const command =
-                generateClaudeSettings(project, NODE_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
+                generateClaudeSettings(project, NODE_PATH, DIST_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
                     ?.command ?? '';
             const script = command.slice(
                 command.indexOf("-e '") + 4,
@@ -261,7 +271,7 @@ describe('generateClaudeSettings', () => {
         it('EXECUTES: yields empty (and the guard skips) when there is no file_path', () => {
             const project = makeEdsProject();
             const command =
-                generateClaudeSettings(project, NODE_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
+                generateClaudeSettings(project, NODE_PATH, DIST_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
                     ?.command ?? '';
             const script = command.slice(
                 command.indexOf("-e '") + 4,
@@ -280,7 +290,7 @@ describe('generateClaudeSettings', () => {
         it('extracts the tool input with a single node -e invocation (no jq/python3/grep cascade)', () => {
             const project = makeEdsProject();
             const command =
-                generateClaudeSettings(project, NODE_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
+                generateClaudeSettings(project, NODE_PATH, DIST_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
                     ?.command ?? '';
 
             // Parses via the resolved node binary, reading the payload on STDIN.
@@ -301,7 +311,7 @@ describe('generateClaudeSettings', () => {
 
         it('returns no PostToolUse hook when nodePath contains shell metacharacters', () => {
             const project = makeEdsProject();
-            const settings = generateClaudeSettings(project, '/usr/local/bin/node;rm -rf /');
+            const settings = generateClaudeSettings(project, '/usr/local/bin/node;rm -rf /', DIST_PATH);
             expect(settings.hooks?.['PostToolUse']).toBeUndefined();
         });
 
@@ -313,7 +323,7 @@ describe('generateClaudeSettings', () => {
                 },
             });
 
-            const settings = generateClaudeSettings(project, NODE_PATH);
+            const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
             expect(settings.hooks?.['PostToolUse']).toBeDefined();
             const command = settings.hooks?.['PostToolUse']?.[0]?.hooks?.[0]?.command ?? '';
             expect(command).toContain(pathWithSpaces);
@@ -328,7 +338,7 @@ describe('generateClaudeSettings', () => {
             });
 
             const command =
-                generateClaudeSettings(project, NODE_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
+                generateClaudeSettings(project, NODE_PATH, DIST_PATH).hooks?.['PostToolUse']?.[0]?.hooks?.[0]
                     ?.command ?? '';
             expect(command).toContain(`"${pathWithSpaces}"`);
         });
@@ -339,7 +349,7 @@ describe('generateClaudeSettings', () => {
                     'eds-storefront': { ...makeEdsStorefrontInstance(), path: '/projects/test;rm -rf /' },
                 },
             });
-            const settings = generateClaudeSettings(project, NODE_PATH);
+            const settings = generateClaudeSettings(project, NODE_PATH, DIST_PATH);
             expect(settings.hooks?.['PostToolUse']).toBeUndefined();
         });
     });
@@ -351,7 +361,7 @@ describe('buildHomeGitSyncCommand', () => {
     const HOME_ROOT = '/Users/demo/.demo-builder/projects';
 
     it('extracts the edited file with a single node -e invocation (no jq/python3/grep cascade)', () => {
-        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH);
+        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH);
         expect(command).toContain(`TOOL_FILE=$("${NODE_PATH}" -e '`);
         expect(command).toContain('readFileSync(0');
         expect(command).not.toContain('CLAUDE_TOOL_INPUT');
@@ -365,12 +375,12 @@ describe('buildHomeGitSyncCommand', () => {
     });
 
     it('bails when no file was edited / payload could not be parsed', () => {
-        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH);
+        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH);
         expect(command).toContain('[ -z "$TOOL_FILE" ] && exit 0');
     });
 
     it('resolves the enclosing git repo via rev-parse --show-toplevel', () => {
-        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH);
+        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH);
         expect(command).toContain('rev-parse --show-toplevel');
         expect(command).toContain(
             'TOP=$(git -C "$(dirname "$TOOL_FILE")" rev-parse --show-toplevel 2>/dev/null) || exit 0'
@@ -378,28 +388,31 @@ describe('buildHomeGitSyncCommand', () => {
     });
 
     it('applies the root-scope case guard with the quoted projects root (subpath only)', () => {
-        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH);
+        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH);
         expect(command).toContain(`case "$TOP" in "${HOME_ROOT}"/*) ;; *) exit 0 ;; esac`);
     });
 
     it('applies the origin-remote guard (the own-storefront guard is proved by running it, in claudeSettingsWriter.homeGitSync.test.ts)', () => {
-        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH);
+        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH);
         expect(command).toContain('git -C "$TOP" remote get-url origin >/dev/null 2>&1 || exit 0');
     });
 
-    it('commits and pushes the resolved repo top with a static message', () => {
-        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH);
-        expect(command).toContain('git -C "$TOP" add -A');
-        expect(command).toContain('git -C "$TOP" commit -m "AI: sync files"');
-        expect(command).toContain('git -C "$TOP" push');
+    it('pushes the resolved repo top through the push program with a static message (EDS-131)', () => {
+        const command = buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH);
+        expect(command).toContain(`"${NODE_PATH}" "${DIST_PATH}/storefront-push.js" "$TOP" "AI: sync files"`);
+        expect(command).not.toContain('git -C "$TOP" push');
+    });
+
+    it('returns an empty string when the dist path contains shell metacharacters', () => {
+        expect(buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, '/ext/dist;rm -rf /')).toBe('');
     });
 
     it('returns an empty string when the projects root contains shell metacharacters', () => {
-        expect(buildHomeGitSyncCommand('/tmp/a;b', NODE_PATH)).toBe('');
+        expect(buildHomeGitSyncCommand('/tmp/a;b', NODE_PATH, DIST_PATH)).toBe('');
     });
 
     it('returns an empty string when nodePath contains shell metacharacters', () => {
-        expect(buildHomeGitSyncCommand(HOME_ROOT, '/usr/local/bin/node;rm -rf /')).toBe('');
+        expect(buildHomeGitSyncCommand(HOME_ROOT, '/usr/local/bin/node;rm -rf /', DIST_PATH)).toBe('');
     });
 });
 
@@ -407,13 +420,13 @@ describe('generateHomeClaudeSettings', () => {
     const HOME_ROOT = '/Users/demo/.demo-builder/projects';
 
     it('wraps the home git-sync command as a Write|Edit PostToolUse hook', () => {
-        const settings = generateHomeClaudeSettings(HOME_ROOT, NODE_PATH);
+        const settings = generateHomeClaudeSettings(HOME_ROOT, NODE_PATH, DIST_PATH);
         const hook = settings.hooks?.['PostToolUse']?.[0];
 
         expect(hook?.matcher).toBe('Write|Edit');
         expect(hook?.hooks.map((h) => h.type)).toEqual(['command']);
         const command = hook?.hooks?.[0]?.command ?? '';
-        expect(command).toBe(buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH));
+        expect(command).toBe(buildHomeGitSyncCommand(HOME_ROOT, NODE_PATH, DIST_PATH));
         expect(command).toContain(`case "$TOP" in "${HOME_ROOT}"/*)`);
         expect(command).toContain('remote get-url origin');
     });
@@ -426,14 +439,14 @@ describe('generateHomeClaudeSettings', () => {
      * would have carried it is skipped. That is a stricter check than `{}` was.
      */
     it('never emits the unsafe projects root, and skips git-sync', () => {
-        const settings = generateHomeClaudeSettings('/tmp/a;b', NODE_PATH);
+        const settings = generateHomeClaudeSettings('/tmp/a;b', NODE_PATH, DIST_PATH);
         expect(JSON.stringify(settings)).not.toContain('/tmp/a;b');
         expect(hasGitSync(settings as Record<string, unknown>)).toBe(false);
         expect(settings.hooks?.PostToolUse).toBeUndefined();
     });
 
     it('never emits the unsafe nodePath, and skips git-sync', () => {
-        const settings = generateHomeClaudeSettings(HOME_ROOT, '/usr/local/bin/node;rm -rf /');
+        const settings = generateHomeClaudeSettings(HOME_ROOT, '/usr/local/bin/node;rm -rf /', DIST_PATH);
         expect(JSON.stringify(settings)).not.toContain('rm -rf');
         expect(hasGitSync(settings as Record<string, unknown>)).toBe(false);
         expect(settings.hooks?.PostToolUse).toBeUndefined();
@@ -479,14 +492,14 @@ describe('PreToolUse aio-global guard', () => {
     }
 
     it('is declared as a command hook, the only kind Claude Code runs', () => {
-        const entry = guardEntry(generateClaudeSettings(makeMeshOnlyProject(), NODE_PATH));
+        const entry = guardEntry(generateClaudeSettings(makeMeshOnlyProject(), NODE_PATH, DIST_PATH));
 
         expect(entry?.hooks.map((h) => h.type)).toEqual(['command']);
     });
 
     describe('the command, executed', () => {
         it('EXECUTES: exits 2 (block) and names the alternative on stderr', () => {
-            const command = guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH))
+            const command = guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH))
                 ?.hooks[0]?.command as string;
             expect(command).toBeDefined();
 
@@ -514,7 +527,7 @@ describe('PreToolUse aio-global guard', () => {
         });
 
         it('interpolates no path — the command carries no project-specific value', () => {
-            const command = guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH))
+            const command = guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH))
                 ?.hooks[0]?.command as string;
             expect(command).not.toContain(EDS_STOREFRONT_PATH);
             expect(command).not.toContain(NODE_PATH);
@@ -531,7 +544,7 @@ describe('PreToolUse aio-global guard', () => {
      */
     describe('the command decides for itself, whatever the harness does with matchers', () => {
         const runGuard = (payload: string): { status: number; stderr: string } => {
-            const command = guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH))
+            const command = guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH))
                 ?.hooks[0]?.command as string;
             const { execFileSync } = require('child_process');
             try {
@@ -579,7 +592,7 @@ describe('PreToolUse aio-global guard', () => {
     describe('the matcher, executed against real tool names', () => {
         const matcherOf = (): RegExp =>
             new RegExp(
-                guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH))?.matcher as string
+                guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH))?.matcher as string
             );
 
         it.each([
@@ -606,11 +619,11 @@ describe('PreToolUse aio-global guard', () => {
 
     describe('who gets it (the App Builder tooling predicate)', () => {
         it('ships for an EDS storefront project', () => {
-            expect(guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH))).toBeDefined();
+            expect(guardEntry(generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH))).toBeDefined();
         });
 
         it('ships for a mesh-only project — no storefront, but the tools are there', () => {
-            const settings = generateClaudeSettings(makeMeshOnlyProject(), NODE_PATH);
+            const settings = generateClaudeSettings(makeMeshOnlyProject(), NODE_PATH, DIST_PATH);
             // The exact case the storefront-path early return used to swallow.
             expect(guardEntry(settings)).toBeDefined();
             expect(hasGitSync(settings as Record<string, unknown>)).toBe(false);
@@ -618,23 +631,23 @@ describe('PreToolUse aio-global guard', () => {
 
         it('does NOT ship for a bare project that gets no App Builder tooling', () => {
             expect(
-                guardEntry(generateClaudeSettings(makeHeadlessProject(), NODE_PATH))
+                guardEntry(generateClaudeSettings(makeHeadlessProject(), NODE_PATH, DIST_PATH))
             ).toBeUndefined();
         });
 
         it('ships for the home Chat, which can address any project by name', () => {
-            expect(guardEntry(generateHomeClaudeSettings('/projects', NODE_PATH))).toBeDefined();
+            expect(guardEntry(generateHomeClaudeSettings('/projects', NODE_PATH, DIST_PATH))).toBeDefined();
         });
 
         it('still ships for the home Chat when the root is unsafe and git-sync is skipped', () => {
-            const settings = generateHomeClaudeSettings('/pro$jects', NODE_PATH);
+            const settings = generateHomeClaudeSettings('/pro$jects', NODE_PATH, DIST_PATH);
             expect(guardEntry(settings)).toBeDefined();
             expect(hasGitSync(settings as Record<string, unknown>)).toBe(false);
         });
     });
 
     describe('merge — two managed lists, user content untouched', () => {
-        const desired = () => generateClaudeSettings(makeEdsProject(), NODE_PATH);
+        const desired = () => generateClaudeSettings(makeEdsProject(), NODE_PATH, DIST_PATH);
 
         it("preserves the user's own PreToolUse hooks alongside ours", () => {
             const userHook = {
@@ -666,7 +679,7 @@ describe('PreToolUse aio-global guard', () => {
             const withGuard = mergeClaudeSettings({ hooks: { PreToolUse: [userHook] } }, desired());
             const after = mergeClaudeSettings(
                 withGuard,
-                generateClaudeSettings(makeHeadlessProject(), NODE_PATH)
+                generateClaudeSettings(makeHeadlessProject(), NODE_PATH, DIST_PATH)
             );
             const list = (after.hooks as { PreToolUse: Matcher[] }).PreToolUse;
             expect(list).toEqual([userHook]);

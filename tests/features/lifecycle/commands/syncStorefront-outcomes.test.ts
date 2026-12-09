@@ -256,6 +256,48 @@ describe('reportSyncResult — what the SC is told', () => {
         expect(setStatusBarMessage).toHaveBeenCalledWith('✅ Storefront synced.', expect.any(Number));
         expect(showInformationMessage).not.toHaveBeenCalled();
     });
+
+    // EDS-131: an npm install had put Adobe's original over a Demo Builder fix; the sync put
+    // the fix back. A status-bar line would vanish, so the SC is told in a message that stays.
+    it('says which fix it put back, in a message that stays', async () => {
+        syncAndPublishMock.mockResolvedValue({
+            committed: true,
+            pushed: true,
+            helixPublished: false,
+            summary: '',
+            patchesPutBack: [{ path: 'scripts/__dropins__/tools/lib/aem/assets.js', patchIds: ['p'] }],
+        });
+
+        await runCommand();
+
+        const said = String(showInformationMessage.mock.calls[0]?.[0]);
+        expect(said).toMatch(/^Storefront synced\. Demo Builder put its fix back in scripts\/__dropins__\/tools\/lib\/aem\/assets\.js/);
+        expect(setStatusBarMessage).not.toHaveBeenCalled();
+    });
+
+    // The commonest case: the put-back fix was the only change, so nothing was pushed.
+    it('says a fix was put back without claiming a push when there was nothing to commit', async () => {
+        syncAndPublishMock.mockResolvedValue({
+            committed: false,
+            pushed: false,
+            helixPublished: false,
+            summary: '',
+            patchesPutBack: [{ path: 'scripts/__dropins__/tools/lib/aem/assets.js', patchIds: ['p'] }],
+        });
+
+        await runCommand();
+
+        const said = String(showInformationMessage.mock.calls[0]?.[0]);
+        expect(said).toMatch(/^Storefront is already up to date — nothing to commit\. Demo Builder put its fix back in /);
+        expect(said).not.toContain('pushing');
+    });
+
+    // The button keeps its merge editor for a clash with GitHub's newer commits.
+    it('leaves a clash with GitHub to the push, where the merge editor takes it', async () => {
+        await runCommand();
+
+        expect(syncAndPublishMock.mock.calls[0][0].refreshClash).toBe('push-and-resolve');
+    });
 });
 
 describe('the push that follows a clean rebase', () => {

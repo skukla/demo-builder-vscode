@@ -171,6 +171,8 @@ const INVARIANT_CEILING = 51;
  * for an agent and the log, beside the sentence the SC reads.
  * The AI tools 152 -> 151, core/communication 3 -> 2, core/state 4 -> 3 and core/ui 2 -> 0 (2026-12-03,
  * step 6's first part): a request to the extension now rejects with a sentence of ours.
+ * The MCP handlers 27 -> 25 (2026-12-09, EDS-131): sync_storefront's two rebase sentences moved to
+ * the agent entry point it shares with the git-sync hook, marked plain there.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
@@ -183,7 +185,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     dashboard: 1,
     'projects-dashboard': 5,
     ai: 147,
-    mcp: 27,
+    mcp: 25,
     'mcp-server': 2,
     authentication: 29,
     commands: 3,

@@ -278,6 +278,28 @@ function runMcpProxyBuild() {
 }
 
 // ---------------------------------------------------------------------------
+// Storefront push (EDS-131): the program the generated PostToolUse hook runs to push an
+// agent's storefront edit, through the same entry point as `sync_storefront`. Its own
+// Node process, so no vscode
+// ---------------------------------------------------------------------------
+function runStorefrontPushBuild() {
+    return startContext('storefront-push', {
+        entryPoints: ['src/storefront-push.ts'],
+        bundle: true,
+        format: 'cjs',
+        minify: production,
+        sourcemap: !production,
+        sourcesContent: false,
+        platform: 'node',
+        outfile: 'dist/storefront-push.js',
+        external: ['vscode', 'fs', 'path', 'os', 'child_process', 'crypto', 'util'],
+        plugins: [aliasPlugin],
+        logLevel: 'info',
+        metafile: true,
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Uninstall script (`vscode:uninstall` in package.json): VS Code runs it with plain
 // Node after the extension is uninstalled, so it must load no vscode (AI-84)
 // ---------------------------------------------------------------------------
@@ -478,6 +500,7 @@ async function main() {
     if (buildExtension) {
         tasks.push(runExtensionBuild());
         tasks.push(runMcpProxyBuild());
+        tasks.push(runStorefrontPushBuild());
         tasks.push(runUninstallBuild());
     }
     if (buildWebviews) {

@@ -8,6 +8,10 @@
  * imports this module at process start.
  *
  * Flow:
+ *   0. Bring the copy up to GitHub (EDS-131, `localCopyRefresh.ts`): put back any Demo
+ *      Builder code patch an `npm install` undid, then fast-forward. A file that lost a
+ *      patch AND changed otherwise, or a local change GitHub's new commits would
+ *      overwrite, stops the sync before anything is committed: nothing is discarded.
  *   1. git add -A
  *   2. git commit -m <message>  (skipped cleanly when nothing to commit)
  *   3. git push  (with token-injected remote URL if `githubToken` is provided;
@@ -28,9 +32,11 @@ import { injectTokenIntoUrl } from '../github/githubHelpers';
 import { isRulesetRejection } from '../github/githubWriteRejection';
 import { previewAndPublishPage } from '../helix/helixApiClient';
 import { hasKeptClash, KEPT_CLASH_REFUSAL } from './keptClashMark';
+import { bringCopyUpToGitHub, remoteArgs } from './localCopyRefresh';
 import { SECRET_FILES_PATHSPEC_EXCLUDE } from './neverShippedFiles';
+import type { LivePatchRead, UndonePatchFile } from './undonePatches';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
-import { plain, PlainError, type PlainText } from '@/core/utils/plainText';
+import { plain, PlainError, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 
 const execFile = promisify(childProcess.execFile);
 
@@ -43,6 +49,9 @@ const execFile = promisify(childProcess.execFile);
 export type PushRejectionReason = 'non-fast-forward' | 'ruleset';
 
 export class PushRejectedError extends PlainError {
+    /** Fixes this sync put back before the refused push, for a caller that retries (EDS-131). */
+    patchesPutBack?: UndonePatchFile[];
+
     constructor(
         said: PlainText,
         readonly reason: PushRejectionReason,
@@ -93,6 +102,15 @@ export interface SyncAndPublishInput {
      * over both (progress vocabulary slice 2, owner 2026-10-16).
      */
     onStep?: (step: string) => void;
+    /**
+     * What to do when GitHub's new commits change a file that is also changed locally.
+     * `'stop'` (the default) refuses before committing and names the files: an agent's push
+     * must not decide between two people's changes. `'push-and-resolve'` leaves the clash to
+     * the push, for the dashboard button, which opens the merge editor on the rejection.
+     */
+    refreshClash?: 'stop' | 'push-and-resolve';
+    /** The patch ledgers; every shipped one by default (`readShippedPatches`). */
+    readLivePatches?: () => Promise<LivePatchRead>;
 }
 
 export interface SyncAndPublishResult {
@@ -110,6 +128,8 @@ export interface SyncAndPublishResult {
      * failing a sync that already succeeded.
      */
     commitSha?: string;
+    /** Files whose fix an `npm install` undid, put back before the push (EDS-131). */
+    patchesPutBack?: UndonePatchFile[];
     /** One-line summary safe to log or surface to a user. */
     summary: string;
 }
@@ -149,7 +169,7 @@ export async function syncAndPublish(input: SyncAndPublishInput): Promise<SyncAn
     }
 
     if (!input.skipCommit) {
-        await fetchAndFastForward(input.storefrontPath, input.githubToken);
+        result.patchesPutBack = await refreshOrStop(input);
         await stageAll(input.storefrontPath);
 
         const commitOutcome = await commit(input.storefrontPath, safeMessage);
@@ -165,7 +185,12 @@ export async function syncAndPublish(input: SyncAndPublishInput): Promise<SyncAn
     }
 
     input.onStep?.(OPERATION_STAGES.pushingToGitHub.label);
-    await push(input.storefrontPath, input.githubToken);
+    try {
+        await push(input.storefrontPath, input.githubToken);
+    } catch (err) {
+        if (err instanceof PushRejectedError) err.patchesPutBack = result.patchesPutBack;
+        throw err;
+    }
     result.pushed = true;
     result.commitSha = await readHeadSha(input.storefrontPath);
 
@@ -188,32 +213,35 @@ export async function syncAndPublish(input: SyncAndPublishInput): Promise<SyncAn
 // ─── git helpers ────────────────────────────────────────────────────────────
 
 /**
- * Pull remote-only commits into the local clone via a fast-forward BEFORE
- * committing, so the later push fast-forwards instead of being rejected.
- *
- * The storefront's GitHub remote also receives commits the local clone never
- * sees — config.json republish, fstab writes, and asset vendoring all commit
- * through the GitHub API. Those leave the clone behind, and the next sync's
- * push is rejected as non-fast-forward. Fetching + `--ff-only` up front closes
- * that gap for the common case (the user's edits and the API's edits touch
- * different files).
- *
- * Best-effort: a diverged history (local has its own unpushed commits) or a
- * dirty file the incoming commits also touched cannot fast-forward. Those fail,
- * and we swallow the error — the existing push → rebase recovery handles them.
+ * Bring the copy up to GitHub before committing (`localCopyRefresh.ts`), and refuse when what
+ * it found needs a person's answer: choosing between two versions of a file is not a sync's
+ * call (EDS-131). Answers the files whose undone fix was put back.
  */
-async function fetchAndFastForward(storefrontPath: string, githubToken?: string): Promise<void> {
-    try {
-        await execFile('git', [
-            '-C',
-            storefrontPath,
-            'pull',
-            '--ff-only',
-            ...(await remoteArgs(storefrontPath, githubToken)),
-        ]);
-    } catch {
-        // Diverged or dirty — let push → rebase handle it. Not fatal to the sync.
+async function refreshOrStop(input: SyncAndPublishInput): Promise<UndonePatchFile[]> {
+    const found = await bringCopyUpToGitHub(input.storefrontPath, {
+        githubToken: input.githubToken,
+        clash: input.refreshClash ?? 'stop',
+        readLivePatches: input.readLivePatches,
+    });
+    if (found.unchecked.length > 0) {
+        throw new GitOperationError(
+            plainLine`Nothing was pushed: Demo Builder could not read its list of storefront fixes, so it cannot tell whether ${plainName(found.unchecked.join(', '))} still has them. Pushing without checking could take a fix off the live site. Nothing was changed. Sync again once GitHub can be reached.`,
+            'patch-check-failed',
+        );
     }
+    if (found.patchLost.length > 0) {
+        throw new GitOperationError(
+            plainLine`Nothing was pushed: ${plainName(found.patchLost.join(', '))} in the local copy is missing a Demo Builder fix and has other changes too. Pushing it would take the fix off the live site. Nothing anyone wrote was changed or discarded. To go on, either add the fix back into the file or undo the file's local changes, then sync again.`,
+            'patch-lost',
+        );
+    }
+    if (found.clashWith.length > 0) {
+        throw new GitOperationError(
+            plainLine`Nothing was pushed: GitHub has newer changes to ${plainName(found.clashWith.join(', '))}, and the local copy changed the same files. Nothing was discarded. To choose which version to keep, run Sync Storefront from the Demo Builder dashboard, which opens the merge editor.`,
+            'refresh-conflict',
+        );
+    }
+    return found.putBack;
 }
 
 /** Result of `rebaseOntoRemote`. */
@@ -252,22 +280,6 @@ export async function rebaseOntoRemote(
         }
         return 'aborted';
     }
-}
-
-/**
- * Trailing args that point a pull at origin: a token-injected URL plus `HEAD`
- * when we hold a token, nothing at all when git's ambient auth is doing the work.
- */
-async function remoteArgs(storefrontPath: string, githubToken?: string): Promise<string[]> {
-    if (!githubToken) return [];
-    const { stdout: remoteRaw } = await execFile('git', [
-        '-C',
-        storefrontPath,
-        'remote',
-        'get-url',
-        'origin',
-    ]);
-    return [injectTokenIntoUrl(remoteRaw.trim(), githubToken), 'HEAD'];
 }
 
 /** Stage every change except a `.env*` file at any depth: a secret never reaches GitHub. */
