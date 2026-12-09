@@ -147,26 +147,27 @@ describe('removeAppBuilderComponent — the teardown command', () => {
     });
 
     // A keyed entry can outlive its local folder — a manual delete, a failed
-    // clone, a project restored from a manifest alone. The teardown still runs;
-    // it simply has no directory to run in.
-    it('still tears down when the project holds no component instances', async () => {
+    // clone, a project restored from a manifest alone. `aio app undeploy` with no
+    // folder runs from wherever the extension is, inside the project's namespace,
+    // so it is never run; the removal stops and says the code may be left (AB-97).
+    it('does not tear down when the project holds no component instances', async () => {
         const project = integrationProject({ componentInstances: undefined });
         const deps = createDeps();
 
         const result = await removeAppBuilderComponent(project, APP_ID, deps);
 
-        expect(result.success).toBe(true);
-        expect(undeployCall(deps)?.[1]?.cwd).toBeUndefined();
+        expect(result).toMatchObject({ success: false, code: 'COMPONENT_REMOVAL_STOPPED' });
+        expect(undeployCall(deps)).toBeUndefined();
     });
 
-    it('still tears down when the instance map has no entry for this id', async () => {
+    it('does not tear down when the instance map has no entry for this id', async () => {
         const project = integrationProject({ componentInstances: {} });
         const deps = createDeps();
 
         const result = await removeAppBuilderComponent(project, APP_ID, deps);
 
-        expect(result.success).toBe(true);
-        expect(undeployCall(deps)?.[1]?.cwd).toBeUndefined();
+        expect(result).toMatchObject({ success: false, code: 'COMPONENT_REMOVAL_STOPPED' });
+        expect(undeployCall(deps)).toBeUndefined();
     });
 
     // Reversibility: a teardown that cannot reach Adobe must still let the SC

@@ -19,7 +19,7 @@ import {
     type CleanupOutcome,
 } from './appBuilderComponentTeardown';
 import { providesStorefrontVar, refreshBundleQuietly, targetFor } from './appBuilderDeploySteps';
-import { cleanUpUnlessDone, keepOrLetWorkspaceTake } from './appBuilderRemovalCleanup';
+import { cleanUpUnlessDone, keepOrLetWorkspaceTake, notUndeployed } from './appBuilderRemovalCleanup';
 import {
     checkRegistration,
     withRegistration,
@@ -199,14 +199,19 @@ async function undeployAndCheck(
     state: AppBuilderComponentState,
     deps: AppBuilderComponentRunnerDeps,
 ): Promise<UndeployCheck | undefined> {
-    const componentPath = project.componentInstances?.[id]?.path;
+    const recorded = project.componentInstances?.[id]?.path;
+    // Only a folder that is there: a recorded one that is gone is no folder at all.
+    const componentPath = recorded && (await deps.componentFolderExists(recorded)) ? recorded : undefined;
     const app = state.kind !== 'mesh';
+    const shownName = shownNameOf(project, id, state);
+    // An app is undeployed only from its folder (AB-97). A mesh needs none: its delete is
+    // targeted by the org context and runs from an empty folder when its own is gone.
+    if (app && !componentPath) return notUndeployed(project, id, shownName, deps);
     const declared =
         app && componentPath ? await readDeclaredRuntime(componentPath) : NO_DECLARED_RUNTIME;
     // Read before the local delete too: the extensions map names what the deploy published.
     const declaredPoints =
         app && componentPath ? await listDeclaredExtensionPoints(componentPath).catch(() => []) : [];
-    const shownName = shownNameOf(project, id, state);
     deps.onProgress?.(OPERATION_STAGES.removing.label, `Undeploying ${shownName}`);
     let undeployFailed = false;
     try {

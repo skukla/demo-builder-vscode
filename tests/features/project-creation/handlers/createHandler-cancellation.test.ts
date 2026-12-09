@@ -23,7 +23,9 @@ jest.mock('@/core/di/serviceLocator');
 jest.mock('fs', () => ({
     existsSync: jest.fn(),
     promises: {
-        rm: jest.fn(),
+        rm: jest.fn().mockResolvedValue(undefined),
+        // The empty folder a mesh delete runs from (meshDeleteCommand.ts, AB-97).
+        mkdtemp: jest.fn().mockResolvedValue('/tmp/demo-builder-mesh-delete-test'),
     },
 }));
 

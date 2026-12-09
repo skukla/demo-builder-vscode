@@ -1,0 +1,17 @@
+# Resolution of review ab-97-98-missing-integration-folder
+
+Date: 2026-12-08
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: src/features/app-builder/services/appBuilderComponentTeardown.ts, src/features/app-builder/services/appBuilderRemoveRun.ts, src/features/app-builder/services/runtimeLeftoverCleanup.ts, src/features/project-creation/services/appBuilderComponentRunnerDeps.ts, tests/features/app-builder/services/appBuilderComponentRunner-missingFolder.test.ts, tests/features/app-builder/services/appBuilderComponentRunner-remove.test.ts, tests/features/app-builder/services/appBuilderComponentRunner-removeContracts.test.ts, tests/features/app-builder/services/appBuilderComponentRunner.testUtils.ts, src/features/app-builder/services/appBuilderRemovalCleanup.ts, src/features/app-builder/services/appBuilderRemovalRegistration.ts, src/features/dashboard/handlers/appBuilderComponentRemove.ts, src/features/dashboard/handlers/projectDeleteAdobeDoor.ts, src/features/projects-dashboard/services/adobeDeploymentRemoval.ts, src/features/app-builder/services/runtimeUndeclaredActions.ts, src/features/dashboard/handlers/runtimePackageHandlers.ts
+
+6 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| R1 | medium | Request: the stop message says Remove anyway leaves the code where your AI can clean it up, but the existing undeclared-runtime-code tool skips a package that no app declares, which is exactly the state after Remove anyway on a folderless integration. | PROPOSE FIX | Verified the tool skips undeclared packages. Dropped the promise: the stop now says Remove Anyway leaves that code in Adobe, and the live test 14.8 step 4 says no tool deletes it. Reported to the owner as a gap. |
+| C1 | high | Correctness: notUndeployed returns an UndeployCheck without registrationLeft, so for an integration with its own workspace keepOrLetWorkspaceTake deletes the workspace and the removal reports success while its Commerce Admin registration may stay published, contrary to the 'unknown is treated as left' rule. | PROPOSE FIX | notUndeployed (moved to appBuilderRemovalCleanup.ts) now returns registrationLeft: true, so an own workspace is kept; new test in the missing-folder suite, which fails with the flag removed (checked). |
+| C2 | low | Correctness: mergeCleanup does not carry the new notUndeployed flag, so a removal that merges an integration's summary with its systems' drops notUndeployed from the runtimeCleanup the agent receives. | PROPOSE FIX | mergeCleanup carries notUndeployed when either side has it; test added. |
+| C3 | medium | Correctness: the tests cover only the runner; nothing pins the words the screen (runtimeWarning after Remove anyway) or delete_project (the adobeDeploymentRemoval stop) show for a missing folder, which the request names as the two surfaces that must say it. | PROPOSE FIX | Added a handler test pinning the screen's Remove Anyway warning for a notUndeployed summary. delete_project passes the runner's stop reason through unchanged, already pinned by its existing stop tests. |
+| F1 | low | Fit: new user-facing text says 'this Mac', which no other src string does, though the extension supports Windows. | PROPOSE FIX | 'this Mac' changed to 'this computer' everywhere in the change. |
+| F2 | low | Fit: the sentence names the button as 'Remove anyway', while the button is labelled 'Remove Anyway' and Words on screen requires Title Case for button names. | PROPOSE FIX | Changed to 'Remove Anyway'. |
