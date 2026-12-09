@@ -176,6 +176,8 @@ Demo Data if anything stays).
 
 #### 2.2 Tier prices for all groups, and the orange ending
 
+Agent run 2026-12-09: installed a private copy of the B2B datapack, every name renamed, on the empty test website (`install_datapack`, all 14 data types). Every row went in, so the install ended a plain success and the orange ending was not seen. The check matched all 56 products. The tier prices are on the products as the datapack has them, ALL GROUPS included (one product read back: an ALL GROUPS price at quantity 10 beside its two group prices).
+
 **Seen by the agent 2026-12-04:** one customer was not added, and the note says why (the datapack names a
 customer group it does not have). Prices went in as the datapack has them, which found W1. The orange
 ending itself needs the owner's eyes.
@@ -190,6 +192,8 @@ ending itself needs the owner's eyes.
 **Result:**
 
 #### 2.4 The preview knows what the store already has (DI-36)
+
+Agent run 2026-12-09: with two Carvello products and its `winter_tire` attribute made by hand first, `preview_datapack_changes` counted those 2 products and `winter_tire` under `inStore` and left them out of what it adds. Step 4: the install said "2 products were already in your store, so they were left as they are. Uninstall leaves them there." Their names and prices read back unchanged. It said nothing about `winter_tire`, which it also left unchanged. Not set up: companies, groups and catalogs the store already had (the only store with them holds the real Bodea website's records), so step 3's "Adds nothing new" was not seen.
 
 **Seen by the agent 2026-12-04:** step 2 only, through the tool: 3 companies, 2 groups, 2 shared catalogs and
 168 catalog products counted as already there. Nothing was installed there.
@@ -212,6 +216,8 @@ Ends back at zero.
 
 #### 3.1 Uninstall when the store already had some of the datapack's products
 
+Agent run 2026-12-09: steps 1 to 4 through the tools, with two Carvello products made by hand first. The install said up front that the 2 products stay as they were. `uninstall_datapack` ended "Left 2 products your store had before the datapack. Clear Demo Data can remove them." The log says it took back everything else, with no refusal. The two products were then deleted by hand, since Clear was not run (see 4.1).
+
 **Seen by the agent 2026-12-04:** with 2 of Carvello's products made by hand first, the install said "2
 products were already in your store, so they were left as they are. Uninstall leaves them there." Their
 names and prices were unchanged. Uninstalled through Clear Demo Data, not through Uninstall.
@@ -226,6 +232,8 @@ names and prices were unchanged. Uninstalled through Clear Demo Data, not throug
 **Result:**
 
 #### 3.3 Uninstall twice, with a shared catalog kept the first time (DI-39)
+
+Agent run 2026-12-09: all five steps through the tools, with the private copy and a company of my own. Step 2: on the first try the uninstall did not ask and kept the catalog and group (DI-41, see 11.10); on the next try it asked about my company first (DI-40), and answered keep it ended "Kept the shared catalog ZT Platinum Buyer and its customer group ZT Platinum Buyer: the shared catalog holds 1 company you added ...". Step 3: `preview_datapack_changes` showed no changes to answer. Step 4: with my company back in the default catalog, the uninstall went straight on; catalog and group gone, my company still there. Step 5: after renaming the kept catalog, the uninstall asked about my company (DI-40), then, answered keep, "2 items changed since install: the customer group ZT Platinum Buyer, and the shared catalog ZT Platinum Buyer", and nothing else. It names them by the datapack's name, not the new one.
 
 **Seen by the agent 2026-12-04:** steps 1, 2 and 4, through the tools. Step 5 is not run.
 
@@ -250,6 +258,8 @@ to Commerce. Ends back at zero.
 
 #### 4.1 Clear removes the SC's buyer from the datapack's company (DI-24)
 
+Agent run 2026-12-09: steps 1 to 3, read-only. With the private copy installed and a buyer of my own in its company ZT Altura, `check_demo_data` listed the company and my buyer as removed. Steps 4 and 5 not run: a Clear on the empty test website also brings another project's ERP in line with Commerce and fills it again (`check_demo_data` says so), which this run was not to touch. The company and buyer went through the uninstall instead (11.6).
+
 **Seen by the agent 2026-12-04, through the tool, not the window:** the list named the company and the
 buyer, both went, and the instance was as before.
 
@@ -265,6 +275,8 @@ buyer, both went, and the instance was as before.
 
 #### 4.2 Clear after its own uninstall (DI-21)
 
+Agent run 2026-12-09: not run. Both clears also bring another project's ERP in line with Commerce and fill it again (see 4.1), which this run was not to touch.
+
 **Seen by the agent 2026-12-04, Clear Demo Data only:** it uninstalled first, then cleared the rest, with no
 refusal. It left one listed attribute behind (W3).
 
@@ -277,6 +289,8 @@ refusal. It left one listed attribute behind (W3).
 
 #### 4.3 A Clear that stops offers Clear Again (DI-21)
 
+Agent run 2026-12-09: not run, for the reason in 4.2. The Clear Again button is the owner's to see.
+
 1. Make a Clear stop after the uninstall (add a product by hand in Commerce Admin while the Clear
    window is open, then confirm).
 2. Expect a message like "Bodea was uninstalled, but the rest of the demo data wasn't cleared.
@@ -288,6 +302,8 @@ refusal. It left one listed attribute behind (W3).
 **Result:**
 
 #### 4.4 Clear removes what the store had before the datapack (DI-35)
+
+Agent run 2026-12-09: steps 1 and 2 through the tools: `winter_tire` made by hand, Carvello installed, and `check_demo_data` listed `winter_tire` among the attributes to remove (with the two products made by hand in 3.1). Steps 3 to 5 not run (a Clear, see 4.2). The uninstall left `winter_tire` in the store, as it should, but its note named only the 2 products; the attribute was deleted by hand.
 
 **Seen by the agent 2026-12-04:** steps 1 to 4, through the tools. Step 5 is not run.
 
@@ -398,6 +414,8 @@ them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.t
 
 #### 10.1 Clear Commerce Instance clears a datapack that kept something
 
+Agent run 2026-12-09: the branch is merged (`fix/di-24-followups` is on develop), so this section is no longer a placeholder. Read-only part only: with the private copy installed and my buyer in its company, `check_demo_data` for the website planned to uninstall this project's datapack first, and listed the company and my buyer as removed. The clear itself not run (see 4.2).
+
 1. With a datapack that kept a record (for example the SC's buyer in its company), run **Clear
    Commerce Instance**.
 2. Expect a second uninstall pass for that datapack, then the wipe. Expect the datapack's company
@@ -406,6 +424,8 @@ them from the code when it merges (`useClearDemoData.tsx`, `clearDemoDataWords.t
 **Result:**
 
 #### 10.2 A refused uninstall inside Clear offers Clear Again
+
+Agent run 2026-12-09: not run (a Clear, see 4.2). The button itself is the owner's to see.
 
 1. Make the uninstall inside Clear refuse (change the store while the window is open).
 2. Expect the button **Clear Again**, not "uninstall again". Press it and expect a clean finish.
@@ -440,6 +460,8 @@ datapack that makes a shared catalog. Below, "the catalog" is that shared catalo
 
 #### 11.4 Reset does the same
 
+Agent run 2026-12-09: not run. `reset_project` on the project bound to the empty test website also resets that project's live storefront, and this run had no throwaway project of its own there. With DI-41 open, a reset that should stop and ask could go straight through.
+
 1. Install the datapack in a throwaway project, and assign your own product and category to the catalog.
 2. Ask the agent to reset the project and uninstall its datapack (`reset_project` with `removeData`).
    Expect its answer to say "Its datapack was uninstalled. Took 1 product and 1 category out of the
@@ -457,6 +479,8 @@ Reset window, is not run: it needs the owner at the screen.
 
 #### 11.5 Delete says it too
 
+Agent run 2026-12-09: not run (the Delete window is the owner's, and it would delete the project the website is bound to).
+
 1. Repeat step 1 of 11.4. On the projects list, pick **Delete** for the project and tick **Uninstall
    Datapack**.
 2. Expect the project deleted, and its row to say the same "Took …" line as in 11.4.
@@ -465,6 +489,8 @@ Reset window, is not run: it needs the owner at the screen.
 **Result:**
 
 #### 11.6 What still stays
+
+Agent run 2026-12-09: all three steps through the tools. With my buyer in ZT Altura, the uninstall answered `ADDED_NEED_ANSWER` with one line, "Customer: <my buyer>, in the company ZT Altura". Answered keep: "Kept the company ZT Altura, its admin ..., its shared catalog ZT Platinum Buyer and that catalog's customer group ZT Platinum Buyer: it holds 1 customer you added." After I deleted my buyer, the next uninstall went straight on; company, catalog and group gone.
 
 1. Install the datapack again. In Commerce Admin, add your own buyer to the datapack's company.
 2. Pick **Uninstall**. Since DI-40 expect "Remove Everything?" naming your buyer. Press **Keep These**. Expect
@@ -475,6 +501,8 @@ Reset window, is not run: it needs the owner at the screen.
 **Result:**
 
 #### 11.9 To your own copy and back
+
+Agent run 2026-12-09: all four steps through the tools. A product made on the website before the install, assigned to the copy's catalog, then Save As. Switching to the first datapack said "Took 1 product out of the shared catalog ZT Platinum Buyer; it stays in the store." and the product stayed. Switching to my save: nothing skipped, and the product was in the catalog again with the datapack's own 56. The uninstall said "Left 1 product your store had before the datapack. Clear Demo Data can remove it." with no "Took … out" line, though the product was in the catalog it removed. The save was then deleted from the library.
 
 1. Install the B2B datapack, assign the store's own product to its catalog, and save it as a new datapack.
    Your product and its place in the catalog are now part of your copy.
@@ -487,6 +515,10 @@ Reset window, is not run: it needs the owner at the screen.
 **Result:**
 
 #### 11.10 Uninstall offers to remove everything, and does it (DI-40)
+
+Agent run 2026-12-09: steps 1 to 7 through the tools, with the private copy. Step 2: the second install added nothing and gave no "Took out" line. Step 4, first try: the answer named only the product (Agent found, below). Step 4 again with a fresh company: "Company: ZT Own Company Two (2 customers)" and "Product: ZT Own Product, in the category ZT Racks", nothing else, nothing deleted. Step 5: with a late product in ZT Racks, `added: "remove"` took the company, its customers, the first product and the rest of the datapack; the late product stayed, and the note said "Kept 3 items that hold what you added: the category ZT Racks, the category ZT Servers and Racks and the category ZT Products." Step 6: it named only the late product; answered remove. Step 7: every list as at the start, and `get_datapack_import_target` names no datapack.
+
+Agent found: on the first try, with my company in the copy's catalog, the question left the company out, and once my product was deleted the uninstall ran without asking at all, keeping the catalog and group "because the shared catalog holds 1 company you added". Three later tries named the company correctly. Filed as DI-41.
 
 It deletes a real company, its customers and a product, so it starts on the owner's go, on the empty test
 website only, with a private copy of the B2B datapack under its own names.
@@ -525,6 +557,8 @@ kept.
 
 #### 11.12 A switch that kept something, finished by a later uninstall (DI-40)
 
+Agent run 2026-12-09: steps 1 to 4 through the tools, with Carvello as the other datapack. Step 2: `ADDED_NEED_ANSWER` naming my company; nothing uninstalled or installed. Step 3: the switch was done and the note named the kept catalog ZT Platinum Buyer and its group. Step 4: the Carvello uninstall named my company (its words say "keeps part of Carvello", though the catalog is the first datapack's); remove took both datapacks, the catalog, the group and my company, and the lists matched the start. Steps 5 and 6 not run (6 is a Clear, see 4.2).
+
 **Seen by the agent 2026-12-04:** steps 1 to 5 as expected, with Carvello as the second datapack, and the store
 back to its start each time. Step 6: the check listed all of both datapacks, the first one's catalog and group
 too, and nothing else. The clear itself was not run, because it would also refill the project's ERP. The same
@@ -548,6 +582,8 @@ Needs a second datapack that is safe on the test website.
 
 #### 11.13 Reset and Delete ask too (DI-40)
 
+Agent run 2026-12-09: not run, for the reason in 11.4: a reset of the bound project resets its live storefront if the question is missed. Steps 2 and 3 are the owner's windows.
+
 1. Do steps 2 and 3 of 11.10 in a throwaway project. `reset_project` with `removeData` and no `added`. Expect
    `added` in its answer with the two lines, and nothing reset. Answer `added: "keep"`. Expect the reset done,
    and what stayed named.
@@ -569,6 +605,8 @@ Not checked live before this: that Commerce does not keep an option sent to a ye
 the packs corrected in the library on 2026-12-03 install over a Data Installer store.
 
 #### 12.2 Carvello over a store the Data Installer filled
+
+Agent run 2026-12-09: not run. Step 1 needs the Data Installer service to install Carvello; no tool installs through the service itself (`install_datapack` reads Demo Builder's own copy first). Close to step 2, seen in 2.4: Carvello installed from the library over a `winter_tire` made by hand finished with no row skipped, and `winter_tire` read back unchanged.
 
 **Not run:** the Data Installer service was not used. 12.3 was run over an attribute made by hand the way
 the service makes it.
@@ -911,6 +949,10 @@ Use case: an SC who wants to approve each action opens a project's AI chat in Cl
 **Result:**
 
 #### 19.2 Categories that share a web address name (DI-9)
+
+Agent run 2026-12-09: with the private copy installed, a category made by hand straight under ZT Products with the same url key as the copy's ZT Racks (`zt-racks`), and a product in it. Step 1: the save wrote that product's category as the plain key `zt-racks`, not a path (Agent found, below). Step 2: reinstalling the save sent nothing and left the product where it was. Step 3: the uninstall left my category and product ("your store had before the datapack") and kept the datapack's ZT Products that holds them, with no question; after deleting them by hand, a second uninstall emptied the website. Then the save installed into the empty website said "The url key zt-racks names 2 categories (ZT Racks Too, ZT Racks), so everything linking it went into ZT Racks Too": right this time only by the order Commerce listed them. Uninstalled after; website empty.
+
+Agent found: the save does not write a url key two categories share as a path. Filed as DI-42.
 
 Use case: an SC saves and reinstalls a datapack whose store has two categories with the same url key
 under one top category. On the empty test website only.
