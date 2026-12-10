@@ -5,6 +5,7 @@ area: eds
 needs: []
 value: low
 status: backlog
+rechecked: 2026-12-10 pass
 ---
 
 # Deleting a storefront leaves its publish key registered with the shared PDP action
@@ -27,6 +28,15 @@ Property 1, "whatever can be done can be undone": setup registers, and no path u
 stored key is dead after a delete, so the harm is small: the action holds one stale entry per
 deleted site. A storefront recreated on the same GitHub owner/repo depends on the next
 registration replacing the old entry.
+
+## The action has no unregister route (read 2026-12-10)
+
+`actions/register-publish-key/index.js` on accs-discovery-service's `main` takes two methods:
+POST stores the site's key, GET reports whether a stored key decrypts. Nothing deletes one, so
+the extension has nothing to call. The fix spans both repositories: a DELETE method on the
+action (with a delete beside `putSiteKey`/`getSiteKey` in its key store, and "nothing stored"
+answering as done), a deploy of the action, then the call from `tearDownStorefront`. The
+deploy is a cloud step for the owner; whether the action gets the route is the owner's call.
 
 ## Suggested fix
 

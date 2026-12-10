@@ -156,7 +156,7 @@
             "create": "key: publishKey",
             "reversedBy": [],
             "projectDelete": {
-                "exemption": "Nothing unregisters it. Delete Project deletes the key itself, so the action keeps a dead key for the site, and a site recreated on the same owner/repo name relies on the next registration replacing it.",
+                "exemption": "Nothing unregisters it. Delete Project deletes the key itself, so the action keeps a dead key for the site, and a site recreated on the same owner/repo name relies on the next registration replacing it. The action cannot remove one: register-publish-key takes POST (store) and GET (is one stored) only (accs-discovery-service main, read 2026-12-10).",
                 "backlog": "EDS-74"
             },
             "sites": {
