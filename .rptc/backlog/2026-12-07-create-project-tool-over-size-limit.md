@@ -5,6 +5,7 @@ area: ai
 needs: []
 value: med
 status: backlog
+rechecked: 2026-12-10 pass (look at 14fbc99 already in v1.0.0-beta.154)
 ---
 
 # create_project's tool file is twice the size limit

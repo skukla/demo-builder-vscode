@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (72)
+### ai  (73)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -258,8 +258,9 @@ each item's own file; what has already landed against an item is in its
 | `AI-93` | fix | [The issue report tool cuts off multi-paragraph fields](2026-12-07-issue-report-draft-truncates-fields.md) | — | med | shipped |
 | `AI-94` | fix | [An agent's creation goes silent while it waits for the AEM Code Sync app](2026-12-07-agent-creation-silent-while-waiting-for-code-sync-app.md) | — | high | shipped |
 | `AI-95` | chore | [create_project's tool file is twice the size limit](2026-12-07-create-project-tool-over-size-limit.md) | — | med | backlog |
-| `AI-96` | fix | [Tool catalog cuts long descriptions](2026-12-08-tool-catalog-cuts-long-descriptions.md) | — | low | backlog |
-| `AI-97` | fix | [create_project names one missing input at a time](2026-12-09-create-project-names-one-missing-field.md) | — | low | backlog |
+| `AI-96` | fix | [Tool catalog cuts long descriptions](2026-12-08-tool-catalog-cuts-long-descriptions.md) | — | low | built |
+| `AI-97` | fix | [create_project names one missing input at a time](2026-12-09-create-project-names-one-missing-field.md) | — | low | built |
+| `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -530,7 +531,7 @@ each item's own file; what has already landed against an item is in its
 | `AB-85` | fix | [Five generic paths treat every bound system as an ERP](2026-11-04-generic-paths-treat-every-system-as-an-erp.md) | — | high | shipped |
 | `AB-86` | feature | [Bulk selection on the Integrations screen](2026-11-05-integrations-bulk-selection.md) | — | med | backlog |
 | `AB-87` | fix | [Deleting a project leaves its mesh and App Builder integrations deployed](2026-11-18-delete-leaves-adobe-deployments.md) | — | med | shipped |
-| `AB-93` | feature | [Updating an integration and its ERP drops the ERP's raw reason](2026-12-02-pair-update-drops-erp-raw-reason.md) | — | low | backlog |
+| `AB-93` | feature | [Updating an integration and its ERP drops the ERP's raw reason](2026-12-02-pair-update-drops-erp-raw-reason.md) | — | low | built |
 | `AB-94` | question | [Does a renamed ERP integration show its new name in Commerce after a redeploy?](2026-12-03-renamed-integration-same-version.md) | — | low | backlog |
 | `AB-95` | fix | [A project's ERP, integration and mesh keep getting updates after their repository is made again](2026-12-04-update-follows-a-recreated-repository.md) | — | high | shipped |
 | `AB-96` | fix | [An ERP remembers every warehouse it ever received stock for, and a reset keeps it](2026-12-08-erp-keeps-warehouses-after-reset.md) | — | med | shipped |
@@ -650,7 +651,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-57` | chore | └ [The component-extraction convention was enforced by nothing](2026-09-11-component-extraction-convention-unenforced.md) | — | med | shipped |
 | `PL-58` | chore | └ [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) | — | high | shipped |
 | `PL-112` | chore | └ [Tests ban `as any` and `as never` through eslint, and the zero-count ceiling test is deleted](2026-11-21-eslint-bans-erasing-casts-in-tests.md) | — | low | shipped |
-| `PL-113` | chore | └ [Test code has no unneeded type assertions or object-to-string conversions](2026-11-21-type-aware-lint-residue-in-tests.md) | — | low | backlog |
+| `PL-113` | chore | └ [Test code has no unneeded type assertions or object-to-string conversions](2026-11-21-type-aware-lint-residue-in-tests.md) | — | low | built |
 | `PL-37` | chore | [The webview handshake's `stateVersion` is write-only](2026-09-02-webview-state-version-dead.md) | — | low | shipped |
 | `PL-38` | chore | [Our two most-mocked modules are faked 122 different ways](2026-09-02-webviewclient-mock-divergence.md) | — | med | shipped |
 | `PL-114` | chore | └ [Every hand-written vscode mock says why the shared one is not enough, or is deleted](2026-11-21-hand-written-vscode-mocks-say-why.md) | — | low | shipped |
@@ -713,7 +714,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-97` | chore | [Real store codes from local settings](2026-11-16-real-store-codes-from-local-settings.md) | — | low | backlog |
 | `PL-98` | chore | [Batch question table shell](2026-11-16-batch-question-table-shell.md) | — | low | shipped |
 | `PL-99` | chore | [Finished items still naming work](2026-11-16-finished-items-still-naming-work.md) | — | low | shipped |
-| `PL-100` | fix | [A project name that starts with a number loses it, and nothing says why](2026-11-17-project-name-drops-leading-number.md) | — | low | backlog |
+| `PL-100` | fix | [A project name that starts with a number loses it, and nothing says why](2026-11-17-project-name-drops-leading-number.md) | — | low | built |
 | `PL-101` | feature | [What a run left to finish: one list, each item with its fix](2026-11-17-what-a-run-left-to-finish.md) | _before the beta.153 cut (owner, 2026-11-17)_ | high | backlog |
 | `PL-102` | fix | [Failure text a person reads, in plain words, everywhere outside the datapack windows](2026-11-17-plain-failure-wording-everywhere.md) | — | high | shipped |
 | `PL-103` | chore | [One Adobe sign-in handler for a screen's Sign In button](2026-11-18-one-screen-sign-in-handler.md) | — | med | backlog |
@@ -888,7 +889,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*488 item(s) sit outside the A–G chain.*
+*489 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

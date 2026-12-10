@@ -8185,34 +8185,6 @@
         {
             "module": "src/features/ai/server/createProjectTool.ts",
             "anchors": [
-                "} catch {"
-            ],
-            "line": 271,
-            "near": "user = validation.user;",
-            "mutants": 1,
-            "category": "block",
-            "reason": "Stryker empties the catch, so a throwing validateToken leaves githubOk unassigned instead of false. Both readings are falsy at the 'if (!githubOk)' below, so the tool returns the same needsAuth:'github' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (225 -> 226): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (226 -> 252): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
-            "decision": "none \u2014 the catch assignment and the absent one are indistinguishable to every caller",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-06"
-        },
-        {
-            "module": "src/features/ai/server/createProjectTool.ts",
-            "anchors": [
-                "} catch {"
-            ],
-            "line": 289,
-            "near": "daLiveOk = await getDaLiveAuthService(ctx.context).isAuthenticated();",
-            "mutants": 1,
-            "category": "block",
-            "reason": "Stryker empties the catch, so a throwing isAuthenticated leaves daLiveOk unassigned instead of false. Both readings are falsy at the 'if (!daLiveOk)' below, so the tool returns the same needsAuth:'dalive' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (240 -> 241): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (241 -> 267): unchanged code, moved when ACCS creations began recording the Adobe organization (F11).",
-            "decision": "none \u2014 the catch assignment and the absent one are indistinguishable to every caller",
-            "recorded": "2026-09-05",
-            "source": "PL-22 batch MUT-06"
-        },
-        {
-            "module": "src/features/ai/server/createProjectTool.ts",
-            "anchors": [
                 "if (args?.confirm !== true) {"
             ],
             "mutants": 1,
@@ -14144,30 +14116,6 @@
         {
             "module": "src/features/ai/server/createProjectTool.ts",
             "anchors": [
-                "...(state.selectedAppBuilderComponents ?? []),"
-            ],
-            "mutants": 1,
-            "category": "equivalent",
-            "reason": "The fallback list is read only when the state carries no component list. withSeed is private and both its callers build the state with the awaited answer of getAutoSelectedOptionalDependencies, which is always an array, so the fallback is never taken. The '??' turned into '&&' IS killed (the auto-selected components would be dropped). Verified by planting it (128 tests across the eight suites that reach this file, green) against a control on the same file (the mesh filter removed: suite red).",
-            "decision": "Recorded, not killed: the field is optional on ProjectConfigSource, so the fallback is what typechecks; no caller can leave it unset.",
-            "recorded": "2026-10-10",
-            "source": "PL-70 batch MUT-01"
-        },
-        {
-            "module": "src/features/ai/server/createProjectTool.ts",
-            "anchors": [
-                "...(args.seed?.selectedAppBuilderComponents ?? []).filter(isMeshComponentId),"
-            ],
-            "mutants": 1,
-            "category": "equivalent",
-            "reason": "Stryker swaps the empty fallback for a list holding a placeholder string. The very next call filters the list down to known mesh component ids, and the placeholder is not one, so the dependencies handed to storefront setup are identical. The filter's removal and the surrounding lists ARE killed. Verified by planting it (128 tests across the eight suites that reach this file, green) against a control on the same file (the mesh filter removed: suite red).",
-            "decision": "Recorded, not killed: any non-mesh content of the fallback is discarded by the filter on the same line.",
-            "recorded": "2026-10-10",
-            "source": "PL-70 batch MUT-01"
-        },
-        {
-            "module": "src/features/ai/server/createProjectTool.ts",
-            "anchors": [
                 "const scope = parseStoreScope(stackId, args?.storeScope);"
             ],
             "mutants": 1,
@@ -14703,6 +14651,58 @@
             "decision": "none \u2014 the trim guards against injectTokenIntoUrl ever parsing more loosely, and asserting the exact argv (which these tests now do) cannot separate the two forms",
             "recorded": "2026-09-06",
             "source": "PL-22 MUT-07, planted 2026-09-06"
+        },
+        {
+            "module": "src/features/ai/server/createProjectEds.ts",
+            "anchors": [
+                "} catch {"
+            ],
+            "line": 81,
+            "near": "user = validation.user;",
+            "mutants": 1,
+            "category": "block",
+            "reason": "Stryker empties the catch, so a throwing validateToken leaves githubOk unassigned instead of false. Both readings are falsy at the 'if (!githubOk)' below, so the tool returns the same needsAuth:'github' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (225 -> 226): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (226 -> 252): unchanged code, moved when ACCS creations began recording the Adobe organization (F11). Moved 2026-12-10 from createProjectTool into createProjectEds with the GitHub and DA.live sign-in check, unchanged (AI-95).",
+            "decision": "none \u2014 the catch assignment and the absent one are indistinguishable to every caller",
+            "recorded": "2026-09-05",
+            "source": "PL-22 batch MUT-06"
+        },
+        {
+            "module": "src/features/ai/server/createProjectEds.ts",
+            "anchors": [
+                "} catch {"
+            ],
+            "line": 99,
+            "near": "daLiveOk = await getDaLiveAuthService(ctx.context).isAuthenticated();",
+            "mutants": 1,
+            "category": "block",
+            "reason": "Stryker empties the catch, so a throwing isAuthenticated leaves daLiveOk unassigned instead of false. Both readings are falsy at the 'if (!daLiveOk)' below, so the tool returns the same needsAuth:'dalive' handoff and calls the same collaborators either way. The only difference is the variable's binding, which nothing observes; a test asserting it would have to reach inside the function. Re-anchored 2026-10-19 (240 -> 241): unchanged code, moved when agents got their own working project (AI-15). Re-anchored 2026-11-04 (241 -> 267): unchanged code, moved when ACCS creations began recording the Adobe organization (F11). Moved 2026-12-10 from createProjectTool into createProjectEds with the GitHub and DA.live sign-in check, unchanged (AI-95).",
+            "decision": "none \u2014 the catch assignment and the absent one are indistinguishable to every caller",
+            "recorded": "2026-09-05",
+            "source": "PL-22 batch MUT-06"
+        },
+        {
+            "module": "src/features/ai/server/createProjectConfig.ts",
+            "anchors": [
+                "...(state.selectedAppBuilderComponents ?? []),"
+            ],
+            "mutants": 1,
+            "category": "equivalent",
+            "reason": "The fallback list is read only when the state carries no component list. withSeed is private and both its callers build the state with the awaited answer of getAutoSelectedOptionalDependencies, which is always an array, so the fallback is never taken. The '??' turned into '&&' IS killed (the auto-selected components would be dropped). Verified by planting it (128 tests across the eight suites that reach this file, green) against a control on the same file (the mesh filter removed: suite red). Moved 2026-12-10 from createProjectTool.ts, unchanged (AI-95).",
+            "decision": "Recorded, not killed: the field is optional on ProjectConfigSource, so the fallback is what typechecks; no caller can leave it unset.",
+            "recorded": "2026-10-10",
+            "source": "PL-70 batch MUT-01"
+        },
+        {
+            "module": "src/features/ai/server/createProjectEds.ts",
+            "anchors": [
+                "...(args.seed?.selectedAppBuilderComponents ?? []).filter(isMeshComponentId),"
+            ],
+            "mutants": 1,
+            "category": "equivalent",
+            "reason": "Stryker swaps the empty fallback for a list holding a placeholder string. The very next call filters the list down to known mesh component ids, and the placeholder is not one, so the dependencies handed to storefront setup are identical. The filter's removal and the surrounding lists ARE killed. Verified by planting it (128 tests across the eight suites that reach this file, green) against a control on the same file (the mesh filter removed: suite red). Moved 2026-12-10 from createProjectTool.ts, unchanged (AI-95).",
+            "decision": "Recorded, not killed: any non-mesh content of the fallback is discarded by the filter on the same line.",
+            "recorded": "2026-10-10",
+            "source": "PL-70 batch MUT-01"
         }
     ]
 }
