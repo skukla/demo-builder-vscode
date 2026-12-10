@@ -27,9 +27,9 @@ On develop since 2026-12-04, for beta.154 (owner: in the release once it has pas
 - A switch (test 11.8): the old catalogs gone, the product still there, and the line in the result.
 - The catalog kept for the SC's company, then uninstalled again with no question (with DI-39).
 
-**Left for the owner's walk:** section 11 of `.rptc/plans/beta-154-release-tests/overview.md`. The Reset
-window (11.4, step 4), Delete (11.5), what still stays (11.6) and one's own copy and back (11.9) have not
-been run live.
+**The owner's walk:** the Reset window (11.4), Delete (11.5), what still stays (11.6) and one's own copy
+and back (11.9) were moved by the owner on 2026-12-08 from the beta.154 test plan to section 11 of
+`.rptc/plans/beta-155-release-tests/overview.md`, which carries them now.
 - 2026-12-09  Released in v1.0.0-beta.154
 
 ## The live cycle

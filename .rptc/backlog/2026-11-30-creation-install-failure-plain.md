@@ -20,8 +20,8 @@ while reviewing the DI-24 follow-ups.
 
 ## The fix
 
-Part of PL-102's remaining stages, in their order: mark every sentence Demo Builder writes as plain at
-its source, then convert every screen, then switch unknown text to a plain sentence.
+This was one of PL-102's later stages, which ran in this order: mark every sentence Demo Builder writes
+as plain at its source, then convert every screen, then switch unknown text to a plain sentence.
 
 - Store the reason the SC reads as plain words where the failure is recorded, beside the raw text for
   the log and agents.

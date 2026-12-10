@@ -60,11 +60,11 @@ Likely candidates, none checked: rich text copied out of a desktop app (a chat
 app's rendered link) and pasted into the DA.live editor, or an agent that read
 the page through an in-app browser and wrote back resolved links.
 
-**Next step to settle it.** Read the page's DA.live version history for
+**How it was settled (2026-12-08).** Read the page's DA.live version history for
 `skukla/my-commerce-demo/index.html` (who saved which version, when) and find
-the first version with the `app://` href. That needs a DA.live session; no
-Demo Builder tool reads version history today. Until then this is a finding,
-not a code fix.
+the first version with the `app://` href. That needed a DA.live session and a
+tool to read version history, which was added the same day (`a691c758f`); the
+trace showed Demo Builder's copy cannot make that link.
 
 **Fix for the owner's project, if wanted.** Set that href back to `/racks` with
 `write_page` (the EDS-125 title fix on this page left the link as it was).

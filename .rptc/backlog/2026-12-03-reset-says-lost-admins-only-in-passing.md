@@ -12,10 +12,10 @@ status: shipped
 Filed 2026-12-03, found while building EDS-86. Read from the code, not seen live.
 
 A reset can lose site admins twice: when it moves a storefront to its new name (`edsResetService.ts`)
-and when it writes the site configuration (`edsResetConfigStep.ts`). When the step then goes on, the
-names appear only in a `⚠️` progress line, which the next step replaces. The reset's result carries no
-`lostGrants`, so neither the SC nor the agent finds them at the end, whether the reset succeeds or
-fails later. Nothing in the app can give those admins back.
+and when it writes the site configuration (`edsResetConfigStep.ts`). Before the fix, when the step went
+on, the names appeared only in a `⚠️` progress line, which the following stage's line replaced. The reset's result carried no
+`lostGrants`, so neither the SC nor the agent found them at the end, whether the reset succeeded or
+failed later. Nothing in the app can give those admins back.
 
 What to do: carry `lostGrants` on the reset's result, and show them at the end in the window and in the
 agent's answer, as Repair Site Configuration does. A move that fails already names them in its error.

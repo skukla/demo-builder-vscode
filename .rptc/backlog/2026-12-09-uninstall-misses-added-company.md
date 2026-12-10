@@ -53,9 +53,9 @@ the company was made (11.10). So the reinstall is not the trigger.
 
 What only the failing run had: the second customer was first POSTed with `company_attributes.company_id`
 set (Commerce answered `company_id: 0`), then attached with a PUT; and a `preview_datapack_changes` with
-`added: true` ran just before the reinstall. Neither is shown to be the cause. The next step is a log line
-in `holderFamilies.company()` naming which `decideCompanies` reason kept the company, then repeat step 2
-with the POST-then-PUT customer.
+`added: true` ran just before the reinstall. Neither turned out to be the cause. The plan then was a log line
+in `holderFamilies.company()` naming which `decideCompanies` reason kept the company; reading the code
+found the cause first (below).
 
 ## What it means for the SC
 
