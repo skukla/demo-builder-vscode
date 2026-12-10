@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: med
 status: backlog
+rechecked: 2026-12-10 pass (look at @modelcontextprotocol/sdk)
 ---
 
 # Dependabot's open alerts on the lockfile
