@@ -446,7 +446,10 @@ these to move the number, and stops when only they are left.
   and the `components.json` entry) or revive it (then split it). A split was started and stopped
   at 19:34 before any tracked file changed.
 - `eds/services/edsPipeline.ts` (976): confirmed; one entry looping a step table of
-  private helpers tested only through it.
+  private helpers tested only through it. Re-read 2026-12-10 at 1153: same shape. The growth
+  is new steps in the table (block examples, sitemap images from published pages, plain-words
+  failures), each a private step function run by `executeEdsPipeline`; no second entry and no
+  caller outside the pipeline. Left whole.
 - `core/utils/timeoutConfig.ts` (436): one registry of constants, about 100 code lines.
   Its header promises "deprecated aliases" that do not exist; the sentence was stale
   and was removed 2026-12-10.
