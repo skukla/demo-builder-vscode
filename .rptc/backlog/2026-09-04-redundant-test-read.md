@@ -100,6 +100,7 @@ raised here so the next queue is generated with the answer.
 - 2026-12-10  2026-12-10 loop: adobeEntityService measured (41 tests, 5 cover, 36 'droppable') and NOT trimmed. The file is now only the wiring that builds the Adobe services (198 lines); its six suites drive the real read services through createEntityServices, so a test idle against the wiring can be the only test of adobeOrgReads, adobeProjectReads or adobeWorkspaceReads. Judging them needs one bail-off run mutating the wiring and those read modules together with these suites, which the sweep cannot set up (it picks suites by mirrored name). Same caution applies to the Adobe entity fetcher row: re-measure its pieces that way.
 - 2026-12-10  test(auth): delete five sign-in message tests another test already pins exactly (`e956809fe`)
 - 2026-12-10  test(state): delete 18 state manager tests that pin nothing another test does not (`802fe81c6`)
+- 2026-12-10  docs(handoff): the afternoon loop's report, and its backlog notes (`ac6ebbb04`)
 
 ## The sweep finished — 2026-09-04 02:20, all 143 modules, no failures
 
