@@ -257,14 +257,14 @@ each item's own file; what has already landed against an item is in its
 | `AI-92` | fix | [list_workspaces lists another Adobe project's workspaces, not the one just selected](2026-12-07-list-workspaces-ignores-selected-project.md) | — | high | shipped |
 | `AI-93` | fix | [The issue report tool cuts off multi-paragraph fields](2026-12-07-issue-report-draft-truncates-fields.md) | — | med | shipped |
 | `AI-94` | fix | [An agent's creation goes silent while it waits for the AEM Code Sync app](2026-12-07-agent-creation-silent-while-waiting-for-code-sync-app.md) | — | high | shipped |
-| `AI-95` | chore | [create_project's tool file is twice the size limit](2026-12-07-create-project-tool-over-size-limit.md) | — | med | backlog |
+| `AI-95` | chore | [create_project's tool file is twice the size limit](2026-12-07-create-project-tool-over-size-limit.md) | — | med | built |
 | `AI-96` | fix | [Tool catalog cuts long descriptions](2026-12-08-tool-catalog-cuts-long-descriptions.md) | — | low | built |
 | `AI-97` | fix | [create_project names one missing input at a time](2026-12-09-create-project-names-one-missing-field.md) | — | low | built |
 | `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (121)
+### eds  (122)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -384,10 +384,11 @@ each item's own file; what has already landed against an item is in its
 | `EDS-125` | fix | [The Bodea storefront home page is titled "Targeted Block"](2026-12-07-bodea-home-page-title-targeted-block.md) | — | med | shipped |
 | `EDS-126` | fix | [A Bodea project's "Browse full catalog" link points at an app address](2026-12-08-bodea-project-catalog-link-app-url.md) | — | med | shipped |
 | `EDS-127` | fix | [The patch target test's list of real targets is out of date](2026-12-08-patch-target-test-real-targets-stale.md) | — | low | shipped |
-| `EDS-128` | fix | [Targeted-block fragments are not followed by the content copy](2026-12-08-targeted-block-fragments-not-followed.md) | — | low | backlog |
+| `EDS-128` | fix | [Targeted-block fragments are not followed by the content copy](2026-12-08-targeted-block-fragments-not-followed.md) | — | low | built |
 | `EDS-129` | fix | [Template update: say who GitHub refused, and check before starting](2026-12-09-template-update-push-refused-says-why.md) | — | med | built |
 | `EDS-130` | fix | [An update that worked shows green; the local copy gets a quiet note](2026-12-09-update-local-copy-note-not-warning.md) | — | med | built |
 | `EDS-131` | fix | [An agent's push brings the local copy up to GitHub first](2026-12-09-agent-push-repairs-local-copy-first.md) | EDS-130 | high | built |
+| `EDS-132` | fix | [Bodea home page shows no hero banner](2026-12-10-bodea-home-hero-banners-hidden.md) | — | high | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (145)
@@ -721,7 +722,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-104` | chore | [Make the drifted doors of 13 user actions agree](2026-11-18-entry-point-drift-fixes.md) | — | high | shipped |
 | `PL-105` | chore | [After beta.153 ships: clear out the owner's unused demo resources](2026-11-18-post-release-cloud-cleanup.md) | — | low | backlog |
 | `PL-106` | feature | [Retry only when it can help; Fix with AI when it cannot, everywhere](2026-11-19-retry-only-when-it-can-help.md) | — | med | backlog |
-| `PL-107` | fix | [Four periodic checks have no recorded run since at least October](2026-11-20-periodic-checks-unrun-since-october.md) | — | high | active |
+| `PL-107` | fix | [Four periodic checks have no recorded run since at least October](2026-11-20-periodic-checks-unrun-since-october.md) | — | high | built |
 | `PL-108` | feature | [Build the nine accepted reflect proposals that are Demo Builder's](2026-11-20-build-nine-accepted-reflect-proposals.md) | — | med | shipped |
 | `PL-109` | fix | [The record scan should take a second or two](2026-11-20-hygiene-scan-in-two-seconds.md) | — | low | shipped |
 | `PL-110` | fix | [Remove the router's pre-filter entries for the rules that moved to the plugin](2026-11-20-retire-router-rules-moved-to-plugin.md) | — | low | shipped |
@@ -889,7 +890,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*489 item(s) sit outside the A–G chain.*
+*490 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
