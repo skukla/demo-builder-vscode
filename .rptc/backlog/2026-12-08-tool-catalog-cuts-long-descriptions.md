@@ -5,6 +5,7 @@ area: ai
 needs: []
 value: low
 status: backlog
+rechecked: 2026-12-09 pass (look at a691c75 already in v1.0.0-beta.154)
 ---
 
 # Tool catalog cuts long descriptions
