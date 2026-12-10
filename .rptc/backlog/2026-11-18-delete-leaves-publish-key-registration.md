@@ -68,3 +68,4 @@ the owner whether the action needs one. Either way, move the ledger row's `proje
 ## Shipped so far
 
 - 2026-12-10  docs(eds): the publish-key action has no way to remove a key (`d19ef4e0f`)
+- 2026-12-10  Built on loop/2026-12-10-backlog-c (9743dc67b): teardown unregisters by owner/repo, skipped for a shared repository (review F1). Action DELETE route on accs-discovery-service local branch fix/unregister-publish-key (4261c6a), not pushed. Owner: push, merge, deploy, then one throwaway delete. No live check unattended: the path only runs inside Delete Project.
