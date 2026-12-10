@@ -110,14 +110,20 @@ the capability. So `consentViaChat.ts` asks there, and falls back to the modal
 when it cannot.
 
 **The rule is deliberately blunt: anything that is not an explicit `accept` is a
-refusal.** A server cannot tell "nobody was there to ask" from "the user said
-no" — both arrive as `cancel`, measured 2026-08-25. The spec defines three
+refusal**, except a no faster than a person could answer (below). A server
+cannot tell "nobody was there to ask" from "the user said no" by the payload —
+both arrive as `cancel`, measured 2026-08-25. The spec defines three
 actions, but only `cancel` has ever been observed here, so branching on the
 difference would be a guess dressed as a fact.
 
 **A client that cannot be ASKED is a different thing from a no.** No elicitation
 capability, a failed request, or a timeout is `unavailable`, and that falls
-through to the modal. The invariant that holds throughout: **no call is ever
+through to the modal. So is a no that comes back faster than a person could
+read the prompt (`FASTEST_PERSON_ANSWER_MS`, one second): some clients declare
+elicitation and then decline every ask without showing it (headless `claude -p`
+in 12 ms; a T3 Code session in 1 ms, 2026-12-10). Read as a refusal, that
+blocked every agent write while consent was on (AI-99). Only a no is timed; an
+accept is never downgraded. The invariant that holds throughout: **no call is ever
 allowed without an explicit accept from somewhere.** The modal cannot auto-allow
 either, so falling back never weakens the gate.
 

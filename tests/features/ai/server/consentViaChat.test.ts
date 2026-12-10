@@ -15,6 +15,12 @@
  * `unavailable`, not a no. That falls back to the modal. A consent gate that
  * silently stops working is the worst available outcome.
  *
+ * THE SECOND EXCEPTION: a non-accept answer faster than a person could read the
+ * prompt is a client that declined without asking (measured 2026-12-10: 1 ms
+ * and 8 ms from a T3 Code session, the owner saw nothing). That is
+ * `unavailable` too. So these tests move a fake clock by the time the answer
+ * took: a person's few seconds by default, zero for an automatic decline.
+ *
  * Driven over a real socket, because the elicitation has to actually cross the
  * wire — the stub server most suites use cannot send a request to its client.
  */
@@ -34,6 +40,19 @@ import {
 import { buildConsentPrompt } from '@/features/ai/server/consentText';
 import { SocketRpc, makeLogger } from './inExtensionMcpServer.testUtils';
 
+/** How long a person takes to read the prompt and answer, for the fake clock. */
+const PERSON_ANSWERS_AFTER_MS = 4_000;
+
+/** Added to the real clock, so a test can say how long an answer took. */
+let clockOffsetMs = 0;
+const realNow = Date.now.bind(Date);
+
+// jest.config sets restoreMocks, so the spy is undone after every test.
+beforeEach(() => {
+    clockOffsetMs = 0;
+    jest.spyOn(Date, 'now').mockImplementation(() => realNow() + clockOffsetMs);
+});
+
 /** Answers the server's elicitation with `action`, or ignores it entirely. */
 async function callWithChatAnswering(
     socketPath: string,
@@ -41,6 +60,7 @@ async function callWithChatAnswering(
     args: unknown,
     action: string | 'never-answer',
     declareElicitation = true,
+    answerAfterMs = PERSON_ANSWERS_AFTER_MS,
 ): Promise<{ text: string; asked: boolean }> {
     const socket = net.connect(socketPath);
     await new Promise<void>((resolve, reject) => {
@@ -72,6 +92,7 @@ async function callWithChatAnswering(
             if (msg.method !== 'elicitation/create' || msg.id === undefined) continue;
             asked = true;
             if (action === 'never-answer') continue;
+            clockOffsetMs += answerAfterMs;
             socket.write(
                 JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { action } }) + '\n',
             );
@@ -185,6 +206,23 @@ describe('consent in the chat', () => {
         expect(text).toBe('republished');
     });
 
+    it('falls back to the MODAL when the chat declines faster than a person could', async () => {
+        // The client declared elicitation and declined without showing anything.
+        // Treating that as the user's no blocked every write (AI-99).
+        const { text, asked } = await callWithChatAnswering(
+            socketPath,
+            'republish',
+            { confirm: true },
+            'cancel',
+            true,
+            0,
+        );
+
+        expect(asked).toBe(true);
+        expect(modalGate).toHaveBeenCalledTimes(1);
+        expect(text).toBe('republished');
+    });
+
     it('the modal can still refuse after a fallback', async () => {
         modalGate.mockResolvedValue({
             allowed: false,
@@ -228,12 +266,18 @@ describe('consent in the chat', () => {
 const TOOL = 'install_datapack';
 const ARGS = { datapackName: 'citisignal', version: '1.2.0' };
 
-/** The per-call handle, with `sendRequest` answering `action`. */
-function extraAnswering(action: string): {
+/** The per-call handle, with `sendRequest` answering `action` after `afterMs` on the fake clock. */
+function extraAnswering(
+    action: string,
+    afterMs = PERSON_ANSWERS_AFTER_MS,
+): {
     extra: ElicitCapableExtra;
     sendRequest: jest.Mock;
 } {
-    const sendRequest = jest.fn().mockResolvedValue({ action });
+    const sendRequest = jest.fn().mockImplementation(async () => {
+        clockOffsetMs += afterMs;
+        return { action };
+    });
     return { extra: { sendRequest }, sendRequest };
 }
 
@@ -275,6 +319,37 @@ describe('askChatForConsent', () => {
         const { extra } = extraAnswering(action);
 
         await expect(askChatForConsent(TOOL, ARGS, extra, true)).resolves.toBe('refuse');
+    });
+
+    it.each(['decline', 'cancel'])(
+        'is declined-unasked when %s arrives faster than a person could answer',
+        async (action) => {
+            const { extra } = extraAnswering(action, 5);
+
+            await expect(askChatForConsent(TOOL, ARGS, extra, true)).resolves.toBe(
+                'declined-unasked',
+            );
+        },
+    );
+
+    it('keeps a decline as a refusal at one second, the fastest a person answers', async () => {
+        const { extra } = extraAnswering('decline', 1_000);
+
+        await expect(askChatForConsent(TOOL, ARGS, extra, true)).resolves.toBe('refuse');
+    });
+
+    it('is declined-unasked for a decline under one second', async () => {
+        // 900, not 999: the real clock keeps running under the fake offset, so a
+        // margin keeps this from flipping on a slow machine.
+        const { extra } = extraAnswering('decline', 900);
+
+        await expect(askChatForConsent(TOOL, ARGS, extra, true)).resolves.toBe('declined-unasked');
+    });
+
+    it('never downgrades a fast accept', async () => {
+        const { extra } = extraAnswering('accept', 0);
+
+        await expect(askChatForConsent(TOOL, ARGS, extra, true)).resolves.toBe('accept');
     });
 
     it('is unavailable when the client declared no elicitation capability', async () => {

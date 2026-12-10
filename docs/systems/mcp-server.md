@@ -1597,14 +1597,23 @@ extension-side in `agentOperationNotifier.ts`:
   `confirm: true` — the surface's own destructive marker, checked by the
   descriptor registrar and every direct destructive tool — is first asked about
   IN THE CHAT by MCP elicitation (`consentViaChat.ts`); anything but an explicit
-  accept is a refusal. Only when the client cannot be asked (no elicitation
-  capability, a failed or timed-out ask) does it fall back to a MODAL VS Code
-  dialog in the window that owns the socket (`createAgentConsentGate`, injected
-  as `consentGate`). Per agent: interactive Claude Code renders the ask (measured
-  2026-08-25); headless `claude -p` (2026-08-28) and `copilot -p` (2026-10-06)
-  both declare elicitation and decline at once, so a headless destructive call
-  refuses instead of hanging; VS Code's chat renders it in the panel (read in
-  the 1.140 source). Interactive Copilot CLI and the VS Code panel are not yet
+  accept is a refusal, unless it came back faster than a person could answer
+  (`FASTEST_PERSON_ANSWER_MS`, one second). Only when the client cannot be asked
+  (no elicitation capability, a failed or timed-out ask, or that instant decline)
+  does it fall back to a MODAL VS Code dialog in the window that owns the socket
+  (`createAgentConsentGate`, injected as `consentGate`). Per agent: interactive
+  Claude Code renders the ask (measured 2026-08-25); headless `claude -p`
+  (2026-08-28), `copilot -p` (2026-10-06) and a T3 Code session (2026-12-10, in
+  1 ms) all declare elicitation and decline at once without showing anything.
+  Until AI-99 that decline was final, so with consent on no agent write could
+  run from those clients at all; it now reaches the modal, which a person in the
+  window can answer and which times out into a refusal when nobody does (below).
+  So a headless destructive call with consent on now waits up to that timeout
+  before refusing, where it used to refuse at once: the outcome with nobody
+  there is the same refusal, only later, and Debug Logs say "declined by the
+  chat client without asking". Turn `requireAgentConsent` off for unattended
+  runs, as before. VS Code's chat renders the ask in the panel (read in the
+  1.140 source). Interactive Copilot CLI and the VS Code panel are not yet
   watched live with a destructive call (ADR-025). This converts the
   agent-supplied honor-system parameter into consent that survives a
   harness-side tool allowlist. A decline answers a prose refusal (the

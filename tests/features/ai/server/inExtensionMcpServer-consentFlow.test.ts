@@ -9,7 +9,9 @@
  *      explicit `requireAgentConsent: false` into a guaranteed refusal.
  *   2. Then the CHAT, because that is the window the producer is looking at.
  *   3. Then the injected modal, only when the chat could not be asked. A chat
- *      refusal is final; "could not ask" is not a no.
+ *      refusal is final; "could not ask" is not a no, and neither is a no that
+ *      came back faster than a person could answer (AI-99). So the chat's
+ *      answer here moves a fake clock by a person's few seconds.
  *
  * Driven over a real socket with a client that ANSWERS the server's
  * `elicitation/create` request, because a client that ignores it exercises the
@@ -29,6 +31,11 @@ const DESTRUCTIVE = 'uninstall_datapack';
 const HARMLESS = 'set_probe_harmless';
 
 const ran = jest.fn();
+
+/** How long a person takes to answer the chat's prompt, for the fake clock. */
+const PERSON_ANSWERS_AFTER_MS = 4_000;
+let clockOffsetMs = 0;
+const realNow = Date.now.bind(Date);
 
 function registerProbes(srv: {
     registerTool: (n: string, s: unknown, h: (a: unknown) => Promise<unknown>) => void;
@@ -75,10 +82,13 @@ describe('InExtensionMcpServer - the consent gate', () => {
         chatAction: 'accept' | 'cancel',
     ): Promise<string> => {
         const { socket, rpc } = await connectAndInit(socketPath, { elicitation: { form: {} } });
-        rpc.answerRequest('elicitation/create', () => ({
-            action: chatAction,
-            ...(chatAction === 'accept' ? { content: { allow: true } } : {}),
-        }));
+        rpc.answerRequest('elicitation/create', () => {
+            clockOffsetMs += PERSON_ANSWERS_AFTER_MS;
+            return {
+                action: chatAction,
+                ...(chatAction === 'accept' ? { content: { allow: true } } : {}),
+            };
+        });
         const res = await rpc.request(2, 'tools/call', { name, arguments: args });
         socket.end();
         return res.result?.content?.[0]?.text ?? JSON.stringify(res);
@@ -94,10 +104,13 @@ describe('InExtensionMcpServer - the consent gate', () => {
 
     beforeEach(() => {
         ran.mockClear();
+        clockOffsetMs = 0;
+        jest.spyOn(Date, 'now').mockImplementation(() => realNow() + clockOffsetMs);
         dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-consent-'));
         socketPath = path.join(dir, 'srv.sock');
     });
 
+    // jest.config sets restoreMocks, so the Date.now spy is undone after every test.
     afterEach(() => {
         server?.dispose();
         server = undefined;
