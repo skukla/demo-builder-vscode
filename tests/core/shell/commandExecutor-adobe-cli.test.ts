@@ -124,29 +124,8 @@ describe('CommandExecutor - Adobe CLI Integration', () => {
         });
     });
 
+    // A cached `aio --version`: commandExecutor-adobeDefaults.test.ts.
     describe('Adobe CLI caching', () => {
-        it('should cache aio --version results', async () => {
-            const mockSubprocess = createMockExecaSubprocess();
-            mockExeca.mockReturnValue(mockSubprocess);
-
-            // First call
-            const promise1 = commandExecutor.execute('aio --version');
-
-            // Use nextTick to emit events
-            process.nextTick(() => {
-                simulateSubprocessComplete(mockSubprocess, '9.4.0\n', '', 0);
-            });
-
-            await promise1;
-
-            // Second call should use cache
-            const result2 = await commandExecutor.execute('aio --version');
-
-            expect(result2.stdout).toBe('9.4.0\n');
-            // execa should only be called once (cached second time)
-            expect(mockExeca).toHaveBeenCalledTimes(1);
-        });
-
         it('should cache aio plugins results', async () => {
             const mockSubprocess = createMockExecaSubprocess();
             mockExeca.mockReturnValue(mockSubprocess);
