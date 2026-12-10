@@ -119,7 +119,48 @@ export function extractReferencedPaths(html: string, sourceBaseUrl: string): str
         /class=["'][^"']*\bfragment\b[^"']*["'][\s\S]*?>\s*(\/[a-z0-9][^<>\s"']*)\s*</gi;
     while ((match = fragmentPattern.exec(html)) !== null) consider(match[1]);
 
+    // 3. A `targeted-block` naming its fragment in a plain cell (EDS-128).
+    for (const path of targetedBlockFragmentPaths(html)) consider(path);
+
     return [...refs];
+}
+
+/**
+ * The paths a `targeted-block` names in its "Fragment" or "Fragments" row.
+ *
+ * The block's code reads its rows as settings and loads the fragment named there; the
+ * cell is plain text, not a link, so the href pass never sees it. The B2B template's
+ * example labels the row "Fragment"; the Bodea source home page labels it "Fragments"
+ * (both read 2026-12-10). Only rows inside a targeted-block count. A cell holds one
+ * path as bare text, or one per line, which `.plain.html` wraps in paragraphs.
+ */
+function targetedBlockFragmentPaths(html: string): string[] {
+    const paths: string[] = [];
+    const blockPattern = /<div\b[^>]*class=["'][^"']*\btargeted-block\b[^"']*["'][^>]*>/gi;
+    const rowPattern = /<div>\s*fragments?\s*<\/div>\s*<div>((?:(?!<\/?div\b)[\s\S])*)<\/div>/gi;
+    let block: RegExpExecArray | null;
+    while ((block = blockPattern.exec(html)) !== null) {
+        const body = html.slice(block.index, blockEnd(html, block.index));
+        let row: RegExpExecArray | null;
+        while ((row = rowPattern.exec(body)) !== null) {
+            const cellText = row[1].replace(/<[^>]+>/g, ' ');
+            paths.push(...cellText.split(/[\s,]+/).filter(Boolean));
+        }
+    }
+    return paths;
+}
+
+/** Where the `<div>` opening at `start` closes, counting the divs nested inside it. */
+function blockEnd(html: string, start: number): number {
+    const divTag = /<(\/?)div\b[^>]*>/gi;
+    divTag.lastIndex = start;
+    let depth = 0;
+    let tag: RegExpExecArray | null;
+    while ((tag = divTag.exec(html)) !== null) {
+        depth += tag[1] ? -1 : 1;
+        if (depth === 0) return divTag.lastIndex;
+    }
+    return html.length;
 }
 
 /**
