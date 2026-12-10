@@ -50,6 +50,7 @@ jest.mock('@/features/eds/services/helix/helixService', () => ({
 
 import {
     registerPublishKey,
+    unregisterPublishKey,
     type PublishKeyHelix,
 } from '@/features/eds/services/pdp/publishKeyRegistrar';
 import type { Logger } from '@/types/logger';
@@ -284,5 +285,71 @@ describe('registerPublishKey', () => {
         const logged = [...logger.info.mock.calls, ...logger.debug.mock.calls].flat().join(' ');
         expect(logged).not.toContain('hlx_minted_key');
         expect(logged).not.toContain('da-live-bearer');
+    });
+});
+
+/**
+ * unregisterPublishKey — take a deleted storefront's key off the shared PDP action (EDS-74).
+ *
+ * The contract: NEVER throws (it runs inside Delete Project, beside the admin key delete),
+ * names the site by GitHub owner/repo (the pair registration stored it under), and
+ * authenticates with the DA.live bearer, as registration does.
+ */
+describe('unregisterPublishKey', () => {
+    const REGISTER_URL =
+        'https://example.adobeioruntime.net/api/v1/web/accs-discovery/register-publish-key';
+    const fetchMock = (): jest.Mock => global.fetch as jest.Mock;
+
+    it('sends a DELETE for the site, by owner/repo, with the DA.live bearer', async () => {
+        const result = await unregisterPublishKey(makeTokenProvider(), SITE, makeLogger());
+
+        expect(result).toEqual({ removed: true });
+        expect(fetchMock()).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchMock().mock.calls[0] as [string, RequestInit];
+        expect(url).toBe(`${REGISTER_URL}?org=skukla&site=demo-site`);
+        expect(init.method).toBe('DELETE');
+        expect(init.headers).toEqual({ Authorization: 'Bearer da-live-bearer' });
+    });
+
+    it('does nothing when BYOM is off, because nothing was ever registered', async () => {
+        mockResolveOverlayUrl.mockReturnValue(undefined);
+
+        const result = await unregisterPublishKey(makeTokenProvider(), SITE, makeLogger());
+
+        expect(result.removed).toBe(false);
+        expect(fetchMock()).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the overlay URL is not a render-pdp URL', async () => {
+        mockResolveOverlayUrl.mockReturnValue('https://example.com/elsewhere');
+
+        const result = await unregisterPublishKey(makeTokenProvider(), SITE, makeLogger());
+
+        expect(result.removed).toBe(false);
+        expect(fetchMock()).not.toHaveBeenCalled();
+    });
+
+    it('does nothing without a DA.live session', async () => {
+        const result = await unregisterPublishKey(makeTokenProvider(null), SITE, makeLogger());
+
+        expect(result.removed).toBe(false);
+        expect(fetchMock()).not.toHaveBeenCalled();
+    });
+
+    // An action deployed before the DELETE route answers 400 (the POST path, missing `key`).
+    it('reports not removed when the action refuses', async () => {
+        fetchMock().mockResolvedValue({ ok: false, status: 400 });
+
+        const result = await unregisterPublishKey(makeTokenProvider(), SITE, makeLogger());
+
+        expect(result).toEqual({ removed: false, reason: 'the action refused the delete' });
+    });
+
+    it('never throws when the request fails', async () => {
+        fetchMock().mockRejectedValue(new Error('network down'));
+
+        const result = await unregisterPublishKey(makeTokenProvider(), SITE, makeLogger());
+
+        expect(result).toEqual({ removed: false, reason: 'network down' });
     });
 });

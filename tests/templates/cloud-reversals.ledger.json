@@ -10,7 +10,7 @@
         "`exemptionCeiling` counts the exemptions. It only falls."
     ],
     "_method": "Static, and it says so. The net finds a write by its call shape, not by tracing data; a write whose verb arrives through a variable and is never written as a literal anywhere in its file would be missed (none found 2026-11-18: every request helper's caller names its verb). Claims are per file with a count, so a second write added to an already-claimed file fails on the count but is not classified by itself. Reachability is import reachability: it proves the removal is loaded on the path, not that the path calls it. It was calibrated on the two known gaps: the Configuration Service delete (EDS-73) and the mesh delete and undeploy (AB-87) were unreachable from Delete Project, while the repository delete and the DA.live content delete were reachable. EDS-73 has since closed the first (2026-12-07): the record goes with the repository. A removal pattern names a CALL SITE on the reversal path, not the function's definition: Delete Project's closure loads componentWorkspace.ts, where the integration workspace delete is defined, without calling it.",
-    "exemptionCeiling": 7,
+    "exemptionCeiling": 6,
     "reversals": {
         "delete-project": {
             "name": "Delete Project (and the agent's delete_project), through runProjectDelete",
@@ -154,13 +154,13 @@
         "publish-key-registration": {
             "what": "The storefront's publish key, registered with the shared prepublish-pdp action so a product added later can publish on first visit.",
             "create": "key: publishKey",
-            "reversedBy": [],
+            "remove": "\\bunregisterPublishKey\\)\\(tokenProvider",
+            "reversedBy": ["delete-project"],
             "projectDelete": {
-                "exemption": "Nothing unregisters it. Delete Project deletes the key itself, so the action keeps a dead key for the site, and a site recreated on the same owner/repo name relies on the next registration replacing it. The action cannot remove one: register-publish-key takes POST (store) and GET (is one stored) only (accs-discovery-service main, read 2026-12-10).",
-                "backlog": "EDS-74"
+                "removes": "tearDownStorefront sends the action a DELETE for the site's owner/repo after deleting the key itself (EDS-74). Until the action's DELETE route is deployed, the action answers 400 and the stale entry stays; the call is non-fatal."
             },
             "sites": {
-                "features/eds/services/pdp/publishKeyRegistrar.ts": 1
+                "features/eds/services/pdp/publishKeyRegistrar.ts": 2
             }
         },
         "api-mesh": {

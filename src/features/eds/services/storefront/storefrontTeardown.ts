@@ -74,6 +74,7 @@ import { itemCount } from '@/core/utils/storefrontJobs';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
 import { helixCauseInBrackets } from '@/features/eds/services/errorFormatters';
 import { HelixService } from '@/features/eds/services/helix/helixService';
+import { unregisterPublishKey } from '@/features/eds/services/pdp/publishKeyRegistrar';
 import type { Logger } from '@/types/logger';
 
 /** What a DA.live access token is read from, per call. */
@@ -149,6 +150,8 @@ export interface StorefrontTeardownDeps {
      * which project, if any, it is acting for.
      */
     otherProjectsOnRepo: (githubRepo: string) => Promise<string[]>;
+    /** Injectable for tests; defaults to taking the key off the shared PDP action (EDS-74). */
+    unregisterPublishKey?: typeof unregisterPublishKey;
     /**
      * Each step as it starts, once: a label from the stage table, in the order
      * {@link teardownSteps} lists them, for a caller that is narrating progress.
@@ -323,6 +326,11 @@ export async function tearDownStorefront(
             const keyDeleted = await helix.deleteAdminApiKey(daLiveOrg, daLiveSite);
             if (!keyDeleted.success) {
                 logger.debug(`[Teardown] Admin API key cleanup skipped: ${keyDeleted.error}`);
+            }
+            // Registration stored the key under owner/repo, so another project on the same
+            // repository still uses it. Non-fatal: it logs its own reason.
+            if ((await deps.otherProjectsOnRepo(`${owner}/${repo}`)).length === 0) {
+                await (deps.unregisterPublishKey ?? unregisterPublishKey)(tokenProvider, { owner, repo }, logger);
             }
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);

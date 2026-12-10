@@ -495,6 +495,7 @@
         "src/features/eds/services/patches/retiredPatches.ts | return 'absent';": "ownLiteral",
         "src/features/eds/services/pdp/publishKeyRegistrar.ts | skip(`registration returned ${response.status}`, target, logger)": "ownLiteral",
         "src/features/eds/services/pdp/publishKeyRegistrar.ts | skip((error as Error).message, target, logger)": "rethrowRaw",
+        "src/features/eds/services/pdp/publishKeyRegistrar.ts | notRemoved((error as Error).message)": "rethrowRaw",
         "src/features/eds/services/quickEditPublisher.ts | reason = (error as Error).message ?? 'unknown'": "rethrowRaw",
         "src/features/eds/services/quickEditPublisher.ts | reason: `GitHub commit failed: ${reason}`": "ownLiteral",
         "src/features/eds/services/quickEditPublisher.ts | reason = (error as Error).message ?? 'unknown' #2": "rethrowRaw",

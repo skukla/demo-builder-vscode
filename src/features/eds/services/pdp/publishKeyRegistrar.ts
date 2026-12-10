@@ -155,6 +155,60 @@ export async function registerPublishKey(
     }
 }
 
+export interface UnregisterPublishKeyResult {
+    /** True when the action answered the delete (it answers done when nothing was stored). */
+    removed: boolean;
+    /** Why it did not remove. Present only when `removed` is false. */
+    reason?: string;
+}
+
+/**
+ * Take a storefront's key off the shared action, when Delete Project removes the storefront
+ * (EDS-74). The key is dead by then (teardown deletes it from the Config Service), so this
+ * only stops the action holding a stale entry for the site.
+ *
+ * Names the site by GitHub owner/repo, the pair `registerPublishKey` stored it under, in the
+ * query string: a web action merges query parameters into its params for any method.
+ *
+ * NON-FATAL and quiet, like the admin key cleanup beside it: a stale entry harms nothing,
+ * and an action deployed before the DELETE route answers 400 for every delete. Never throws.
+ */
+export async function unregisterPublishKey(
+    tokenProvider: PublishKeyTokenProvider,
+    site: { owner: string; repo: string },
+    logger: Logger,
+): Promise<UnregisterPublishKeyResult> {
+    const target = `${site.owner}/${site.repo}`;
+    const notRemoved = (reason: string): UnregisterPublishKeyResult => {
+        logger.debug(`[PublishKey] Publish key not unregistered for ${target}: ${reason}`);
+        return { removed: false, reason };
+    };
+    try {
+        const overlayUrl = resolveByomOverlayUrl();
+        if (!overlayUrl) return notRemoved(plain('BYOM disabled, so nothing was registered'));
+        const registerUrl = deriveRegisterKeyUrl(overlayUrl);
+        if (!registerUrl) return notRemoved(plain('overlay URL is not a recognizable render-pdp URL'));
+        const daLiveToken = await tokenProvider.getAccessToken();
+        if (!daLiveToken) return notRemoved(plain('no DA.live session'));
+
+        const query = new URLSearchParams({ org: site.owner, site: site.repo });
+        const response = await fetch(`${registerUrl}?${query.toString()}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${daLiveToken}` },
+            signal: AbortSignal.timeout(TIMEOUTS.NORMAL),
+        });
+        if (!response.ok) {
+            logger.debug(`[PublishKey] The unregister request for ${target} answered ${response.status}`);
+            return notRemoved(plain('the action refused the delete'));
+        }
+
+        logger.debug(`[PublishKey] Unregistered the publish key for ${target}`);
+        return { removed: true };
+    } catch (error) {
+        return notRemoved((error as Error).message);
+    }
+}
+
 /**
  * Report a non-registration, at the level its consequence deserves.
  *

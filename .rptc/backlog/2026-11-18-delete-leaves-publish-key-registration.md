@@ -4,11 +4,30 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 rechecked: 2026-12-10 pass
 ---
 
 # Deleting a storefront leaves its publish key registered with the shared PDP action
+
+## Built 2026-12-10, waiting on the owner's deploy
+
+Both halves are written and tested. Until the action is deployed, Delete Project's new call
+gets a 400 from the old action, logs it at debug and carries on, so nothing changes for an SC.
+
+- **The action** (accs-discovery-service, local branch `fix/unregister-publish-key`, commit
+  `4261c6a`, not pushed): `DELETE /register-publish-key?org=&site=` removes the site's key
+  under the same guard chain, answers `removed: false` when none was stored, and needs no
+  `ENCRYPTION_KEY`. `deleteSiteKey` sits beside `putSiteKey`/`getSiteKey`. 525 tests pass.
+- **The extension**: `unregisterPublishKey` (`publishKeyRegistrar.ts`) sends that DELETE by
+  GitHub owner/repo with the DA.live bearer and never throws. `tearDownStorefront` calls it
+  after deleting the admin key, and skips it when another project publishes to the same
+  repository, because that project still uses the key (review finding F1). The cloud-reversal
+  ledger row now says Delete Project removes it; `exemptionCeiling` 7 to 6.
+
+**The owner's part:** push the action branch, merge it, deploy the action (`npm run deploy`
+in accs-discovery-service, with the existing `ENCRYPTION_KEY`), then delete a throwaway
+storefront and check the action's GET for that site answers `registered: false`.
 
 Filed 2026-11-18, found while seeding the cloud-reversal ledger
 (`tests/templates/cloud-reversals.ledger.json`, row `publish-key-registration`). Verified from

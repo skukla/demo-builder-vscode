@@ -96,6 +96,9 @@ function depsWith(helix = helixFake(), content = contentFake(), onStep?: (s: str
             makeHelix: () => helix,
             makeContentOps: () => content,
             otherProjectsOnRepo: jest.fn().mockResolvedValue([] as string[]),
+            unregisterPublishKey: jest
+                .fn<Promise<{ removed: boolean; reason?: string }>, [unknown, { owner: string; repo: string }, unknown]>()
+                .mockResolvedValue({ removed: true }),
             onStep,
         },
         helix,
@@ -328,6 +331,52 @@ describe('the steps it lists', () => {
         await tearDownStorefront(target, deps);
 
         expect(steps).toStrictEqual(teardownSteps(target));
+    });
+});
+
+// The shared PDP action holds the site's publish key, stored under owner/repo (EDS-74).
+describe('the publish key registered with the shared PDP action', () => {
+    it('is unregistered by owner/repo, after the admin key is deleted', async () => {
+        const { deps, helix } = depsWith();
+
+        await tearDownStorefront(SITE, deps);
+
+        expect(deps.unregisterPublishKey).toHaveBeenCalledWith(
+            DA_LIVE_SESSION,
+            { owner: 'acme', repo: 'storefront' },
+            deps.logger,
+        );
+        expect(helix.deleteAdminApiKey.mock.invocationCallOrder[0]).toBeLessThan(
+            deps.unregisterPublishKey.mock.invocationCallOrder[0],
+        );
+    });
+
+    it('is left when another project publishes to the same repository, which still uses it', async () => {
+        const { deps } = depsWith();
+        deps.otherProjectsOnRepo.mockResolvedValue(['Other Demo']);
+
+        await tearDownStorefront(SITE, deps);
+
+        expect(deps.otherProjectsOnRepo).toHaveBeenCalledWith('acme/storefront');
+        expect(deps.unregisterPublishKey).not.toHaveBeenCalled();
+    });
+
+    it('is left when there is no repository to name the site by', async () => {
+        const { deps } = depsWith();
+
+        await tearDownStorefront({ daLiveOrg: 'acme', daLiveSite: 'shop' }, deps);
+
+        expect(deps.unregisterPublishKey).not.toHaveBeenCalled();
+    });
+
+    it('does not stop the teardown when the action refuses', async () => {
+        const { deps, content } = depsWith();
+        deps.unregisterPublishKey.mockResolvedValue({ removed: false, reason: 'the action refused the delete' });
+
+        const result = await tearDownStorefront(SITE, deps);
+
+        expect(content.deleteAllSiteContent).toHaveBeenCalled();
+        expect(result.contentDeleted).toBe(true);
     });
 });
 
