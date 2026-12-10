@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
 rechecked: 2026-12-09 pass
 ---
 
@@ -37,3 +37,4 @@ Changing the rule touches site and repository names, so step 2 is checked before
 ## Shipped so far
 
 - 2026-12-10  Step 1 built on loop/2026-12-09-backlog (ce1123c0d): the field says 'Names start with a letter, so 1028 was left out.'; an all-number name says it as the error. Reviewed (opus, 2 low findings fixed), checks passed, done scans clean. Step 2 (allow a leading digit?) is the owner's: GitHub repo names allow one; the same normalizer also names integration ids (instanceId.ts deriveInstanceId), whose Console/Runtime rules are unchecked.
+- 2026-12-10  Owner 2026-12-09: keep the rule (names start with a letter); step 2 not wanted. The message from step 1 is the fix. Closed.
