@@ -473,6 +473,13 @@ these to move the number, and stops when only they are left.
   five helpers; 25 raw lines over.
 - `core/ui/components/forms/FieldHelpButton.tsx` (360): 10 lines over.
 - `authentication/ui/components/AdobeEntityFields.tsx` (356): 6 lines over.
+- `projects-dashboard/services/edsExternalCleanup.ts` (426), 2026-12-10: **one job, left
+  whole.** What deleting a project removes online, in one fixed order: the DA.live site,
+  then the GitHub repository with AEM's copy of its code and its site record. Both steps
+  write one results list through one step reporter and share the options. About 315 code
+  lines; it grew from 286 with the 2026-12-07 fixes that remove the AEM site record on
+  delete. The one seam, the GitHub half with its sign-in prompt (~100 lines), would split
+  that one order across two files.
 - `core/ui/utils/WebviewClient.ts` (312 -> 286), 2026-10-09: **one job, not cut.** It is
   the webview end of the message channel: the handshake, the queue that holds messages
   until it completes, request/response matched by `isResponse` + `responseToId` with the
