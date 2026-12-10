@@ -27,3 +27,7 @@ as the owner's own "no".
 Fix (owner chose it, 2026-12-10): a non-accept answer that arrives faster than a person could
 read the prompt and answer counts as "could not ask", and the VS Code dialog asks instead.
 An explicit accept is never downgraded, and nothing runs without an explicit yes from somewhere.
+
+## Shipped so far
+
+- 2026-12-10  Checked live 2026-12-10 on fix/consent-auto-decline@01dab609d: the chat declined write_page in 15 ms, the log said 'declined by the chat client without asking', and the VS Code dialog opened and waited 3 minutes (unanswered). Not yet merged to develop.

@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: high
-status: backlog
+status: built
 ---
 
 # Bodea home page shows no hero banner
@@ -51,3 +51,7 @@ The project's `head.html` loads `scripts/bodea-customer-group.js` without the pa
 the browser's security policy blocks it (guest group pricing off). EDS-122 fixed this in
 beta.154; this project was created 2026-10-15 and has not been re-vendored since. A reset on
 beta.154 or later should fix it; worth confirming in the beta.155 walk.
+
+## Shipped so far
+
+- 2026-12-10  Fixed in the Bodea source home page (DA.live, written and published with the owner's yes): both rows relabelled Fragment, and the guest banner's Customer Groups row removed so it always shows. Rendered in a fresh browser with no cart: the guest hero shows (1180px). A signed-in shopper with a cart sees both banners, accepted by the owner. Existing projects keep their old copy until a reset.
