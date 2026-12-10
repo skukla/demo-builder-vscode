@@ -1154,3 +1154,29 @@ terminal in that copy, run `npm install`, then `git status`. It should list
 4. Clean up: `git checkout -- scripts/__dropins__/tools/lib/aem/assets.js`.
 
 **Result:**
+
+## 23. The Bodea home page shows one banner per shopper (EDS-132)
+
+Added 2026-12-10. Before this fix, the Bodea home page showed no banner at all to a guest on a first
+visit. The storefront had no customer group for a guest until a cart existed, so the guest banner stayed
+hidden. Bodea 1.0.0-beta.5 places a guest who is not signed in in the guest group straight away. New
+Bodea projects read it, because Demo Builder reads Bodea's files at its newest release; an existing
+project gets it on a reset.
+
+Use case: an SC demoing Bodea opens the home page as a guest, then signs in as a company buyer, and
+needs each audience to see its own banner, never both and never none.
+
+Starting state: a Bodea storefront made or reset after 2026-12-10, and a company buyer's sign-in for it.
+Use a private browser window so no cart or cookie is left over.
+
+1. Open the home page as a guest. Expect one banner, the guest one, and no Enterprise Platform banner.
+2. Reload. Expect the same.
+3. Sign in as the company buyer and go back to the home page. Expect one banner, Enterprise Platform,
+   and not the guest one.
+4. Sign out and go back to the home page. Expect the guest banner only.
+
+**Seen by the agent:** in a browser with the fix loaded by hand on 2026-12-10, a fresh guest saw only the
+guest banner, before and after a reload, and a simulated signed-in shopper saw only Enterprise Platform.
+A real sign-in and sign-out was not tried.
+
+**Result:**
