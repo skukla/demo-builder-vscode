@@ -56,14 +56,6 @@ describe('StateManager - Dirty Tracking', () => {
 
             expect(stateManager.isDirty()).toBe(false);
         });
-
-        it('should return true when at least one field is dirty', () => {
-            const { stateManager } = testMocks;
-
-            stateManager.markDirty('appBuilderComponents');
-
-            expect(stateManager.isDirty()).toBe(true);
-        });
     });
 
     describe('getDirtyFields', () => {
@@ -71,17 +63,6 @@ describe('StateManager - Dirty Tracking', () => {
             const { stateManager } = testMocks;
 
             expect(stateManager.getDirtyFields().size).toBe(0);
-        });
-
-        it('should return readonly set of dirty fields', () => {
-            const { stateManager } = testMocks;
-
-            stateManager.markDirty('appBuilderComponents');
-            const dirtyFields = stateManager.getDirtyFields();
-
-            // ReadonlySet should not have add/delete/clear methods exposed at type level
-            expect(dirtyFields.has('appBuilderComponents')).toBe(true);
-            expect(dirtyFields.size).toBe(1);
         });
     });
 
@@ -164,19 +145,6 @@ describe('StateManager - Dirty Tracking', () => {
 
             // No save was triggered (saveProject was not called)
             expect(fs.writeFile).not.toHaveBeenCalled();
-        });
-
-        it('should accumulate dirty fields from multiple background operations', () => {
-            const { stateManager } = testMocks;
-
-            // Multiple background operations mark different fields
-            stateManager.markDirty('appBuilderComponents');
-            stateManager.markDirty('selectedAddons');
-
-            // All fields tracked
-            expect(stateManager.getDirtyFields().size).toBe(2);
-            expect(stateManager.getDirtyFields().has('appBuilderComponents')).toBe(true);
-            expect(stateManager.getDirtyFields().has('selectedAddons')).toBe(true);
         });
     });
 

@@ -83,23 +83,15 @@ describe('StateManager - Error Handling', () => {
 
     describe('saveProject() - Error Propagation', () => {
         describe('saveState() errors', () => {
+            // Every write fails here, so this pins only that SOME write error
+            // reaches the caller. That the state-file write itself rethrows is
+            // pinned in stateManager-saveGuards.test.ts.
             it('should throw error when state file write fails with permission denied', async () => {
                 const permissionError = codedError('EACCES: permission denied', { code: 'EACCES' });
                 (fs.writeFile as jest.Mock).mockRejectedValue(permissionError);
 
                 await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
                     'permission denied'
-                );
-            });
-
-            it('should throw error when state file write fails with disk full', async () => {
-                const diskFullError = codedError('ENOSPC: no space left on device', {
-                    code: 'ENOSPC',
-                });
-                (fs.writeFile as jest.Mock).mockRejectedValue(diskFullError);
-
-                await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
-                    'no space left on device'
                 );
             });
         });
@@ -118,19 +110,6 @@ describe('StateManager - Error Handling', () => {
                     'permission denied'
                 );
             });
-
-            it('should throw error when path is too long (Windows 260-char limit)', async () => {
-                (fs.writeFile as jest.Mock).mockResolvedValueOnce(undefined); // saveState succeeds
-
-                const pathTooLongError = codedError('ENAMETOOLONG: name too long', {
-                    code: 'ENAMETOOLONG',
-                });
-                (fs.mkdir as jest.Mock).mockRejectedValue(pathTooLongError);
-
-                await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
-                    'name too long'
-                );
-            });
         });
 
         describe('saveProjectConfig() errors - manifest write failures', () => {
@@ -143,18 +122,6 @@ describe('StateManager - Error Handling', () => {
 
                 await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
                     'no space left on device'
-                );
-            });
-
-            it('should throw error when manifest path is invalid', async () => {
-                (fs.writeFile as jest.Mock)
-                    .mockResolvedValueOnce(undefined) // saveState succeeds
-                    .mockRejectedValueOnce(new Error('ENOENT: no such file or directory')); // manifest fails
-
-                (fs.mkdir as jest.Mock).mockResolvedValue(undefined);
-
-                await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
-                    'no such file or directory'
                 );
             });
         });
@@ -170,19 +137,6 @@ describe('StateManager - Error Handling', () => {
 
                 await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
                     'permission denied'
-                );
-            });
-
-            it('should throw error when .env path is read-only', async () => {
-                (fs.writeFile as jest.Mock)
-                    .mockResolvedValueOnce(undefined) // saveState succeeds
-                    .mockResolvedValueOnce(undefined) // manifest succeeds
-                    .mockRejectedValueOnce(new Error('EROFS: read-only file system')); // .env fails
-
-                (fs.mkdir as jest.Mock).mockResolvedValue(undefined);
-
-                await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
-                    'read-only file system'
                 );
             });
         });
@@ -227,49 +181,6 @@ describe('StateManager - Error Handling', () => {
 
             expect(result).toHaveLength(1);
             expect(result[0].name).toBe('valid-project');
-        });
-    });
-
-    describe('Real-world scenarios', () => {
-        it('should fail gracefully when disk is full during project creation', async () => {
-            // Simulates: User creates project, disk fills up during .env creation
-            (fs.writeFile as jest.Mock)
-                .mockResolvedValueOnce(undefined) // state.json succeeds
-                .mockResolvedValueOnce(undefined) // .demo-builder.json succeeds
-                .mockRejectedValueOnce(new Error('ENOSPC: no space left on device')); // .env fails
-
-            (fs.mkdir as jest.Mock).mockResolvedValue(undefined);
-
-            await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
-                'no space left on device'
-            );
-        });
-
-        it('should fail when home directory has restrictive permissions', async () => {
-            // Simulates: ~/.demo-builder exists but user can't write to projects/
-            const permissionError = codedError('EACCES: permission denied, mkdir', {
-                code: 'EACCES',
-            });
-
-            (fs.writeFile as jest.Mock).mockResolvedValueOnce(undefined); // state.json succeeds
-            (fs.mkdir as jest.Mock).mockRejectedValue(permissionError); // mkdir fails
-
-            await expect(stateManager.saveProject(mockProject)).rejects.toThrow(
-                'permission denied'
-            );
-        });
-
-        it('should fail when network home directory becomes unavailable', async () => {
-            // Simulates: Network mounted home directory disconnects mid-operation
-            const networkError = codedError('EIO: i/o error', { code: 'EIO' });
-
-            (fs.writeFile as jest.Mock)
-                .mockResolvedValueOnce(undefined) // state.json succeeds
-                .mockRejectedValueOnce(networkError); // manifest fails (network issue)
-
-            (fs.mkdir as jest.Mock).mockResolvedValue(undefined);
-
-            await expect(stateManager.saveProject(mockProject)).rejects.toThrow('i/o error');
         });
     });
 

@@ -195,46 +195,5 @@ describe('StateManager - Process Management', () => {
 
             expect(result).toBeUndefined();
         });
-
-        it('should return correct process info when exists', async () => {
-            const { stateManager } = testMocks;
-            await stateManager.initialize();
-
-            const processInfo: ProcessInfo = {
-                pid: 12345,
-                port: 3000,
-                startTime: new Date(),
-                command: 'npm start',
-                status: 'running'
-            };
-
-            await stateManager.addProcess('test-process', processInfo);
-
-            const retrieved = await stateManager.getProcess('test-process');
-            expect(retrieved).toEqual(processInfo);
-        });
-
-        it('should return process with all properties intact', async () => {
-            const { stateManager } = testMocks;
-            await stateManager.initialize();
-
-            const startTime = new Date();
-            const processInfo: ProcessInfo = {
-                pid: 12345,
-                port: 3000,
-                startTime,
-                command: 'npm start',
-                status: 'running'
-            };
-
-            await stateManager.addProcess('test-process', processInfo);
-
-            const retrieved = await stateManager.getProcess('test-process');
-            expect(retrieved?.pid).toBe(12345);
-            expect(retrieved?.port).toBe(3000);
-            expect(retrieved?.startTime).toEqual(startTime);
-            expect(retrieved?.command).toBe('npm start');
-            expect(retrieved?.status).toBe('running');
-        });
     });
 });

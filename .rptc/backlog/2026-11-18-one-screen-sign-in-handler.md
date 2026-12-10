@@ -51,3 +51,4 @@ sign-in.
 - 2026-11-18  fix(auth): a sign-in Adobe refused counts as signed out, and Sign In makes a new one (F246, F247) (`eddba848f`)
 - 2026-11-21  Reconciled 2026-11-21: one sign-in door, no reAuthenticate message left (9bd92c926, 4fe0e0653). Left: the live check whether a refused token still needs a forced sign-in after F247, and two webview callbacks still named handleReAuthenticate.
 - 2026-12-09  Paused 2026-12-09: no work for over 14 days (stale check); back to backlog until picked up again.
+- 2026-12-10  2026-12-10 loop: the rename is done (03c4c9493): handleReAuthenticate/onReAuthenticate are handleSignIn/onSignIn on both screens, comments and the mutation ledger row follow. Left for the owner: the live check of whether a refused token still needs a forced sign-in.

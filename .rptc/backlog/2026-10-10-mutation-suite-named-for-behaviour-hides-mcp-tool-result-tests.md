@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
 rechecked: 2026-12-10 pass (look at 4dea4e7 already in v1.0.0-beta.154)
 ---
 
@@ -38,3 +38,4 @@ generated from the handbook by `npm run docs:conventions`.
 ## Shipped so far
 
 - 2026-11-23  Loop 2026-11-23: renamed to mcpToolResult-failureFlag.test.ts with the four citing docs (4dea4e744, on loop/2026-11-23-backlog). Left: measure mcpToolResult.ts with Stryker, an overnight run the loop does not start.
+- 2026-12-10  Loop 2026-12-10: measured mcpToolResult.ts at 89.55% (fe60a1277). New mirrored suite mcpToolResult.test.ts covers the envelope text, saidBehind, notCreated and asRawTextMarkingErrors; 7 survivors, all ledgered equivalents.

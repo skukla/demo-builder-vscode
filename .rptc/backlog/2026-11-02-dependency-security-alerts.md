@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: high
 status: backlog
+rechecked: 2026-12-10 pass (look at 1622fa2, 7eeed42 already in v1.0.0-beta.154; @adobe/aio-lib-ims)
 ---
 
 # Work through the dependency security alerts on the repositories we own
@@ -50,3 +51,4 @@ under the MCP SDK. The name `proxy-addr` does not appear in the built extension,
 - 2026-11-21  Reconciled 2026-11-21: the Next.js upgrade (citisignal-nextjs 844c896) and the port-check fix (7eeed427e) are done. Left: merge and release citisignal-nextjs fix/dev-server-local-only (its wait condition, beta.153 out, is met), then triage the runtime high/critical alerts per repo.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-02. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-07  Extension alerts before beta.154: cross-spawn, tar and terser were already fixed on develop (ab2c28789, 7d6e8b990); GitHub reads master, so they close when beta.154 merges. minimatch was held at 11.0.8 by our own override, inside the alert's range; the override now pins 11.0.10. Left: a moderate glob 7 advisory under madge (dev only), with no fix inside its parent's range.
+- 2026-12-10  2026-12-10 loop read: the extension's runtime dependencies audit clean (npm audit --omit=dev: 0 of every severity). With dev tools: 5 moderate, all under @vscode/vsce 3.x (the fix is vsce 4, a major, an owner call already queued). GitHub's one open alert here is glob, development scope, patched in 14.0.6. Left: the other repositories' runtime alerts and the citisignal-nextjs local-only release, both owner work.

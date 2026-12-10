@@ -6,6 +6,7 @@ needs: []
 value: high
 status: backlog
 parent: PL-22
+rechecked: 2026-12-10 pass (look at b2052a2, 8d53379, ae197c4, 0241054 already in v1.0.0-beta.154; features/updates/services/envMerge.ts; features/eds/services/reset/edsResetUI.ts)
 ---
 
 # Read the redundancy lists and delete what pins nothing — about half of every suite is a candidate
@@ -92,8 +93,9 @@ raised here so the next queue is generated with the answer.
 - 2026-10-04  feat: save a blank-starter app to GitHub; adding is a card on every grid (`8d53379a1`)
 - 2026-10-05  2026-10-04 day-b (staged, uncommitted): authCacheManager read on a fresh bail-off measurement (66 tests, 42 droppable). Deleted 6: three 'advance well past the TTL' expiry tests (validation, org list, console.where) that the boundaries suite pins at the exact instant; 'use custom TTL' (same input and assertions as 'cache as true', checked no TTL); 'cache validation as invalid' beside 'overwrite existing validation' (same false value + org); 'return true when flag is set' beside 'persist flag until read'. 66 -> 60. Proof: re-measured after deletion, 93/93 mutants killed before and after, no mutant changed status; plus 6 planted defects, each failed the deleted test on the old suite and at least one kept test on the new one. Kept the other 36 listed: per-cache default/empty pins, the jitter-band and granted/denied permission tests, the 'does not affect other caches' isolation pins.
 - 2026-10-04  refactor: prerequisites shared.ts split by job; six duplicate cache tests removed (EDS-8, PL-42) (`b2052a23e`)
-- 2026-11-21  Reconciled 2026-11-21: 7 of 141 measured modules read and trimmed. Left: the other ~134, densest first (stateManager, adobeEntityFetcher, authenticationHandlers, adobeEntityService); the owner question on running the measure per goal session is still open.
+- 2026-11-21  Reconciled 2026-11-21: 7 of 141 measured modules read and trimmed. Left: the other ~134, densest first (stateManager, the Adobe entity fetcher's pieces, authenticationHandlers, adobeEntityService); the owner question on running the measure per goal session is still open.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-04. Where it stopped is the 2026-11-21 reconcile line above.
+- 2026-12-10  2026-12-10 loop: stateManager read on a fresh bail-off measurement (165 tests, 125 droppable). Deleted 18 that repeated another test's input with only a different error message, or a subset of its assertions, or that exercised only the suite's own fake emitter: errorHandling 7 (four duplicate error codes on the same save stage, the three 'Real-world' repeats), processes 2, dirtyTracking 3, disposal 6. 165 -> 147. Proof: re-measured after, all 149 mutants keep their status (122 killed, 26 survived, 1 no coverage), compared mutant by mutant with a control; plus 4 planted defects, each caught by a kept test. Kept the other 107 listed: they assert different fields, orders or branches no mutation probes. Next: the Adobe entity fetcher's pieces, authenticationHandlers, adobeEntityService.
 
 ## The sweep finished — 2026-09-04 02:20, all 143 modules, no failures
 
@@ -119,7 +121,7 @@ Densest first, by how many tests could go:
 | Module | Tests | Droppable | Catch nothing |
 |---|---|---|---|
 | `stateManager.ts` | 161 | 121 | 5 |
-| `adobeEntityFetcher.ts` | 153 | 119 | 12 |
+| the Adobe entity fetcher (split by job in August, its suite with it; re-measure its pieces) | 153 | 119 | 12 |
 | `fieldValidation.ts` | 90 | 84 | 0 |
 | `authenticationHandlers.ts` | 99 | 57 | 3 |
 | `adobeEntityService.ts` | 51 | 49 | 0 |
