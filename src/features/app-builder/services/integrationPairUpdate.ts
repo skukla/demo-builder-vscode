@@ -21,6 +21,7 @@
 
 import type { AppBuilderComponentRunnerDeps, RunnerResult } from './appBuilderComponentRunner';
 import { updateAppBuilderComponent } from './appBuilderRedeployRun';
+import { rawFrom } from './appBuilderRunAnswers';
 import { getAppBuilderComponent } from '@/core/state/appBuilderComponentState';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { integrationUsing, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
@@ -97,7 +98,9 @@ async function releaseWaiting(project: Project, ids: string[], failedName: strin
  * @param project - the project the pair is in
  * @param order - the members to update, in order (`pairUpdateOrder`)
  * @param deps - the runner deps per member and where row statuses go
- * @returns the last member's result, or the failure that stopped the pair
+ * @returns the last member's result with every member's raw words (`agentDetail`) joined when the
+ *   pair updated (AB-93: the ERP's own reason was lost behind the integration's); on a failure, the
+ *   failed member's words alone, since the Updates window decides Retry on them
  */
 export async function updateIntegrationPair(
     project: Project,
@@ -110,6 +113,7 @@ export async function updateIntegrationPair(
         await deps.postRowStatus(waiting, 'deploying', plain('Waiting to update'));
     }
     let last: RunnerResult = { success: true };
+    const raws: Array<string | undefined> = [];
     for (const [index, memberId] of order.entries()) {
         // A pair updates two things back to back: each one's reports say which.
         const position =
@@ -117,6 +121,7 @@ export async function updateIntegrationPair(
                 ? { index: index + 1, total: order.length, name: componentNameOf(project, memberId) }
                 : undefined;
         last = await updateOne(project, memberId, position, deps);
+        raws.push(last.agentDetail);
         const rest = order.slice(index + 1);
         if (!last.success && rest.length > 0) {
             const failedName = componentNameOf(project, memberId);
@@ -130,5 +135,5 @@ export async function updateIntegrationPair(
             };
         }
     }
-    return last;
+    return last.success ? { ...last, ...rawFrom(...raws) } : last;
 }

@@ -14,13 +14,13 @@
 const EDS_INPUTS = ['repoName', 'daLiveOrg', 'daLiveSite'] as const;
 
 /** How the missing organization is named: the tool that supplies it. */
-export const ORG_INPUT = 'Adobe organization (select_org)';
+const ORG_INPUT = 'Adobe organization (select_org)';
 
 /** A call's arguments, as the agent sent them. */
 type Inputs = Record<string, unknown>;
 
 /** The inputs a stack may need, as a creation's arguments carry them. */
-export interface StackInputs {
+interface StackInputs {
     repoName?: string;
     daLiveOrg?: string;
     daLiveSite?: string;

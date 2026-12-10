@@ -5,6 +5,7 @@ area: app-builder
 needs: []
 value: low
 status: backlog
+rechecked: 2026-12-09 pass (look at 207ce9d already in v1.0.0-beta.154)
 ---
 
 # Updating an integration and its ERP drops the ERP's raw reason

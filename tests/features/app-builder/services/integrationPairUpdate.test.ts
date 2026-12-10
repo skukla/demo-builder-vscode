@@ -157,6 +157,32 @@ describe('updateIntegrationPair', () => {
         );
     });
 
+    // AB-93: the ERP's own reason was lost behind the integration's answer.
+    it("keeps each member's raw words when the pair updated", async () => {
+        const { deps } = fakeDeps();
+        mockUpdate
+            .mockResolvedValueOnce({ success: true, agentDetail: 'events credential: 403 Forbidden' })
+            .mockResolvedValueOnce({ success: true, agentDetail: 'install: 409 Conflict' });
+
+        const result = await updateIntegrationPair(pairProject(), ['demo-erp', 'erp-integration'], deps);
+
+        expect(result).toEqual({
+            success: true,
+            agentDetail: 'events credential: 403 Forbidden install: 409 Conflict',
+        });
+    });
+
+    it("answers a failed last member with its own raw words alone: Retry is decided on them", async () => {
+        const { deps } = fakeDeps();
+        mockUpdate
+            .mockResolvedValueOnce({ success: true, agentDetail: 'events credential: 403 Forbidden' })
+            .mockResolvedValueOnce({ success: false, error: 'It did not deploy.', agentDetail: 'npm ERR! ETIMEDOUT' });
+
+        const result = await updateIntegrationPair(pairProject(), ['demo-erp', 'erp-integration'], deps);
+
+        expect(result).toEqual({ success: false, error: 'It did not deploy.', agentDetail: 'npm ERR! ETIMEDOUT' });
+    });
+
     it("passes the last member's refusal through, with its row in error", async () => {
         const { deps, rows } = fakeDeps();
         mockUpdate.mockResolvedValue({ success: false, error: 'The folder has changes of its own (a.js).' });
