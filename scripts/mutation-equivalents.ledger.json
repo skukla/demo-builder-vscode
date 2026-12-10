@@ -8187,7 +8187,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 265,
+            "line": 271,
             "near": "user = validation.user;",
             "mutants": 1,
             "category": "block",
@@ -8201,7 +8201,7 @@
             "anchors": [
                 "} catch {"
             ],
-            "line": 283,
+            "line": 289,
             "near": "daLiveOk = await getDaLiveAuthService(ctx.context).isAuthenticated();",
             "mutants": 1,
             "category": "block",

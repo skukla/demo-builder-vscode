@@ -154,7 +154,7 @@ describe('copy_project — checked before anything is created', () => {
     it("asks for the copy's own repository and site, and creates nothing without them", async () => {
         const res = await toolServer().call({ sourceProject: 'bodea-demo', projectName: 'bodea-copy', confirm: true });
 
-        expect(res.error).toMatch(/repoName, daLiveOrg, and daLiveSite/);
+        expect(res.missing).toEqual(['repoName', 'daLiveOrg', 'daLiveSite']);
         expect(storefrontSetup).not.toHaveBeenCalled();
     });
 });

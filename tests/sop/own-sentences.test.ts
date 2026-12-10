@@ -173,6 +173,8 @@ const INVARIANT_CEILING = 51;
  * step 6's first part): a request to the extension now rejects with a sentence of ours.
  * The MCP handlers 27 -> 25 (2026-12-09, EDS-131): sync_storefront's two rebase sentences moved to
  * the agent entry point it shares with the git-sync hook, marked plain there.
+ * The AI tools 147 -> 145 (2026-12-09, AI-97): create_project's three missing-input sentences are
+ * one, written once beside the rule that finds them.
  */
 const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     'data-installer': 43,
@@ -184,7 +186,7 @@ const AREA_UNMARKED_CEILINGS: Readonly<Record<string, number>> = {
     prerequisites: 1,
     dashboard: 1,
     'projects-dashboard': 5,
-    ai: 147,
+    ai: 145,
     mcp: 25,
     'mcp-server': 2,
     authentication: 29,
