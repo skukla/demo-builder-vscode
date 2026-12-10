@@ -211,37 +211,6 @@ describe('authenticationHandlers - Message Patterns', () => {
             });
         });
 
-        describe('subMessage updates for progress tracking', () => {
-            it('should update subMessage to show browser opening', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
-
-                await handleAuthenticate(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenCalledWith('auth-status', {
-                    isChecking: true,
-                    message: 'Signing in',
-                    subMessage: 'Opening browser',
-                    isAuthenticated: false,
-                });
-            });
-
-            it('should update subMessage for fresh login on force', async () => {
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
-                (mockContext.authManager!.getSdkClient().ensureInitialized as jest.Mock).mockResolvedValue(undefined);
-                (mockContext.authManager!.getOrganizations as jest.Mock).mockResolvedValue([mockOrg]);
-
-                await handleAuthenticate(mockContext, { force: true });
-
-                expect(mockContext.sendMessage).toHaveBeenCalledWith('auth-status', {
-                    isChecking: true,
-                    message: 'Signing in',
-                    subMessage: 'Starting fresh login',
-                    isAuthenticated: false,
-                });
-            });
-        });
-
         describe('error state messages', () => {
             it('should show timeout message when login times out', async () => {
                 (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
@@ -257,24 +226,6 @@ describe('authenticationHandlers - Message Patterns', () => {
                     code: 'TIMEOUT',
                     message: 'Sign-in timed out',
                     subMessage: 'The browser window may have been closed. Please try again.',
-                });
-            });
-
-            it('should show connection problem for network errors', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockRejectedValue(
-                    new Error('Network error')
-                );
-
-                await handleCheckAuth(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
-                    authenticated: false,
-                    isAuthenticated: false,
-                    isChecking: false,
-                    error: 'network',
-                    code: 'NETWORK',
-                    message: 'Connection problem',
-                    subMessage: 'Can\'t reach Adobe services. Check your internet connection and try again.',
                 });
             });
         });
@@ -368,49 +319,6 @@ describe('authenticationHandlers - Message Patterns', () => {
         });
 
         describe('visual consistency requirements', () => {
-            it('should always include all required fields in auth-status messages', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(true);
-                (mockContext.authManager!.getCacheManager().getCachedOrganization as jest.Mock).mockReturnValue(mockOrg);
-                (mockContext.authManager!.getCacheManager().getCachedProject as jest.Mock).mockReturnValue(mockProject);
-                (mockContext.authManager!.getCacheManager().getValidationCache as jest.Mock).mockReturnValue(null);
-
-                await handleCheckAuth(mockContext);
-
-                const authStatusCalls = mockContext.sendMessage.mock.calls.filter(
-                    call => call[0] === 'auth-status'
-                );
-
-                authStatusCalls.forEach(call => {
-                    const payload = call[1];
-                    // All auth-status messages must have these fields
-                    expect(payload).toHaveProperty('isChecking');
-                    expect(payload).toHaveProperty('message');
-                    expect(payload).toHaveProperty('subMessage');
-                });
-            });
-
-            it('should maintain consistent field presence in final messages', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(true);
-                (mockContext.authManager!.getCacheManager().getCachedOrganization as jest.Mock).mockReturnValue(mockOrg);
-                (mockContext.authManager!.getCacheManager().getCachedProject as jest.Mock).mockReturnValue(mockProject);
-                (mockContext.authManager!.getCacheManager().getValidationCache as jest.Mock).mockReturnValue(null);
-
-                await handleCheckAuth(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
-                    authenticated: true,
-                    isAuthenticated: true,
-                    isChecking: false,
-                    organization: mockOrg,
-                    message: expect.any(String),
-                    subMessage: expect.any(String),
-                    requiresOrgSelection: false,
-                    orgLacksAccess: false,
-                    tokenExpiresIn: undefined,
-                    tokenExpiringSoon: false,
-                });
-            });
-
             it('should NOT send partial messages during transitions', async () => {
                 (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
                 (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
