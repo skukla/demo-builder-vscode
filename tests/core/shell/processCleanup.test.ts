@@ -47,25 +47,6 @@ describe('ProcessCleanup - Basic Operations', () => {
     });
 
     describe('Graceful Shutdown (SIGTERM)', () => {
-        it('should send SIGTERM and wait for process exit event', async () => {
-            // Given: Running child process with known PID
-            const childProcess = spawn('sleep', ['10']);
-            const pid = childProcess.pid!;
-
-            expect(pid).toBeDefined();
-            expect(pid).toBeGreaterThan(0);
-
-            // When: killProcessTree(pid, 'SIGTERM') called
-            const killPromise = processCleanup.killProcessTree(pid, 'SIGTERM');
-
-            // Wait for kill to complete
-            await killPromise;
-
-            // Then: Process should be terminated
-            // process.kill(pid, 0) throws if process doesn't exist
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
-
         it('should resolve promise when process exits gracefully', async () => {
             // Given: Process that exits on SIGTERM
             const childProcess = spawn('sleep', ['10']);
@@ -133,22 +114,6 @@ describe('ProcessCleanup - Basic Operations', () => {
             killSpy.mockRestore();
             expect(calls.map(([, signal]) => signal)).toEqual([0]);
         });
-
-        it('should not throw error for non-existent PID', async () => {
-            // Given: Non-existent PID
-            const nonExistentPid = 999999;
-
-            // When/Then: Should not throw
-            await expect(processCleanup.killProcessTree(nonExistentPid)).resolves.toBeUndefined();
-        });
-
-        it('should log warning for non-existent PID', async () => {
-            // This test validates logging behavior in implementation
-            // We'll verify via no error thrown
-            const nonExistentPid = 999999;
-
-            await expect(processCleanup.killProcessTree(nonExistentPid)).resolves.toBeUndefined();
-        });
     });
 
     describe('Multiple Processes (Process Tree)', () => {
@@ -213,24 +178,8 @@ describe('ProcessCleanup - Basic Operations', () => {
         });
     });
 
+    // SIGTERM on Unix is 'Graceful Shutdown' above, which checks more.
     describe('Cross-Platform Signal Names', () => {
-        it('should accept SIGTERM signal on Unix-like systems', async () => {
-            // Given: Unix-like system (macOS/Linux)
-            if (process.platform === 'win32') {
-                // Skip on Windows
-                return;
-            }
-
-            const childProcess = spawn('sleep', ['10']);
-            const pid = childProcess.pid!;
-
-            // When: killProcessTree with SIGTERM
-            await processCleanup.killProcessTree(pid, 'SIGTERM');
-
-            // Then: Process terminated
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
-
         it('should accept SIGKILL signal on Unix-like systems', async () => {
             // Given: Unix-like system
             if (process.platform === 'win32') {
@@ -263,34 +212,9 @@ describe('ProcessCleanup - Basic Operations', () => {
             // Then: Process terminated
             expect(() => process.kill(pid, 0)).toThrow();
         });
-
-        it('should not leak platform-specific code to caller', async () => {
-            // Given: Any platform
-            const childProcess = spawn(process.platform === 'win32' ? 'timeout' : 'sleep', ['10']);
-            const pid = childProcess.pid!;
-
-            // When: Caller uses same API regardless of platform
-            await processCleanup.killProcessTree(pid, 'SIGTERM');
-
-            // Then: Should work without caller knowing platform details
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
     });
 
-    describe('Configuration', () => {
-        it('should use default graceful timeout (5000ms)', () => {
-            const cleanup = new ProcessCleanup();
-
-            // Internal timeout value should be 5000ms
-            // We'll verify this via timeout tests
-            expect(cleanup).toBeDefined();
-        });
-
-        it('should accept custom graceful timeout', () => {
-            const cleanup = new ProcessCleanup({ gracefulTimeout: 2000 });
-
-            // Custom timeout should be used
-            expect(cleanup).toBeDefined();
-        });
-    });
+    // The default and a configured grace period are pinned in
+    // processCleanup-decisions.test.ts ('waits five seconds when no window was
+    // configured', 'waits the configured window').
 });

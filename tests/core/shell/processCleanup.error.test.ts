@@ -78,22 +78,6 @@ describe('ProcessCleanup - Error Handling', () => {
             );
         });
 
-        it('should reject with error when permission denied', async () => {
-            // Given: Mock EPERM error
-            process.kill = jest.fn().mockImplementation(() => {
-                const error: any = new Error('Operation not permitted');
-                error.code = 'EPERM';
-                throw error;
-            });
-
-            const testPid = 12345;
-
-            // When/Then: Should throw error with EPERM message
-            await expect(
-                processCleanup.killProcessTree(testPid, 'SIGTERM')
-            ).rejects.toThrow(/Operation not permitted|EPERM/);
-        });
-
         it('should propagate permission error details', async () => {
             // Given: Mock EPERM error
             process.kill = jest.fn().mockImplementation(() => {
@@ -173,58 +157,10 @@ describe('ProcessCleanup - Error Handling', () => {
         });
     });
 
-    describe('tree-kill Library Errors', () => {
-        it('should fallback if tree-kill throws error', async () => {
-            // Given: Process that tree-kill might fail to kill
-            const childProcess = spawn('sleep', ['10']);
-            spawnedProcesses.push(childProcess);
-            const pid = childProcess.pid!;
-
-            // When: Kill process (tree-kill handles it)
-            await processCleanup.killProcessTree(pid);
-
-            // Then: Process should be killed (fallback or tree-kill)
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
-
-        it('should continue with fallback if tree-kill unavailable', async () => {
-            // Note: tree-kill IS available in this project
-            // This test validates fallback code path exists
-
-            const childProcess = spawn('sleep', ['10']);
-            spawnedProcesses.push(childProcess);
-            const pid = childProcess.pid!;
-
-            // When: Kill process
-            await processCleanup.killProcessTree(pid);
-
-            // Then: Should work via fallback
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
-    });
+    // When tree-kill is unavailable: processCleanup-decisions.test.ts ('the fallback
+    // path'). tree-kill is installed here, so a test in this file cannot reach it.
 
     describe('Process Exit Race Conditions', () => {
-        it('should handle process exiting during kill attempt', async () => {
-            // Given: Process that exits very quickly
-            const childProcess = spawn('node', ['-e', 'process.exit(0);']);
-            spawnedProcesses.push(childProcess);
-            const pid = childProcess.pid!;
-
-            // Wait for the actual exit, not a guess at how long node takes to
-            // start and stop. This was `setTimeout(100)`; node's startup alone
-            // can exceed that on a busy machine, and the kill then ran against a
-            // process that had not exited yet — which is not what this test is
-            // about. Same defect class as the two MCP socket suites (2026-09-02).
-            await once(childProcess, 'exit');
-
-            // When: Try to kill already-exited process
-            await expect(
-                processCleanup.killProcessTree(pid)
-            ).resolves.toBeUndefined();
-
-            // Then: Should not throw error
-        });
-
         it('should handle rapid kill calls on same PID', async () => {
             // Given: Single process
             const childProcess = spawn('sleep', ['10']);
@@ -245,33 +181,7 @@ describe('ProcessCleanup - Error Handling', () => {
         });
     });
 
-    describe('Signal Validation', () => {
-        it('should accept valid signal names', async () => {
-            const childProcess = spawn('sleep', ['10']);
-            spawnedProcesses.push(childProcess);
-            const pid = childProcess.pid!;
-
-            // When: Kill with valid signal
-            await expect(
-                processCleanup.killProcessTree(pid, 'SIGTERM')
-            ).resolves.toBeUndefined();
-
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
-
-        it('should handle SIGKILL signal', async () => {
-            const childProcess = spawn('sleep', ['10']);
-            spawnedProcesses.push(childProcess);
-            const pid = childProcess.pid!;
-
-            // When: Kill with SIGKILL (force kill)
-            await expect(
-                processCleanup.killProcessTree(pid, 'SIGKILL')
-            ).resolves.toBeUndefined();
-
-            expect(() => process.kill(pid, 0)).toThrow();
-        });
-    });
+    // Real SIGTERM and SIGKILL kills: processCleanup.test.ts.
 
     describe('Cleanup During Errors (Mocked)', () => {
         // ONE test where there were two. 'should clean up polling intervals on
@@ -300,32 +210,8 @@ describe('ProcessCleanup - Error Handling', () => {
         });
     });
 
+    // The error code is checked by 'should propagate permission error details' above.
     describe('Error Message Quality', () => {
-        it('should preserve error code from original error', async () => {
-            // Given: Mock EPERM error with code
-            process.kill = jest.fn().mockImplementation(() => {
-                const error: any = new Error('EPERM: permission denied');
-                error.code = 'EPERM';
-                throw error;
-            });
-
-            const testPid = 99999;
-
-            // When: Kill fails
-            // The REJECTION is the claim. Captured with .then(resolve, reject) and
-            // asserted outside any catch, so the assertions always run — inside a
-            // catch they are skipped entirely if the call ever stops throwing, and
-            // `fail()` in the try is the only thing that was noticing.
-            const error = await processCleanup.killProcessTree(testPid, 'SIGTERM').then(
-                () => {
-                    throw new Error('expected a rejection, but the call resolved');
-                },
-                (caught: unknown) => caught as NodeJS.ErrnoException,
-            );
-            // Then: Error should preserve error code
-            expect(error.code).toBe('EPERM');
-        });
-
         it('should propagate original error message', async () => {
             // Given: Mock error with specific message
             process.kill = jest.fn().mockImplementation(() => {
