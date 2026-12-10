@@ -1,5 +1,5 @@
 /**
- * Fixtures shared by the `PrerequisitesManager-decisions-*` suites (PL-22).
+ * Fixtures shared by the `prerequisiteChecker-*` suites (PL-22).
  *
  * The jest.mock preamble stays in each suite: factories are hoisted per FILE, so a
  * mock declared here would not be installed before the suite under it imports the

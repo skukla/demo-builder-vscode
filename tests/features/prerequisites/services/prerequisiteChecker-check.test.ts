@@ -1,8 +1,9 @@
 /**
- * PrerequisitesManager — decision coverage (PL-22): the check routing, the cache seam,
- * the standard check, and the error path.
+ * prerequisiteChecker — decision coverage (PL-22): the check routing, the cache seam,
+ * the standard check, and the error path. Driven through the manager's
+ * `checkPrerequisite` forwarder, which hands its collaborators to the checker.
  *
- * These assert the ARGUMENTS the manager hands its collaborators — which shell options
+ * These assert the ARGUMENTS the check hands its collaborators — which shell options
  * a check runs under, what it writes into the cache and under which key — rather than
  * the answers the mocks give back. A mock cannot see a malformed call.
  */
@@ -17,9 +18,9 @@ import { DEFAULT_SHELL } from '@/core/shell/defaultShell';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { CachedPrerequisiteResult, PrerequisiteDefinition } from '@/features/prerequisites/services/types';
 import { createSuccessResult } from '../../../helpers/commandResultFake';
-import { GIT, DOCKER, BARE, AIO } from './PrerequisitesManager-decisions.testUtils';
+import { GIT, DOCKER, BARE, AIO } from './prerequisiteChecker.testUtils';
 
-describe('PrerequisitesManager — check routing, caching and errors', () => {
+describe('prerequisiteChecker — check routing, caching and errors', () => {
     let manager: PrerequisitesManager;
     let cache: PrerequisitesCacheManager;
     let mocks: TestMocks;
@@ -333,27 +334,6 @@ describe('PrerequisitesManager — check routing, caching and errors', () => {
             await manager.checkPrerequisite(GIT);
 
             expect(mocks.executor.execute).not.toHaveBeenCalledWith('fnm list', expect.anything());
-        });
-    });
-
-    describe('checkAllPrerequisites', () => {
-        it('checks each prerequisite in the order given and returns their statuses in that order', async () => {
-            mocks.executor.execute.mockImplementation(async (cmd: string) => {
-                if (cmd === 'git --version') return createSuccessResult('git version 2.44.0');
-                return createSuccessResult('Docker version 25.0.3');
-            });
-
-            const results = await manager.checkAllPrerequisites([GIT, DOCKER]);
-
-            expect(results.map((r) => [r.id, r.installed])).toEqual([
-                ['git', true],
-                ['docker', true],
-            ]);
-        });
-
-        it('returns an empty list for an empty request', async () => {
-            expect(await manager.checkAllPrerequisites([])).toStrictEqual([]);
-            expect(mocks.executor.execute).not.toHaveBeenCalled();
         });
     });
 });

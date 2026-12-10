@@ -1,0 +1,13 @@
+# Resolution of review eds8-prerequisites-manager-split
+
+Date: 2026-12-10
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: src/features/prerequisites/services/PrerequisitesManager.ts, src/features/prerequisites/services/prerequisiteChecker.ts, src/features/prerequisites/services/types.ts, src/features/prerequisites/config/prerequisites.json, src/features/prerequisites/config/prerequisites.schema.json, tests/features/prerequisites/services/prerequisiteChecker-check.test.ts, tests/features/prerequisites/services/prerequisiteChecker-perNode.test.ts, tests/features/prerequisites/services/prerequisiteChecker.testUtils.ts, tests/features/prerequisites/services/PrerequisitesManager-decisions-config.test.ts, tests/features/prerequisites/services/PrerequisitesManager-mockValidation.test.ts, tests/features/prerequisites/services/PrerequisitesManager-progress.test.ts, tests/features/prerequisites/services/PrerequisitesManager.testUtils.ts, tests/features/prerequisites/handlers/installHandler.testUtils.ts, tests/templates/type-json-alignment-prereqs-logging.test.ts, scripts/mutation-equivalents.ledger.json, tests/sop/own-sentences.ledger.json, tests/sop/architecture-rules.exemptions.json, reports/mutation/baseline.json, .rptc/backlog/2026-06-11-prereqs-architecture-reframe.md, .claude/skills/decompose-god-file/SKILL.md
+
+2 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| F1 | medium | Request: the change deletes componentRequirements and getRequiredPrerequisites, which locked owner decision D5 in backlog item PR-1 says to reuse as the map of which tools each feature needs. The commit does not name that decision and does not update PR-1, so PR-1 now describes code that no longer exists. | PROPOSE FIX | Accepted. Overruling a locked owner decision is not the loop's call, so componentRequirements (config, schema, type) and getRequiredPrerequisites are restored exactly as at HEAD, with their tests and the three ledger rows. Only checkAllPrerequisites stays deleted: no plan names it (grep over .rptc and docs finds only a completed plan and a handoff log). |
+| F2 | low | Fit: the renamed test files still describe themselves as PrerequisitesManager tests and drive everything through the manager forwarder, so the file name says it tests the checker while the contents say they test the manager. | PROPOSE FIX | Accepted. Headers and describe titles of both renamed suites and the testUtils now name prerequisiteChecker and say they drive it through the manager's forwarder; the cases are unchanged so the move stays provably behaviour-preserving. |

@@ -196,9 +196,9 @@ export function createInstallHandlerContext(overrides?: Partial<HandlerContext>)
     return createMockHandlerContextBase({
         prereqManager: {
             /**
-             * The FULL manager surface. Four methods were missing until 2026-09-02 —
-             * `resolveDependencies`, `getPrerequisiteById`, `getRequiredPrerequisites`
-             * and `checkAllPrerequisites` — and the first one's absence is WHY the
+             * The FULL manager surface. Three methods were missing until 2026-09-02 —
+             * `resolveDependencies`, `getPrerequisiteById` and `getRequiredPrerequisites`
+             * — and the first one's absence is WHY the
              * `prerequisiteId` install path had no test: reaching it throws
              * "Cannot read properties of undefined" before the handler runs.
              *
@@ -212,7 +212,6 @@ export function createInstallHandlerContext(overrides?: Partial<HandlerContext>)
             resolveDependencies: jest.fn().mockReturnValue([]),
             getPrerequisiteById: jest.fn(),
             getRequiredPrerequisites: jest.fn().mockReturnValue([]),
-            checkAllPrerequisites: jest.fn().mockResolvedValue([]),
             loadConfig: jest.fn(),
             getInstallSteps: jest.fn().mockReturnValue({
                 steps: [

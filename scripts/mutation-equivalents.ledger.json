@@ -1366,37 +1366,11 @@
             "source": "PL-22 MUT-01, 2026-09-04"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
-            "anchors": [
-                "const req = config.componentRequirements?.[componentId];"
-            ],
-            "line": 119,
-            "mutants": 1,
-            "category": "optionalChain",
-            "reason": "This closure is defined and called only inside `if (selectedComponents && config.componentRequirements)`, so componentRequirements is known truthy every time it runs. Dropping the optional index cannot throw.",
-            "decision": "Kept for local readability.",
-            "recorded": "2026-09-04",
-            "source": "PL-22 MUT-01, 2026-09-04"
-        },
-        {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
-            "anchors": [
-                "if (selectedComponents.frontend) {"
-            ],
-            "line": 125,
-            "mutants": 1,
-            "category": "branch",
-            "reason": "Replacing the guard with true calls checkComponent with a falsy id, which indexes componentRequirements with '' or 'undefined' and finds nothing, so no prerequisite is added. Only a requirements table with a key literally named 'undefined' could tell the two apart.",
-            "decision": "Kept as the readable statement of intent.",
-            "recorded": "2026-09-04",
-            "source": "PL-22 MUT-01, 2026-09-04"
-        },
-        {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "if (installedNodeVersions.length === 0) {"
             ],
-            "line": 213,
+            "line": 98,
             "mutants": 1,
             "category": "block",
             "reason": "The block logs and then assigns `status.installed = false` \u2014 the value the status object was already constructed with a few lines earlier. Emptying the block leaves every later read (including the `prereq.plugins && status.installed` gate) seeing the same false.",
@@ -1405,11 +1379,11 @@
             "source": "PL-22 MUT-01, 2026-09-04"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "if (anyInstalled) {"
             ],
-            "line": 248,
+            "line": 133,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing the guard true runs extractVersionFromPerNodeStatus with nothing installed, where `find(v => v.installed)` is undefined and the function returns undefined \u2014 so `status.version` is assigned undefined instead of being left absent. Jest equality, JSON and every production reader treat those the same.",
@@ -1418,20 +1392,7 @@
             "source": "PL-22 MUT-01, 2026-09-04"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
-            "anchors": [
-                "if (selectedComponents.backend) {"
-            ],
-            "line": 128,
-            "mutants": 1,
-            "category": "branch",
-            "reason": "Same shape as the frontend guard one line above: replacing it with true calls checkComponent with a falsy id, which indexes componentRequirements with '' or 'undefined', finds no entry, and adds no prerequisite. Nothing an input can vary distinguishes the two.",
-            "decision": "Kept as the readable statement of intent.",
-            "recorded": "2026-09-04",
-            "source": "PL-22 MUT-01, 2026-09-04"
-        },
-        {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "const totalDuration = Date.now() - startTime;"
             ],
@@ -1441,15 +1402,15 @@
             "decision": "Kept; killing it would mean asserting a logger call's arguments.",
             "recorded": "2026-09-04",
             "source": "PL-22 MUT-01, 2026-09-04",
-            "line": 188,
+            "line": 75,
             "near": "`[Prerequisites] ${prereq.id}: \u2713 Complete in ${formatDuration(totalDuration)}, installed=${status.installed}`,"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "if (match) {"
             ],
-            "line": 283,
+            "line": 169,
             "mutants": 1,
             "category": "branch",
             "reason": "Forcing this guard true when the regex did not match makes `match[1]` throw a TypeError, which checkPrerequisite's own catch hands to handleCheckError \u2014 which sets installed false and caches the result under the same key, exactly as the unmutated else branch leaves it. The returned status, the cache write and its arguments are all identical; only the debug line differs.",
@@ -1458,7 +1419,7 @@
             "source": "PL-22 MUT-01, 2026-09-04"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "} else {"
             ],
@@ -1468,15 +1429,15 @@
             "decision": "Ledgered rather than pinned: asserting it would pin logger wording.",
             "recorded": "2026-09-04",
             "source": "PL-22 MUT-01, 2026-09-04",
-            "line": 286,
+            "line": 172,
             "near": "status.version = match[1];"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "if (!prereq.plugins) return;"
             ],
-            "line": 307,
+            "line": 194,
             "mutants": 1,
             "category": "branch",
             "reason": "Both call sites of checkPrerequisitePlugins are already guarded by `prereq.plugins && status.installed`, so prereq.plugins is truthy whenever this runs and the early return is unreachable. Removing the guard changes no run.",
@@ -12469,11 +12430,11 @@
             "source": "PL-22 batch MUT-01, templateSyncService focus run"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "errorObj.code === 'ENOENT' ||"
             ],
-            "line": 353,
+            "line": 239,
             "mutants": 7,
             "category": "branch",
             "reason": "isCommandNotFound is read exactly once, by the if/else immediately below, and BOTH arms of that if/else call this.logger.info \u2014 one naming the command that was not on PATH, one quoting the error message. Nothing else reads it: status.installed is set false before the branch and the cache write after it is identical either way. So every way of weakening this disjunction changes only which info line prints.",
@@ -12482,11 +12443,11 @@
             "source": "PL-22 MUT-01, 2026-09-04"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "if (isCommandNotFound) {"
             ],
-            "line": 359,
+            "line": 245,
             "mutants": 3,
             "category": "branch",
             "reason": "Both arms of this if/else do nothing but call this.logger.info. Flipping the condition either way, or emptying the block, changes only which of the two messages is written to the log; the status object and the cache write that follow are byte-identical.",
@@ -12495,11 +12456,11 @@
             "source": "PL-22 MUT-01, 2026-09-04"
         },
         {
-            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "module": "src/features/prerequisites/services/prerequisiteChecker.ts",
             "anchors": [
                 "return firstInstalled?.component || undefined;"
             ],
-            "line": 473,
+            "line": 300,
             "mutants": 1,
             "category": "optionalChain",
             "reason": "extractVersionFromPerNodeStatus is called from exactly one place, under `if (anyInstalled)`, and anyInstalled is `perNodeVersionStatus.some(v => v.installed)` over the same array this searches. So the find always hits and firstInstalled is never undefined when the line runs.",
@@ -14703,6 +14664,45 @@
             "decision": "Recorded, not killed: any non-mesh content of the fallback is discarded by the filter on the same line.",
             "recorded": "2026-10-10",
             "source": "PL-70 batch MUT-01"
+        },
+        {
+            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "anchors": [
+                "const req = config.componentRequirements?.[componentId];"
+            ],
+            "line": 115,
+            "mutants": 1,
+            "category": "optionalChain",
+            "reason": "This closure is defined and called only inside `if (selectedComponents && config.componentRequirements)`, so componentRequirements is known truthy every time it runs. Dropping the optional index cannot throw.",
+            "decision": "Kept for local readability.",
+            "recorded": "2026-09-04",
+            "source": "PL-22 MUT-01, 2026-09-04"
+        },
+        {
+            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "anchors": [
+                "if (selectedComponents.frontend) {"
+            ],
+            "line": 121,
+            "mutants": 1,
+            "category": "branch",
+            "reason": "Replacing the guard with true calls checkComponent with a falsy id, which indexes componentRequirements with '' or 'undefined' and finds nothing, so no prerequisite is added. Only a requirements table with a key literally named 'undefined' could tell the two apart.",
+            "decision": "Kept as the readable statement of intent.",
+            "recorded": "2026-09-04",
+            "source": "PL-22 MUT-01, 2026-09-04"
+        },
+        {
+            "module": "src/features/prerequisites/services/PrerequisitesManager.ts",
+            "anchors": [
+                "if (selectedComponents.backend) {"
+            ],
+            "line": 124,
+            "mutants": 1,
+            "category": "branch",
+            "reason": "Same shape as the frontend guard one line above: replacing it with true calls checkComponent with a falsy id, which indexes componentRequirements with '' or 'undefined', finds no entry, and adds no prerequisite. Nothing an input can vary distinguishes the two.",
+            "decision": "Kept as the readable statement of intent.",
+            "recorded": "2026-09-04",
+            "source": "PL-22 MUT-01, 2026-09-04"
         }
     ]
 }

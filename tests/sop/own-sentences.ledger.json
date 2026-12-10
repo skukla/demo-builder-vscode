@@ -527,7 +527,7 @@
         "src/features/mesh/services/meshDeployment.ts | new Error(formattedError || `Mesh deployment failed with exit code ${deployResult.code}`)": "rethrowRaw",
         "src/features/mesh/services/meshDeployment.ts | new Error(verificationResult.error || 'Mesh deployment verification failed')": "passedOn",
         "src/features/mesh/services/meshDeployment.ts | error: plainOf(error) ?? knownMeshFailure(toError(error).message) ?? MESH_NOT_DEPLOYED": "rethrowRaw",
-        "src/features/prerequisites/services/PrerequisitesManager.ts | new Error( `${prereq.name} check timed out after ${TIMEOUTS.PREREQUISITE_CHECK / 1000} seconds`, )": "ownLiteral",
+        "src/features/prerequisites/services/prerequisiteChecker.ts | new Error( `${prereq.name} check timed out after ${TIMEOUTS.PREREQUISITE_CHECK / 1000} seconds`, )": "ownLiteral",
         "src/features/project-creation/handlers/createHandler.ts | new Error('projectName must be a string')": "ownLiteral",
         "src/features/project-creation/handlers/createHandler.ts | sendValidationFailure(context, problem.summary, problem.detail)": "rethrowRaw",
         "src/features/project-creation/handlers/creationAgentPause.ts | error: `No creation of ${projectName} is waiting for an answer.`": "ownLiteral",

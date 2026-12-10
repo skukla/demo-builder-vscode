@@ -1,8 +1,9 @@
 /**
- * PrerequisitesManager — decision coverage (PL-22): the fnm-aware per-node-version path.
+ * prerequisiteChecker — decision coverage (PL-22): the fnm-aware per-node-version path,
+ * driven through the manager's `checkPrerequisite` forwarder.
  *
  * `checkPerNodeVersionStatus` and `getInstalledNodeVersions` are mocked so the branch
- * under test is the manager's own: which majors it caches, under which key, and how it
+ * under test is the checker's own: which majors it caches, under which key, and how it
  * turns a set of per-version verdicts into one status.
  */
 
@@ -28,11 +29,11 @@ import { PrerequisitesCacheManager } from '@/features/prerequisites/services/pre
 import type { PrerequisiteDefinition } from '@/features/prerequisites/services/types';
 import { createSuccessResult } from '../../../helpers/commandResultFake';
 import { getInstalledNodeVersions } from '@/features/prerequisites/services/versioning/MultiVersionDetector';
-import { AIO } from './PrerequisitesManager-decisions.testUtils';
+import { AIO } from './prerequisiteChecker.testUtils';
 
 const mockGetInstalledNodeVersions = getInstalledNodeVersions as jest.Mock;
 
-describe('PrerequisitesManager — the per-node-version path', () => {
+describe('prerequisiteChecker — the per-node-version path', () => {
     let manager: PrerequisitesManager;
     let cache: PrerequisitesCacheManager;
     let mocks: TestMocks;

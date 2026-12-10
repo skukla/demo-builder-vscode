@@ -1,6 +1,6 @@
 {
     "_what": "Per-module mutation baseline. A run may not score LOWER than these, and may not raise its score while leaving highValueSurvivors unchanged or higher — that combination is the signature of a score raised by asserting log strings. Regenerate with `npm run test:mutation:baseline` ONLY when the new numbers are genuinely better. `openGaps` is the number that says whether a module is FINISHED: decisions nothing constrains — behavioural survivors PLUS behavioural mutants no test covers at all, minus the ones proved unkillable in scripts/mutation-equivalents.ledger.json. Uncovered counts because it is the worse case: a survivor means a test ran and did not notice, uncovered means no test went there. openGaps zero means done; the score never says that, because a small module can be complete below its tier floor and a large one neglected above it. The ratchet still gates on behavioural survivors, NOT on openGaps, so a ledger entry can never be what makes a run pass.",
-    "_note": "baseline sweep",
+    "_note": "EDS-8 2026-12-10: PrerequisitesManager split; the check engine moved to prerequisiteChecker.ts. The manager keeps config reads, getRequiredPrerequisites (kept for PR-1 D5) and the checkPrerequisite forwarder; its 4 survivors are 3 ledgered equivalents and one log string.",
     "modules": {
         "src/commands/claudeCodeFootprint.ts": {
             "score": 92.36,
@@ -7553,23 +7553,21 @@
             "recorded": "2026-10-09T23:05:53.066Z"
         },
         "src/features/prerequisites/services/PrerequisitesManager.ts": {
-            "score": 83.77,
-            "killed": 191,
-            "survived": 37,
+            "score": 94.94,
+            "killed": 75,
+            "survived": 4,
             "noCoverage": 0,
             "timeout": 0,
             "survivorCategories": {
-                "optionalChain": 2,
-                "branch": 14,
-                "other": 2,
-                "logPresentation": 12,
-                "block": 4,
-                "string": 3
+                "optionalChain": 1,
+                "branch": 2,
+                "logPresentation": 1
             },
             "uncoveredCategories": {},
-            "highValueSurvivors": 18,
-            "equivalent": 22,
-            "openGaps": 0
+            "highValueSurvivors": 2,
+            "equivalent": 3,
+            "openGaps": 0,
+            "recorded": "2026-12-10T20:32:37.987Z"
         },
         "src/features/prerequisites/services/prerequisitesCacheManager.ts": {
             "score": 90.74,
@@ -10965,6 +10963,26 @@
             "equivalent": 4,
             "openGaps": 0,
             "recorded": "2026-10-10T11:14:06.303Z"
+        },
+        "src/features/prerequisites/services/prerequisiteChecker.ts": {
+            "score": 77.7,
+            "killed": 115,
+            "survived": 33,
+            "noCoverage": 0,
+            "timeout": 0,
+            "survivorCategories": {
+                "logPresentation": 11,
+                "other": 2,
+                "block": 4,
+                "branch": 12,
+                "string": 3,
+                "optionalChain": 1
+            },
+            "uncoveredCategories": {},
+            "highValueSurvivors": 16,
+            "equivalent": 19,
+            "openGaps": 0,
+            "recorded": "2026-12-10T20:15:03.201Z"
         }
     }
 }
