@@ -16,7 +16,11 @@ import {
     commerceSectionStates,
     isCommerceStepComplete,
 } from '@/features/project-creation/ui/steps/commerceSections';
-import { isSetInConfigure, projectNameDescription } from '@/features/project-creation/ui/steps/editLocks';
+import {
+    isSetInConfigure,
+    projectNameDescription,
+    projectNameError,
+} from '@/features/project-creation/ui/steps/editLocks';
 import { isCommerceConfigured } from '@/features/project-creation/ui/steps/tileStatus';
 import type { WizardState } from '@/types/webview';
 import { PAAS, state } from './commerceSections.testUtils';
@@ -58,6 +62,44 @@ describe('the line under the project name', () => {
 
     it('says nothing before a name is typed', () => {
         expect(projectNameDescription({ projectName: '' })).toBeUndefined();
+    });
+
+    // F201 (PL-100): "1028 Scratch B" showed "Folder: scratch-b" and nothing said why.
+    it('says why a leading number was left out of the folder', () => {
+        expect(projectNameDescription({ projectTitle: '1028 Scratch B', projectName: 'scratch-b' }))
+            .toBe('Folder: scratch-b. Names start with a letter, so 1028 was left out.');
+    });
+
+    it('says nothing more when only punctuation or spaces came first', () => {
+        expect(projectNameDescription({ projectTitle: '--Hello', projectName: 'hello' })).toBe('Folder: hello');
+        expect(projectNameDescription({ projectTitle: '  Hello', projectName: 'hello' })).toBe('Folder: hello');
+    });
+
+    it('keeps a number that is not at the start, with nothing more to say', () => {
+        expect(projectNameDescription({ projectTitle: 'Scratch 1028', projectName: 'scratch-1028' }))
+            .toBe('Folder: scratch-1028');
+    });
+
+    it('names the left-out numbers as typed, not run together', () => {
+        expect(projectNameDescription({ projectTitle: '1028-2 Scratch', projectName: 'scratch' }))
+            .toBe('Folder: scratch. Names start with a letter, so 1028-2 was left out.');
+    });
+});
+
+describe('the project name error', () => {
+    const validate = (name: string) => (name ? undefined : 'Project name is required');
+
+    it('says why a name of only numbers left no folder name', () => {
+        expect(projectNameError({ projectTitle: '1028', projectName: '' }, validate))
+            .toBe('Names start with a letter, so 1028 was left out.');
+    });
+
+    it('keeps the usual error for an empty field', () => {
+        expect(projectNameError({ projectTitle: '', projectName: '' }, validate)).toBe('Project name is required');
+    });
+
+    it('checks a non-empty folder name as before', () => {
+        expect(projectNameError({ projectTitle: 'Bodea', projectName: 'bodea' }, validate)).toBeUndefined();
     });
 });
 
