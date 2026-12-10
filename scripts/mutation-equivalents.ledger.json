@@ -14703,6 +14703,84 @@
             "decision": "Kept as the readable statement of intent.",
             "recorded": "2026-09-04",
             "source": "PL-22 MUT-01, 2026-09-04"
+        },
+        {
+            "module": "src/features/ai/server/mcpToolResult.ts",
+            "anchors": [
+                "if (said && result.isError) saidBeside.set(result, said);"
+            ],
+            "line": 61,
+            "mutants": 2,
+            "category": "branch",
+            "reason": "withSaid is called only with a result whose isError was just set true (asText and asRawText both build `{ ...result, isError: true }` before calling it), so `result.isError` is always true here. Weakening the guard therefore only adds the case `said` undefined, where it stores undefined in the WeakMap; saidBehind then reads undefined, exactly what an absent entry reads.",
+            "decision": "Kept: the isError check states the rule at the point the sentence is stored, so a future caller cannot attach a sentence to a success.",
+            "recorded": "2026-12-10",
+            "source": "PL-72, 2026-12-10"
+        },
+        {
+            "module": "src/features/ai/server/mcpToolResult.ts",
+            "anchors": [
+                "return typeof result === 'object' && result !== null ? saidBeside.get(result) : undefined;"
+            ],
+            "line": 67,
+            "mutants": 4,
+            "category": "branch",
+            "reason": "WeakMap.prototype.get returns undefined for any key that is not an object, null included, rather than throwing. So every way of weakening the object-and-not-null guard sends a primitive or null to saidBeside.get, which answers the same undefined the guard's own else arm returns. The suite passes null and a string here and both read undefined either way.",
+            "decision": "Kept: the guard says in the code what the WeakMap does quietly, for a reader who does not know that get tolerates primitives.",
+            "recorded": "2026-12-10",
+            "source": "PL-72, 2026-12-10"
+        },
+        {
+            "module": "src/features/ai/server/mcpToolResult.ts",
+            "anchors": [
+                "if (typeof value !== 'object' || value === null) return false;"
+            ],
+            "line": 101,
+            "mutants": 1,
+            "category": "branch",
+            "reason": "Dropping the typeof half lets a string, number or boolean through to the field reads. None of them has a `success` or a string `error` property, so the next two lines return false, the same answer the guard gives. The suite passes a string ('hi') and it reads unflagged either way.",
+            "decision": "Kept: the guard is what makes the `as Record<string, unknown>` cast below honest.",
+            "recorded": "2026-12-10",
+            "source": "PL-72, 2026-12-10"
+        },
+        {
+            "module": "src/features/project-creation/services/aiBundle/agentsMdSections.ts",
+            "anchors": [
+                "if (project.commerce?.instance?.url) {"
+            ],
+            "line": 115,
+            "mutants": 1,
+            "category": "branch",
+            "reason": "CommerceConfig declares `instance` required, so a project whose commerce block has no instance cannot be built without a cast; dropping the second `?.` changes nothing a typed caller can reach.",
+            "decision": "Kept: manifests are parsed JSON, and the extra `?.` costs nothing against a hand-edited file.",
+            "recorded": "2026-12-10",
+            "source": "PL-117, 2026-12-10"
+        },
+        {
+            "module": "src/features/project-creation/services/aiBundle/agentsMdSections.ts",
+            "anchors": [
+                "if (!rawRepo) continue;"
+            ],
+            "line": 216,
+            "mutants": 1,
+            "category": "branch",
+            "reason": "An empty repo value that passes this check is sanitized to '' and caught by `if (!repoSlug) continue;` two lines later, so no row is written either way.",
+            "decision": "Kept: it skips the two sanitizer calls for the common case of a component with no repository.",
+            "recorded": "2026-12-10",
+            "source": "PL-117, 2026-12-10"
+        },
+        {
+            "module": "src/features/project-creation/services/aiBundle/agentsMdSections.ts",
+            "anchors": [
+                "if (!project.selectedPackage && !project.demo) return 'Unknown';"
+            ],
+            "line": 323,
+            "mutants": 1,
+            "category": "branch",
+            "reason": "Removing the early return (`if (false)`) sends a project with neither a package nor a demo to resolveStorefrontForProject, which returns undefined for it, so the `?? project.selectedPackage ?? 'Unknown'` chain lands on the same 'Unknown'. The sibling mutant (`project.demo` unnegated) is killed by the added-demo test.",
+            "decision": "Kept: the early return names the no-package case outright.",
+            "recorded": "2026-12-10",
+            "source": "PL-117, 2026-12-10"
         }
     ]
 }

@@ -31,7 +31,8 @@
         ".stryker-tmp-focus",
         "reports",
         "coverage",
-        "dist"
+        "dist",
+        ".jest-cache"
     ],
     "incremental": true,
     "incrementalFile": "reports/mutation/focus-incremental.json"

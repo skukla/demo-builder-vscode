@@ -5,13 +5,15 @@ area: platform
 needs: []
 value: low
 status: backlog
+rechecked: 2026-12-10 pass (look at 4dea4e7 already in v1.0.0-beta.154)
 ---
 
 # The result builders' failure-flag tests sit in a suite a mutation measurement cannot count
 
 Filed 2026-10-10, found while working PL-70 batch MUT-03.
 
-`tests/features/ai/server/toolFailureEnvelope.test.ts` held eleven tests for one
+The suite then named toolFailureEnvelope (since 2026-11-23
+`tests/features/ai/server/mcpToolResult-failureFlag.test.ts`) held eleven tests for one
 convention (a failed tool call carries `isError: true`) across two modules. MUT-03
 moved the five that drive `registerDescriptorTools` into
 `toolDescriptors-failureFlag.test.ts`, which took `toolDescriptors.ts` from 8 open

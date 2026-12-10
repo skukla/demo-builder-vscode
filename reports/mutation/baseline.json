@@ -1,6 +1,6 @@
 {
     "_what": "Per-module mutation baseline. A run may not score LOWER than these, and may not raise its score while leaving highValueSurvivors unchanged or higher — that combination is the signature of a score raised by asserting log strings. Regenerate with `npm run test:mutation:baseline` ONLY when the new numbers are genuinely better. `openGaps` is the number that says whether a module is FINISHED: decisions nothing constrains — behavioural survivors PLUS behavioural mutants no test covers at all, minus the ones proved unkillable in scripts/mutation-equivalents.ledger.json. Uncovered counts because it is the worse case: a survivor means a test ran and did not notice, uncovered means no test went there. openGaps zero means done; the score never says that, because a small module can be complete below its tier floor and a large one neglected above it. The ratchet still gates on behavioural survivors, NOT on openGaps, so a ledger entry can never be what makes a run pass.",
-    "_note": "EDS-8 2026-12-10: PrerequisitesManager split; the check engine moved to prerequisiteChecker.ts. The manager keeps config reads, getRequiredPrerequisites (kept for PR-1 D5) and the checkPrerequisite forwarder; its 4 survivors are 3 ledgered equivalents and one log string.",
+    "_note": "PL-117 and PL-72 2026-12-10: first measurements of three modules, each through a new mirrored suite. agentsMdSections.ts 77.33% (focus had selected 292 suites without its suite, now 1; 38 survivors are 35 wording lines plus 3 ledgered equivalents; the one uncovered mutant is the unreachable last Unknown fallback). useProjectSelectHandlers.ts 100%. mcpToolResult.ts 89.55% (7 survivors, all ledgered equivalents).",
     "modules": {
         "src/commands/claudeCodeFootprint.ts": {
             "score": 92.36,
@@ -10983,6 +10983,53 @@
             "equivalent": 19,
             "openGaps": 0,
             "recorded": "2026-12-10T20:15:03.201Z"
+        },
+        "src/features/ai/server/mcpToolResult.ts": {
+            "score": 89.55,
+            "killed": 60,
+            "survived": 7,
+            "noCoverage": 0,
+            "timeout": 0,
+            "survivorCategories": {
+                "branch": 7
+            },
+            "uncoveredCategories": {},
+            "highValueSurvivors": 7,
+            "equivalent": 7,
+            "openGaps": 0,
+            "recorded": "2026-12-10T21:11:20.107Z"
+        },
+        "src/features/projects-dashboard/ui/hooks/useProjectSelectHandlers.ts": {
+            "score": 100,
+            "killed": 32,
+            "survived": 0,
+            "noCoverage": 0,
+            "timeout": 0,
+            "survivorCategories": {},
+            "uncoveredCategories": {},
+            "highValueSurvivors": 0,
+            "equivalent": 0,
+            "openGaps": 0,
+            "recorded": "2026-12-10T21:15:20.886Z"
+        },
+        "src/features/project-creation/services/aiBundle/agentsMdSections.ts": {
+            "score": 77.33,
+            "killed": 133,
+            "survived": 38,
+            "noCoverage": 1,
+            "timeout": 0,
+            "survivorCategories": {
+                "string": 35,
+                "optionalChain": 1,
+                "branch": 2
+            },
+            "uncoveredCategories": {
+                "string": 1
+            },
+            "highValueSurvivors": 2,
+            "equivalent": 3,
+            "openGaps": 0,
+            "recorded": "2026-12-10T21:17:48.881Z"
         }
     }
 }
