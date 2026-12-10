@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (73)
+### ai  (74)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -261,6 +261,7 @@ each item's own file; what has already landed against an item is in its
 | `AI-96` | fix | [Tool catalog cuts long descriptions](2026-12-08-tool-catalog-cuts-long-descriptions.md) | — | low | built |
 | `AI-97` | fix | [create_project names one missing input at a time](2026-12-09-create-project-names-one-missing-field.md) | — | low | built |
 | `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
+| `AI-99` | fix | [A chat that auto-declines approval blocks every agent write](2026-12-10-chat-auto-decline-blocks-agent-writes.md) | — | high | active |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -890,7 +891,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*490 item(s) sit outside the A–G chain.*
+*491 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

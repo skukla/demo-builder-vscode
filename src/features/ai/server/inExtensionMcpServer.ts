@@ -336,9 +336,17 @@ function withToolLogging(
                                     );
                                 }
                                 // 'unavailable' — the client cannot be asked, or the ask
-                                // failed. NOT a refusal: fall through to the modal, which
-                                // stays the floor. A consent gate that silently stops
-                                // working is the worst available outcome.
+                                // failed — and 'declined-unasked' — it said no faster
+                                // than a person could (AI-99). NOT a refusal: fall
+                                // through to the modal, which stays the floor. A consent
+                                // gate that silently stops working is the worst
+                                // available outcome.
+                                if (chat === 'declined-unasked') {
+                                    logger.info(
+                                        `[MCP] ${name} declined by the chat client without ` +
+                                            'asking — asking in the window instead',
+                                    );
+                                }
                                 if (chat !== 'accept' && consentGate) {
                                     // The tool's own description reaches the gate. Reading all
                                     // 60 write tools showed the NAMES are mostly fine but several
