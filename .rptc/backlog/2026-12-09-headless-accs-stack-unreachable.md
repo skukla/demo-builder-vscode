@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: dropped
 ---
 
 # The Headless + ACCS stack can be picked by no demo package
@@ -26,3 +26,4 @@ Filed 2026-12-09.
 
 - 2026-12-10  Loop 2026-12-10 sized both options. Remove: the stacks.json entry and one line in stackHelpers.ts, plus test fixtures in 12 suites that use the id as sample data (21 lines in all). Add: a headless-accs storefront in CitiSignal's demo-packages.json entry beside its headless-paas one, and a live create to prove it builds. Parked for the owner's choice; recommendation: remove, unless a headless storefront on ACCS is wanted for a demo.
 - 2026-12-10  docs(backlog): PL-136 sizes both options and parks the choice (`780f128b4`)
+- 2026-12-10  2026-12-10 owner chose remove, then keep once the removal showed the stack IS reachable: an added (colleague's) demo with a headless storefront is offered under every headless stack, Headless + ACCS included (addedDemoCards.test.ts, storefrontResolver.test.ts). Only the shipped packages lack it. Agents are not misled: list_demo_packages gives each package's and added demo's availableStacks. Owner, 2026-12-10: keep it. Dropped, nothing to change.
