@@ -21,3 +21,7 @@ everything that names it (no soft deprecation). Product choice; recommend asking
 storefront on ACCS is wanted at all. Until then, `list_stacks` offers an agent a stack it cannot build.
 
 Filed 2026-12-09.
+
+## Shipped so far
+
+- 2026-12-10  Loop 2026-12-10 sized both options. Remove: the stacks.json entry and one line in stackHelpers.ts, plus test fixtures in 12 suites that use the id as sample data (21 lines in all). Add: a headless-accs storefront in CitiSignal's demo-packages.json entry beside its headless-paas one, and a live create to prove it builds. Parked for the owner's choice; recommendation: remove, unless a headless storefront on ACCS is wanted for a demo.
