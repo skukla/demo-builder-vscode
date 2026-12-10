@@ -31,3 +31,4 @@ An explicit accept is never downgraded, and nothing runs without an explicit yes
 ## Shipped so far
 
 - 2026-12-10  Checked live 2026-12-10 on fix/consent-auto-decline@01dab609d: the chat declined write_page in 15 ms, the log said 'declined by the chat client without asking', and the VS Code dialog opened and waited 3 minutes (unanswered). Not yet merged to develop.
+- 2026-12-10  docs(backlog): AI-99 built (`e9e8559d9`)

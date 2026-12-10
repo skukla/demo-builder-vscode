@@ -56,3 +56,6 @@ beta.154 or later should fix it; worth confirming in the beta.155 walk.
 
 - 2026-12-10  Fixed in the Bodea source home page (DA.live, written and published with the owner's yes): both rows relabelled Fragment, and the guest banner's Customer Groups row removed so it always shows. Rendered in a fresh browser with no cart: the guest hero shows (1180px). A signed-in shopper with a cart sees both banners, accepted by the owner. Existing projects keep their old copy until a reset.
 - 2026-12-10  Bodea beta.5 released (guest seeded into the guest group on a first visit). DA.live source home page: the guest block's Customer Groups 0 row restored, Fragment labels kept; written and published, live plain.html shows both group rows. Consent turned off in user settings at the owner's request to make the write while away.
+- 2026-12-10  docs(tests): test 23, the Bodea home page shows one banner per shopper (`76e197e0a`)
+- 2026-12-10  docs(backlog): EDS-132 fixed in the Bodea source page, AI-99 checked live (`90b8d53bd`)
+- 2026-12-10  docs(backlog): file EDS-132, the Bodea home page shows no hero banner (`eb34a2959`)

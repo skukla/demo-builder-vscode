@@ -42,3 +42,4 @@ both labels either way.
 
 - 2026-12-08  docs(backlog): EDS-126 and AB-96 done, file EDS-128 (`e16669a6f`)
 - 2026-12-10  fix(eds): a storefront copy follows the fragments a targeted block names (`305b21679`)
+- 2026-12-10  docs(backlog): close the 2026-12-10 second loop (`29c1f70c1`)

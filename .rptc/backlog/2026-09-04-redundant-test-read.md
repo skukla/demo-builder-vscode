@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: high
-status: backlog
+status: active
 parent: PL-22
 rechecked: 2026-12-10 pass (look at b2052a2, 8d53379, ae197c4, 0241054 already in v1.0.0-beta.154; features/updates/services/envMerge.ts; features/eds/services/reset/edsResetUI.ts)
 ---
@@ -97,6 +97,9 @@ raised here so the next queue is generated with the answer.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-04. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-10  2026-12-10 loop: stateManager read on a fresh bail-off measurement (165 tests, 125 droppable). Deleted 18 that repeated another test's input with only a different error message, or a subset of its assertions, or that exercised only the suite's own fake emitter: errorHandling 7 (four duplicate error codes on the same save stage, the three 'Real-world' repeats), processes 2, dirtyTracking 3, disposal 6. 165 -> 147. Proof: re-measured after, all 149 mutants keep their status (122 killed, 26 survived, 1 no coverage), compared mutant by mutant with a control; plus 4 planted defects, each caught by a kept test. Kept the other 107 listed: they assert different fields, orders or branches no mutation probes. Next: the Adobe entity fetcher's pieces, authenticationHandlers, adobeEntityService.
 - 2026-12-10  2026-12-10 loop: authenticationHandlers read on a fresh bail-off measurement (101 tests, 59 droppable). Deleted 5 in the messages suite whose exact payload another test asserts (the two subMessage repeats, the network-error repeat of the security test, two field-presence checks of messages pinned exactly elsewhere). 101 -> 96. Proof: re-measured after, all 363 mutants keep their status; 2 planted defects caught by kept tests. Kept the other 54: mostly 'should NOT call X' pins on login, which assert an absent call no mutation can probe, and distinct inputs (no project, force while signed in, undefined error message).
+- 2026-12-10  2026-12-10 loop: adobeEntityService measured (41 tests, 5 cover, 36 'droppable') and NOT trimmed. The file is now only the wiring that builds the Adobe services (198 lines); its six suites drive the real read services through createEntityServices, so a test idle against the wiring can be the only test of adobeOrgReads, adobeProjectReads or adobeWorkspaceReads. Judging them needs one bail-off run mutating the wiring and those read modules together with these suites, which the sweep cannot set up (it picks suites by mirrored name). Same caution applies to the Adobe entity fetcher row: re-measure its pieces that way.
+- 2026-12-10  test(auth): delete five sign-in message tests another test already pins exactly (`e956809fe`)
+- 2026-12-10  test(state): delete 18 state manager tests that pin nothing another test does not (`802fe81c6`)
 
 ## The sweep finished — 2026-09-04 02:20, all 143 modules, no failures
 
