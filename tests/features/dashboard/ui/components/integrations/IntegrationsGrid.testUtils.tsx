@@ -323,7 +323,7 @@ export interface RenderOptions {
     meshStatusText?: string;
     isMeshActionDisabled?: boolean;
     onDeployMesh?: () => void;
-    onReAuthenticate?: () => void;
+    onSignIn?: () => void;
 }
 
 /**
@@ -418,12 +418,12 @@ export function renderCards(cards: IntegrationCardModel[], props: RenderCardsPro
 
 export function renderGrid({
     onDeployMesh = jest.fn(),
-    onReAuthenticate = jest.fn(),
+    onSignIn = jest.fn(),
     meshToModal,
     ...options
 }: RenderOptions & { meshToModal?: boolean } = {}) {
-    const result = renderCards(cardsFor(options), { onDeployMesh, onReAuthenticate, meshToModal });
-    return { ...result, onDeployMesh, onReAuthenticate };
+    const result = renderCards(cardsFor(options), { onDeployMesh, onSignIn, meshToModal });
+    return { ...result, onDeployMesh, onSignIn };
 }
 
 /** The card tile for a given accessible name (`name, statusLabel`). */

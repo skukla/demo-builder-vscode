@@ -336,9 +336,9 @@ describe('IntegrationsGrid actions', () => {
             expect(screen.getByText(/storefront loses its API Mesh endpoint/i)).toBeInTheDocument();
         });
 
-        it('routes the needs-auth mesh Sign in to onReAuthenticate', async () => {
+        it('routes the needs-auth mesh Sign in to onSignIn', async () => {
             const user = setupUser();
-            const { onReAuthenticate } = renderGrid({
+            const { onSignIn } = renderGrid({
                 withMesh: true,
                 meshStatus: 'needs-auth',
                 meshStatusText: 'Sign in required',
@@ -352,7 +352,7 @@ describe('IntegrationsGrid actions', () => {
             const menu = within(tile).getByTestId('card-menu');
             await user.click(within(menu).getByRole('button', { name: /^sign in$/i }));
 
-            expect(onReAuthenticate).toHaveBeenCalled();
+            expect(onSignIn).toHaveBeenCalled();
         });
 
         // A menu item has no disabled state, so an action you cannot take is

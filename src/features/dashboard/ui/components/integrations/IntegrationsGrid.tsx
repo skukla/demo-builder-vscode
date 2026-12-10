@@ -10,7 +10,7 @@
  * `handleAction` switch — the single place a card model turns into an operation
  * or a mesh callback. The operation progress modal is the SCREEN's, because it
  * must also open for an Add on a screen with no grid yet:
- *   - mesh card    → onDeployMesh / onReAuthenticate (never keyed messages)
+ *   - mesh card    → onDeployMesh / onSignIn (never keyed messages)
  *   - integration  → an operation through the screen's `operations` (deploy,
  *                    redeploy, update, install, and remove once confirmed), which
  *                    opens the progress modal; or the Manage-APIs modal
@@ -59,8 +59,8 @@ export interface IntegrationsGridProps {
     viewMode?: ViewMode;
     /** Mesh callbacks — the mesh card routes here, never to the keyed messages. */
     onDeployMesh?: () => void;
-    /** User-initiated re-auth for the mesh needs-auth state. */
-    onReAuthenticate?: () => void;
+    /** The one Adobe Sign In, offered on the mesh card when it needs a sign-in. */
+    onSignIn?: () => void;
     /** Each component's Settings (AB-21), from the init payload. */
     componentSettings?: Record<string, ComponentSettings>;
     /**
@@ -86,7 +86,7 @@ export function IntegrationsGrid({
     cards: derivedCards,
     viewMode = 'cards',
     onDeployMesh,
-    onReAuthenticate,
+    onSignIn,
     componentSettings = NO_SETTINGS,
     operations,
     onOpenGuide,
@@ -131,12 +131,12 @@ export function IntegrationsGrid({
     const handleMeshAction = useCallback(
         (action: CardAction): void => {
             if (action === 'sign-in') {
-                onReAuthenticate?.();
+                onSignIn?.();
                 return;
             }
             onDeployMesh?.();
         },
-        [onDeployMesh, onReAuthenticate],
+        [onDeployMesh, onSignIn],
     );
 
     const handleAction = useCallback(

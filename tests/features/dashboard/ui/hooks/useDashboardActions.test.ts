@@ -92,7 +92,7 @@ describe('useDashboardActions', () => {
             expect(result.current.handleOpenBrowser).toBeDefined();
             expect(result.current.handleConfigure).toBeDefined();
             expect(result.current.handleNavigateBack).toBeDefined();
-            expect(result.current.handleReAuthenticate).toBeDefined();
+            expect(result.current.handleSignIn).toBeDefined();
             expect(result.current.handleEditProject).toBeDefined();
         });
 
@@ -104,7 +104,7 @@ describe('useDashboardActions', () => {
             expect(typeof result.current.handleOpenBrowser).toBe('function');
             expect(typeof result.current.handleConfigure).toBe('function');
             expect(typeof result.current.handleNavigateBack).toBe('function');
-            expect(typeof result.current.handleReAuthenticate).toBe('function');
+            expect(typeof result.current.handleSignIn).toBe('function');
         });
     });
 
@@ -212,7 +212,7 @@ describe('useDashboardActions', () => {
             const { result } = renderActionsHook();
 
             await act(async () => {
-                result.current.handleReAuthenticate();
+                result.current.handleSignIn();
             });
 
             expect(mockRequest).toHaveBeenCalledWith('authenticate');
@@ -526,7 +526,7 @@ describe('useDashboardActions', () => {
             expect(result.current.handleConfigure).toBe(initialHandlers.handleConfigure);
             expect(result.current.handleOpenAemAssets).toBe(initialHandlers.handleOpenAemAssets);
             expect(result.current.handleNavigateBack).toBe(initialHandlers.handleNavigateBack);
-            expect(result.current.handleReAuthenticate).toBe(initialHandlers.handleReAuthenticate);
+            expect(result.current.handleSignIn).toBe(initialHandlers.handleSignIn);
         });
     });
 

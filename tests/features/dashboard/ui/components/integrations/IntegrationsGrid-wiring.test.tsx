@@ -159,9 +159,9 @@ describe('IntegrationsGrid wiring', () => {
             const first = jest.fn();
             const second = jest.fn();
             const cards = meshCards();
-            const { setCards } = renderCards(cards, { onReAuthenticate: first });
+            const { setCards } = renderCards(cards, { onSignIn: first });
 
-            setCards(cards, { onReAuthenticate: second });
+            setCards(cards, { onSignIn: second });
             const tile = card('API Mesh', 'Sign in required');
             const menu = within(tile).getByTestId('card-menu');
             await user.click(within(menu).getByRole('button', { name: /^sign in$/i }));

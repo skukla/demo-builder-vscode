@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: med
 status: backlog
+rechecked: 2026-12-10 pass (look at 4fe0e06, 9bd92c9, eddba84 already in v1.0.0-beta.154; WebviewClient.authenticate)
 ---
 
 # One Adobe sign-in handler for a screen's Sign In button

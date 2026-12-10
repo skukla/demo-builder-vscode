@@ -311,7 +311,7 @@ describe('IntegrationsScreen', () => {
             render(<IntegrationsScreen hasAdobeContext appBuilderComponents={{ a: DEPLOYED }} />);
             settleStatus(handlers);
 
-            await user.click(screen.getByRole('button', { name: 'grid-reauth' }));
+            await user.click(screen.getByRole('button', { name: 'grid-sign-in' }));
 
             expect(getClient().request).toHaveBeenCalledWith('authenticate');
         });

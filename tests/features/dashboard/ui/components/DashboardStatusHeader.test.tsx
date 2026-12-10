@@ -81,7 +81,7 @@ function makeProps(
         aiReady: AI_READY,
         imsOrgDisplay: { color: 'green', text: 'Adobe Demo System' },
         orgCheckState: 'ok',
-        onReAuthenticate: jest.fn(),
+        onSignIn: jest.fn(),
         onVerifyOrg: jest.fn(),
         onRegenerateAi: jest.fn(),
         onViewCapabilities: jest.fn(),
@@ -142,18 +142,18 @@ describe('DashboardStatusHeader — the IMS Org badge', () => {
 });
 
 describe('DashboardStatusHeader — the IMS Org badge action', () => {
-    it('offers Sign In when signed out, wired to onReAuthenticate', async () => {
+    it('offers Sign In when signed out, wired to onSignIn', async () => {
         const user = setupUser();
         const props = makeProps({ orgCheckState: 'signed-out' });
         render(<DashboardStatusHeader {...props} />);
 
         expect(cardFor('IMS Org')?.action).toEqual({
             label: 'Sign In',
-            onPress: props.onReAuthenticate,
+            onPress: props.onSignIn,
         });
 
         await user.click(screen.getByText('Sign In'));
-        expect(props.onReAuthenticate).toHaveBeenCalledTimes(1);
+        expect(props.onSignIn).toHaveBeenCalledTimes(1);
         expect(props.onVerifyOrg).not.toHaveBeenCalled();
     });
 
@@ -166,7 +166,7 @@ describe('DashboardStatusHeader — the IMS Org badge action', () => {
 
         await user.click(screen.getByText('Verify'));
         expect(props.onVerifyOrg).toHaveBeenCalledTimes(1);
-        expect(props.onReAuthenticate).not.toHaveBeenCalled();
+        expect(props.onSignIn).not.toHaveBeenCalled();
     });
 
     it.each<OrgCheckState>(['ok', 'checking', 'mismatch', 'none'])(
@@ -223,7 +223,7 @@ describe('DashboardStatusHeader — the AI "Regenerate AI Files" remediation', (
 
             await user.click(screen.getByTestId('ai-regenerate-trigger'));
             expect(props.onRegenerateAi).toHaveBeenCalledTimes(1);
-            expect(props.onReAuthenticate).not.toHaveBeenCalled();
+            expect(props.onSignIn).not.toHaveBeenCalled();
         }
     );
 

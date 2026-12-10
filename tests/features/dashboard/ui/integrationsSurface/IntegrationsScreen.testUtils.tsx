@@ -129,10 +129,10 @@ jest.mock('@/features/dashboard/ui/components/integrations/IntegrationsGrid', ()
     // BUSY argument the screen computes for deriveMeshCard — an in-flight mesh is
     // handed isActionDisabled, and the only visible consequence is an empty menu.
     // The two mesh callbacks get real buttons for the same reason: without them
-    // nothing in the suite ever invoked handleDeployMesh/handleReAuthenticate.
+    // nothing in the suite ever invoked handleDeployMesh/handleSignIn.
     // `grid-add` renders only when the screen hands `onAdd` — the add card's
     // presence is the screen's decision (PL-62), so the stub must not fake it.
-    IntegrationsGrid: ({ cards, viewMode, onAdd, onDeployMesh, onReAuthenticate }: any) => (
+    IntegrationsGrid: ({ cards, viewMode, onAdd, onDeployMesh, onSignIn }: any) => (
         <div data-testid="grid" data-view-mode={viewMode}>
             {cards.map((c: any) => (
                 <div
@@ -145,7 +145,7 @@ jest.mock('@/features/dashboard/ui/components/integrations/IntegrationsGrid', ()
             ))}
             {onAdd && <button onClick={onAdd}>grid-add</button>}
             <button onClick={onDeployMesh}>grid-deploy-mesh</button>
-            <button onClick={onReAuthenticate}>grid-reauth</button>
+            <button onClick={onSignIn}>grid-sign-in</button>
         </div>
     ),
 }));

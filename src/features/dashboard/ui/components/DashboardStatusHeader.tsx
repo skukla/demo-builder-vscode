@@ -42,8 +42,8 @@ export interface DashboardStatusHeaderProps {
     imsOrgDisplay: StatusDisplay | null;
     /** Org-context check lifecycle — drives the badge's Sign in / Verify action. */
     orgCheckState: OrgCheckState;
-    /** User-initiated re-auth (org `signed-out`). */
-    onReAuthenticate: () => void;
+    /** The one Adobe Sign In, offered when the org check reads `signed-out`. */
+    onSignIn: () => void;
     /** Re-run the org check without signing in (org `unverified`). */
     onVerifyOrg: () => void;
     /** Regenerate AI files (AI badge red/yellow remediation). */
@@ -67,10 +67,10 @@ function offersRegenerate(aiReady: AiReadyState): boolean {
 /** The IMS Org badge's one action, when its state has one. */
 function orgBadgeAction(
     state: OrgCheckState,
-    onReAuthenticate: () => void,
+    onSignIn: () => void,
     onVerifyOrg: () => void,
 ): { label: string; onPress: () => void } | undefined {
-    if (state === 'signed-out') return { label: 'Sign In', onPress: onReAuthenticate };
+    if (state === 'signed-out') return { label: 'Sign In', onPress: onSignIn };
     if (state === 'unverified') return { label: 'Verify', onPress: onVerifyOrg };
     return undefined;
 }
@@ -84,7 +84,7 @@ export function DashboardStatusHeader({
     aiReady,
     imsOrgDisplay,
     orgCheckState,
-    onReAuthenticate,
+    onSignIn,
     onVerifyOrg,
     onRegenerateAi,
     onViewCapabilities,
@@ -127,7 +127,7 @@ export function DashboardStatusHeader({
                                             color={imsOrgDisplay.color}
                                             size="S"
                                             className="dashboard-status-badge"
-                                            action={orgBadgeAction(orgCheckState, onReAuthenticate, onVerifyOrg)}
+                                            action={orgBadgeAction(orgCheckState, onSignIn, onVerifyOrg)}
                                         />
                                     )}
 

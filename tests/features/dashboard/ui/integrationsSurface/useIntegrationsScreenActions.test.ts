@@ -48,12 +48,12 @@ describe('useIntegrationsScreenActions', () => {
 
     // The one Sign In (`authenticate`, the message every screen sends since 2026-11-18),
     // then the screen's own status re-read, even when the sign-in was not needed.
-    it('handleReAuthenticate requests the one Sign In, then re-reads status', async () => {
+    it('handleSignIn requests the one Sign In, then re-reads status', async () => {
         mockRequest.mockResolvedValue({ success: true });
         const { result } = setup();
         mockPostMessage.mockClear();
 
-        await act(async () => result.current.handleReAuthenticate());
+        await act(async () => result.current.handleSignIn());
 
         expect(mockRequest).toHaveBeenCalledWith('authenticate');
         expect(mockPostMessage.mock.calls).toStrictEqual([['requestStatus']]);

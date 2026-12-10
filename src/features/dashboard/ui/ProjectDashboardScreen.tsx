@@ -152,7 +152,7 @@ export function ProjectDashboardScreen({
         handleDraftExamples,
         handleRestartDemo,
         handleNavigateBack,
-        handleReAuthenticate,
+        handleSignIn,
         handleVerifyOrg,
         handleSwitchOrg,
         openingTile,
@@ -250,7 +250,7 @@ export function ProjectDashboardScreen({
                                 aiReady={aiReady}
                                 imsOrgDisplay={imsOrgDisplay}
                                 orgCheckState={orgCheckState}
-                                onReAuthenticate={handleReAuthenticate}
+                                onSignIn={handleSignIn}
                                 onVerifyOrg={handleVerifyOrg}
                                 onRegenerateAi={() => {
                                     void regenerateAiFiles();

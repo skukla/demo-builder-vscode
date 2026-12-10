@@ -2,7 +2,7 @@
  * useIntegrationsScreenActions — what the integrations screen's controls do.
  *
  * The add and destination journeys' open/closed state, the mesh deploy, the
- * destination move, the back/refresh/re-authenticate messages, and the
+ * destination move, the back and refresh messages, the one Sign In, and the
  * once-per-visit update check. Moved out of `IntegrationsScreen` (EDS-8,
  * 2026-10-08) unchanged.
  *
@@ -53,7 +53,7 @@ export interface IntegrationsScreenActions {
     closeDestination: () => void;
     handleBack: () => void;
     handleDeployMesh: () => void;
-    handleReAuthenticate: () => void;
+    handleSignIn: () => void;
     handleRefresh: () => void;
     handleDestinationChosen: (chosen: ChosenDestination) => void;
 }
@@ -89,7 +89,7 @@ export function useIntegrationsScreenActions(
 
     // The one Sign In (`authenticate`, every screen's), then the screen's own status
     // re-read, also when the sign-in turned out not to be needed.
-    const handleReAuthenticate = useCallback((): void => {
+    const handleSignIn = useCallback((): void => {
         void webviewClient
             .request('authenticate')
             .catch(() => undefined)
@@ -136,7 +136,7 @@ export function useIntegrationsScreenActions(
         closeDestination,
         handleBack,
         handleDeployMesh,
-        handleReAuthenticate,
+        handleSignIn,
         handleRefresh,
         handleDestinationChosen,
     };

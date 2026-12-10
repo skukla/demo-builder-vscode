@@ -185,7 +185,7 @@ export function IntegrationsScreen({
                         cards={visibleCards}
                         viewMode={viewMode}
                         onDeployMesh={actions.handleDeployMesh}
-                        onReAuthenticate={actions.handleReAuthenticate}
+                        onSignIn={actions.handleSignIn}
                         componentSettings={componentSettings}
                         operations={operations}
                         onOpenGuide={openGuide}

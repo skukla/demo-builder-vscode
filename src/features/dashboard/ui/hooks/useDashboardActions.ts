@@ -69,8 +69,8 @@ export interface UseDashboardActionsReturn {
     /** Republish DA.live content to CDN (EDS projects only) */
     /** Navigate back to projects list */
     handleNavigateBack: () => void;
-    /** Re-authenticate with Adobe (after session expired) */
-    handleReAuthenticate: () => void;
+    /** Sign in to Adobe (the one `authenticate` request), then re-read status */
+    handleSignIn: () => void;
     /** Re-run the org check (and the other re-runnable status checks) — no sign-in */
     handleVerifyOrg: () => void;
     /** Forced Adobe account/org switch (after an org mismatch); resolves when the round-trip completes */
@@ -181,7 +181,7 @@ export function useDashboardActions({
 
     // The one Sign In (`authenticate`, every screen's); then the dashboard re-reads
     // its own status, also when the sign-in turned out not to be needed.
-    const handleReAuthenticate = useCallback(() => {
+    const handleSignIn = useCallback(() => {
         void webviewClient
             .request('authenticate')
             .catch(() => undefined)
@@ -216,7 +216,7 @@ export function useDashboardActions({
         handleOpenSiteAccess,
         handleDraftExamples,
         handleNavigateBack,
-        handleReAuthenticate,
+        handleSignIn,
         handleVerifyOrg,
         handleSwitchOrg,
         openingTile,
