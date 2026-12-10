@@ -56,7 +56,7 @@ translator modules (`eslint.config.mjs:136-149`).
 
 | What | Count | How measured |
 |---|---|---|
-| `notYetPlain` uses | 15 (ceiling 15) | `tests/sop/plain-text-debt.test.ts:16`; recount by grep matches |
+| `notYetPlain` uses | 15 (ceiling 15) | `tests/sop/plain-text-debt.test.ts` (line 16 then; the test went with the ban, `2c77c6021`); recount by grep matches |
 | `new PlainError(` in `src/` | **0** | grep; the class is referenced only in `plainText.ts` and `project-creation/services/stepFailure.ts` |
 | Files that mention `PlainText` | 30 | grep |
 | Fields declared `: PlainText` | 29 | grep for `^\s+\w+\??: PlainText` |

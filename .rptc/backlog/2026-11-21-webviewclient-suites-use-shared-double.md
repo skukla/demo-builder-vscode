@@ -10,8 +10,8 @@ status: shipped
 
 # WebviewClient suites use the shared double
 
-Filed 2026-11-21 from the backlog reconciliation. PL-38 named 21 handle-delegating WebviewClient
-suites as follow-on work; no item carried them.
+Filed 2026-11-21 from the backlog reconciliation. PL-38 had named 21 handle-delegating WebviewClient
+suites as later work, and no item carried them until this one.
 
 On 2026-11-21, 35 test files mock WebviewClient without `tests/helpers/webviewClientMock.ts`, including
 the nine-file PrerequisitesStep family PL-38 called "the same shape of work". One suite is a recorded

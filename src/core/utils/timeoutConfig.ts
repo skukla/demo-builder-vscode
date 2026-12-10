@@ -19,10 +19,6 @@
  * OVERRIDE: Pass explicit timeout when operation truly differs:
  *   await execute('aio', args, { timeout: 60000 }); // 60s for specific flow
  *
- * BACKWARD COMPATIBILITY:
- * Deprecated aliases are provided for gradual migration. They map to the
- * appropriate semantic category or sub-object value.
- *
  * @example
  * // Preferred: Use semantic categories
  * import { TIMEOUTS } from '@/core/utils/timeoutConfig';

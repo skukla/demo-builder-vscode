@@ -13,8 +13,8 @@
  *
  * "Touches sendMessage" is NOT among the disqualifiers, despite how it reads:
  * `progressCapture.withCapturedProgress` wraps this context so the pushes are
- * collected and `lastCompleteData` reads the payload back out. `createProjectTool`
- * has used that in production since it shipped.
+ * collected and `lastCompleteData` reads the payload back out. create_project's
+ * Edge Delivery path (`createProjectEds`) has used that in production since it shipped.
  */
 
 import type * as vscode from 'vscode';

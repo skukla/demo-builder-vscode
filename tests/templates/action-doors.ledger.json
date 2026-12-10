@@ -353,6 +353,10 @@
                 "features/ai/server/createProjectTool.ts": {
                     "verdict": "same-policy",
                     "reason": "create_project, create_project_from_file and copy_project, through `runCreation` with one `creationConfig` builder; cancel_project_creation stops it (PL-104 fix 14, F272)."
+                },
+                "features/ai/server/createProjectEds.ts": {
+                    "verdict": "same-policy",
+                    "reason": "Not a second door: the Edge Delivery half of the one above, split out of createProjectTool.ts (AI-95, 2026-12-10). Reached only through `runProjectCreation`, with the same `runCreation` and `creationConfig`."
                 }
             }
         },

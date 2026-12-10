@@ -448,8 +448,8 @@ these to move the number, and stops when only they are left.
 - `eds/services/edsPipeline.ts` (976): confirmed; one entry looping a step table of
   private helpers tested only through it.
 - `core/utils/timeoutConfig.ts` (436): one registry of constants, about 100 code lines.
-  Its header promises "deprecated aliases" that do not exist; the sentence is stale
-  (fix in passing).
+  Its header promises "deprecated aliases" that do not exist; the sentence was stale
+  and was removed 2026-12-10.
 - `authentication/services/adobeWorkspaceCredentials.ts` (578): every credential
   operation on one workspace; already cut once from the entity fetcher.
 - `updates/services/componentUpdater.ts` (533): updating one component over private steps.
@@ -473,6 +473,13 @@ these to move the number, and stops when only they are left.
   five helpers; 25 raw lines over.
 - `core/ui/components/forms/FieldHelpButton.tsx` (360): 10 lines over.
 - `authentication/ui/components/AdobeEntityFields.tsx` (356): 6 lines over.
+- `projects-dashboard/services/edsExternalCleanup.ts` (426), 2026-12-10: **one job, left
+  whole.** What deleting a project removes online, in one fixed order: the DA.live site,
+  then the GitHub repository with AEM's copy of its code and its site record. Both steps
+  write one results list through one step reporter and share the options. About 315 code
+  lines; it grew from 286 with the 2026-12-07 fixes that remove the AEM site record on
+  delete. The one seam, the GitHub half with its sign-in prompt (~100 lines), would split
+  that one order across two files.
 - `core/ui/utils/WebviewClient.ts` (312 -> 286), 2026-10-09: **one job, not cut.** It is
   the webview end of the message channel: the handshake, the queue that holds messages
   until it completes, request/response matched by `isResponse` + `responseToId` with the
@@ -1083,3 +1090,4 @@ date and what happened; a failure becomes its own `fix` item.
 - 2026-10-10  merge: the god-file splits (EDS-8) into the integration branch, with the fix branch's behaviour carried into the split files (`d73fd4f90`)
 - 2026-11-21  Reconciled 2026-11-21: godFileCandidates still pins 17 (tests/sop/architecture-rules.exemptions.json); last splits 2026-10-09/10. Left: split the 17 or give each a dated one-job verdict until it reads 0.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-10. Where it stopped is the 2026-11-21 reconcile line above.
+- 2026-12-10  docs(backlog): EDS-8 judges edsExternalCleanup one job, left whole (`c0f37aab1`)
