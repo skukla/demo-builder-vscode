@@ -39,3 +39,5 @@ must stay importable from where they are or move with their importers updated.
 
 - 2026-12-07  docs(backlog): file the Bodea home page title and the create_project size items (`14fbc9960`)
 - 2026-12-10  refactor(ai): split create_project's tool file by job (`01eb8aecc`)
+- 2026-12-10  docs(handoff): the loop report counts its commits right (`d9b151af0`)
+- 2026-12-10  docs(backlog): close the 2026-12-10 loop (`530d4c2da`)

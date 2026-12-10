@@ -4,7 +4,8 @@ kind: fix
 area: platform
 needs: []
 value: high
-status: active
+status: built
+rechecked: 2026-12-10 pass (look at f1603a7, bae0b19, f6199c5, 3ba2303, f477ce0, 6337dc6, 601e3c1 already in v1.0.0-beta.154; evaluation-mode/battery/sweep.sh)
 ---
 
 # Four periodic checks have no recorded run since at least October
@@ -51,3 +52,5 @@ transcript kept is from 2026-10-10, so "none" means none since then, not never:
 - 2026-12-04  The checks find their own settings: data-installer:drift reads the VS Code setting, eds:drift takes the storefront published last and the gh token (only the DA.live token is typed in). test-strategy-scan is one census again (its other two parts were dead) and it and the mutation re-measure are periodic steps that write their own date. Still to run: eds-drift (DA.live sign-in) and one night of the mutation re-measure.
 - 2026-12-04  The battery ran on 2026-12-04: 115 of 116 prompts reached for the right tool, and the other read the storefront's own source, which its note accepts. It left its test prompt in the owner's prompt library (one list for every project since AI-85); the harness now deletes it by id at the end, seen live. Left: eds-drift (needs a DA.live sign-in) and one night of the mutation re-measure.
 - 2026-12-08  chore(mutation): record the rest of the 6 December stale re-measure (`601e3c16f`)
+- 2026-12-10  2026-12-10 Closed: every periodic check carries a last: date written by its own run, all within the 30-day budget (.pipeline.yaml: sweep, data-installer-drift, battery, test-strategy-scan 2026-12-04; eds-drift and mutation-re-measure 2026-12-05 in 569cdf72b; test-divergence-scan 2026-11-21). The two left open on 2026-12-04 ran the next day.
+- 2026-12-10  docs(backlog): close PL-107, every periodic check has a dated run (`063473138`)

@@ -92,6 +92,57 @@ describe('extractReferencedPaths', () => {
         expect(extractReferencedPaths('<div>My account</div><div></div>', base)).toStrictEqual([]);
     });
 
+    describe('a targeted-block names its fragment in a plain cell (EDS-128)', () => {
+        // Read 2026-12-10 from the Bodea source home page
+        // (main--bodea-source--skukla.aem.live/index.plain.html): the label is "Fragments".
+        const bodeaRow = (path: string) =>
+            '<div class="targeted-block">\n    <div>\n      <div>Customer Groups</div>\n' +
+            '      <div>0</div>\n    </div>\n    <div>\n      <div>Type</div>\n' +
+            '      <div>homepage-hero</div>\n    </div>\n    <div>\n      <div>Fragments</div>\n' +
+            `      <div>${path}</div>\n    </div>\n  </div>`;
+
+        it('follows the path in a "Fragments" row', () => {
+            expect(extractReferencedPaths(bodeaRow('/fragments/hero-5'), base)).toEqual(['/fragments/hero-5']);
+        });
+
+        it('follows a "Fragment" row too, the label the B2B template example uses', () => {
+            const html =
+                '<div class="targeted-block"><div><div>Customer Groups</div><div>1</div></div>' +
+                '<div><div>Fragment</div><div>/fragments/member-offer</div></div></div>';
+            expect(extractReferencedPaths(html, base)).toEqual(['/fragments/member-offer']);
+        });
+
+        it('follows each block on the page (the Bodea home page has two)', () => {
+            const html =
+                bodeaRow('/fragments/enterprise-platform-hero') + bodeaRow('/fragments/hero-5');
+            expect(extractReferencedPaths(html, base).sort()).toEqual([
+                '/fragments/enterprise-platform-hero',
+                '/fragments/hero-5',
+            ]);
+        });
+
+        it('follows several paths authored one per line (constructed: .plain.html wraps each in <p>)', () => {
+            const html =
+                '<div class="targeted-block"><div><div>Fragments</div>' +
+                '<div><p>/fragments/hero-5</p><p>/fragments/hero-6</p></div></div></div>';
+            expect(extractReferencedPaths(html, base).sort()).toEqual(['/fragments/hero-5', '/fragments/hero-6']);
+        });
+
+        it('reads past a styled element in an earlier row (constructed)', () => {
+            const html =
+                '<div class="targeted-block"><div><div>Type</div><div><span class="icon"></span>hero</div></div>' +
+                '<div><div>Fragments</div><div>/fragments/hero-5</div></div></div>';
+            expect(extractReferencedPaths(html, base)).toEqual(['/fragments/hero-5']);
+        });
+
+        it('reads no other row of the block, and no "Fragments" row outside one', () => {
+            const html =
+                '<div class="targeted-block"><div><div>Type</div><div>/not/a/fragment</div></div></div>' +
+                '<div class="promo-block"><div><div>Fragments</div><div>/fragments/elsewhere</div></div></div>';
+            expect(extractReferencedPaths(html, base)).toStrictEqual([]);
+        });
+    });
+
     it('returns an empty array when there are no links', () => {
         expect(extractReferencedPaths('<body><main>no links</main></body>', base)).toStrictEqual([]);
     });
