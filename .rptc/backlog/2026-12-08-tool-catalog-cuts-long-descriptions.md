@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: backlog
+status: built
 rechecked: 2026-12-09 pass (look at a691c75 already in v1.0.0-beta.154)
 ---
 
@@ -29,3 +29,4 @@ mid-sentence.
 ## Shipped so far
 
 - 2026-12-08  feat(ai): read a page's saved versions in DA.live (`a691c758f`)
+- 2026-12-09  fix(docs): the tool catalog keeps each description whole (`416bd038b`)

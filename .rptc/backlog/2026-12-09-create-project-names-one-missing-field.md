@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: low
-status: backlog
+status: built
 rechecked: 2026-12-09 pass
 ---
 
@@ -22,3 +22,8 @@ Fix: validate everything the package and stack need before refusing, and answer 
 Edge Delivery + ACCS stack needs.
 
 Filed 2026-12-09.
+
+## Shipped so far
+
+- 2026-12-09  fix(updates): an ERP and integration update keeps the ERP's own reason (`80dfa02ef`)
+- 2026-12-09  fix(ai): create_project names every missing input in one refusal (`cd0c37ce4`)

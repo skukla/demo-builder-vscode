@@ -33,3 +33,7 @@ with a delete that exits 1.
 
 - 2026-12-09  Re-checked 2026-12-08: still true. Only commit naming it (265bbd09b, in v1.0.0-beta.154) files it. teardownRemote still ignores the mesh delete's exit code and undeployAndCheck returns undefined for a mesh, so removal drops the record either way. Cited files and functions exist; nothing it waits on. CLI wording read from aio-cli-plugin-api-mesh 5.7.3 delete.js: 'Unable to delete mesh. No mesh found for Org(...)', exit non-zero.
 - 2026-12-09  2026-12-09: a third review was refused by the pipeline's round limit ([review-limit rounds] This change has had 2 reviews; 2 is the limit). Only the owner can lift it, with the question: May fix/ab-99-mesh-delete-failure have another review? The change stays uncommitted in its worktree, full checks passed.
+- 2026-12-09  chore(backlog): mark the 9 December fixes built, and the two released ERP fixes shipped (`5d883a95b`)
+- 2026-12-09  docs(plans): beta.155 tests for the four fixes merged on 9 December (`f093a3566`)
+- 2026-12-09  docs(backlog): re-check logs for the six bugs, and three stalled items back to backlog (`236fc7ccb`)
+- 2026-12-09  fix(mesh): removing a mesh stops when the mesh delete fails (`eee027907`)

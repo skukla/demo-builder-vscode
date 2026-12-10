@@ -46,3 +46,10 @@ edits are never overwritten).
 - The Updates window's result rows (every row kind that can carry the local-copy outcome).
 - The agent surface: the update tools say the same thing in words, and the agent can do
   what the button does (with confirmation).
+
+## Shipped so far
+
+- 2026-12-09  docs(plans): beta.155 tests for EDS-129 and EDS-130; both built (`51cd14d2f`)
+- 2026-12-09  Merge branch 'fix/eds-130-local-copy-note' into develop (`a02e89078`)
+- 2026-12-09  fix(updates): an update that reached GitHub stays green; the local copy gets a quiet note (`899ae14b8`)
+- 2026-12-09  docs(backlog): EDS-130 update local-copy outcome as a quiet note (`1e7a308a5`)

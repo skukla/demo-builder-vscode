@@ -26,3 +26,4 @@ shows. If it is auto, the fix is `ask: ' --permission-mode default'`, with its t
 ## Shipped so far
 
 - 2026-12-09  Re-checked 2026-12-08: still true. No fix commit (132905e87 only names it). chatLaunch.ts still maps ask to no flag. Anthropic's permission-modes page now says a terminal session with no flag and no defaultMode starts in auto from v2.1.283 (another paragraph says v2.1.228); this machine runs 2.1.339. Separately, any user whose own Claude settings set defaultMode (this machine's does: auto) also gets that mode, since no flag overrides it. The live launch the item asked for was not run (no interactive terminal in this session); the docs plus the settings case are enough to fix: ask passes --permission-mode default, which the page lists as Manual mode.
+- 2026-12-09  chore(backlog): mark the 9 December fixes built, and the two released ERP fixes shipped (`5d883a95b`)
