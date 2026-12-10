@@ -4,7 +4,7 @@ kind: fix
 area: eds
 needs: []
 value: low
-status: backlog
+status: built
 rechecked: 2026-12-10 pass
 ---
 
@@ -41,3 +41,4 @@ both labels either way.
 ## Shipped so far
 
 - 2026-12-08  docs(backlog): EDS-126 and AB-96 done, file EDS-128 (`e16669a6f`)
+- 2026-12-10  fix(eds): a storefront copy follows the fragments a targeted block names (`305b21679`)

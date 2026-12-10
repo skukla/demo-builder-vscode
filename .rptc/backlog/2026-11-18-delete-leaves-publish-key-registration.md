@@ -45,3 +45,7 @@ this repository). If it has, call it from `tearDownStorefront` beside `deleteAdm
 treat "not registered" as done. If it has none, say so in the ledger row's reason and decide with
 the owner whether the action needs one. Either way, move the ledger row's `projectDelete` from
 `exemption` to `removes` and lower `exemptionCeiling`.
+
+## Shipped so far
+
+- 2026-12-10  docs(eds): the publish-key action has no way to remove a key (`d19ef4e0f`)
