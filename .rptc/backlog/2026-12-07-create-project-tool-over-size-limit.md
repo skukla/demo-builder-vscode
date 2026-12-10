@@ -4,7 +4,7 @@ kind: chore
 area: ai
 needs: []
 value: med
-status: backlog
+status: built
 rechecked: 2026-12-10 pass (look at 14fbc99 already in v1.0.0-beta.154)
 ---
 
@@ -38,3 +38,4 @@ must stay importable from where they are or move with their importers updated.
 ## Shipped so far
 
 - 2026-12-07  docs(backlog): file the Bodea home page title and the create_project size items (`14fbc9960`)
+- 2026-12-10  refactor(ai): split create_project's tool file by job (`01eb8aecc`)

@@ -91,3 +91,4 @@ and the ERP calls already count). Release test 19.6 repeats the failing order.
 - 2026-12-09  docs(plans): DI-41 and DI-42 re-tested live on the new build; DI-43 filed (`b9a83871a`)
 - 2026-12-09  docs(backlog): note where DI-41 was built (`2502f7911`)
 - 2026-12-09  docs(plans): beta.155 datapack tests run through the tools; DI-41 and DI-42 filed (`f3262463d`)
+- 2026-12-10  docs(backlog): finished items tell their leftovers as history (`7de10f22f`)

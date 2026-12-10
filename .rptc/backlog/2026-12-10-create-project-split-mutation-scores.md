@@ -27,3 +27,7 @@ pivot "Mutation work paused; back to bugs and the beta.154 cut"). Do it when tha
    a piece with no named suite makes the focus run fall back to the import graph).
 2. `node scripts/focusModule.mjs` over the four files, `npm run test:mutation:focus`, then read
    the survivors before writing rows with `checkMutationBaseline.mjs --write`.
+
+## Shipped so far
+
+- 2026-12-10  refactor(ai): split create_project's tool file by job (`01eb8aecc`)
