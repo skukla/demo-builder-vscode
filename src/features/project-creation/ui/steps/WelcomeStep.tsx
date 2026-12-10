@@ -4,7 +4,7 @@ import { AddDemoModal } from '../components/add-demo/AddDemoModal';
 import { EditDemoPackageModal } from '../components/add-demo/EditDemoPackageModal';
 import { BrandGallery } from '../components/BrandGallery';
 import { ImportedDemoGallery } from '../components/ImportedDemoGallery';
-import { projectNameDescription } from './editLocks';
+import { projectNameDescription, projectNameError } from './editLocks';
 import { buildEdsConfigFromStorefront } from './edsConfigFromStorefront';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { useSelectableDefault } from '@/core/ui/hooks/useSelectableDefault';
@@ -287,11 +287,7 @@ export function WelcomeStep({
                     updateState({ projectTitle: value, projectName: normalizeProjectName(value) })
                 }
                 validationState={getProjectNameValidationState(state.projectName)}
-                errorMessage={
-                    state.projectName !== undefined
-                        ? validateProjectName(state.projectName)
-                        : undefined
-                }
+                errorMessage={projectNameError(state, validateProjectName)}
                 // Say where it lands, rather than making them type it. The folder
                 // is browsable on disk, so it is worth showing -- silently
                 // deriving a name the user then cannot find is its own bug.

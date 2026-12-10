@@ -20,6 +20,8 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
 
+import { readDescription } from './lib/toolDescription.mjs';
+
 const ROOT = process.cwd();
 const OUT = 'docs/systems/mcp-tools.md';
 
@@ -82,18 +84,15 @@ function collect() {
         for (const [i, { name, at, kind }] of seen.entries()) {
             if (tools.has(name)) continue;
             const window = windowFor(src, at, seen[i + 1]?.at);
-            const desc =
-                window.match(/description:\s*\n?\s*'([^']{5,200})/) ??
-                window.match(/description:\s*\n?\s*"([^"]{5,200})/) ??
-                window.match(/description:\s*\n?\s*`([^`]{5,200})/) ??
-                window.match(/title:\s*'([^']{5,120})'/);
+            // The whole description, every joined piece of it (AI-96); else the title.
+            const description = readDescription(window) || (window.match(/title:\s*'([^']{5,120})'/)?.[1] ?? '');
             tools.set(name, {
                 name,
                 file,
                 kind,
                 readOnly: /readOnly:\s*true/.test(window),
                 confirm: /confirm:\s*true/.test(window),
-                description: desc ? desc[1] : '',
+                description,
             });
         }
     }

@@ -64,3 +64,8 @@ told only afterwards, and Clear Demo Data is the only way out.
 ## Shipped so far
 
 - 2026-12-09  Owner 2026-12-09 chose option B: a reinstall of a save no longer marks the SC's saved additions as 'store had it before'; they stay the SC's additions, and uninstall asks about them when they keep part of the datapack in the store (DI-40 question). Also fix the 'Left N' line to count only items that still exist.
+- 2026-12-09  docs(plans): DI-43 re-tested live on the new build (`f0d53323a`)
+- 2026-12-09  fix(data-installer): keep what the store had on older and Create-made records (DI-43) (`5570ae9a1`)
+- 2026-12-09  fix(data-installer): uninstall asks about what a save took in (DI-43) (`5375afd5d`)
+- 2026-12-09  docs(backlog): DI-43 owner decision (saved additions stay the SC's, uninstall asks) (`d6ff8d09a`)
+- 2026-12-09  docs(plans): DI-41 and DI-42 re-tested live on the new build; DI-43 filed (`b9a83871a`)

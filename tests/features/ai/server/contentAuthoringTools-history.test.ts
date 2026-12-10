@@ -74,10 +74,7 @@ describe('read_page_history', () => {
             status: 200,
             versions: Array.from({ length: 70 }, (_, i) => entry(i)),
         });
-        const res = (await register().call('read_page_history', { path: '/' })) as {
-            total: number;
-            versions: unknown[];
-        };
+        const res = await register().call('read_page_history', { path: '/' });
         expect(res.total).toBe(70);
         expect(res.versions).toHaveLength(50);
     });

@@ -9,6 +9,7 @@
 import { plain } from '@/core/utils/plainText';
 import { erpDowntimeSentence, erpRefusal } from '@/features/app-builder/services/erpDowntime';
 import type { ImsCallAnswer } from '@/features/app-builder/services/erpIntegrationClient';
+import { toText } from '../../../helpers/toText';
 
 /** An end at :17 past, so a minute before it is the same day in every zone. */
 const UNTIL = '2026-10-02T15:17:00.000Z';
@@ -28,7 +29,7 @@ function clockAt(msBeforeEnd: number): void {
 afterEach(() => jest.useRealTimers());
 
 function answer(status: number, body: Record<string, unknown>): ImsCallAnswer {
-    return { ok: false, status, body, detail: String(body.errorMessage ?? '') };
+    return { ok: false, status, body, detail: toText(body.errorMessage ?? '') };
 }
 
 const DOWN = answer(503, {

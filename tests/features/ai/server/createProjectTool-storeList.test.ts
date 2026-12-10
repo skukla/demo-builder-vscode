@@ -40,10 +40,9 @@ beforeEach(() => {
 
 describe('create_project — the store list config.json names its store from', () => {
     it('asks for the list with the endpoint and organization, and records it', async () => {
-        (getAdobeTarget as jest.Mock).mockReturnValueOnce({
-            orgId: 'org-session',
-            orgName: 'Demo Org',
-        });
+        const session = { orgId: 'org-session', orgName: 'Demo Org' };
+        // Read twice: by the tool's check for missing inputs (AI-97), then by the creation.
+        (getAdobeTarget as jest.Mock).mockReturnValueOnce(session).mockReturnValueOnce(session);
 
         await toolServer().call(ACCS);
 

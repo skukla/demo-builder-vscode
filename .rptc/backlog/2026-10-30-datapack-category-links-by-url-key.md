@@ -90,3 +90,4 @@ to confirm which category was meant.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-31. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-09  Re-checked 2026-12-09: still true. Not in v1.0.0-beta.154 (only part 3, dcf3b85a1, shipped). packForm.ts still strips url_path as derived and links still go by categoryUrlKey. Waited on beta.154, which is out, so the owner's agreed design is built now.
 - 2026-12-09  Fixed on branch fix/di-9-category-url-path (eab8ab19d), pushed, not merged. Two reviews filed; full checks passed. Owed: the live cycle (install, reinstall that sends nothing, uninstall) on the test store, a cloud write left to the owner.
+- 2026-12-09  chore(backlog): mark the 9 December fixes built, and the two released ERP fixes shipped (`5d883a95b`)

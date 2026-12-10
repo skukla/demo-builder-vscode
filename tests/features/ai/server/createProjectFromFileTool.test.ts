@@ -284,7 +284,7 @@ describe('create_project_from_file — an Edge Delivery file', () => {
     it("asks for the receiver's own repository and site, and creates nothing without them", async () => {
         const res = await create({});
 
-        expect(res.error).toMatch(/repoName, daLiveOrg, and daLiveSite/);
+        expect(res.missing).toEqual(['repoName', 'daLiveOrg', 'daLiveSite']);
         expect(storefrontSetup).not.toHaveBeenCalled();
     });
 

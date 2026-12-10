@@ -122,7 +122,7 @@ describe('deployAppComponent — refresh-and-retry', () => {
         });
 
         expect(consent).toHaveBeenCalledTimes(1);
-        const commands = cm.execute.mock.calls.map((c) => c[0] as string);
+        const commands = cm.execute.mock.calls.map((c) => c[0]);
         expect(commands.filter((c) => c.startsWith('npm install -g @adobe/aio-cli'))).toHaveLength(
             1
         );
@@ -172,7 +172,7 @@ describe('deployAppComponent — refresh-and-retry', () => {
         expect(result.error).not.toContain('refreshCli');
         expect(result.agentDetail).toContain('Self-reference dependency');
         expect(result.agentDetail).toContain('refreshCli: true');
-        const commands = cm.execute.mock.calls.map((c) => c[0] as string);
+        const commands = cm.execute.mock.calls.map((c) => c[0]);
         expect(commands.some((c) => c.startsWith('npm install -g'))).toBe(false);
     });
 

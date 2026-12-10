@@ -38,11 +38,44 @@ export const PROJECT_CONFIGURATION_LINK = 'project configuration';
  * The line under the project name: the folder it makes, or in Edit moves to. Edit
  * renames with the same rename Configure uses, after the Edit (owner, 2026-10-17).
  *
+ * When the typed name starts with a number, the folder leaves it out (names start with a
+ * letter, `normalizeIdentifierName`), and the line says so (PL-100).
+ *
  * @param state - wizard state
  * @returns the description, or undefined before a name is typed
  */
-export function projectNameDescription(state: Pick<WizardState, 'projectName'>): string | undefined {
-    return state.projectName ? `Folder: ${state.projectName}` : undefined;
+export function projectNameDescription(
+    state: Pick<WizardState, 'projectName' | 'projectTitle'>,
+): string | undefined {
+    if (!state.projectName) return undefined;
+    const folder = `Folder: ${state.projectName}`;
+    const leftOut = leftOutSentence(state.projectTitle);
+    return leftOut ? `${folder}. ${leftOut}` : folder;
+}
+
+/**
+ * The project name field's error. A name of only numbers leaves no folder name at all,
+ * and says why rather than "Project name is required" (PL-100).
+ *
+ * @param state - wizard state
+ * @param validate - the folder-name check for a non-empty slug
+ * @returns the error, or undefined when the name is fine or untouched
+ */
+export function projectNameError(
+    state: Pick<WizardState, 'projectName' | 'projectTitle'>,
+    validate: (name: string) => string | undefined,
+): string | undefined {
+    if (state.projectName === undefined) return undefined;
+    if (state.projectName === '') return leftOutSentence(state.projectTitle) ?? validate('');
+    return validate(state.projectName);
+}
+
+/** The sentence naming the leading number the folder drops, when there is one. */
+function leftOutSentence(title: string | undefined): string | undefined {
+    const lead = /^[^A-Za-z]*/.exec(title ?? '')?.[0] ?? '';
+    // From its first digit to its last, as typed: "1028-2 Scratch" left out "1028-2".
+    const leftOut = /\d(?:.*\d)?/.exec(lead)?.[0];
+    return leftOut ? `Names start with a letter, so ${leftOut} was left out.` : undefined;
 }
 
 /**

@@ -31,6 +31,12 @@ import { z } from 'zod';
 import { getAdobeTarget, runWithAdobeTarget } from './adobeTargetStore';
 import { isOrgMismatchError, orgMismatchResult } from './adobeTools';
 import { untilAgentHearsBack } from './continueProjectCreationTool';
+import {
+    hasEdsInputs,
+    missingCreateInputs,
+    missingInputsRefusal,
+    missingStackInputs,
+} from './createProjectInputs';
 import { resolvePackage } from './createProjectPackage';
 import { storeListForCreation } from './creationStoreList';
 import { asText, notCreated } from './mcpToolResult';
@@ -601,14 +607,9 @@ async function createEds(
     storefront: Storefront,
     packages: DemoPackage[],
 ) {
-    if (!args.repoName || !args.daLiveOrg || !args.daLiveSite) {
-        return notCreated({ error: 'EDS projects require repoName, daLiveOrg, and daLiveSite.' });
-    }
-    if (args.stackId.endsWith('-accs') && !args.accsEndpoint) {
-        return notCreated({
-            error: 'EDS + ACCS projects require accsEndpoint (the Adobe Commerce Cloud GraphQL endpoint).',
-        });
-    }
+    // The endpoint is resolved by now: an added demo's own has been read (resolveAndCreate).
+    const missing = missingStackInputs(args.stackId, args, false);
+    if (missing.length > 0 || !hasEdsInputs(args)) return notCreated(missingInputsRefusal(missing));
 
     // Adobe is required only when this package + stack actually deploys a mesh —
     // the same question `createHeadless` asks. Unconditionally, this refused EVERY
@@ -955,6 +956,16 @@ async function resolveAndCreate(
         : createHeadless(ctx, args, pkg, packages);
 }
 
+/**
+ * Signed in with no organization chosen this session: the one case the creation refuses for the
+ * organization itself (`requireAdobeOrg`). Signed out, it asks for the sign-in first, which
+ * select_org would ask for too.
+ */
+async function orgToChoose(ctx: HandlerContext): Promise<boolean> {
+    if (getAdobeTarget()?.orgId) return false;
+    return (await ctx.authManager?.isAuthenticated()) === true;
+}
+
 /** An optional text input as the creation takes it: absent or empty is none. */
 function textOrNone(value: unknown): string | undefined {
     return value ? String(value) : undefined;
@@ -1014,7 +1025,11 @@ export function registerCreateProjectTool(
                     .describe(
                         "A colleague's demo: a GitHub link or its site address. Added to your list first, then built on. Omit when passing package.",
                     ),
-                stack: z.string().describe('Architecture stack id (from list_stacks)'),
+                stack: z
+                    .string()
+                    .describe(
+                        'Architecture stack id (from list_stacks). An eds- stack also needs repoName, daLiveOrg and daLiveSite; an eds-...-accs stack also accsEndpoint; any ...-accs stack an Adobe organization (select_org first).',
+                    ),
                 repoName: z
                     .string()
                     .optional()
@@ -1072,11 +1087,8 @@ export function registerCreateProjectTool(
             const link = args?.link ? String(args.link) : undefined;
             const pkgId = String(args?.package ?? '');
             const stackId = String(args?.stack ?? '');
-            if (!projectName || (!pkgId && !link) || !stackId) {
-                return notCreated({
-                    error: 'projectName, package (or link), and stack are all required.',
-                });
-            }
+            const missing = await missingCreateInputs(args, () => orgToChoose(ctxFactory()));
+            if (missing.length > 0) return notCreated(missingInputsRefusal(missing));
             const scope = parseStoreScope(stackId, args?.storeScope);
             if ('error' in scope) return notCreated(scope);
             const datapack = datapackChoice(args?.datapack, args?.adoptExisting, args?.resetExisting);

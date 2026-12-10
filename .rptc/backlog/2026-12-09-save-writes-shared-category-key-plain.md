@@ -67,3 +67,6 @@ Release test 19.5 repeats 19.2 on a build that holds DI-9.
 ## Shipped so far
 
 - 2026-12-09  Built on fix/di-42-save-shared-category-key (5adb26baf), pushed, not merged. Live failure was a build without DI-9; export-over-base-pack path fixed.
+- 2026-12-09  docs(plans): DI-41 and DI-42 re-tested live on the new build; DI-43 filed (`b9a83871a`)
+- 2026-12-09  docs(backlog): note where DI-42 was built (`122302968`)
+- 2026-12-09  docs(plans): beta.155 datapack tests run through the tools; DI-41 and DI-42 filed (`f3262463d`)

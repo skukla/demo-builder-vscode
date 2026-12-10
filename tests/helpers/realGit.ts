@@ -56,7 +56,7 @@ export function childProcessWithGitEnv(home: () => string): typeof import('child
             ([key]) => !key.startsWith('GIT_'),
         );
         const env = { ...Object.fromEntries(callerEnv), ...gitEnv(home()) };
-        const options = { ...(given as object), env, encoding: 'utf8' as const };
+        const options = { ...(given), env, encoding: 'utf8' as const };
         return actual.execFile(file, args, options, (error, stdout, stderr) =>
             callback?.(error, String(stdout), String(stderr)),
         );

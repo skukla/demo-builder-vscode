@@ -32,7 +32,9 @@ beforeEach(() => {
 
 describe('create_project on ACCS, deploying nothing', () => {
     it("records the session's Adobe organization, and no project or workspace", async () => {
-        (getAdobeTarget as jest.Mock).mockReturnValueOnce({ orgId: 'org-session', orgCode: 'C1@AdobeOrg', orgName: 'Demo Org' });
+        const session = { orgId: 'org-session', orgCode: 'C1@AdobeOrg', orgName: 'Demo Org' };
+        // Read twice: by the tool's check for missing inputs (AI-97), then by the creation.
+        (getAdobeTarget as jest.Mock).mockReturnValueOnce(session).mockReturnValueOnce(session);
 
         await toolServer().call(ACCS);
 

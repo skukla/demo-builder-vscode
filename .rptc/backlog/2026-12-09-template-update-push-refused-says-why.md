@@ -53,3 +53,7 @@ again.
 ## Shipped so far
 
 - 2026-12-09  Built on fix/eds-129-push-refused-says-why (not merged): every template update asks GitHub (checkRepositoryAccess) before cloning; no write access stops it naming the signed-in account, the repository and the two ways out; an organization's own rule stops it with that organization's explanation; a push refused with git's 'Permission to ... denied to ...' says the same words on the Updates screen, in apply_updates and in the Fix with AI finish. Three Opus reviews, findings fixed.
+- 2026-12-09  docs(plans): beta.155 tests for EDS-129 and EDS-130; both built (`51cd14d2f`)
+- 2026-12-09  Merge branch 'fix/eds-129-push-refused-says-why' into develop (`2a6c8b152`)
+- 2026-12-09  fix(updates): a template update says who GitHub refused, and checks first (`ecfc3fb30`)
+- 2026-12-09  docs(backlog): file EDS-129 (template update says who GitHub refused) (`f99d7da1b`)

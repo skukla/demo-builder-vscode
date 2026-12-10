@@ -45,3 +45,12 @@ AI_CONTEXT_VERSION).
 
 Builds on EDS-130 (the local-copy refresh and its replace button), so it starts after
 that branch lands.
+
+## Shipped so far
+
+- 2026-12-09  docs(plans): beta.155 tests for EDS-131; EDS-131 built (`f2b135d87`)
+- 2026-12-09  Merge branch 'fix/eds-131-agent-push-repairs-local-copy' into develop (`e28d04c31`)
+- 2026-12-09  test(eds): real-git suites keep the pre-push GIT_DIR out of production git calls (`d1704e03c`)
+- 2026-12-09  fix(eds): agent pushes bring the local copy up to GitHub and put back undone fixes (`fcf57e622`)
+- 2026-12-09  docs(backlog): EDS-131 agent push brings the local copy up to GitHub first (`447a346c3`)
+- 2026-12-09  docs(backlog): file EDS-131 (an agent's push repairs the local copy first) (`90200a3c0`)
