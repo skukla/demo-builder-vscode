@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: high
-status: active
+status: built
 rechecked: 2026-12-10 pass
 ---
 
