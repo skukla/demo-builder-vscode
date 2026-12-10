@@ -58,5 +58,5 @@ nothing in the new files. Commit `01eb8aecc`.
 
 ## Your decisions
 
-1. **Merge `loop/2026-12-10-backlog` into develop?** Five commits: the split, two record tidies,
-   the EDS-8 verdict and the comment fix. Recommended: yes.
+1. **Merge `loop/2026-12-10-backlog` into develop?** Six commits: the split, two record tidies,
+   the EDS-8 verdict, the comment fix and the loop close. Recommended: yes.
