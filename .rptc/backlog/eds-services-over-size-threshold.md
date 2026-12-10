@@ -1092,3 +1092,4 @@ date and what happened; a failure becomes its own `fix` item.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-10-10. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-10  docs(backlog): EDS-8 judges edsExternalCleanup one job, left whole (`c0f37aab1`)
 - 2026-12-10  docs(core): the timeouts file no longer promises aliases it lacks (`af830299c`)
+- 2026-12-10  2026-12-10 loop: PrerequisitesManager.ts 494 -> 218, check engine moved to prerequisiteChecker.ts (301), checkAllPrerequisites deleted; componentRequirements kept for PR-1 D5. godFileCandidates 16 -> 15, godFileCoupled 2 -> 1. Commit 5e55ff3f7. No live check needed (prerequisite checks run on every wizard open; covered by suites).
