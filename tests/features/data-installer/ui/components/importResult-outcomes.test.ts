@@ -335,6 +335,14 @@ describe('a removal', () => {
             tookMs: 4000,
         });
     });
+
+    // PL-106: uninstalling again tries what is left, so Retry is offered; twice in vain is enough.
+    it(`offers Fix with AI once Retry has been pressed ${RETRIES_BEFORE_FIX} times`, () => {
+        const record = jobRecord({ outcome: 'partial', operation: 'reset' });
+
+        expect(resolveResult('reset', { ...recordOnlySources(record), retries: RETRIES_BEFORE_FIX })?.action).toBe('fix');
+        expect(resolveResult('reset', { ...recordOnlySources(record), retries: RETRIES_BEFORE_FIX - 1 })?.action).toBe('retry');
+    });
 });
 
 describe('a job with no rows to end on', () => {

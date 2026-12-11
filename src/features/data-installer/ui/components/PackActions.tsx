@@ -50,7 +50,7 @@ import { StageWait, type WaitLines } from '@/core/ui/components/feedback/StageWa
 import { ConfirmActionDialog } from '@/core/ui/components/ui/ConfirmActionDialog';
 import { type FlyoutActionRow, FlyoutActionList } from '@/core/ui/components/ui/FlyoutActionList';
 import { ResultDialog } from '@/core/ui/components/ui/ResultDialog';
-import { failedButtonLabel } from '@/core/utils/fixWithAi';
+import { FIX_WITH_AI, failedButtonLabel } from '@/core/utils/fixWithAi';
 import { plain, plainLine } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { DatapackId } from '@/types/datapack';
@@ -274,16 +274,16 @@ function PackActionNotes({ children }: { children: React.ReactNode }): React.JSX
 }
 
 /**
- * The first row: Install, Switch to, Install Newer Version or Restore; on a failed install, Retry,
- * then Fix with AI once retries have not helped.
+ * The first row: Install, Switch to, Install Newer Version or Restore; on a failed install, Retry
+ * while installing again can help, then Fix with AI (at once when it cannot, PL-106).
  */
 function mainRow(
     detail: DatapackDetail,
     held: { restores: boolean; updates: boolean; switches: boolean; failed?: HeldFailure },
 ): FlyoutActionRow {
     if (held.failed) {
-        const label = failedButtonLabel(held.failed.retries);
-        return label === 'Retry' ? { key: 'retry', label, icon: 'reset' } : { key: 'fix-with-ai', label, icon: 'ai' };
+        const label = failedButtonLabel(held.failed.retries, held.failed.retryable);
+        return label === FIX_WITH_AI ? { key: 'fix-with-ai', label, icon: 'ai' } : { key: 'retry', label, icon: 'reset' };
     }
     const label = mainButtonLabel(detail, held.restores, held.switches, held.updates);
     return { key: 'main', label, icon: held.restores && !held.updates ? 'reset' : 'install' };

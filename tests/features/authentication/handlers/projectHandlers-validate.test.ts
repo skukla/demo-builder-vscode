@@ -103,6 +103,7 @@ describe('projectHandlers - Validation', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith('get-projects', {
                 error: expect.any(String),
                 code: 'TIMEOUT', // Typed error includes error code
+                retryable: true,
             });
         });
 

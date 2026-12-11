@@ -486,6 +486,13 @@ describe('Undo Last Save', () => {
         expect(props.onImport).not.toHaveBeenCalled();
     });
 
+    it('takes Retry’s place at once when installing again cannot help (PL-106)', () => {
+        renderFailed({ ...FAILED, retries: 0, retryable: false });
+
+        expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Fix with AI' })).toBeInTheDocument();
+    });
+
     it('CONTROL: Cancel sends nothing', async () => {
         renderSaves();
 

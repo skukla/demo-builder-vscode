@@ -34,6 +34,7 @@ import { handleListOrgConsoleApis } from './consoleApiHandlers';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { plain } from '@/core/utils/plainText';
+import { handleFixOperationWithAi } from '@/core/vscode/operationFixWithAi';
 import { handleAuthenticate, handleCheckAuth } from '@/features/authentication/handlers/authenticationHandlers';
 import { handleDeleteAdobeProject } from '@/features/authentication/handlers/deleteAdobeProjectHandler';
 import { handleForcedOrgSwitch } from '@/features/authentication/handlers/orgSwitchHandler';
@@ -167,4 +168,9 @@ export const addIntegrationFlowHandlers = defineHandlers({
     // should never fire — but "should never fire" is precisely the assumption that
     // produces a silent hang, and registering it costs nothing.
     'ensure-mesh-api-subscribed': meshHandlers['ensure-mesh-api-subscribed'],
+
+    // A failed read here (a picker, the API list, a new project's setup) offers Fix with AI once a
+    // retry cannot help (PL-106). The wizard gets it through its spread of this map, as do its own
+    // failure screens (storefront setup, sign-in, the datapacks step).
+    fixOperationWithAi: handleFixOperationWithAi,
 });

@@ -60,7 +60,7 @@ import { installedPackProps } from '../installedPackProps';
 import { FullScreenLoading } from '@/core/ui/components/feedback/FullScreenLoading';
 import { FullScreenSurface } from '@/core/ui/components/layout/FullScreenSurface';
 import { SearchHeader } from '@/core/ui/components/navigation/SearchHeader';
-import type { PlainText } from '@/core/utils/plainText';
+import { plain, type PlainText } from '@/core/utils/plainText';
 import type { DatapackId } from '@/types/datapack';
 
 /** What `get-datapack-detail` hands back — metadata plus what is actually stored. */
@@ -73,7 +73,7 @@ interface DatapackDetailResponse {
     settingsLayer?: PackDetailLayer;
 }
 
-const DATAPACKS_UNAVAILABLE = "Datapacks Aren't Available";
+const DATAPACKS_UNAVAILABLE = plain("Datapacks Aren't Available");
 
 /**
  * The name the open pack's card shows, for the flyout's title while its detail loads. By version:

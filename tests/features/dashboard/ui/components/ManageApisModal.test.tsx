@@ -356,6 +356,35 @@ describe('ManageApisModal', () => {
 
             expect(getClient().request.mock.calls.length).toBeGreaterThan(callsBefore);
         });
+
+        // PL-106: Retry only while a retry can help; Fix with AI once it cannot.
+        it('offers Fix with AI in Retry\'s place when the read says a retry cannot help', async () => {
+            getClient().request.mockResolvedValue({ success: false, error: 'boom', retryable: false });
+            renderModal();
+            await flush();
+
+            expect(screen.queryByRole('button', { name: /^retry$/i })).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Fix with AI' }));
+
+            expect(getClient().postMessage).toHaveBeenCalledWith('fixOperationWithAi', {
+                failureTitle: "Couldn't Load Adobe APIs",
+                reason: 'boom',
+            });
+        });
+
+        it('offers Fix with AI once two retries have not helped', async () => {
+            getClient().request.mockResolvedValue({ success: false, error: 'boom' });
+            renderModal();
+            await flush();
+
+            fireEvent.click(screen.getByRole('button', { name: /^retry$/i }));
+            await flush();
+            fireEvent.click(screen.getByRole('button', { name: /^retry$/i }));
+            await flush();
+
+            expect(screen.queryByRole('button', { name: /^retry$/i })).not.toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Fix with AI' })).toBeInTheDocument();
+        });
     });
 
     // Signed-out is NOT a retryable error — Retry re-runs the same unauthenticated

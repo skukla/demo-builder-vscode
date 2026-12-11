@@ -20,13 +20,18 @@ import { GITHUB_SCOPES } from '../services/types';
 import { getGitHubServices } from './edsHelpers';
 import { createRepoFromSource } from './storefrontSetup/storefrontSetupPhase1';
 import { ServiceLocator } from '@/core/di/serviceLocator';
-import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
+import { agentDetailOf, knownCause, rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { showSuccessInStatusBar } from '@/core/vscode/statusBarSuccess';
 import { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
-import type { GitHubAuthStatusPayload, GitHubOAuthErrorPayload } from '@/types/webviewPayloads';
+import type {
+    GitHubAuthStatusPayload,
+    GitHubOAuthErrorPayload,
+    SelectionFailurePayload,
+} from '@/types/webviewPayloads';
 
 /**
  * A GitHub failure as an answer: a known failure in plain words (the GitHub translator), else what
@@ -40,10 +45,6 @@ function gitHubFailed(notDone: PlainText, error: unknown): HandlerResponse & { e
         ...companyManagedCode(error),
     };
 }
-
-// ==========================================================
-// Payload Types
-// ==========================================================
 
 /** `data` of a finished sign-in or switch: who is signed in now. */
 export interface GitHubSignedIn {
@@ -401,11 +402,11 @@ export async function handleGetGitHubRepos(
         context.logger.error('[EDS] Error fetching GitHub repos:', error as Error);
         await context.sendMessage('get-github-repos-error', {
             error: failed.error,
-        });
+            ...retryOf(rawWords(error)), // raw words, before they are made plain (PL-106)
+        } satisfies SelectionFailurePayload);
         return failed;
     }
 }
-
 
 // ==========================================================
 // GitHub Repository Creation Handler

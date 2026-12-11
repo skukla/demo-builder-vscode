@@ -29,3 +29,6 @@ fixed or accepted with a reason.
 
 - 2026-12-11  docs(map): Demo Builder's process map, checked by the pipeline (`59bf6522e`)
 - 2026-12-11  Owner 2026-12-11: yes to the map check blocking commits. Merged to develop (ee45e2bd4). The Dev Pipeline Coordinator is adding it in the pipeline's check_commands (branch feature/process-map-in-checks), so every repo that names a map gets it.
+- 2026-12-11  docs(map): the links the pipeline's fixed checker asks for (`e6f169638`)
+- 2026-12-11  docs(backlog): record the owner's answers on the loop f decisions (`9e0454559`)
+- 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)

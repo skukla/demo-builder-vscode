@@ -262,7 +262,7 @@ each item's own file; what has already landed against an item is in its
 | `AI-97` | fix | [create_project names one missing input at a time](2026-12-09-create-project-names-one-missing-field.md) | — | low | built |
 | `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
 | `AI-99` | fix | [A chat that auto-declines approval blocks every agent write](2026-12-10-chat-auto-decline-blocks-agent-writes.md) | — | high | built |
-| `AI-100` | fix | [AGENTS.md writes a backslash into web addresses](2026-12-11-agents-md-addresses-escaped.md) | — | med | backlog |
+| `AI-100` | fix | [AGENTS.md writes a backslash into web addresses](2026-12-11-agents-md-addresses-escaped.md) | — | med | built |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -600,7 +600,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (141)
+### platform  (143)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -718,7 +718,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-98` | chore | [Batch question table shell](2026-11-16-batch-question-table-shell.md) | — | low | shipped |
 | `PL-99` | chore | [Finished items still naming work](2026-11-16-finished-items-still-naming-work.md) | — | low | shipped |
 | `PL-100` | fix | [A project name that starts with a number loses it, and nothing says why](2026-11-17-project-name-drops-leading-number.md) | — | low | built |
-| `PL-101` | feature | [What a run left to finish: one list, each item with its fix](2026-11-17-what-a-run-left-to-finish.md) | _before the beta.153 cut (owner, 2026-11-17)_ | high | backlog |
+| `PL-101` | feature | [What a run left to finish: one list, each item with its fix](2026-11-17-what-a-run-left-to-finish.md) | _before the beta.153 cut (owner, 2026-11-17)_ | high | active |
 | `PL-102` | fix | [Failure text a person reads, in plain words, everywhere outside the datapack windows](2026-11-17-plain-failure-wording-everywhere.md) | — | high | shipped |
 | `PL-103` | chore | [One Adobe sign-in handler for a screen's Sign In button](2026-11-18-one-screen-sign-in-handler.md) | — | med | backlog |
 | `PL-104` | chore | [Make the drifted doors of 13 user actions agree](2026-11-18-entry-point-drift-fixes.md) | — | high | shipped |
@@ -729,7 +729,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-109` | fix | [The record scan should take a second or two](2026-11-20-hygiene-scan-in-two-seconds.md) | — | low | shipped |
 | `PL-110` | fix | [Remove the router's pre-filter entries for the rules that moved to the plugin](2026-11-20-retire-router-rules-moved-to-plugin.md) | — | low | shipped |
 | `PL-111` | chore | [Live checks and decisions the owner owes, from the 2026-11-21 reconciliation](2026-11-21-owner-checks-from-reconciliation.md) | — | med | backlog |
-| `PL-122` | feature | [Demo Builder has a process map the pipeline checks](2026-11-21-demo-builder-process-map.md) | — | med | backlog |
+| `PL-122` | feature | [Demo Builder has a process map the pipeline checks](2026-11-21-demo-builder-process-map.md) | — | med | built |
 | `PL-123` | feature | [Every screen is designed for the width the chat panel leaves](2026-11-30-layouts-for-chat-open-widths.md) | — | high | shipped |
 | `PL-124` | feature | [Plain words everywhere: finish PL-102 in the safe order](2026-11-30-plain-words-completion.md) | — | high | shipped |
 | `PL-125` | feature | [No Hand-Maintained Counts](2026-12-01-no-hand-maintained-counts.md) | — | med | shipped |
@@ -744,7 +744,9 @@ each item's own file; what has already landed against an item is in its
 | `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | shipped |
 | `PL-135` | fix | [A mutation ledger entry can point at the wrong copy of a repeated line](2026-12-07-mutation-ledger-anchor-matches-twin-line.md) | — | low | shipped |
 | `PL-136` | fix | [The Headless + ACCS stack can be picked by no demo package](2026-12-09-headless-accs-stack-unreachable.md) | — | low | dropped |
-| `PL-137` | fix | [A tracked package.json.backup still lists removed scripts](2026-12-11-package-json-backup-left-tracked.md) | — | low | backlog |
+| `PL-137` | fix | [A tracked package.json.backup still lists removed scripts](2026-12-11-package-json-backup-left-tracked.md) | — | low | built |
+| `PL-138` | fix | [The ledger tool turns a progress row's key into a bare number](2026-12-11-ledger-move-bare-number-progress-key.md) | — | low | backlog |
+| `PL-139` | feature | [A failed integration card offers Retry whether or not it can help](2026-12-11-integration-card-retry-only-when-it-can-help.md) | PL-106 | med | backlog |
 
 <!-- END GENERATED registry -->
 
@@ -893,7 +895,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*493 item(s) sit outside the A–G chain.*
+*495 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

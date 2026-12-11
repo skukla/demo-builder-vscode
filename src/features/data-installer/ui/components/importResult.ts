@@ -19,7 +19,7 @@ import { FINISHING_STOP, type ImportJobRecord, type KeptRootStep, SAVE_STOP, typ
 import type { DataInstallerRequest } from '../hooks/useDataInstallerRequest';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
 import { endStatus, endsClean, type RunEnding } from '@/core/ui/utils/runEnding';
-import { RETRIES_BEFORE_FIX } from '@/core/utils/fixWithAi';
+import { FIX_WITH_AI, failedButtonLabel } from '@/core/utils/fixWithAi';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { jobPurpose, jobWords } from '@/features/data-installer/datapackWords';
 import { ErrorCode } from '@/types/errorCodes';
@@ -175,7 +175,8 @@ function resolveUnnamed(lastAction: LastAction | null, sources: Parameters<typeo
                 record.activationId === startedActivation
             ) {
                 if (ranOnRows(record)) {
-                    return record.operation === 'reset' ? uninstallResult(record, name) : runResult(record, name, sources.retries ?? 0);
+                    const retries = sources.retries ?? 0;
+                    return record.operation === 'reset' ? uninstallResult(record, name, retries) : runResult(record, name, retries);
                 }
                 return terminalResult(record);
             }
@@ -262,10 +263,7 @@ function runResult(record: ImportJobRecord, name: string, retries: number): Resu
     const failed = Object.entries(record.perType).filter(([, state]) => state === 'error').map(([kind]) => kind);
     const ranToEnd = record.stoppedAt !== FINISHING_STOP && failed.every((kind) => kind === SETTINGS_KIND && record.stoppedAt === SETTINGS_KIND);
     const words = jobWords(jobPurpose(record), name);
-    if (!ranToEnd) {
-        const retry = record.retryable === true && retries < RETRIES_BEFORE_FIX;
-        return { variant: 'error', title: words.failed, run: record, action: retry ? 'retry' : 'fix', ...took };
-    }
+    if (!ranToEnd) return { variant: 'error', title: words.failed, run: record, action: endAction(retries, record.retryable === true), ...took };
     const title = words.done;
     const ending = endingOf(record, ranToEnd);
     if (endsClean(ending)) return { variant: 'success', title, finished: true, ...leftToKnow(record) };
@@ -279,12 +277,17 @@ function runResult(record: ImportJobRecord, name: string, retries: number): Resu
  * is "My Luma" over "Uninstalled", the kept root's Admin step when the store kept it; the
  * save made first is not repeated, its own step said where (rule 3). One that stopped, or left part
  * of the datapack behind, stays on its steps as "Couldn't Uninstall My Luma", with Retry: uninstalling
- * again tries what is left again.
+ * again tries what is left again. Two in vain, and Fix with AI (PL-106).
  */
-function uninstallResult(record: ImportJobRecord, name: string): ResultContent {
+function uninstallResult(record: ImportJobRecord, name: string, retries: number): ResultContent {
     if (record.outcome === 'success') return { ...successResult(record, name, wordsFor('reset')), finished: true };
     const took = record.processingTimeMs !== undefined ? { tookMs: record.processingTimeMs } : {};
-    return { variant: 'error', title: jobWords('uninstall', name).failed, run: record, action: 'retry', ...took };
+    return { variant: 'error', title: jobWords('uninstall', name).failed, run: record, action: endAction(retries), ...took };
+}
+
+/** Retry while a retry can help, Fix with AI once it cannot or two have not (`failedButtonLabel`). */
+function endAction(retries: number, retryable?: boolean): 'retry' | 'fix' {
+    return failedButtonLabel(retries, retryable) === FIX_WITH_AI ? 'fix' : 'retry';
 }
 
 /**
@@ -292,7 +295,8 @@ function uninstallResult(record: ImportJobRecord, name: string): ResultContent {
  * pass says what it means for this datapack, and its footer offers the install itself (Flow 2.14).
  */
 function dryRunResult(dryRun: DataInstallerRequest<ValidationResult>, name: string): ResultContent | null {
-    if (dryRun.failure) return { variant: 'error', title: plain('Dry Run Failed'), message: dryRun.failure.message };
+    const { failure } = dryRun;
+    if (failure) return { variant: 'error', title: plain('Dry Run Failed'), message: failure.message, action: endAction(failure.retries ?? 0, failure.retryable) };
     if (!dryRun.value) return null;
     return dryRun.value.valid
         ? { variant: 'success', title: plain('Dry Run Passed'), message: plainLine`${plainName(name)} can be installed here. Nothing was written.` }

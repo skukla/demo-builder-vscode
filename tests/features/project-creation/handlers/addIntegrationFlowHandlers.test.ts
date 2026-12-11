@@ -14,6 +14,7 @@
 
 import { addIntegrationFlowHandlers } from '@/features/project-creation/handlers/addIntegrationFlowHandlers';
 import { projectCreationHandlers } from '@/features/project-creation/handlers/ProjectCreationHandlerRegistry';
+import { handleFixOperationWithAi } from '@/core/vscode/operationFixWithAi';
 
 describe('addIntegrationFlowHandlers', () => {
     it('maps every entry to a callable handler', () => {
@@ -59,6 +60,13 @@ describe('addIntegrationFlowHandlers', () => {
     // the same key on its own panels.
     it('answers switchOrg so the pickers\' "Switch IMS Org" works on every host', () => {
         expect(typeof addIntegrationFlowHandlers.switchOrg).toBe('function');
+    });
+
+    // PL-106: a failed read in the flow (a picker, the API list, a new project's setup) offers Fix
+    // with AI once a retry cannot help. Every host answers it, the wizard through the spread below.
+    it("answers fixOperationWithAi with the shared handler, so a failure's Fix with AI works on every host", () => {
+        expect(addIntegrationFlowHandlers.fixOperationWithAi).toBe(handleFixOperationWithAi);
+        expect(projectCreationHandlers.fixOperationWithAi).toBe(handleFixOperationWithAi);
     });
 
     it('is spread whole into the wizard registry, so the wizard cannot drift from it', () => {

@@ -32,3 +32,4 @@ The owner said yes to the fix on 2026-12-11, knowing existing projects regenerat
 
 ## Shipped so far
 - 2026-12-11  fix(ai): AGENTS.md writes web addresses without Markdown backslashes (`98cd925a9`)
+- 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)

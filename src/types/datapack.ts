@@ -87,6 +87,8 @@ export interface DatapackInstallFailed {
     retries: number;
     /** The run's own words, for agents only (PL-124): no webview reads it. */
     agentDetail?: string;
+    /** Whether installing again can help, read off `agentDetail` (PL-106); absent when unknown. */
+    retryable?: boolean;
 }
 
 /**

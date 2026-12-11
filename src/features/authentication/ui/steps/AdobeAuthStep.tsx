@@ -13,10 +13,12 @@ import {
     hasAuthTimeout,
 } from './authPredicates';
 import { AuthLoadingState } from './components/AuthLoadingState';
+import { retryOrFix, useFailureRetries, type ShownFailure } from '@/core/ui/components/feedback/retryOrFix';
 import { StatusDisplay, type StatusDisplayProps } from '@/core/ui/components/feedback/StatusDisplay';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { DialogOutcomeBody, type DialogOutcome, type ReportOutcome } from '@/core/ui/components/ui/DialogOutcome';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
+import { FIX_WITH_AI } from '@/core/utils/fixWithAi';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import type { AdobeAuthSessionState } from '@/types/webview';
@@ -35,14 +37,18 @@ type AdobeAuthStepProps = Omit<NavigableStepProps, 'state'> & {
     onOutcome?: ReportOutcome;
 };
 
+/** The failed check's retry count: one per step, since it shows one sign-in at a time. */
+const SIGN_IN_CHECK = 'adobe-sign-in-check';
+
 /** What the views read, from `useAuthStatus` and the step's state. */
 interface AuthViewInputs {
     state: AdobeAuthSessionState;
     authStatus?: string;
     authSubMessage?: PlainText;
     authTimeout: boolean;
-    checkAuthentication: () => void;
     handleLogin: (force?: boolean, fresh?: boolean) => void;
+    /** Check again while a retry can help, Fix with AI once it cannot (PL-106). */
+    tryAgain: { label: string; onPress: () => void };
 }
 
 /** A signed-in session's views: about to expire, connected, or with no org yet. */
@@ -97,28 +103,35 @@ function authFailureWords(noAppBuilder: boolean): PlainText {
 }
 
 /** The heading names the cause: no App Builder, a sign-in that could not start, or the connection. */
-function authErrorTitle(code: ErrorCode | undefined): string {
-    if (code === ErrorCode.AUTH_NO_APP_BUILDER) return 'Insufficient Privileges';
-    if (code === ErrorCode.UNKNOWN) return 'Sign-In Failed';
-    return 'Connection Issue';
+function authErrorTitle(code: ErrorCode | undefined): PlainText {
+    if (code === ErrorCode.AUTH_NO_APP_BUILDER) return plain('Insufficient Privileges');
+    if (code === ErrorCode.UNKNOWN) return plain('Sign-In Failed');
+    return plain('Connection Issue');
 }
 
 /** What a sign-in that did not land says; its heading comes from `authErrorTitle`. */
-function authErrorView({ state, authSubMessage, checkAuthentication, handleLogin }: AuthViewInputs): StatusDisplayProps {
+function authErrorView({ state, authSubMessage, handleLogin, tryAgain }: AuthViewInputs): StatusDisplayProps {
     const noAppBuilder = state.adobeAuth.code === ErrorCode.AUTH_NO_APP_BUILDER;
+    // Fix with AI wears no icon; checking again keeps the refresh icon.
+    const again = tryAgain.label === FIX_WITH_AI ? tryAgain : { ...tryAgain, icon: <Refresh size="S" /> };
     return {
         variant: noAppBuilder ? 'warning' : 'error',
         title: authErrorTitle(state.adobeAuth.code),
-        message: authSubMessage || authFailureWords(noAppBuilder),
+        message: authErrorWords(authSubMessage, noAppBuilder),
         centerMessage: true,
         maxWidth: '520px',
         actions: noAppBuilder
             ? [{ label: 'Switch IMS Org', icon: <Login size="S" />, variant: 'accent', onPress: () => handleLogin(true) }]
             : [
-                { label: 'Retry', icon: <Refresh size="S" />, variant: 'secondary', onPress: () => checkAuthentication() },
+                { ...again, variant: 'secondary' },
                 { label: 'Sign In Again', icon: <Login size="S" />, variant: 'accent', onPress: () => handleLogin(false) },
             ],
     };
+}
+
+/** The failed check's line: the sign-in's own words, or ours. */
+function authErrorWords(authSubMessage: PlainText | undefined, noAppBuilder: boolean): PlainText {
+    return authSubMessage || authFailureWords(noAppBuilder);
 }
 
 /** The views with no session: signed out, a sign-in that failed, or one that timed out. */
@@ -181,7 +194,17 @@ export function AdobeAuthStep({ state, updateState, setCanProceed, onOutcome }: 
         handleLogin,
     } = useAuthStatus({ state, updateState, setCanProceed });
 
-    const inputs: AuthViewInputs = { state, authStatus, authSubMessage, authTimeout, checkAuthentication, handleLogin };
+    // Counted across checks until one signs in (PL-106).
+    const { adobeAuth } = state;
+    const { retries, retry } = useFailureRetries(SIGN_IN_CHECK, adobeAuth.isAuthenticated === true, checkAuthentication);
+    const failure: ShownFailure = {
+        failureTitle: authErrorTitle(adobeAuth.code),
+        reason: authErrorWords(authSubMessage, adobeAuth.code === ErrorCode.AUTH_NO_APP_BUILDER),
+        retryable: adobeAuth.retryable,
+        retries,
+    };
+    const tryAgain = retryOrFix(failure, retry);
+    const inputs: AuthViewInputs = { state, authStatus, authSubMessage, authTimeout, handleLogin, tryAgain };
     const views = [...sessionViews(inputs), ...signedOutViews(inputs)];
     const loading = (showLoadingSpinner || state.adobeAuth.isAuthenticated === undefined) && !authTimeout;
     const loadingView = loading && (

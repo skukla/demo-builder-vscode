@@ -13,6 +13,7 @@ import React from 'react';
 import { INSTALL } from '../../../datapackWords';
 import { datapackResultWords } from '../datapackResultWords';
 import type { ResultContent } from '../importResult';
+import { retryOrFix } from '@/core/ui/components/feedback/retryOrFix';
 import type { ActionButton } from '@/core/ui/components/ui/Modal';
 import { ResultWindow } from '@/core/ui/components/ui/ResultDialog';
 import { FIX_WITH_AI, FIX_WITH_AI_HINT } from '@/core/utils/fixWithAi';
@@ -32,12 +33,18 @@ export interface DryRunWindowProps {
 
 type MainActions = Pick<DryRunWindowProps, 'onInstall' | 'onRetry' | 'onFix'>;
 
-/** The answer's main button, last: Install on a pass, Retry on a failure, Fix with AI on a problem. */
+/**
+ * The answer's main button, last: Install on a pass, Fix with AI on a problem, and on a failure Retry
+ * while a retry can help, then Fix with AI on the failure's words, since a failed dry run recorded
+ * nothing for the problem's Fix with AI to read (`action`, from `failedButtonLabel`; PL-106).
+ */
 function mainButton(result: ResultContent, { onInstall, onRetry, onFix }: MainActions): ActionButton[] {
     if (result.variant === 'success')
         return [{ label: INSTALL, variant: 'accent', onPress: onInstall }];
-    if (result.variant === 'error')
-        return [{ label: 'Retry', variant: 'accent', onPress: onRetry }];
+    if (result.variant === 'error') {
+        const failure = { failureTitle: result.title, reason: result.message, retries: 0, retryable: result.action !== 'fix' };
+        return [{ ...retryOrFix(failure, onRetry), variant: 'accent' }];
+    }
     return [{ label: FIX_WITH_AI, variant: 'accent', onPress: onFix, hint: FIX_WITH_AI_HINT }];
 }
 

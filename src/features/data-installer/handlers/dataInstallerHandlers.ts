@@ -30,7 +30,8 @@ import { INSTALLER_OFF, LIBRARY_LIST_FAILED, LIBRARY_LIST_TRIES, isListable, lis
 import { activityFromBoth, installedFromBoth } from './engineHistoryReads';
 import { STORE_ADDRESS_SETTING, serviceOrgCode, signInRefused } from './serviceOrg';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
-import { knownCause } from '@/core/utils/failureSentence';
+import { knownCause, rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { type PlainText, PlainError, plain } from '@/core/utils/plainText';
 import type { DatapackId, DatapackStoreName } from '@/types/datapack';
 import { ErrorCode } from '@/types/errorCodes';
@@ -223,15 +224,16 @@ async function authorize(
 function toFailure(error: unknown, fallback: PlainText, store: DatapackStoreName): HandlerResponse {
     // A 401 or 403: the store turned a signed-in SC away (`signInRefused` says why, per store).
     if (isDataInstallerAuthError(error)) return signInRefused(store);
-    // UNKNOWN is the enum's documented fallback "when no specific code applies",
-    // and it maps to a Retry affordance — which is the right offer for a 5xx
-    // (a `DataInstallerApiError` is an Error too, and answers the same way).
+    // UNKNOWN is the enum's documented fallback "when no specific code applies".
+    // Whether the screen offers Retry or Fix with AI is `retryable`, read off the
+    // raw words below (a `DataInstallerApiError` is an Error too, and answers the same way).
     if (!(error instanceof Error)) return { success: false, error: fallback, code: ErrorCode.UNKNOWN };
     // Our own sentence as it is, a cause the translator knows ("socket hang up"), else the caller's
     // own sentence for what failed (PL-124 decision 13); the agent keeps the words.
     const shown = knownCause(error) ?? fallback;
     const raw = shown === error.message ? {} : { agentDetail: error.message };
-    return { success: false, error: shown, code: ErrorCode.UNKNOWN, ...raw };
+    const retry = retryOf(rawWords(error));
+    return { success: false, error: shown, code: ErrorCode.UNKNOWN, ...raw, ...retry };
 }
 
 /** Run one client call behind the guard, mapping both failure kinds. */

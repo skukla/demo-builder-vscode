@@ -304,3 +304,95 @@ describe('the handler it sends to', () => {
         );
     });
 });
+
+/**
+ * Whether a retry can help, and how many retries have not (PL-106): the screen offers Retry while
+ * one can, and Fix with AI once it cannot or after two that did not.
+ */
+describe('retrying a failure', () => {
+    function RetryProbe(): React.JSX.Element {
+        const { load, failure } = useDataInstallerRequest('find-datapacks');
+        React.useEffect(() => {
+            load({});
+        }, [load]);
+        return (
+            <div>
+                <button type="button" onClick={() => load({})}>
+                    Load Again
+                </button>
+                <span data-testid="retryable">{String(failure?.retryable)}</span>
+                <span data-testid="retries">{String(failure?.retries ?? 0)}</span>
+                <span data-testid="failure">{failure ? failure.message : 'none'}</span>
+            </div>
+        );
+    }
+
+    beforeEach(() => {
+        mockRequest.mockReset();
+    });
+
+    it.each([
+        ['a refusal a retry can help', { success: false, error: 'No answer.', retryable: true }, 'true'],
+        ['a refusal a retry cannot help', { success: false, error: 'It broke.', retryable: false }, 'false'],
+        ['a refusal that does not say', { success: false, error: 'It broke.' }, 'undefined'],
+    ])('carries what the handler said for %s', async (_name, response, shown) => {
+        mockRequest.mockResolvedValue(response);
+
+        render(<RetryProbe />);
+
+        await waitFor(() => expect(screen.getByTestId('failure')).not.toHaveTextContent('none'));
+        expect(screen.getByTestId('retryable')).toHaveTextContent(shown);
+    });
+
+    it('reads a thrown timeout as one a retry can help', async () => {
+        mockRequest.mockRejectedValue(new Error('Request timeout: find-datapacks'));
+
+        render(<RetryProbe />);
+
+        await waitFor(() => expect(screen.getByTestId('retryable')).toHaveTextContent('true'));
+    });
+
+    it('counts the loads started while a failure shows, and starts again after a success', async () => {
+        mockRequest.mockResolvedValue({ success: false, error: 'No answer.', retryable: true });
+        render(<RetryProbe />);
+        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('No answer.'));
+        expect(screen.getByTestId('retries')).toHaveTextContent('0');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Load Again' }));
+        await waitFor(() => expect(screen.getByTestId('retries')).toHaveTextContent('1'));
+        fireEvent.click(screen.getByRole('button', { name: 'Load Again' }));
+        await waitFor(() => expect(screen.getByTestId('retries')).toHaveTextContent('2'));
+
+        mockRequest.mockResolvedValue({ success: true, data: null });
+        fireEvent.click(screen.getByRole('button', { name: 'Load Again' }));
+        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('none'));
+
+        mockRequest.mockResolvedValue({ success: false, error: 'No answer.', retryable: true });
+        fireEvent.click(screen.getByRole('button', { name: 'Load Again' }));
+        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('No answer.'));
+        expect(screen.getByTestId('retries')).toHaveTextContent('0');
+    });
+
+    it('does not count a load of something else as a retry (another pack opened)', async () => {
+        function OtherProbe(): React.JSX.Element {
+            const { load, failure } = useDataInstallerRequest('get-datapack-detail');
+            return (
+                <div>
+                    <button type="button" onClick={() => load({ name: 'a' })}>Open A</button>
+                    <button type="button" onClick={() => load({ name: 'b' })}>Open B</button>
+                    <span data-testid="retries">{String(failure?.retries ?? 0)}</span>
+                    <span data-testid="failure">{failure ? failure.message : 'none'}</span>
+                </div>
+            );
+        }
+        mockRequest.mockResolvedValue({ success: false, error: 'No answer.', retryable: true });
+        render(<OtherProbe />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open A' }));
+        await waitFor(() => expect(screen.getByTestId('failure')).toHaveTextContent('No answer.'));
+        fireEvent.click(screen.getByRole('button', { name: 'Open A' }));
+        await waitFor(() => expect(screen.getByTestId('retries')).toHaveTextContent('1'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Open B' }));
+        await waitFor(() => expect(screen.getByTestId('retries')).toHaveTextContent('0'));
+    });
+});

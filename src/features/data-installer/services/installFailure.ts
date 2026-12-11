@@ -24,6 +24,7 @@ import { NO_TARGET } from '../installTarget';
 import { knownFailure, plainFailure } from '../plainFailure';
 import type { SampleDataResult } from './projectDatapackInstall';
 import { DATAPACKS_UNAVAILABLE, INSTALLER_UNREACHABLE, LIBRARY_UNAVAILABLE, LIBRARY_UNREACHABLE, LIBRARY_UNREADABLE_HERE } from './recordedPack';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { plain, type PlainText } from '@/core/utils/plainText';
 import type { Project } from '@/types/base';
 import type { DatapackId, DatapackInstallFailed, DatapackInstallFailure } from '@/types/datapack';
@@ -205,7 +206,8 @@ export function installFailedOf(project: Project | undefined): DatapackInstallFa
     if (!record) return undefined;
     const shown = record.shown ?? oldReason(record.reason);
     const raw = record.reason !== shown ? { agentDetail: record.reason } : {};
-    return { shown, retries: record.retries, ...raw };
+    // Read off the raw words here, since no webview reads them: can a Retry help? (PL-106)
+    return { shown, retries: record.retries, ...raw, ...retryOf(raw.agentDetail) };
 }
 
 /**

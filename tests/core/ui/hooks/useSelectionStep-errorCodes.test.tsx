@@ -216,4 +216,38 @@ describe('useSelectionStep error code handling', () => {
             expect(result.current.errorCode).toBeNull();
         });
     });
+
+    // PL-106: whether a retry can help travels with the failure, on either channel, and a
+    // failure that says nothing leaves it unknown.
+    it.each([
+        ['test-items', { error: 'Adobe refused this.', retryable: false }, false],
+        ['test-error', { error: 'Timed out.', retryable: true }, true],
+        ['test-items', { error: 'Said nothing of it.' }, undefined],
+    ])('carries retryable from %s', async (channel, payload, expected) => {
+        const callbacks = new Map<string, (data: unknown) => void>();
+        mockOnMessage.mockImplementation((type: string, callback: (data: unknown) => void) => {
+            callbacks.set(type, callback);
+            return jest.fn();
+        });
+        const { result } = renderHook(() =>
+            useSelectionStep<TestItem>({
+                cacheKey: 'projectsCache',
+                messageType: 'test-items',
+                errorMessageType: 'test-error',
+                state: baseState as WizardState,
+                updateState: mockUpdateState,
+                autoLoad: false,
+            })
+        );
+
+        act(() => {
+            result.current.load();
+        });
+        act(() => {
+            callbacks.get(channel)?.(payload);
+        });
+
+        await waitFor(() => expect(result.current.error).toBe(payload.error));
+        expect(result.current.errorRetryable).toBe(expected);
+    });
 });

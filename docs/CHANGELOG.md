@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **An update that reached GitHub shows green, even when the copy on your computer was not refreshed.** The Updates window used to draw an orange warning on the update when the storefront's copy on your computer was left as it is. Now the update stays green, and a grey note under it says the copy was not refreshed and why, and that the storefront itself is updated. When the reason is a file changed in that copy, a Replace Changed File button asks first, naming the file, then replaces it with GitHub's version and refreshes the copy. A new file only on your computer no longer stops the refresh. Agents read the same note in `apply_updates` (`localCopy`) and can do what the button does with `replaceLocalChanges` and `confirm:true`. (EDS-130)
 
+- **Retry is offered only while trying again can help.** The wizard's project, workspace and repository lists, the Adobe sign-in check, storefront setup, the Adobe API lists, new App Builder project setup and the datapack screens (lists, Dry Run and uninstall) now show Retry only for a failure a retry can get past, such as a timeout or a dropped connection. For any other failure, or after two retries that did not help, the button is Fix with AI, which opens your AI assistant on what failed and why. (PL-106)
+
 ## [1.0.0-beta.154] - 2026-12-08
 
 Block libraries in DA.live without the Universal Editor, datapack removals that take out what they should and say what they left, failures said in plain words everywhere, and Demo Builder's tools in every AI chat.

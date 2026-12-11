@@ -4,6 +4,7 @@ import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { plain, type PlainText } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import { WizardSessionState, WizardState } from '@/types/webview';
+import type { SelectionFailurePayload as SelectionFailure } from '@/types/webviewPayloads';
 
 /**
  * Check if a selected item needs syncing with fresh data
@@ -162,6 +163,9 @@ export interface UseSelectionStepResult<T extends { id: string }> {
   /** Typed error code for programmatic error handling */
   errorCode: ErrorCode | null;
 
+  /** Whether a retry can help the error (PL-106), when the extension could tell */
+  errorRetryable?: boolean;
+
   /** Current search query */
   searchQuery: string;
 
@@ -294,6 +298,8 @@ export function useSelectionStep<T extends { id: string }>(
   const [loadRequested, setLoadRequested] = useState(!!state[cacheKey]); // Prevent StrictMode double-load
   const [error, setError] = useState<PlainText | null>(null);
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
+  // Set with each error; read only while one shows (PL-106).
+  const [errorRetryable, setErrorRetryable] = useState<boolean | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState(
     searchFilterKey && typeof state[searchFilterKey] === 'string'
       ? (state[searchFilterKey] as string)
@@ -309,6 +315,7 @@ export function useSelectionStep<T extends { id: string }>(
     setIsLoading(true);
     setError(null);
     setErrorCode(null);
+    setErrorRetryable(undefined);
 
     // Run validation if provided
     const validate = latest.current.validateBeforeLoad;
@@ -316,6 +323,7 @@ export function useSelectionStep<T extends { id: string }>(
       const validation = validate();
       if (!validation.valid) {
         setError(validation.error || plain('Validation failed'));
+        setErrorRetryable(false); // a missing choice: loading again cannot help (PL-106)
         setIsLoading(false);
         return;
       }
@@ -364,18 +372,20 @@ export function useSelectionStep<T extends { id: string }>(
         syncSelectedItem(typedData, selectedItem, select);
       } else if (data && typeof data === 'object' && 'error' in data) {
         // Backend sends structured error (including timeout)
-        const errorData = data as { error: PlainText; code?: ErrorCode };
+        const errorData = data as SelectionFailure;
         setError(errorData.error);
         setErrorCode(errorData.code ?? null);
+        setErrorRetryable(errorData.retryable);
         setIsLoading(false);
         setIsRefreshing(false);
       }
     });
 
     const unsubscribeError = webviewClient.onMessage(errorMessageType, (data) => {
-      const errorData = data as { error?: PlainText; code?: ErrorCode };
+      const errorData = data as Partial<SelectionFailure>;
       setError(errorData.error || plain('Failed to load items'));
       setErrorCode(errorData.code ?? null);
+      setErrorRetryable(errorData.retryable);
       setIsLoading(false);
       setIsRefreshing(false);
     });
@@ -426,6 +436,7 @@ export function useSelectionStep<T extends { id: string }>(
     hasLoadedOnce,
     error,
     errorCode,
+    errorRetryable: error ? errorRetryable : undefined,
     searchQuery,
     setSearchQuery,
     load,

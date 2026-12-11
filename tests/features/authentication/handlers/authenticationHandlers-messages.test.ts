@@ -139,7 +139,9 @@ describe('authenticationHandlers - Message Patterns', () => {
                     error: 'network',
                     code: 'NETWORK',
                     message: 'Connection problem',
-                    subMessage: 'Can\'t reach Adobe services. Check your internet connection and try again.',
+                    // A refused token: checking again cannot help, so the words do not say to (PL-106).
+                    subMessage: 'Couldn\'t check your Adobe sign-in.',
+                    retryable: false,
                 });
 
                 // Detailed error goes to logs, not UI

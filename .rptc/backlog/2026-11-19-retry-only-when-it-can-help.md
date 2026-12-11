@@ -4,8 +4,8 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: backlog
-rechecked: 2026-12-10 pass (look at fed53af already in v1.0.0-beta.154; fix/release-walk-fixes; retryCanHelp)
+status: built
+rechecked: 2026-12-11 pass (look at fed53af already in v1.0.0-beta.154; fix/release-walk-fixes; retryCanHelp)
 ---
 
 # Retry only when it can help; Fix with AI when it cannot, everywhere
@@ -74,3 +74,4 @@ Retry label offered without it.
 - 2026-12-11  docs(backlog): PL-106 logs its first slice, the shared progress window (`40b8ed873`)
 - 2026-12-11  Owner 2026-12-11: keep the narrowed agent-detail-off-screen check (value imports only, as esbuild ships).
 - 2026-12-11  docs(backlog): record the owner's four answers of 2026-12-11 (`daa9f467b`)
+- 2026-12-11  feat(retry): offer Retry only when it can help, on every remaining screen (`669482f46`)

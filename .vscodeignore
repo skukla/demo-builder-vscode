@@ -68,7 +68,6 @@ stryker*.json
 jest*.config.js
 .prettierignore
 .swcrc
-package.json.backup
 package-lock.json
 
 # Development files

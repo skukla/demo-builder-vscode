@@ -179,7 +179,7 @@ export function DatapackStep({ state, updateState }: BaseStepProps): React.JSX.E
                         failure,
                         refresh,
                         {
-                            unreachableTitle: "Datapacks Aren't Available",
+                            unreachableTitle: plain("Datapacks Aren't Available"),
                             extraDetail: plain('You can create this project without a datapack.'),
                         },
                     )}

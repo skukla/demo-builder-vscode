@@ -225,6 +225,8 @@ export interface AdobeAuthState {
     /** A code for what went wrong, never words (`AuthStatusPayload.error`). */
     error?: 'network' | 'timeout' | 'failed';
     code?: ErrorCode; // Typed error code for programmatic handling
+    /** With an error: whether checking again can help (`AuthStatusPayload.retryable`, PL-106). */
+    retryable?: boolean;
     requiresOrgSelection?: boolean;
     orgLacksAccess?: boolean; // Selected organization doesn't have App Builder access
     tokenExpiresIn?: number; // Minutes until token expires

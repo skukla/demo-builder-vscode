@@ -41,12 +41,8 @@ import {
     type ProgressFrame,
     type RunOutcome,
 } from '@/core/ui/components/feedback/OperationProgressBody';
-import {
-    failureButtons,
-    shownFailure,
-    useFailureRetries,
-    type ShownFailure,
-} from '@/core/ui/components/feedback/progressFailureButtons';
+import { failureButtons, shownFailure } from '@/core/ui/components/feedback/progressFailureButtons';
+import { useFailureRetries, type ShownFailure } from '@/core/ui/components/feedback/retryOrFix';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
 import { ProgressDialog, type ProgressAction } from '@/core/ui/components/ui/ProgressDialog';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';

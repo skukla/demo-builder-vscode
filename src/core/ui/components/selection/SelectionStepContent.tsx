@@ -24,6 +24,7 @@ import React from 'react';
 import { isSignedOut, SignedOutOutcome, type SelectionDialogHost } from './selectionDialogHost';
 import { EmptyState } from '@/core/ui/components/feedback/EmptyState';
 import { LoadingDisplay } from '@/core/ui/components/feedback/LoadingDisplay';
+import { retryOrFix, useFailureRetries } from '@/core/ui/components/feedback/retryOrFix';
 import { StatusDisplay } from '@/core/ui/components/feedback/StatusDisplay';
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SearchableList } from '@/core/ui/components/navigation/SearchableList';
@@ -56,8 +57,8 @@ export interface SelectionLabels {
      * respond…"). The caller's: it showed over GitHub repositories when it was written here (walk F202).
      */
     loadingHelper?: string;
-    /** Title shown when error occurs */
-    errorTitle: string;
+    /** Title shown when error occurs; plain words, since Fix with AI carries it (PL-106) */
+    errorTitle: PlainText;
     /** Title shown when no items found */
     emptyTitle: string;
     /** Message shown when no items found */
@@ -92,6 +93,11 @@ export interface SelectionStepContentProps<T extends SelectableItem> {
     error: PlainText | null;
     /** Typed failure code — ORG_MISMATCH swaps Retry for the org recovery. */
     errorCode?: ErrorCode | null;
+    /**
+     * Whether a retry can help the failure (the extension reads its raw words, PL-106). Retry while
+     * it can, Fix with AI once it cannot; unknown, Retry until two retries have not helped.
+     */
+    errorRetryable?: boolean;
     /**
      * Start a FORCED sign-in to land in a different IMS org. Supplied only where the
      * host can perform it; without it an org mismatch falls back to Retry.
@@ -146,6 +152,7 @@ export function SelectionStepContent<T extends SelectableItem>({
     onSearchChange,
     onLoad,
     errorCode,
+    errorRetryable,
     onSwitchOrg,
     onRefresh,
     selectedId,
@@ -158,6 +165,8 @@ export function SelectionStepContent<T extends SelectableItem>({
     disabledReasons,
     dialogHost,
 }: SelectionStepContentProps<T>) {
+    // Counted across the reload a Retry starts, and from nothing once a list arrives.
+    const { retries, retry } = useFailureRetries(labels.errorTitle, !error && !isLoading, onLoad);
     // Header with heading (headerAction is now passed to SearchableList for inline display)
     const header = labels.heading ? (
         <Flex justifyContent="space-between" alignItems="center" marginBottom="size-300">
@@ -198,8 +207,12 @@ export function SelectionStepContent<T extends SelectableItem>({
         // FORCED sign-in ("Switch IMS Org") — see the adobe-org-context model. Try
         // Again stays as the secondary, for the genuinely transient case.
         const isOrgMismatch = errorCode === ErrorCode.ORG_MISMATCH && onSwitchOrg;
+        // Retry while a retry can help, Fix with AI once it cannot (PL-106).
+        const tryAgain = retryOrFix(
+            { failureTitle: labels.errorTitle, reason: error, retryable: errorRetryable, retries },
+            retry,
+        );
         if (dialogHost) {
-            const tryAgain = { label: 'Retry', onPress: onLoad };
             return (
                 <DialogOutcomeBody
                     onOutcome={dialogHost.onOutcome}
@@ -228,9 +241,9 @@ export function SelectionStepContent<T extends SelectableItem>({
                                       onPress: onSwitchOrg,
                                       variant: 'accent' as const,
                                   },
-                                  { label: 'Retry', onPress: onLoad, variant: 'secondary' as const },
+                                  { ...tryAgain, variant: 'secondary' as const },
                               ]
-                            : [{ label: 'Retry', onPress: onLoad, variant: 'accent' as const }]
+                            : [{ ...tryAgain, variant: 'accent' as const }]
                     }
                 />
             </>

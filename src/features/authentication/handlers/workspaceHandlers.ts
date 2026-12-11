@@ -7,7 +7,8 @@
  */
 
 import { classifyTransience } from '@/core/errors';
-import { failureSentence } from '@/core/utils/failureSentence';
+import { failureSentence, rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { knownPlain, PlainError, plain } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -22,6 +23,7 @@ import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 import { DataResult, SimpleResult } from '@/types/results';
 import { toError } from '@/types/typeGuards';
+import type { SelectionFailurePayload } from '@/types/webviewPayloads';
 
 /**
  * get-workspaces - Fetch workspaces for current project
@@ -71,12 +73,16 @@ export async function handleGetWorkspaces(
             ? plain('Loading your Adobe workspaces took too long. Please try again.')
             : plain('Failed to load workspaces. Please try again.');
 
+        // Read off the raw words before they are made plain (PL-106).
+        const retry = retryOf(rawWords(error));
+
         context.logger.error('[Workspace] Failed to get workspaces:', error);
         await context.sendMessage('get-workspaces', {
             error: errorMessage,
             code,
-        });
-        return { success: false, error: errorMessage, code };
+            ...retry,
+        } satisfies SelectionFailurePayload);
+        return { success: false, error: errorMessage, code, ...retry };
     }
 }
 

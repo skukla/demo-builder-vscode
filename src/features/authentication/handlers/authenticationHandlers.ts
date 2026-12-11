@@ -8,6 +8,8 @@
 
 import { signInThroughOrgChooser } from './orgSwitchHandler';
 import { signInToAdobe } from './signInToAdobe';
+import { rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { formatDuration, formatMinutes } from '@/core/utils/timeFormatting';
 import type { AdobeOrg } from '@/features/authentication/services/types';
@@ -215,6 +217,7 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
             error as Error,
         );
 
+        const retry = retryOf(rawWords(error)); // can checking again help? (PL-106)
         await context.sendMessage('auth-status', {
             authenticated: false,
             isAuthenticated: false,
@@ -222,7 +225,10 @@ export async function handleCheckAuth(context: HandlerContext): Promise<SimpleRe
             error: 'network',
             code: ErrorCode.NETWORK,
             message: 'Connection problem',
-            subMessage: plain("Can't reach Adobe services. Check your internet connection and try again."),
+            subMessage: retry.retryable === false
+                ? plain("Couldn't check your Adobe sign-in.")
+                : plain("Can't reach Adobe services. Check your internet connection and try again."),
+            ...retry,
         } satisfies AuthStatusPayload);
 
         return { success: false, code: ErrorCode.NETWORK };

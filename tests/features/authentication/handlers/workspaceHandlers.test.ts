@@ -133,6 +133,7 @@ describe('workspaceHandlers', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith('get-workspaces', {
                 error: expect.any(String),
                 code: 'TIMEOUT', // Typed error includes error code
+                retryable: true,
             });
         });
 
@@ -194,14 +195,17 @@ describe('workspaceHandlers', () => {
 
             // Without the presence guard an undefined promise reaches `withTimeout`,
             // whose race settles at once with `undefined` — a SUCCESS carrying no list.
+            // A missing service is no failure a retry gets past (PL-106).
             expect(result).toEqual({
                 success: false,
                 error: 'Failed to load workspaces. Please try again.',
                 code: ErrorCode.UNKNOWN,
+                retryable: false,
             });
             expect(ctx.sendMessage).toHaveBeenCalledWith('get-workspaces', {
                 error: 'Failed to load workspaces. Please try again.',
                 code: ErrorCode.UNKNOWN,
+                retryable: false,
             });
             expect(ctx.sendMessage).not.toHaveBeenCalledWith(
                 'workspace-loading-status',
@@ -231,6 +235,7 @@ describe('workspaceHandlers', () => {
                 expect(mockContext.sendMessage).toHaveBeenCalledWith('get-workspaces', {
                     error: expect.any(String),
                     code: ErrorCode.TIMEOUT,
+                    retryable: true,
                 });
             } finally {
                 jest.useRealTimers();
@@ -415,6 +420,7 @@ describe('workspaceHandlers', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith('get-workspaces', {
                 error: expect.any(String),
                 code: 'TIMEOUT', // Typed error includes error code
+                retryable: true,
             });
         });
 

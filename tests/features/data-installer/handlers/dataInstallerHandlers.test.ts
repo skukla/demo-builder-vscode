@@ -657,6 +657,18 @@ describe('dataInstallerHandlers', () => {
             expect(res.code).toBe(ErrorCode.UNKNOWN);
         });
 
+        // PL-106: a screen offers Retry only while a retry can help, read off the raw words.
+        it.each([
+            ['a refused connection', 'connect ECONNREFUSED 127.0.0.1:443', true],
+            ['anything else', 'Data Installer API 500: boom', false],
+        ])('says whether a retry can help %s', async (_what, raw, retryable) => {
+            MockedClient.prototype.findDatapacks = jest.fn().mockRejectedValue(new Error(raw));
+
+            const res = await dataInstallerHandlers['find-datapacks'](makeAccessContext(), { store: 'installer' });
+
+            expect(res).toMatchObject({ success: false, retryable });
+        });
+
         it('returns the guard failure unchanged rather than calling the client', async () => {
             // Neither address is set: `setupSettings` answers for both sections.
             setupSettings({ apiBaseUrl: '' });

@@ -20,7 +20,8 @@ import { executeStorefrontSetupPhases, type StorefrontSetupResult } from './stor
 import { announceStop, removeWhatSetupMade } from './storefrontSetupStop';
 import { ensureAdobeIOAuth } from '@/core/auth/adobeAuthGuard';
 import { hasMeshInDependencies } from '@/core/constants';
-import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
+import { agentDetailOf, knownCause, rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { plain, PlainError, plainLine, type PlainText } from '@/core/utils/plainText';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { claimCreationStop } from '@/features/project-creation/handlers/creationStop';
@@ -334,6 +335,8 @@ async function runStorefrontSetup(
             message: 'Storefront setup failed',
             error: said,
             ...companyManagedCode(error),
+            // Whether a retry can help, read off the run's raw words (PL-106).
+            ...retryOf(rawWords(error)),
         } satisfies StorefrontSetupErrorPayload);
         return { success: false, error: said, ...agentDetailOf(error), ...companyManagedCode(error) };
     }

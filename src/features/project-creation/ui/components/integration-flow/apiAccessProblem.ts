@@ -9,7 +9,12 @@
  */
 
 import type { OrgApis } from './useOrgApis';
+import { retryOrFix } from '@/core/ui/components/feedback/retryOrFix';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
+import { plain } from '@/core/utils/plainText';
+
+/** The failed read's title, which Fix with AI carries to the SC's AI. */
+const LOAD_FAILED = plain("Couldn't Load Adobe APIs");
 
 export interface ApiAccessProblem {
     title: string;
@@ -41,11 +46,13 @@ export function apiAccessProblemOf(apis: OrgApis, onSignIn?: () => Promise<unkno
         };
     }
     if (apis.error) {
+        const failure = { failureTitle: LOAD_FAILED, reason: apis.error, retryable: apis.retryable, retries: apis.retries };
         return {
-            title: "Couldn't Load Adobe APIs",
+            title: LOAD_FAILED,
             status: 'error',
             lines: [apis.error],
-            action: { label: 'Retry', onPress: apis.retry },
+            // Retry while a retry can help, Fix with AI once it cannot (PL-106).
+            action: retryOrFix(failure, apis.retry),
         };
     }
     return undefined;

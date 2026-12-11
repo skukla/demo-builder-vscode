@@ -1368,6 +1368,18 @@ check says so and names the file.
 > so on" mid-sentence.
 > Enforced by `tests/sop/no-trailing-ellipsis.test.ts`.
 
+> **Convention.** A failure offers Retry only while a retry can help, and Fix with AI
+> once it cannot or after two retries that did not help. The extension says which with
+> the failure (`retryable`, read off the raw words by `retryOf` before they are made
+> plain), and the screen builds the button through `failedButtonLabel` or `retryOrFix`,
+> whose Fix with AI posts `fixOperationWithAi` with the failure's title and reason; every
+> handler map behind such a screen registers that message.
+> *Why:* PL-106. Screens wrote Retry by hand, so an SC could press it on a refused
+> sign-in or a broken request as often as they liked and get the same failure each time.
+> A button that is itself the fix ("Retry Login", which opens the sign-in again) is not a
+> failure's way on, and sits in the check's ledger with its reason.
+> Enforced by `tests/sop/retry-only-when-it-can-help.test.ts`.
+
 ## 8. Agents are a second door, never the only one
 
 **Position.** Agents call the same functions the buttons call. Every capability has a human

@@ -83,8 +83,13 @@ const LEDGER: Readonly<Record<string, Reason>> = {
  * 80 -> 82 on 2026-12-10 (PL-106, Fix with AI on the progress window): the window's own failure
  * title is carried to the AI prompt (`shownFailure` and the `fixOperationWithAi` request in
  * `progressFailureButtons.ts`), the same words the window's title already shows.
+ * 82 -> 85 on 2026-12-11 (PL-106, every screen that offers Retry): the failure's title is carried
+ * into Fix with AI's request on the pickers (`SelectionStepContent`, `labels.errorTitle`), the
+ * datapack failures (`dataInstallerFailure`) and the failed Dry Run (`DryRunWindow`, the result's
+ * title), each the title the screen already shows; and the Adobe sign-in check's button takes its
+ * label from `retryOrFix` (Retry or Fix with AI, both Title Case at the source).
  */
-const DYNAMIC_PIN = 82;
+const DYNAMIC_PIN = 85;
 
 /**
  * The six dialog layouts (the Steps layout joined 2026-11-11) hand their caller's words on to Modal (`title={title}`). Those words are

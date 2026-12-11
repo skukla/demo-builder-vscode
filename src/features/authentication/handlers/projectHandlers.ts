@@ -7,7 +7,8 @@
  */
 
 import { classifyTransience } from '@/core/errors';
-import { failureSentence } from '@/core/utils/failureSentence';
+import { failureSentence, rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { knownPlain, PlainError, plain, plainOf, type PlainText } from '@/core/utils/plainText';
 import { withTimeout } from '@/core/utils/promiseUtils';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
@@ -32,6 +33,7 @@ import { ErrorCode } from '@/types/errorCodes';
 import { HandlerContext, HandlerResponse } from '@/types/handlers';
 import { DataResult, SimpleResult } from '@/types/results';
 import { toError } from '@/types/typeGuards';
+import type { SelectionFailurePayload } from '@/types/webviewPayloads';
 
 /**
  * Route a target org through the canonical ensureOrgContext helper, using the
@@ -164,12 +166,16 @@ export async function handleGetProjects(
         const code =
             classifyTransience(error).kind === 'timeout' ? ErrorCode.TIMEOUT : ErrorCode.UNKNOWN;
 
+        // Read off the raw words before they are made plain (PL-106).
+        const retry = retryOf(rawWords(error));
+
         context.logger.error('Failed to get projects:', error);
         await context.sendMessage('get-projects', {
             error: projectsLoadFailure(error),
             code,
-        });
-        return { success: false, error: projectsLoadFailure(error), code };
+            ...retry,
+        } satisfies SelectionFailurePayload);
+        return { success: false, error: projectsLoadFailure(error), code, ...retry };
     }
 }
 

@@ -18,6 +18,7 @@
 
 import React from 'react';
 import { LoadingDisplay } from '@/core/ui/components/feedback/LoadingDisplay';
+import { retryOrFix, useFailureRetries } from '@/core/ui/components/feedback/retryOrFix';
 import { StatusDisplay, type StatusVariant } from '@/core/ui/components/feedback/StatusDisplay';
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
@@ -41,6 +42,11 @@ const END_SCREEN_MAX_WIDTH = '520px';
 const END_SCREEN_HEIGHT = 'auto';
 
 const CONTINUE_HINT = plain('Click Continue to proceed with project creation.');
+
+/** The failed screen's title, which Fix with AI carries to the SC's AI. */
+const SETUP_FAILED = plain('Storefront Setup Failed');
+/** One count per wizard: the step shows one run at a time. */
+const SETUP_FAILURE_KEY = 'storefront-setup';
 
 /**
  * What the published screen says.
@@ -106,6 +112,12 @@ export function StorefrontSetupStep({
     const lines = setupLines(setupState);
     const clock = useRunClock(showsProgress ? setupState.startedAt : undefined);
     const helperText = lines.expectation || clock ? expectationLine(lines.expectation, clock) : undefined;
+    // Retry while a retry can help, Fix with AI once it cannot (PL-106); counted until a run publishes.
+    const { retries, retry } = useFailureRetries(SETUP_FAILURE_KEY, setupState.phase === 'completed', handleRetry);
+    const wayOn = retryOrFix(
+        { failureTitle: SETUP_FAILED, reason: setupState.error, retryable: setupState.errorRetryable, retries },
+        retry,
+    );
 
     return (
         <div className="flex-column h-full w-full">
@@ -145,7 +157,7 @@ export function StorefrontSetupStep({
                         <CenteredFeedbackContainer fill>
                             <StatusDisplay
                                 variant="error"
-                                title="Storefront Setup Failed"
+                                title={SETUP_FAILED}
                                 // Every way into 'error' sets it (applyError, applyIncompleteConfig).
                                 message={setupState.error}
                                 // Cancel takes StatusDisplay's default, 'secondary'.
@@ -154,7 +166,7 @@ export function StorefrontSetupStep({
                                     { label: 'Cancel', onPress: onBack },
                                     setupState.errorCode === ErrorCode.GITHUB_ACCOUNT_MANAGED
                                         ? { label: 'Switch GitHub Account', variant: 'accent', onPress: handleSwitchAccount }
-                                        : { label: 'Retry', variant: 'accent', onPress: handleRetry },
+                                        : { ...wayOn, variant: 'accent' },
                                 ]}
                                 height={END_SCREEN_HEIGHT}
                                 maxWidth={END_SCREEN_MAX_WIDTH}

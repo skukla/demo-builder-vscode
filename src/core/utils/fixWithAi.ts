@@ -48,6 +48,18 @@ export function retryableFrom(raw: unknown): boolean | undefined {
 }
 
 /**
+ * A failure's `retryable`, to spread beside its plain words, when its raw words say (PL-106);
+ * nothing when they do not. Moved here from `operationProgress` when the wizard's pickers, the API
+ * lists and the data installer became its next users.
+ *
+ * @param raw - the run's own words or what it threw
+ */
+export function retryOf(raw: unknown): { retryable?: boolean } {
+    const retryable = retryableFrom(raw);
+    return retryable === undefined ? {} : { retryable };
+}
+
+/**
  * The prompt a progress window's Fix with AI opens the SC's AI with (PL-106): what failed, why,
  * and where the detail is. The run's own words are in the Debug Logs, which the agent reads.
  *

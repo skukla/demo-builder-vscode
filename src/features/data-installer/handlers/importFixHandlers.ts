@@ -13,10 +13,10 @@
  * and the prompt is built from the dry run's recorded answer (`recordDryRun`), the datapack, its
  * version and the reason, the same reason `validate_datapack_import` answers an agent with.
  *
- * A failed creation install has it too, in its flyout once retries have not helped (step-04 S8,
- * J6-3): the request says `from: 'install-failed'`, and the prompt is built from the project's
- * `datapackInstallFailure` record (`installFailure.ts`), the datapack the project names, the reason
- * and the retries.
+ * A failed creation install has it too, in its flyout once retries have not helped, or at once
+ * when no retry can help (step-04 S8, J6-3, PL-106): the request says `from: 'install-failed'`,
+ * and the prompt is built from the project's `datapackInstallFailure` record (`installFailure.ts`),
+ * the datapack the project names, the reason and the retries.
  *
  * Clear Demo Data's window has it too, on a data type its check could not read (step 06, C2b;
  * P6-Q3): the request says `from: 'clear-check'`, and the prompt is built from what the newest check
@@ -83,7 +83,8 @@ const FIX_INSTALL_STEPS =
 
 /**
  * The prompt for the project's failed install (step-04 S8): the datapack it names, why the install
- * failed and how many retries have not helped.
+ * failed and how many retries have not helped, when any were tried (PL-106: a failure no retry
+ * can help offers Fix with AI at once).
  *
  * @param projectName - the open project, which every datapack tool acts on
  */
@@ -93,8 +94,9 @@ export function fixInstallFailedPrompt(
     projectName: string | undefined,
 ): string {
     const tries = failed.retries === 1 ? '1 retry has' : `${failed.retries} retries have`;
+    const after = failed.retries > 0 ? `, and ${tries} not helped` : '';
     return [
-        `Installing the datapack ${pack.name}@${pack.version} into the Commerce instance of the Demo Builder project ${projectName ?? 'that is open'} failed, and ${tries} not helped.`,
+        `Installing the datapack ${pack.name}@${pack.version} into the Commerce instance of the Demo Builder project ${projectName ?? 'that is open'} failed${after}.`,
         `- ${failed.agentDetail ?? failed.shown}`,
         '',
         FIX_INSTALL_STEPS,

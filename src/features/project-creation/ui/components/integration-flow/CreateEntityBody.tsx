@@ -6,7 +6,8 @@
  * placeholder-driven, this name is required).
  *
  * The one other thing it shows is the failure after the project exists, when its workspace could
- * not be read: that goes to the window's title and footer (`DialogOutcomeBody`), with Retry.
+ * not be read: that goes to the window's title and footer (`DialogOutcomeBody`), with Retry while a
+ * retry can help and Fix with AI once it cannot (PL-106).
  *
  * @module features/project-creation/ui/components/integration-flow/CreateEntityBody
  */
@@ -14,8 +15,15 @@
 import { TextField } from '@adobe/react-spectrum';
 import React from 'react';
 import type { CreatableEntity, EntityCreate } from './useEntityCreate';
+import { retryOrFix, useFailureRetries } from '@/core/ui/components/feedback/retryOrFix';
 import { DialogOutcomeBody, type ReportOutcome } from '@/core/ui/components/ui/DialogOutcome';
+import { plain } from '@/core/utils/plainText';
 import type { AdobeAuthSessionState } from '@/types/webview';
+
+/** The setup failure's title, which Fix with AI carries to the SC's AI. */
+const SETUP_FAILED = plain('Project Setup Failed');
+/** Retry's stand-in while nothing has failed. */
+const NOTHING = (): void => undefined;
 
 /** The create window's title, per what it makes. */
 export const CREATE_TITLES: Record<CreatableEntity, string> = {
@@ -51,15 +59,28 @@ export function CreateEntityBody({
     onOutcome: ReportOutcome;
 }): React.ReactElement {
     const { setupFailure, error } = create;
+    // Counted while the window is open: a Retry keeps it, and it closes once the project is set up.
+    const { retries, retry } = useFailureRetries(
+        SETUP_FAILED,
+        false,
+        setupFailure?.retry ?? NOTHING,
+    );
     if (setupFailure) {
+        const failure = {
+            failureTitle: SETUP_FAILED,
+            reason: setupFailure.error,
+            retryable: setupFailure.retryable,
+            retries,
+        };
         return (
             <DialogOutcomeBody
                 onOutcome={onOutcome}
                 outcome={{
-                    title: 'Project Setup Failed',
+                    title: SETUP_FAILED,
                     status: 'error',
                     lines: setupFailure.error ? [setupFailure.error] : [],
-                    actions: [{ label: 'Retry', onPress: setupFailure.retry }],
+                    // Retry while a retry can help, Fix with AI once it cannot (PL-106).
+                    actions: [retryOrFix(failure, retry)],
                 }}
             />
         );
