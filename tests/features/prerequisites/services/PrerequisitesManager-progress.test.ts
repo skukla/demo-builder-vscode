@@ -23,15 +23,8 @@ describe('PrerequisitesManager - Progress Tracking', () => {
     });
 
     describe('getRequiredPrerequisites', () => {
-        it('should return all prerequisites when no components selected', async () => {
-            const required = await manager.getRequiredPrerequisites();
-
-            // Only returns non-optional prerequisites (node, npm) - git is optional
-            expect(required).toHaveLength(2);
-            expect(required.some(p => p.id === 'node')).toBe(true);
-            expect(required.some(p => p.id === 'npm')).toBe(true);
-        });
-
+        // Nothing selected: PrerequisitesManager-decisions-config.test.ts "returns only the
+        // non-optional prerequisites when nothing is selected".
         it('should return component-specific prerequisites for frontend', async () => {
             const required = await manager.getRequiredPrerequisites({
                 frontend: 'react-app',

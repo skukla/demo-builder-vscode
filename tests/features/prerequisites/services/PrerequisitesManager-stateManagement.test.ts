@@ -1,6 +1,6 @@
 /**
  * Tests for PrerequisitesManager - State Management
- * Tests configuration loading and prerequisite lookup
+ * Tests configuration loading (prerequisite lookup: PrerequisitesManager-decisions-config.test.ts)
  */
 
 import {
@@ -39,22 +39,6 @@ describe('PrerequisitesManager - State Management', () => {
             manager = new PrerequisitesManager('/mock/extension/path', mocks.logger, mocks.executor, new PrerequisitesCacheManager());
 
             await expect(manager.loadConfig()).rejects.toThrow('Config not found');
-        });
-    });
-
-    describe('getPrerequisiteById', () => {
-        it('should return prerequisite by id', async () => {
-            const prereq = await manager.getPrerequisiteById('node');
-
-            expect(prereq).toBeDefined();
-            expect(prereq?.id).toBe('node');
-            expect(prereq?.name).toBe('Node.js');
-        });
-
-        it('should return undefined for non-existent id', async () => {
-            const prereq = await manager.getPrerequisiteById('non-existent');
-
-            expect(prereq).toBeUndefined();
         });
     });
 });

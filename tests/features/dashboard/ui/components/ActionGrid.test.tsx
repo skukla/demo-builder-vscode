@@ -492,13 +492,6 @@ describe('ActionGrid', () => {
             expect(screen.queryByText('Switch to DA.live Classic')).not.toBeInTheDocument();
         });
 
-        it('should call handleSyncStorefront when Sync Storefront clicked', async () => {
-            const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-            render(<ActionGrid {...edsProps} />);
-
-            await user.click(screen.getByText('Sync Storefront'));
-
-            expect(edsProps.handleSyncStorefront).toHaveBeenCalled();
-        });
+        // The Sync Storefront click: ActionGrid-zoneStatus.test.tsx "fires the sync from the tile".
     });
 });
