@@ -311,6 +311,7 @@ describe('applyIncompleteConfig', () => {
             ...runningState(),
             phase: 'error',
             error: 'Storefront configuration is incomplete — go back and finish the Storefront step.',
+            needsEarlierStep: true,
         });
     });
 });

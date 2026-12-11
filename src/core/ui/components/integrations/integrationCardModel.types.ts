@@ -14,6 +14,7 @@
 
 import type { StatusDotVariant } from '@/core/ui/components/ui/StatusDot';
 import type { DisplayStatus } from '@/core/ui/utils/statusVocabulary';
+import type { PlainText } from '@/core/utils/plainText';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 
 /**
@@ -29,6 +30,8 @@ export type CardAction =
     | 'redeploy'
     | 'update'
     | 'retry'
+    // A failed card's way on when deploying again cannot help (PL-139): opens the SC's AI on it.
+    | 'fix-with-ai'
     | 'install'
     // Uninstall then install; offered only when Commerce refused an upgrade.
     | 'reinstall'
@@ -93,6 +96,8 @@ export interface IntegrationCardModel {
     statusLabel: string;
     dotVariant: StatusDotVariant;
     message?: string;
+    /** A failed card's recorded reason, in plain words: what Fix with AI tells the SC's AI (PL-139). */
+    failure?: PlainText;
     /** A mesh card: its branch has newer code, so Update fetches it rather than redeploying. */
     hasNewerCode?: boolean;
     url?: string;

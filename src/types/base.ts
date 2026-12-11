@@ -423,6 +423,12 @@ export interface AppBuilderComponentState {
      * persisted to the project manifest on disk, so raw CLI output must not be.
      */
     error?: PlainText;
+    /**
+     * Whether deploying again can get past that failure, read off its raw words before they
+     * were made plain (PL-106, `retryOf`). The card's menu offers Retry while it can, and Fix
+     * with AI once it cannot (PL-139). Absent when the words did not say, or on no failure.
+     */
+    retryable?: boolean;
     /** Resolved provided values another appBuilderComponent consumes (e.g. { MESH_ENDPOINT }). */
     providesEnvVars?: Record<string, string>;
     /**

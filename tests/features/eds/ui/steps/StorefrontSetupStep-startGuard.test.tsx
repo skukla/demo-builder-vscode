@@ -93,6 +93,9 @@ describe('StorefrontSetupStep — start guard', () => {
                 'Storefront configuration is incomplete — go back and finish the Storefront step.'
             )
         ).toBeInTheDocument();
+        // No run can start until the earlier step is finished, so Back is the only way on
+        // (owner, 2026-12-11): no Retry, no Fix with AI, no second button that also goes back.
+        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Back']);
     });
 
     it('refuses when edsConfig is absent entirely', () => {

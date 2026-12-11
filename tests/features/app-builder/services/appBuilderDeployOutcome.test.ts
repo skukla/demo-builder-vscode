@@ -90,6 +90,42 @@ describe('recordDeployOutcome — failure reason', () => {
         expect(p.appBuilderComponents?.mesh.error).toBe('the real reason');
     });
 
+    // PL-139: whether a retry can help travels with the reason it was read beside.
+    it('records whether a retry can help beside the reason', () => {
+        const p = project();
+
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('refused'), retryable: false });
+
+        expect(p.appBuilderComponents?.mesh.retryable).toBe(false);
+    });
+
+    it('clears it on a success, leaving no key behind', () => {
+        const p = project();
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('refused'), retryable: false });
+
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'deployed' });
+
+        expect(p.appBuilderComponents?.mesh).not.toHaveProperty('retryable');
+    });
+
+    it('keeps it with the kept reason when a failure is re-recorded without one', () => {
+        const p = project();
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('refused'), retryable: false });
+
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error' });
+
+        expect(p.appBuilderComponents?.mesh.retryable).toBe(false);
+    });
+
+    it('drops an older answer when a new reason arrives without one', () => {
+        const p = project();
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('refused'), retryable: false });
+
+        recordDeployOutcome(p, 'mesh', 'mesh', { status: 'error', error: plain('something else') });
+
+        expect(p.appBuilderComponents?.mesh).not.toHaveProperty('retryable');
+    });
+
     it("drops a stopped removal's reason: a deploy makes it stale", () => {
         const p = project();
         p.appBuilderComponents!.mesh.removalStopped = 'Nothing was removed.';

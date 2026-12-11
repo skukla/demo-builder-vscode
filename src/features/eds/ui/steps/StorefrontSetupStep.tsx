@@ -19,14 +19,14 @@
 import React from 'react';
 import { LoadingDisplay } from '@/core/ui/components/feedback/LoadingDisplay';
 import { retryOrFix, useFailureRetries } from '@/core/ui/components/feedback/retryOrFix';
-import { StatusDisplay, type StatusVariant } from '@/core/ui/components/feedback/StatusDisplay';
+import { StatusDisplay, type StatusAction, type StatusVariant } from '@/core/ui/components/feedback/StatusDisplay';
 import { CenteredFeedbackContainer } from '@/core/ui/components/layout/CenteredFeedbackContainer';
 import { SingleColumnLayout } from '@/core/ui/components/layout/SingleColumnLayout';
 import { useRunClock } from '@/core/ui/hooks/useRunClock';
 import { plain, type PlainText } from '@/core/utils/plainText';
 import { expectationLine } from '@/core/utils/stageLine';
 import { GitHubAppInstallDialog } from '@/features/eds/ui/components/GitHubAppInstallDialog';
-import { isActivePhase, setupLines } from '@/features/eds/ui/helpers/storefrontSetupState';
+import { isActivePhase, setupLines, type StorefrontSetupState } from '@/features/eds/ui/helpers/storefrontSetupState';
 import { useStorefrontSetup } from '@/features/eds/ui/hooks/useStorefrontSetup';
 import { ErrorCode } from '@/types/errorCodes';
 import type { WizardState } from '@/types/webview';
@@ -68,6 +68,27 @@ function publishedScreen(warnings: PlainText[] | undefined): {
         };
     }
     return { variant: 'success', title: 'Storefront Published', details: [CONTINUE_HINT] };
+}
+
+/**
+ * The failed screen's buttons. Cancel goes back, beside the way on: Retry or Fix with AI as the
+ * failure allows (PL-106), or Switch GitHub Account for a company-managed account, which fails the
+ * same way on every Retry (AI-87). When an earlier step is unfinished no run can start, so going
+ * back IS the way on and Back is the only button (owner, 2026-12-11).
+ */
+function errorActions(
+    setupState: StorefrontSetupState,
+    onBack: () => void,
+    wayOn: StatusAction,
+    onSwitchAccount: () => void,
+): StatusAction[] {
+    if (setupState.needsEarlierStep) return [{ label: 'Back', variant: 'accent', onPress: onBack }];
+    const accountManaged = setupState.errorCode === ErrorCode.GITHUB_ACCOUNT_MANAGED;
+    // Cancel takes StatusDisplay's default, 'secondary'.
+    return [
+        { label: 'Cancel', onPress: onBack },
+        accountManaged ? { label: 'Switch GitHub Account', variant: 'accent', onPress: onSwitchAccount } : wayOn,
+    ];
 }
 
 /**
@@ -160,14 +181,7 @@ export function StorefrontSetupStep({
                                 title={SETUP_FAILED}
                                 // Every way into 'error' sets it (applyError, applyIncompleteConfig).
                                 message={setupState.error}
-                                // Cancel takes StatusDisplay's default, 'secondary'.
-                                // A company-managed account fails the same way on every Retry (AI-87).
-                                actions={[
-                                    { label: 'Cancel', onPress: onBack },
-                                    setupState.errorCode === ErrorCode.GITHUB_ACCOUNT_MANAGED
-                                        ? { label: 'Switch GitHub Account', variant: 'accent', onPress: handleSwitchAccount }
-                                        : { ...wayOn, variant: 'accent' },
-                                ]}
+                                actions={errorActions(setupState, onBack, { ...wayOn, variant: 'accent' }, handleSwitchAccount)}
                                 height={END_SCREEN_HEIGHT}
                                 maxWidth={END_SCREEN_MAX_WIDTH}
                                 centerMessage

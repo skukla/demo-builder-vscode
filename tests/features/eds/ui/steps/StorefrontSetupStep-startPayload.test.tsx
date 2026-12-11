@@ -136,12 +136,14 @@ describe('StorefrontSetupStep — the start request on retry', () => {
         });
     });
 
-    it('refuses to retry an incomplete configuration', () => {
+    // Owner, 2026-12-11: no retry can start a run the configuration cannot, so none is offered.
+    it('offers no Retry on an incomplete configuration, only Back', () => {
         renderStep({ state: { edsConfig: { ...COMPLETE_EDS_CONFIG, daLiveSite: '' } } });
         // The mount guard already refused, so the failure screen is showing.
         expect(startPayloads()).toHaveLength(0);
 
-        fireEvent.click(screen.getByText('Retry'));
+        expect(screen.queryByText('Retry')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Back'));
 
         expect(startPayloads()).toHaveLength(0);
         expect(

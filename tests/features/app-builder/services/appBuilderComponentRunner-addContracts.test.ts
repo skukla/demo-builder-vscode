@@ -84,6 +84,34 @@ describe('addAppBuilderComponent — the install must hand back a path', () => {
         expect(deps.deployMesh).not.toHaveBeenCalled();
     });
 
+    // PL-139: the card's menu reads it, since the reason it keeps is already plain.
+    it.each([
+        ['a timeout, which a retry can get past', 'connect ETIMEDOUT 10.0.0.1:443', true],
+        ['a refused request, which it cannot', 'POST /V1/products 400 {"message":"sku"}', false],
+    ])('records whether a retry can help when the deploy answers %s', async (_what, raw, retryable) => {
+        const deps = createDeps({
+            deployMesh: jest.fn().mockResolvedValue({
+                success: false, error: plain('The mesh did not deploy.'), agentDetail: raw,
+            }),
+        });
+
+        await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
+
+        expect(persistedEntry(deps, MESH_ENTRY.id)).toMatchObject({ status: 'error', retryable });
+    });
+
+    // The same, when the add THROWS after marking the entry deploying: addOne records it.
+    it.each([
+        ['a timeout, which a retry can get past', 'connect ETIMEDOUT 10.0.0.1:443', true],
+        ['a refused request, which it cannot', 'POST /V1/products 400 {"message":"sku"}', false],
+    ])('records whether a retry can help when the deploy throws %s', async (_what, raw, retryable) => {
+        const deps = createDeps({ deployMesh: jest.fn().mockRejectedValue(new Error(raw)) });
+
+        await addAppBuilderComponent(createProject(), MESH_ENTRY, deps);
+
+        expect(persistedEntry(deps, MESH_ENTRY.id)).toMatchObject({ status: 'error', retryable });
+    });
+
     it("keeps the installer's own sentence when it said one", async () => {
         const deps = createDeps();
         deps.componentManager.installComponent.mockResolvedValue({

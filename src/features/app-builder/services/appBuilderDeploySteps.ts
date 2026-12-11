@@ -17,6 +17,7 @@ import { buildOrgTargetFromProjectAdobe } from '@/core/shell/orgContextEnv';
 import { recordInstallation } from '@/core/state/appBuilderComponentState';
 import { reconcileComponentSelections } from '@/core/state/componentSelectionReconcile';
 import { failureSentence } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainClause, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { integrationUsing, isErp, systemsUsedBy } from '@/features/components/services/appBuilderComponentLinks';
@@ -228,13 +229,17 @@ export async function republishIfProvided(
  * `name` is the component's own: the name it already has on a redeploy, the
  * name its deploy would give it on an add. The catalog's name here renamed a
  * failed "Acme ERP" to "ERP" (2026-09-18).
+ *
+ * `raw` is the failure's own words, never stored: whether a retry can help is read off them
+ * here and kept beside the plain reason (PL-139).
  */
 export function errorOutcome(
     entry: AppBuilderComponentCatalogEntry,
     reason: PlainText,
     name: string,
+    raw?: string,
 ): DeployOutcome {
-    return { status: 'error', ...identityOf(entry), name, error: reason };
+    return { status: 'error', ...identityOf(entry), name, error: reason, ...retryOf(raw) };
 }
 
 /**

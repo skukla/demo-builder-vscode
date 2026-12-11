@@ -196,6 +196,29 @@ function oldReason(reason: string): PlainText {
 }
 
 /**
+ * Whether a retry can help a failure recorded with only a sentence of ours, so no raw words to read
+ * (owner, 2026-12-11). Something unreachable or unavailable now can come back, so Retry; a library
+ * this machine cannot read, datapacks the project cannot take and a store with nothing to install
+ * into stay the same however often the SC retries, so Fix with AI. The two that say only that the
+ * install did not start or finish are unknown: Retry until two retries have not helped.
+ */
+const OURS_RETRYABLE: ReadonlyMap<PlainText, boolean> = new Map([
+    [LIBRARY_UNAVAILABLE, true],
+    [INSTALLER_UNREACHABLE, true],
+    [LIBRARY_UNREACHABLE, true],
+    [LIBRARY_UNREADABLE_HERE, false],
+    [DATAPACKS_UNAVAILABLE, false],
+    [NO_TARGET, false],
+]);
+
+/** A failure's `retryable`: off its raw words when it has them, else off our own sentence. */
+function retryOfRecord(shown: PlainText, agentDetail: string | undefined): { retryable?: boolean } {
+    if (agentDetail !== undefined) return retryOf(agentDetail);
+    const ours = OURS_RETRYABLE.get(shown);
+    return ours === undefined ? {} : { retryable: ours };
+}
+
+/**
  * What `get-datapack-import-target` adds: the failure of the project's datapack, if any. A record
  * from before `shown` existed is read through {@link oldReason}.
  *
@@ -206,8 +229,8 @@ export function installFailedOf(project: Project | undefined): DatapackInstallFa
     if (!record) return undefined;
     const shown = record.shown ?? oldReason(record.reason);
     const raw = record.reason !== shown ? { agentDetail: record.reason } : {};
-    // Read off the raw words here, since no webview reads them: can a Retry help? (PL-106)
-    return { shown, retries: record.retries, ...raw, ...retryOf(raw.agentDetail) };
+    // Read here, since no webview reads the raw words: can a Retry help? (PL-106)
+    return { shown, retries: record.retries, ...raw, ...retryOfRecord(shown, raw.agentDetail) };
 }
 
 /**

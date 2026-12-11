@@ -32,8 +32,8 @@ const LEDGER: Record<string, { count: number; reason: string }> = {
     'src/core/ui/components/integrations/IntegrationActionsMenu.tsx': {
         count: 1,
         reason:
-            "A failed card's menu verb: it redeploys (`deployAppBuilderComponent`) in the progress " +
-            'window, whose own failure follows the rule. The card itself does not yet: PL-139.',
+            "A failed card's menu label. The card model offers it only while the recorded failure " +
+            'leaves a retry able to help, and Fix with AI once it says not (`statusVerb`, PL-139).',
     },
     'src/features/authentication/ui/steps/AdobeAuthStep.tsx': {
         count: 1,

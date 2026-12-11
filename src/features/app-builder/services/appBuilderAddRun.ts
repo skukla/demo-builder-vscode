@@ -94,7 +94,7 @@ async function addOne(
         const reason = inFlight.workspace
             ? plainLine`${failure} The Adobe workspace made for ${plainName(name)} is kept, so adding it again continues from there.`
             : failure;
-        await persistOutcome(project, entry, errorOutcome(entry, reason, name), deps);
+        await persistOutcome(project, entry, errorOutcome(entry, reason, name, result.agentDetail), deps);
         return { success: false, error: reason, agentDetail: result.agentDetail };
     }
     return result;
@@ -208,7 +208,7 @@ async function runAdd(
         if (!deployed.ok) {
             const name = resolveDisplayName(entry, resolveDeployInputs(project, entry));
             const { error, agentDetail } = deployed;
-            await persistOutcome(project, entry, errorOutcome(entry, error, name), deps);
+            await persistOutcome(project, entry, errorOutcome(entry, error, name, agentDetail), deps);
             // A failed add links too: its removal must still take the system with it.
             if (linkBroughtSystem(project, entry.id, deps.catalog)) await deps.saveProject(project);
             return { success: false, error, agentDetail };

@@ -104,7 +104,7 @@ export async function deployAppBuilderComponent(
             const name =
                 existing.name ?? resolveDisplayName(entry, resolveDeployInputs(project, entry));
             const { error, agentDetail } = deployed;
-            recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, error, name));
+            recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, error, name, agentDetail));
             await deps.saveProject(project);
             return { success: false, error, agentDetail };
         }
@@ -124,7 +124,7 @@ export async function deployAppBuilderComponent(
         const name =
             existing.name ?? resolveDisplayName(entry, resolveDeployInputs(project, entry));
         const failed = runFailed(plainLine`Couldn't finish deploying ${plainName(name)}`, error);
-        recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, failed.error, name));
+        recordDeployOutcome(project, entry.kind, id, errorOutcome(entry, failed.error, name, failed.agentDetail));
         await deps
             .saveProject(project)
             .catch((saveError: unknown) =>
