@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: low
 status: backlog
+rechecked: 2026-12-10 pass (look at prerequisites/handlers/shared-helpers.test.ts)
 ---
 
 # Review the tests the redundancy sweep found idle
@@ -61,3 +62,4 @@ assertion that kills something, or left with a one-line reason.
 ## Shipped so far
 
 - 2026-10-11  docs(backlog): file PL-73, review the tests the redundancy sweep found idle (`e3418951b`)
+- 2026-12-11  2026-12-10 loop d: the prerequisite shared-* suites still read idle (59 of 74 tests catch nothing in shared.ts, re-measured today), but that is a measuring artifact, not dead tests: shared.ts is now 69 lines that re-export four files split out of it (nodeVersionRequirements, prerequisiteStatusMessages, perNodeVersionStatus, prerequisiteCheckError), and the suites test those. None of the four has a mutation baseline row, and three have no suite named for them, so the sweep cannot score them. Same gap as AI-98; left for when mutation work resumes. No tests removed.
