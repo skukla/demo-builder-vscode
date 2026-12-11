@@ -1112,3 +1112,4 @@ date and what happened; a failure becomes its own `fix` item.
 - 2026-12-10  docs(backlog): EDS-8 re-reads edsPipeline at 1153 lines, still one job (`7aee267cf`)
 - 2026-12-10  docs(backlog): EDS-8 logs the PrerequisitesManager split (`e24c6348a`)
 - 2026-12-11  2026-12-10 loop e: re-measured (15 over, 1 coupled, unchanged) and re-read the files that grew past their verdicts: timeoutConfig 532, adobeWorkspaceCredentials 586, installHandler 664, ReviewStep 421, authenticationHandlers 553, plus four whose growth was comments. Each still does one job; dated verdicts added to the triage list. No split: the count stays at the one-job floor.
+- 2026-12-10  docs(backlog): EDS-8 re-reads the files that grew past their verdicts (`95d9e7f9c`)
