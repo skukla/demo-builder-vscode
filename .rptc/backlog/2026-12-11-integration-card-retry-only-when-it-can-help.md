@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: [PL-106]
 value: med
-status: backlog
+status: built
 ---
 
 # A failed integration card offers Retry whether or not it can help
@@ -48,3 +48,8 @@ The owner asked to fix every Retry still outside the rule, so this item now cove
 4. **A datapack failure saved with only our own sentence**: each of our sentences now says whether
    a retry can help. "Not reachable" and "not available right now" keep Retry; "cannot be read
    from here", "not available for this project" and "no store to install into" offer Fix with AI.
+
+## Shipped so far
+
+- 2026-12-11  fix(retry): offer Retry only when it can help on the last four screens (`8d051eca0`)
+- 2026-12-11  docs(backlog): widen PL-139 to the last three Retry screens (`71525d431`)
