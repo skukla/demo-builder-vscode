@@ -439,6 +439,15 @@ describe('surfaceOverlayRegistrationFailure', () => {
         expect(BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE).toContain('Product detail pages');
     });
 
+    it('names the repair command, as the Finish Setup step does, not a reset', () => {
+        // Owner decision 5 (PL-101, 2026-12-11): the step and the message name the same fix, which
+        // runs the same write without rewriting the repository and content a reset would.
+        expect(BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE).toContain(
+            '"Demo Builder: Repair Site Configuration"',
+        );
+        expect(BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE).not.toContain('Reset the storefront');
+    });
+
     it('logs at error level even with no showWarning (headless safety)', () => {
         const logger = createLogger();
 

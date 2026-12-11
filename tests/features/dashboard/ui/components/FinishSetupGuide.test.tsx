@@ -28,6 +28,17 @@ const CODE: SetupChecklistItem = {
     checkState: 'failed',
 };
 
+const SITE_CONFIG: SetupChecklistItem = {
+    id: 'site-config',
+    title: 'Repair the Site Configuration',
+    why: "The storefront's site configuration was not written, so product pages do not load.",
+    where: 'Command Palette > Demo Builder: Repair Site Configuration',
+    state: 'open',
+    checkable: true,
+    applicable: true,
+    checkState: 'failed',
+};
+
 const status = (remaining: number, items: SetupChecklistItem[] = [CODE]): FinishSetupStatus => ({
     items,
     remaining,
@@ -117,6 +128,36 @@ describe('FinishSetupGuide', () => {
 
         expect(republish).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // PL-101 slice 7: Apply runs the fix the shown step names, not Republish whatever it is.
+    it('asks for the repair, not Republish, for Apply This Step on Repair the Site Configuration', async () => {
+        const republish = jest.fn();
+        render(<Host steps={status(1, [SITE_CONFIG])} openOnArrival republish={republish} />);
+        await settle();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Apply This Step' }));
+        await settle();
+
+        expect(mockRequest).toHaveBeenCalledWith('repairSiteConfiguration');
+        expect(republish).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('runs the repair, then Republish, for Apply All on both steps', async () => {
+        const order: string[] = [];
+        mockRequest.mockImplementation(async (type: string) => {
+            if (type === 'repairSiteConfiguration') order.push('repair');
+            return { success: true, data: { items: [SITE_CONFIG, CODE] } };
+        });
+        const republish = jest.fn(() => order.push('republish'));
+        render(<Host steps={status(2, [SITE_CONFIG, CODE])} openOnArrival republish={republish} />);
+        await settle();
+
+        fireEvent.click(screen.getByRole('button', { name: /^Apply All/ }));
+        await settle();
+
+        expect(order).toEqual(['repair', 'republish']);
     });
 
     it('offers no Apply when the dashboard has no Republish to run', async () => {

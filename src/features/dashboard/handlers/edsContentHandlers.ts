@@ -251,10 +251,13 @@ export const handleRepublishContent: MessageHandler<StorefrontActionPayload> =
                 // reason — the title also comes from that payload.
                 await handleRequestStatus(context);
                 // After a store change, the run ends with what the new store got (EDS-44).
-                // One line each, a list of what was done (walk F212).
-                return contentResult.storePageLines?.length
-                    ? { success: true, details: contentResult.storePageLines }
-                    : { success: true };
+                // One line each, a list of what was done (walk F212). Then the settings
+                // that did not reach the live site, so the run is not a clean success (PL-101).
+                const details = [
+                    ...(contentResult.storePageLines ?? []),
+                    ...(contentResult.settings ? [contentResult.settings] : []),
+                ];
+                return details.length ? { success: true, details } : { success: true };
             } catch (error) {
                 context.logger.error('[Dashboard] Republish failed', error as Error);
                 // A modal shows the reason itself, with Debug Logs beside it.

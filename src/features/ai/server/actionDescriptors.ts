@@ -468,7 +468,8 @@ export const ACTION_DESCRIPTORS: ToolDescriptor[] = [
         readOnly: false,
         description:
             "Check what the open project still needs after it was created or reset (its Finish " +
-            'Setup): whether the live site now serves the code as the repository has it, or ' +
+            'Setup): whether the site configuration reads back with its overlay, whether the live ' +
+            'site now serves the code and settings as the project has them, or ' +
             "whether the store's root category is set. Reads only, publishes nothing; saves " +
             'what each check found: a pass marks the step done, a fail opens it again with the ' +
             'reason. One step when stepId is sent, else every step not skipped.',

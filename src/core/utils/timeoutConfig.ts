@@ -408,6 +408,12 @@ export const TIMEOUTS = {
      * Ref: https://www.aem.live/docs/config-service-setup */
     CONFIG_SERVICE_RETRY_DELAY: 30000,
 
+    /** Wait before the one retry of a failed site write (a create's or a reset's site
+     * configuration, or any config.json publish) before leaving it as a Finish Setup step
+     * (5 seconds). Long enough for a passing service error to clear, short enough to sit
+     * unnoticed inside the run the SC already started. */
+    SITE_WRITE_RETRY_DELAY: 5000,
+
     /** Rate limit window (1 second) */
     RATE_LIMIT_WINDOW: 1000,
 

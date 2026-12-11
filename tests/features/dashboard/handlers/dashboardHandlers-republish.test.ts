@@ -264,6 +264,17 @@ describe('handleRepublishContent', () => {
         expect(result).not.toHaveProperty('note');
     });
 
+    // PL-101 slice 6: a run whose settings did not reach the live site does not end as a clean success.
+    it('ends with the settings line when the settings did not reach the live site', async () => {
+        const lines = ['Now on CitiSignal: 11 category pages published.'];
+        const settings = 'The settings did not reach the live site.';
+        mockRepublishStorefrontContent.mockResolvedValue({ success: true, cdnVerified: true, storePageLines: lines, settings });
+
+        const result = await handleRepublishContent(createMockContext(createMockEdsProject()));
+
+        expect(result).toMatchObject({ success: true, details: [...lines, settings] });
+    });
+
     it('adds no lines when the store did not change', async () => {
         const result = await handleRepublishContent(createMockContext(createMockEdsProject()));
 

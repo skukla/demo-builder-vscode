@@ -20,11 +20,14 @@ import {
     handlePrepareSetupChecks,
     handleSetSetupStep,
 } from './setupChecklistHandlers';
+import { handleRequestStatus } from './statusHandlers';
 import {
     handlePrepareCommerceStore,
     handleSetCommerceConfig,
     handleUndoCommerceStorePreparation,
 } from './storePreparationHandlers';
+import { siteAccessHandlers } from '@/features/eds/handlers/siteAccessHandlers';
+import type { HandlerContext, HandlerResponse } from '@/types/handlers';
 
 export const setupHandlerMap = {
     getSetupChecklist: handleGetSetupChecklist,
@@ -39,4 +42,11 @@ export const setupHandlerMap = {
     setFinishSetupStep: handleSetFinishSetupStep,
     checkFinishSetupSteps: handleCheckFinishSetupSteps,
     prepareFinishSetupChecks: handlePrepareFinishSetupChecks,
+    // Apply on Repair the Site Configuration: the Site Access screen's own door to the one repair
+    // command, then the status push that redraws the line and the guide (PL-101).
+    repairSiteConfiguration: async (context: HandlerContext): Promise<HandlerResponse> => {
+        const answer = await siteAccessHandlers.repairSiteConfiguration(context);
+        await handleRequestStatus(context);
+        return answer;
+    },
 };

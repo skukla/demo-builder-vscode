@@ -196,9 +196,9 @@ export interface ActionGridProps {
     finishSetup?: FinishSetupStatus;
 }
 
-/** Republish's hover while Republish the Code is open: why the dot is there. */
+/** Republish's hover while Republish the Code (or the Storefront) is open: why the dot is there. */
 const CODE_STEP_TOOLTIP =
-    'Republish needed — the live site does not serve the latest storefront code yet';
+    'Republish needed — the live site does not serve the latest storefront code or settings yet';
 
 /** Which tiles a Finish Setup step dots, and the Republish hover that says why. */
 function finishSetupDots(finishSetup: FinishSetupStatus | undefined): {

@@ -102,6 +102,17 @@ export interface RegisterSiteConfigParams {
      * after a grant, so waiting is the whole point.
      */
     retryOn403: boolean;
+    /**
+     * Write once more, after {@link TIMEOUTS.SITE_WRITE_RETRY_DELAY}, when the write failed
+     * for any reason but a 403 (PL-101 slice 4b).
+     *
+     * Creation and reset pass `true`: a failure there becomes a Finish Setup step, and one
+     * that clears on a second try is a step the SC never has to do. A 403 is never retried
+     * this way, since no admin role is the SC's to fix ({@link retryOn403} waits out
+     * propagation, which is a different question). The repair command passes `false`: it
+     * is the SC's own retry.
+     */
+    retryOnceOnFailure: boolean;
     /** Surface progress to whatever UI the caller owns. Never used for control flow. */
     onProgress?: (message: string) => void | Promise<void>;
 }
@@ -126,7 +137,15 @@ export async function registerSiteConfig(
     params: RegisterSiteConfigParams,
 ): Promise<SiteRegistrationOutcome> {
     const lost: LostGrants = [];
-    const outcome = await writeSiteConfig(params, lost);
+    let outcome = await writeSiteConfig(params, lost);
+    if (params.retryOnceOnFailure && !outcome.registered && outcome.statusCode !== 403) {
+        params.logger.info(
+            `[ConfigService] Site config write failed (${outcome.statusCode ?? 'no answer'}); ` +
+                `trying once more in ${TIMEOUTS.SITE_WRITE_RETRY_DELAY / 1000}s`,
+        );
+        await sleep(TIMEOUTS.SITE_WRITE_RETRY_DELAY);
+        outcome = await writeSiteConfig(params, lost);
+    }
     if (outcome.registered) {
         // Keyed by the GitHub pair: Helix API keys are per code repo, and
         // `codeOwner`/`codeRepo` say so unambiguously where `org`/`site` do not.

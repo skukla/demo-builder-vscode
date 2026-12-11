@@ -51,6 +51,7 @@ jest.mock('@/core/utils/timeoutConfig', () => ({
         PREREQUISITE_CHECK: 10000,
         UI: { MIN_LOADING: 200 },
         CONFIG_SERVICE_RETRY_DELAY: 0,
+        SITE_WRITE_RETRY_DELAY: 0,
     },
 }));
 
@@ -377,7 +378,9 @@ describe('executeEdsReset - Configuration Service (Step 6)', () => {
         expect(mockSurfaceOverlayFailure).toHaveBeenCalled();
     });
 
-    it('does NOT retry a non-403 config failure', async () => {
+    it('tries a non-403 config failure once more, not on the propagation backoff', async () => {
+        // PL-101 slice 4b: one more write before the reset leaves it as a Finish Setup step.
+        // Not the 403 backoff's three: a 500 gets a single second chance.
         mockUpdateSiteConfig.mockResolvedValue({
             success: false,
             statusCode: 500,
@@ -387,7 +390,7 @@ describe('executeEdsReset - Configuration Service (Step 6)', () => {
 
         await executeEdsReset(params, context, mockTokenProvider, meshDeps, undefined, SERVICES);
 
-        expect(mockUpdateSiteConfig).toHaveBeenCalledTimes(1);
+        expect(mockUpdateSiteConfig).toHaveBeenCalledTimes(2);
         expect(mockSurfaceOverlayFailure).toHaveBeenCalled();
     });
 });

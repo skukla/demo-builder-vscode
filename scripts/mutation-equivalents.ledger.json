@@ -6098,7 +6098,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 351,
+            "line": 350,
             "mutants": 1,
             "category": "block",
             "reason": "The else arm of the response.ok check contains a single logger.debug naming the status that came back. Emptying it leaves the loop doing the same thing: no assignment, no return, straight on to the between-attempts sleep and the next fetch. That a non-OK status does not end the loop early is pinned by 'does not accept a body served under a non-OK status', which counts all ten attempts; the arm's remaining content is the status number in a debug line.",
@@ -6111,7 +6111,7 @@
             "anchors": [
                 "} catch (error) {"
             ],
-            "line": 356,
+            "line": 355,
             "near": "`[ConfigSync] CDN verification attempt ${attempt}/${CDN_VERIFY_ATTEMPTS} failed: ${(error as Error).message}`,",
             "mutants": 1,
             "category": "block",
@@ -8951,7 +8951,7 @@
             "anchors": [
                 "this.messageQueue = [];"
             ],
-            "line": 348,
+            "line": 349,
             "near": "// Clear queues",
             "mutants": 1,
             "category": "other",
@@ -8965,7 +8965,7 @@
             "anchors": [
                 "this.messageQueue = [];"
             ],
-            "line": 530,
+            "line": 531,
             "near": "const messages = [...this.messageQueue];",
             "mutants": 1,
             "category": "other",
@@ -8979,7 +8979,7 @@
             "anchors": [
                 "}).catch((hintError) => {"
             ],
-            "line": 404,
+            "line": 405,
             "mutants": 1,
             "category": "block",
             "reason": "Emptying this catch body leaves the catch itself in place, so the timeout hint's failure is still swallowed and the handler still runs next \u2014 which is the documented contract, the hint is explicitly fire-and-forget so it cannot block. The only thing inside the body is a logger.warn, so the sole difference is whether a warning prints, and pinning that would mean asserting a logger call's arguments. Re-anchored 2026-10-18 (374 -> 378): unchanged code; four comment lines above it budget getErpOwnershipOptions. Re-anchored 2026-10-20 (383 -> 382): unchanged code; the Updates modal's check timeout above it was removed (PL-80). Re-anchored 2026-10-22 (382 -> 384): unchanged code, moved by the recheckUpdates timeout entry above it (PL-80). Re-anchored 2026-10-30 (384 -> 388): unchanged code, moved by the check-demo-data timeout entry above it (datapack-engine step 10). Re-anchored 2026-10-30 (389 -> 393): unchanged code, moved by the check-datapack-setup-step timeout entry above it (DI-5). Re-anchored 2026-11-13 (400 -> 397): unchanged code, moved by the deleteProject timeout entry above it, removed with the last screen that sent it (step-05 S4).",

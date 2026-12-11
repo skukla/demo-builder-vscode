@@ -11,14 +11,9 @@
  */
 
 import { TEMPLATE_PROBES } from './codeServed';
+import { REPUBLISH_CODE_STEP, SITE_CONFIG_STEP } from './finishSetupStepIds';
 import type { FinishSetupRecord, Project } from '@/types/base';
 import type { SiteConfigNotWritten } from '@/types/webviewPayloads';
-
-/** The step's id on `Project.finishSetup`. */
-export const REPUBLISH_CODE_STEP = 'republish-code';
-
-/** Repair the Site Configuration's id on `Project.finishSetup`: the site config was not written. */
-export const SITE_CONFIG_STEP = 'site-config';
 
 /** What a storefront-building run (creation or reset) left for the SC to finish. */
 export interface RunLeftovers {
@@ -67,9 +62,44 @@ export function replaceFinishSetup(project: Project, left: RunLeftovers): void {
         ...(siteConfig ? { [SITE_CONFIG_STEP]: siteConfig } : {}),
         ...(republish ? { [REPUBLISH_CODE_STEP]: republish } : {}),
     };
+    setRecords(project, records);
+}
+
+/** Save `records` as the project's Finish Setup record, or remove it when there are none. */
+function setRecords(project: Project, records: Record<string, FinishSetupRecord>): void {
     if (Object.keys(records).length > 0) {
         project.finishSetup = records;
     } else {
         delete project.finishSetup;
     }
+}
+
+/**
+ * The settings (config.json) were not republished: Republish the Code gains its settings part,
+ * open again, keeping any code files it names. Its old check result is dropped, since it spoke of
+ * a step that did not include the settings.
+ *
+ * @param project - mutated; the caller saves it
+ */
+export function leaveSettingsStep(project: Project): void {
+    const files = project.finishSetup?.[REPUBLISH_CODE_STEP]?.files;
+    project.finishSetup = {
+        ...project.finishSetup,
+        [REPUBLISH_CODE_STEP]: { ...(files?.length ? { files } : {}), settings: true },
+    };
+}
+
+/**
+ * The settings were republished: Republish the Code loses its settings part. The code files stay
+ * for the code check to settle; a step with nothing left is removed. The last check's note and
+ * time go too: they may describe the settings, and the step is now a different one.
+ *
+ * @param project - mutated; the caller saves it
+ */
+export function clearSettingsStep(project: Project): void {
+    const record = project.finishSetup?.[REPUBLISH_CODE_STEP];
+    if (!record?.settings) return;
+    const { settings: _published, note: _note, lastCheck: _lastCheck, ...kept } = record;
+    const { [REPUBLISH_CODE_STEP]: _old, ...rest } = project.finishSetup ?? {};
+    setRecords(project, kept.files?.length ? { ...rest, [REPUBLISH_CODE_STEP]: kept } : rest);
 }

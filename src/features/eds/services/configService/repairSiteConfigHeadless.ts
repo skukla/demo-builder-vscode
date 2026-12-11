@@ -139,6 +139,8 @@ export async function repairSiteConfig(
             tokenProvider,
             logger,
             retryOn403: true,
+            // The repair IS the SC's retry; it reports its own answer straight away.
+            retryOnceOnFailure: false,
             onProgress,
         });
     } catch (error) {

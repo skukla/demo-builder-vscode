@@ -122,10 +122,10 @@ export function resolveByomOverlayConfig(
  * `/products/{urlKey}/{sku}` against the da.live content source (where no such
  * doc exists and which needs auth → 401), so product detail pages never load —
  * even though the smart-404 client code is vendored into the storefront. The
- * remedy is a storefront reset, which re-registers the overlay.
+ * remedy is the repair command, as Finish Setup names it (owner, PL-101), not a reset.
  */
 export const BYOM_OVERLAY_REGISTRATION_FAILED_MESSAGE = plain(
-    "Product detail pages will not load: the storefront's BYOM overlay was not registered with the Configuration Service. Reset the storefront to register it.",
+    "Product detail pages will not load: the storefront's BYOM overlay was not registered with the Configuration Service. Run \"Demo Builder: Repair Site Configuration\" to register it.",
 );
 
 /**

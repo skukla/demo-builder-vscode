@@ -417,6 +417,21 @@ describe('Finish Setup steps — the dot on the tile that fixes each', () => {
         ).toBeInTheDocument();
     });
 
+    // PL-101 slice 6: the same step covers the settings (Republish the Storefront), so the hover does.
+    it('names the settings in the hover too, since the same step covers them', () => {
+        render(
+            <ActionGrid
+                {...edsProps}
+                demoStatus={published}
+                finishSetup={{ items, remaining: 1, republishDue: true }}
+            />
+        );
+
+        expect(
+            screen.getByRole('button', { name: /^Republish, .*live site.*settings/i })
+        ).toBeInTheDocument();
+    });
+
     it('dots Manage Commerce while Set the Root Category is open, saying why on hover', () => {
         render(
             <ActionGrid {...defaultProps} finishSetup={{ items, remaining: 1, adminDue: true }} />

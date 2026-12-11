@@ -24,6 +24,7 @@ import type { TokenProvider } from '../daLive/daLiveOrgOperations';
 import type { GitHubTokenService } from '../github/githubTokenService';
 import type { HelixCodePreview } from '../helix/helixCapabilities';
 import { HelixService } from '../helix/helixService';
+import { previewCodeRetryingOnce } from '../helix/previewCodeRetryingOnce';
 import { DaLiveAuthError } from '../types';
 import type { EdsResetParams } from './edsResetParams';
 import { plain } from '@/core/utils/plainText';
@@ -129,7 +130,12 @@ export async function publishConfigAndRegisterSite(
         ((l: Logger, gh: GitHubTokenService, tp: TokenProvider) => new HelixService(l, gh, tp));
     const helixServiceForCode = makeHelix(logger, githubTokenService, tokenProvider);
     try {
-        await helixServiceForCode.previewCode(repoOwner, repoName, '/config.json');
+        // Once more before the settings become a Finish Setup step (PL-101); a refusal is not retried.
+        await previewCodeRetryingOnce(
+            helixServiceForCode,
+            { owner: repoOwner, repo: repoName, path: '/config.json' },
+            logger,
+        );
         logger.info('[EdsReset] config.json published to CDN');
         report(RESET_STEP.publishingCodeAndSettings, 'Settings published');
     } catch (configError) {
@@ -161,6 +167,8 @@ export async function publishConfigAndRegisterSite(
             tokenProvider,
             logger,
             retryOn403: true,
+            // Once more before the write becomes a Finish Setup step (PL-101).
+            retryOnceOnFailure: true,
             onProgress: (message) => report(RESET_STEP.publishingCodeAndSettings, message),
         });
         lostGrants = outcome.lostGrants;

@@ -23,7 +23,7 @@ import { PACK_ROOT_STEP_ID, type PackRootStep } from '@/features/data-installer/
 import {
     REPUBLISH_CODE_STEP,
     SITE_CONFIG_STEP,
-} from '@/features/eds/services/storefront/codeStepRecord';
+} from '@/features/eds/services/storefront/finishSetupStepIds';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 import type { FinishSetupRecord, Project } from '@/types/base';
 import type { FinishSetupStatus } from '@/types/webviewPayloads';
@@ -104,16 +104,21 @@ function siteConfigWhere(refused: boolean): Pick<SetupChecklistItem, 'why' | 'wh
     };
 }
 
-/** Repair the Site Configuration, from its record: the run did not write the site config. */
+/**
+ * Repair the Site Configuration, from its record: the run did not write the site config. A
+ * refused write is not applicable: Apply would run a repair that waits out the refusal and
+ * fails, when what the SC needs first is the admin role (Site Access).
+ */
 function siteConfigStep(record: FinishSetupRecord | undefined): SetupChecklistItem | undefined {
     if (!record) return undefined;
+    const refused = record.refused === true;
     return {
         id: SITE_CONFIG_STEP,
         title: 'Repair the Site Configuration',
-        ...siteConfigWhere(record.refused === true),
+        ...siteConfigWhere(refused),
         ...recordState(record),
         checkable: true,
-        applicable: true,
+        applicable: !refused,
     };
 }
 

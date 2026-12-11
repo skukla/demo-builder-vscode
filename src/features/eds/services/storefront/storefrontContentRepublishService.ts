@@ -33,7 +33,7 @@ import { knownHelixPlain } from '../errorFormatters';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
 import type { GitHubTokenService } from '../github/githubTokenService';
 import { HelixService } from '../helix/helixService';
-import { fetchServedConfigJson } from './servedStorefrontConfig';
+import { recheckCodeStep, settingsLeftOf } from './republishFinishSetup';
 import { republishStorefrontConfig } from './storefrontRepublishService';
 import { hasCatalogPagesPending } from './storeScopeChange';
 import { replaceStoreScopePages, type StoreScopeReport } from './storeScopePages';
@@ -42,7 +42,6 @@ import { whileRunning } from '@/core/state/projectWorkRunning';
 import { agentDetailOf, thenKnownCause } from '@/core/utils/failureSentence';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
-import { checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
 import type { Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
 import type { StateManager } from '@/types/state';
@@ -109,6 +108,8 @@ export interface RepublishContentResult {
     storePages?: PlainText;
     /** The same, one line each, which the success window lists (walk F212). */
     storePageLines?: PlainText[];
+    /** The settings (config.json) did not reach the live site: the run is not a clean success. */
+    settings?: PlainText;
 }
 
 /** The clients this pipeline built, which the catalog's page steps reuse. */
@@ -232,25 +233,6 @@ async function replaceStorePages(
     });
     const { sentence, lines } = await replaceStoreScopePages(project, deps, step);
     return { storePages: sentence, storePageLines: lines };
-}
-
-/**
- * After a republish that succeeded: check the project's Finish Setup step "Republish the Code",
- * so it turns done when the site serves its files and any settings it names (PL-101). Here, not
- * at each door, so the button and the agent's `republish` both leave the step as the site is
- * (PL-104 fix 10). Never throws: the republish has succeeded whatever this finds.
- */
-async function recheckCodeStep(params: RepublishContentParams): Promise<void> {
-    const { project, githubFiles, persist, logger } = params;
-    try {
-        const servedConfig = (owner: string, repo: string) => fetchServedConfigJson(owner, repo, logger);
-        const checked = await checkCodeStep(project, githubFiles, { servedConfig, logger });
-        if (!checked) return;
-        project.finishSetup = checked.finishSetup;
-        await persist(project);
-    } catch (error) {
-        logger.warn(`[Republish] Could not check the code step: ${(error as Error).message}`);
-    }
 }
 
 /**
@@ -380,8 +362,9 @@ async function runRepublish(params: RepublishContentParams): Promise<RepublishCo
         // Step 6: Verify config.json on the CDN (best-effort).
         step(S.checkingSettings.label);
         const cdnVerified = await verifyConfigOnCdn(repoOwner, repoName, logger);
+        // Checked here (PL-104 fix 10); a settings publish that did not land is said (PL-101).
         await recheckCodeStep(params);
-        return { success: true, cdnVerified, ...sentences };
+        return { success: true, cdnVerified, ...sentences, ...settingsLeftOf(project) };
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         logger.error('[Republish] Content republish failed', error instanceof Error ? error : undefined);

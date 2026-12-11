@@ -77,7 +77,8 @@ export function registerStorefrontTools(
                 'button does: its settings (config.json), its code and every DA.live page, then the ' +
                 'category pages, replacing what visitors are currently served. When the store changed ' +
                 "since the last publish, it also replaces the product and category pages with the new " +
-                "store's and answers storePages. Requires confirm:true. (Not sync_storefront, which " +
+                "store's and answers storePages. Answers settings when config.json did not reach the " +
+                'live site (it stays a Finish Setup step). Requires confirm:true. (Not sync_storefront, which ' +
                 'commits and pushes the storefront code and publishes only the home page.)',
             inputSchema: {
                 confirm: z.boolean().optional().describe('Must be true to proceed'),
@@ -146,6 +147,8 @@ export function registerStorefrontTools(
                     ...(result.catalogMenu ? { categoryPages: result.catalogMenu } : {}),
                     // After a store change: the new store's pages, in the SC's sentence (EDS-44).
                     ...(result.storePages ? { storePages: result.storePages } : {}),
+                    // The settings did not reach the live site: Finish Setup keeps the step (PL-101).
+                    ...(result.settings ? { settings: result.settings } : {}),
                     cdnStatus: result.success
                         ? describeCdnPropagation({ cdnVerified: result.cdnVerified })
                         : undefined,

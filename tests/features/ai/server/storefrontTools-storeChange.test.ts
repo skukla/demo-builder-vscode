@@ -109,6 +109,17 @@ describe('republish', () => {
         expect(answer).toMatchObject({ success: true, storePages: SENTENCE });
         expectWithinCeiling('republish', JSON.stringify(answer));
     });
+
+    // PL-101 slice 6: the agent hears it too when the settings did not reach the live site.
+    it('answers the settings sentence when the settings did not reach the live site', async () => {
+        getCurrentProject.mockResolvedValue(storefront(false));
+        const settings = 'The settings did not reach the live site.';
+        (republishStorefrontContent as jest.Mock).mockResolvedValue({ success: true, cdnVerified: true, settings });
+
+        const answer = await server()('republish');
+
+        expect(answer).toMatchObject({ success: true, settings });
+    });
 });
 
 // Every flow names its steps the same way (progress vocabulary slice 3, owner

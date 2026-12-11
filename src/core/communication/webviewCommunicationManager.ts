@@ -58,6 +58,7 @@ const REQUEST_TIMEOUTS: Record<string, number> = {
     prepareSetupChecks: TIMEOUTS.LONG, // 180s - the same credential read, done ahead of a check
     // The project's Finish Setup check (PL-101): GitHub and the live site, or the store.
     checkFinishSetupSteps: TIMEOUTS.LONG, // 180s - a file read per step file, or a credential + store read
+    repairSiteConfiguration: TIMEOUTS.EXTENDED, // 10min - repair command: 403 waits, republish
     // Add another ERP's store read: the same credential, then every product in the store.
     // On Tailspin it outran the 30s default and the dialog gave up while the read went on
     // (2026-10-18).

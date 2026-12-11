@@ -69,6 +69,8 @@ jest.mock('@/features/eds/services/configService/lostGrantsMessage', () => ({
 jest.mock('@/features/eds/services/configService/siteConfigRegistrar', () => ({
     registerSiteConfig: (...a: unknown[]) => mockRegisterSiteConfig(...a),
 }));
+// The config.json publish's one retry waits first (PL-101 slice 4b); no real wait in a test.
+jest.mock('@/core/utils/sleep', () => ({ sleep: jest.fn().mockResolvedValue(undefined) }));
 import { RESET_STEP } from '@/core/utils/resetStages';
 import { publishConfigAndRegisterSite } from '@/features/eds/services/reset/edsResetConfigStep';
 import type { ConfigStepServices } from '@/features/eds/services/reset/edsResetConfigStep';
@@ -164,6 +166,7 @@ describe('publishConfigAndRegisterSite — the happy path', () => {
             expect.objectContaining({
                 tokenProvider: TOKEN_PROVIDER,
                 retryOn403: true,
+                retryOnceOnFailure: true,
                 siteParams: { built: 'params' },
             })
         );
@@ -258,6 +261,25 @@ describe('publishConfigAndRegisterSite — the failure nuances', () => {
         // The SC is told the publish failed and that the reset carries on.
         expect(report).toHaveBeenCalledWith(CODE_AND_SETTINGS, 'Settings publish failed');
         expect(report).not.toHaveBeenCalledWith(CODE_AND_SETTINGS, 'Settings published');
+    });
+
+    it('tries the config.json publish once more before leaving it as a step', async () => {
+        mockPreviewCode.mockRejectedValueOnce(new Error('helix 503')).mockResolvedValueOnce(undefined);
+        const report = jest.fn();
+
+        const result = await run({}, report);
+
+        expect(mockPreviewCode).toHaveBeenCalledTimes(2);
+        expect(mockPreviewCode).toHaveBeenNthCalledWith(2, 'skukla', 'acme-bodea', '/config.json');
+        expect(result).not.toHaveProperty('settingsNotPublished');
+        expect(report).toHaveBeenCalledWith(CODE_AND_SETTINGS, 'Settings published');
+    });
+
+    it('does not try a refused config.json publish again', async () => {
+        mockPreviewCode.mockRejectedValue(new DaLiveAuthError(plain('Access denied')));
+
+        await expect(run()).resolves.toMatchObject({ settingsNotPublished: true });
+        expect(mockPreviewCode).toHaveBeenCalledTimes(1);
     });
 
     it('a failed registration WITHOUT an overlay warns and stays silent about BYOM', async () => {

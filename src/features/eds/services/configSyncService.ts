@@ -19,6 +19,7 @@ import { GitHubFileOperations } from './github/githubFileOperations';
 import type { GitHubTokenService } from './github/githubTokenService';
 import type { HelixCodePreview } from './helix/helixCapabilities';
 import { HelixService } from './helix/helixService';
+import { previewCodeRetryingOnce } from './helix/previewCodeRetryingOnce';
 import type { PhaseProgressCallback } from './types';
 import { agentDetailOf, knownCause, thenKnownCause } from '@/core/utils/failureSentence';
 import { plain, type PlainText } from '@/core/utils/plainText';
@@ -194,17 +195,15 @@ export async function syncConfigToRemote(params: ConfigSyncParams): Promise<Conf
         try {
             logger.debug(`[ConfigSync] Publishing config.json to Helix CDN`);
 
-            // HelixService needs the GitHub token for admin API auth, and — on any
-            // site carrying a site admin role, which every storefront the extension
-            // sets up now does — the DA.live session as well (`tryAdminBearer`).
-            // Callers that can ask for that session do so before reaching here
-            // (`RepublishParams.ensureDaLiveSession`); a missing one answers 401.
-            // No provider passed: HelixService falls back to the one registered at
-            // activation. The DA.live session is a per-host singleton, so threading
-            // it through every caller would model a plurality that does not exist.
+            // HelixService needs the GitHub token and, on a site with an admin role (every
+            // storefront set up now), the DA.live session (`tryAdminBearer`), which callers ask
+            // for first (`RepublishParams.ensureDaLiveSession`); a missing one answers 401. No
+            // provider is passed: the session is a per-host singleton, registered at activation.
             const helixService = makeHelix(logger, githubTokenService);
 
-            await helixService.previewCode(repoOwner, repoName, '/config.json');
+            // A passing failure is tried once more, never left as a Republish step (PL-101).
+            const target = { owner: repoOwner, repo: repoName, path: '/config.json' };
+            await previewCodeRetryingOnce(helixService, target, logger);
 
             result.cdnPublished = true;
             logger.info(`[ConfigSync] config.json published to Helix CDN`);

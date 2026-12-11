@@ -25,6 +25,8 @@ import {
     ConfigSyncParams,
 } from '@/features/eds/services/configSyncService';
 import { sleep } from '@/core/utils/sleep';
+import { plain } from '@/core/utils/plainText';
+import { DaLiveAuthError } from '@/features/eds/services/types';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { promises as fsPromises } from 'fs';
 import type * as vscode from 'vscode';
@@ -289,6 +291,38 @@ describe('syncConfigToRemote', () => {
             expect(result.agentDetail).toBe('CDN API error');
             // No error set because GitHub (critical part) succeeded
             expect(result.error).toBeUndefined();
+        });
+
+        // PL-101 slice 4b: a passing failure is tried once more before the SC gets a step.
+        function githubAcceptsThePush(): void {
+            const { GitHubFileOperations } = require('@/features/eds/services/github/githubFileOperations');
+            GitHubFileOperations.mockImplementation(() => ({
+                getFileContent: jest.fn().mockResolvedValue({ sha: 'existing-sha' }),
+                createOrUpdateFile: jest.fn().mockResolvedValue(undefined),
+            }));
+        }
+
+        it('publishes config.json once more when the first publish fails, and reports it published', async () => {
+            (fsPromises.readFile as jest.Mock).mockResolvedValue('{"public": {}}');
+            githubAcceptsThePush();
+            mockPreviewCode.mockRejectedValueOnce(new Error('503 Service Unavailable'));
+
+            const result = await syncConfigToRemote(baseParams);
+
+            expect(mockPreviewCode).toHaveBeenCalledTimes(2);
+            expect(mockPreviewCode).toHaveBeenLastCalledWith('test-owner', 'test-repo', '/config.json');
+            expect(result.cdnPublished).toBe(true);
+        });
+
+        it('does not try again when the publish is refused: that needs the SC', async () => {
+            (fsPromises.readFile as jest.Mock).mockResolvedValue('{"public": {}}');
+            githubAcceptsThePush();
+            mockPreviewCode.mockRejectedValue(new DaLiveAuthError(plain('Not authorized')));
+
+            const result = await syncConfigToRemote(baseParams);
+
+            expect(mockPreviewCode).toHaveBeenCalledTimes(1);
+            expect(result.cdnPublished).toBe(false);
         });
     });
 

@@ -13,6 +13,7 @@ import type * as vscode from 'vscode';
 import { generateProjectConfigJson } from '../configGenerator';
 import { syncConfigToRemote } from '../configSyncService';
 import type { PhaseProgressCallback } from '../types';
+import { clearSettingsStep, leaveSettingsStep } from './codeStepRecord';
 import { statusAfterPublish, updateStorefrontState } from './storefrontStalenessDetector';
 import { catalogPagesPendingAfter } from './storeScopeChange';
 import { COMPONENT_IDS } from '@/core/constants';
@@ -225,10 +226,29 @@ function recordPublished(
  * 4. Syncs config.json to GitHub and CDN
  * 5. Updates edsStorefrontState to track the new baseline
  *
+ * Every door that republishes the settings ends here, so here is where the settings part of the
+ * Republish step is written (a republish that did not land) and cleared (one the CDN took), PL-101.
+ *
  * @param params - Republish parameters
  * @returns Republish result
  */
 export async function republishStorefrontConfig(params: RepublishParams): Promise<RepublishResult> {
+    const result = await publishSettings(params);
+    const { project, persist, logger } = params;
+    // Failed: saved here, since the failures return without saving. Not a storefront: nothing left.
+    if (result.success || !extractRepublishParams(project).success) return result;
+    leaveSettingsStep(project);
+    try {
+        await persist(project);
+    } catch (error) {
+        // The republish's own answer stands; the step is in memory until the next save.
+        logger.warn(`[StorefrontRepublish] Could not save the Finish Setup step: ${(error as Error).message}`);
+    }
+    return result;
+}
+
+/** The republish itself; the published path saves the project, the failures do not. */
+async function publishSettings(params: RepublishParams): Promise<RepublishResult> {
     const { project, secrets, logger, onProgress, persist, ensureDaLiveSession } = params;
 
     try {
@@ -342,6 +362,7 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
         // that is not current, and nothing else would ever say so.
         if (cdnError) {
             project.edsStorefrontStatusSummary = 'stale';
+            leaveSettingsStep(project);
             logger.warn(
                 '[StorefrontRepublish] Republished to GitHub, but the CDN still serves the ' +
                     `previous config.json: ${cdnError}`,
@@ -349,6 +370,7 @@ export async function republishStorefrontConfig(params: RepublishParams): Promis
         } else {
             logger.debug('[StorefrontRepublish] Updating storefront state');
             recordPublished(project, publishedConfigs, logger);
+            clearSettingsStep(project);
             logger.info('[StorefrontRepublish] Storefront config republished successfully');
         }
         // To DISK, not just memory — see `persist` on RepublishParams.

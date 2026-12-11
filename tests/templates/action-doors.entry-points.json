@@ -566,6 +566,7 @@
         "openLiveSite": "Dashboard: the current project. Projects list: a project by path.",
         "openSettings": "The sidebar button (workbench settings, `demoBuilder`) and the projects list's own handler.",
         "renameProject": "Dashboard: the current project. Projects list: a project by path. Both call renameProjectCore (rename-project row).",
+        "repairSiteConfiguration": "Site Access: siteAccessHandlers.repairSiteConfiguration runs demoBuilder.repairSiteConfiguration. Dashboard (Finish Setup's Apply, PL-101): setupHandlerMap calls that same handler, then pushes the dashboard's status so the guide shows what the repair settled.",
         "startDemo": "Dashboard: the current project. Projects list: a project by path. Both run demoBuilder.startDemo.",
         "stopDemo": "Dashboard: the current project. Projects list: a project by path. Both run demoBuilder.stopDemo."
     }

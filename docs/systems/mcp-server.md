@@ -1484,6 +1484,21 @@ the store through the project's credential, publishes nothing, and saves what ea
 declared a write for that save, as `check_setup_steps` is. None of the three is gated: nothing
 outside Demo Builder changes.
 
+Since 2026-12-11 there is a third kind of step, and the Republish step covers more. Repair the
+Site Configuration (`site-config`) is left when a creation or reset could not write the site
+configuration; `refused` on it means the write got a 403, so the SC needs an admin role in Site
+Access first. Its check reads the site configuration back and looks for the overlay the
+storefront needs. Republish the Code (`republish-code`) also carries `settings` when the
+storefront's config.json was not published; it is then titled Republish the Storefront, and its
+check compares the live config.json with the one the project renders now. Both are settled by
+the fixes themselves, below every door, so an agent's run writes and clears them exactly as a
+button's does: `repair_site_configuration` marks `site-config` from its read-back
+(`repairSiteConfigForProject`), and every settings republish (`republish`, `deploy_mesh`, an
+integration's add or redeploy, Configure's save) writes or clears the settings part in
+`republishStorefrontConfig`. Before any of that is recorded, a creation or reset tries the
+failed write once more itself (a 403 excepted), so the SC is left only what a second try could
+not fix (PL-101).
+
 ### Integrations live in Adobe workspaces of their own (AB-23)
 
 Since 2026-09-21 every integration an SC adds gets an Adobe workspace of its own,

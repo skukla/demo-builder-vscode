@@ -125,6 +125,14 @@ describe('repairSiteConfig', () => {
         );
     });
 
+    it('asks no extra retry of the registrar: the repair is the SC\'s own retry', async () => {
+        await run();
+
+        expect(mockRegisterSiteConfig).toHaveBeenCalledWith(
+            expect.objectContaining({ retryOnceOnFailure: false })
+        );
+    });
+
     it('returns not_authorized on a 403, with no setup-page link', async () => {
         mockRegisterSiteConfig.mockResolvedValue({ registered: false, statusCode: 403 });
 

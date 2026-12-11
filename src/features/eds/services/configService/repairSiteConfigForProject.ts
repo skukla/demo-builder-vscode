@@ -35,6 +35,7 @@
 import type * as vscode from 'vscode';
 import { agentDetailOf, knownCause } from '@/core/utils/failureSentence';
 import { plain } from '@/core/utils/plainText';
+import { siteConfigStepAfterRepair } from '@/features/dashboard/services/finishSetupChecks';
 import { getDaLiveAuthService, resolveByomOverlayConfig } from '@/features/eds/handlers/edsHelpers';
 import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import {
@@ -110,9 +111,34 @@ export async function repairSiteConfigForProject(
             ...agentDetailOf(error),
         };
     }
+    if (repaired.status === 'repaired') await settleFinishSetupStep(project, repaired.verified, logger, persist);
     // A list: two people can have the same masked address.
     const lost = [...lostGrants, ...(repaired.lostGrants ?? [])];
     return lost.length ? { ...repaired, lostGrants: lost } : repaired;
+}
+
+/**
+ * Settle the project's Repair the Site Configuration step from the repair's read-back, and save
+ * it (PL-101). Here, at the one entry the command and the `repair_site_configuration` tool both
+ * call, so neither door decides it. A save that fails is logged, never turned into the repair's
+ * answer: the site configuration was written either way.
+ */
+async function settleFinishSetupStep(
+    project: Project,
+    verified: boolean,
+    logger: Logger,
+    persist: (project: Project) => Promise<unknown>,
+): Promise<void> {
+    const settled = siteConfigStepAfterRepair(project, verified);
+    if (!settled) return;
+    project.finishSetup = settled.finishSetup;
+    try {
+        await persist(project);
+    } catch (error) {
+        logger.warn(
+            `[Repair Site Configuration] Could not save the Finish Setup step: ${(error as Error).message}`,
+        );
+    }
 }
 
 /** The registration itself, once the names match: the parts `repairSiteConfig` needs, and the call. */

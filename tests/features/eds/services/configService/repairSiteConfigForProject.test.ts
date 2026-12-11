@@ -259,3 +259,70 @@ describe('migrate-first (decided 2026-08-23)', () => {
         expect(mockRepairSiteConfig).toHaveBeenCalledTimes(1);
     });
 });
+
+/**
+ * PL-101 slice 5: a repair that wrote the site configuration settles the project's Repair the
+ * Site Configuration step here, at the one entry the command and the tool both call, and saves it.
+ */
+describe('the Finish Setup step a repair settles', () => {
+    const withStep = () =>
+        createMockProject({ name: 'demo', finishSetup: { 'site-config': { refused: true } } });
+
+    it('marks the step done and saves it when the repair reads back', async () => {
+        const stepped = withStep();
+
+        await repairSiteConfigForProject(stepped, context, logger, persistFn);
+
+        expect(persistFn).toHaveBeenCalledWith(stepped);
+        expect(stepped.finishSetup?.['site-config']).toMatchObject({
+            state: 'done',
+            lastCheck: 'passed',
+            refused: true,
+        });
+    });
+
+    it('leaves the step open, saying why, when the write did not read back', async () => {
+        mockRepairSiteConfig.mockResolvedValue({ status: 'repaired', verified: false });
+        const stepped = withStep();
+        stepped.finishSetup = { 'site-config': { state: 'dismissed' } };
+
+        await repairSiteConfigForProject(stepped, context, logger, persistFn);
+
+        const record = stepped.finishSetup?.['site-config'];
+        expect(record?.state).toBeUndefined();
+        expect(record?.lastCheck).toBe('failed');
+        expect(record?.note).toEqual(expect.any(String));
+        expect(persistFn).toHaveBeenCalledWith(stepped);
+    });
+
+    it.each(['not_authorized', 'failed', 'invalid'])(
+        'leaves the step as it was when the repair ended %s',
+        async (status) => {
+            mockRepairSiteConfig.mockResolvedValue({ status, verified: false });
+            const stepped = withStep();
+
+            await repairSiteConfigForProject(stepped, context, logger, persistFn);
+
+            expect(stepped.finishSetup).toEqual({ 'site-config': { refused: true } });
+            expect(persistFn).not.toHaveBeenCalled();
+        },
+    );
+
+    it('saves nothing when the project has no such step', async () => {
+        const plainProject = createMockProject({ name: 'demo' });
+
+        await repairSiteConfigForProject(plainProject, context, logger, persistFn);
+
+        expect(plainProject.finishSetup).toBeUndefined();
+        expect(persistFn).not.toHaveBeenCalled();
+    });
+
+    it('still answers the repair when the save throws', async () => {
+        persistFn.mockRejectedValueOnce(new Error('disk full'));
+
+        const result = await repairSiteConfigForProject(withStep(), context, logger, persistFn);
+
+        expect(result).toEqual({ status: 'repaired', verified: true });
+        expect(logger.warn).toHaveBeenCalled();
+    });
+});

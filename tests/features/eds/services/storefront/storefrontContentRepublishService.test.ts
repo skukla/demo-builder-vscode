@@ -42,6 +42,10 @@ jest.mock('@/features/eds/services/catalogMenu/catalogMenuStep', () => ({
 }));
 
 import { republishStorefrontContent } from '@/features/eds/services/storefront/storefrontContentRepublishService';
+import {
+    SETTINGS_NOT_REPUBLISHED,
+    settingsLeftOf,
+} from '@/features/eds/services/storefront/republishFinishSetup';
 import { verifyConfigOnCdn } from '@/features/eds/services/configSyncService';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { prewarmCatalog } from '@/features/eds/services/catalogPrewarmService';
@@ -407,6 +411,33 @@ describe('republishStorefrontContent', () => {
             const step = project.finishSetup?.['republish-code'];
             expect(step).toMatchObject({ lastCheck: 'failed' });
             expect(step?.note).toContain('previous settings');
+        });
+
+        // PL-101 slice 6: the run's end stops claiming a clean success.
+        it('says the settings did not reach the live site when their publish failed', async () => {
+            const { project, githubFiles, persist } = withCodeStep();
+            project.finishSetup = undefined;
+            // A storefront the settings step accepts, in a folder that is not there: the write fails.
+            project.componentInstances = {
+                'eds-storefront': {
+                    ...edsStorefrontInstance(),
+                    path: '/no-such-folder/eds-storefront',
+                    metadata: { githubRepo: 'me/shop', daLiveOrg: 'acme', daLiveSite: 'shop' },
+                },
+            };
+
+            const res = await republishStorefrontContent(params({ project, githubFiles, persist }));
+
+            expect(res).toMatchObject({ success: true, settings: SETTINGS_NOT_REPUBLISHED });
+            expect(project.finishSetup?.['republish-code']).toMatchObject({ settings: true });
+        });
+
+        it('says nothing of the settings once the check finds the live site serving them', () => {
+            const project = createMockProject({
+                finishSetup: { 'republish-code': { settings: true, state: 'done' } },
+            });
+
+            expect(settingsLeftOf(project)).toStrictEqual({});
         });
     });
 });

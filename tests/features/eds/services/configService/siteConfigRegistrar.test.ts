@@ -29,6 +29,7 @@ import {
 } from '@/features/eds/services/configService/siteConfigRegistrar';
 import { registerPublishKey } from '@/features/eds/services/pdp/publishKeyRegistrar';
 import { sleep } from '@/core/utils/sleep';
+import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import type { RegistrarConfigService } from '@/features/eds/services/configService/siteConfigRegistrar';
 import { DaLiveAuthError } from '@/features/eds/services/types';
 import type { Logger } from '@/types/logger';
@@ -65,7 +66,8 @@ function service(
 const run = (
     svc: RegistrarConfigService,
     retryOn403 = false,
-    onProgress?: (m: string) => void | Promise<void>
+    onProgress?: (m: string) => void | Promise<void>,
+    retryOnceOnFailure = false
 ) =>
     registerSiteConfig({
         configurationService: svc,
@@ -73,6 +75,7 @@ const run = (
         tokenProvider,
         logger,
         retryOn403,
+        retryOnceOnFailure,
         onProgress,
     });
 
@@ -479,6 +482,98 @@ describe('registerSiteConfig', () => {
         );
 
         expect(resolved).toBe(true);
+    });
+});
+
+/**
+ * One more try before a run leaves the write as a Finish Setup step (PL-101 slice 4b).
+ *
+ * Creation and reset ask for it: a failure that clears on a second try is one the SC
+ * never hears about. A 403 is never retried this way, since no admin role is the SC's
+ * to fix.
+ */
+describe('registerSiteConfig: one retry before the run records a step', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    const once = (svc: RegistrarConfigService) => run(svc, false, undefined, true);
+
+    it('writes once more after a failure, waiting the retry delay first', async () => {
+        const register = jest
+            .fn()
+            .mockResolvedValueOnce({ success: false, statusCode: 500, error: 'upstream' })
+            .mockResolvedValueOnce({ success: true });
+
+        const result = await once(service(register));
+
+        expect(result).toEqual({ registered: true });
+        expect(register).toHaveBeenCalledTimes(2);
+        expect(register).toHaveBeenNthCalledWith(2, siteParams);
+        expect(mockSleep).toHaveBeenCalledWith(TIMEOUTS.SITE_WRITE_RETRY_DELAY);
+        expect(mockRegisterPublishKey).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries a failure that carries no status (the request got no answer)', async () => {
+        const register = jest
+            .fn()
+            .mockResolvedValueOnce({ success: false, error: 'network down' })
+            .mockResolvedValueOnce({ success: true });
+
+        expect(await once(service(register))).toEqual({ registered: true });
+    });
+
+    it('tries only once more, and reports the second failure', async () => {
+        const register = jest
+            .fn()
+            .mockResolvedValueOnce({ success: false, statusCode: 500, error: 'first' })
+            .mockResolvedValueOnce({ success: false, statusCode: 502, error: 'second' });
+
+        const result = await once(service(register));
+
+        expect(register).toHaveBeenCalledTimes(2);
+        expect(result).toMatchObject({ registered: false, statusCode: 502, error: 'second' });
+    });
+
+    it("never retries a 403: the missing admin role is the SC's to fix", async () => {
+        const register = jest.fn().mockResolvedValue({ success: false, statusCode: 403 });
+
+        const result = await once(service(register));
+
+        expect(register).toHaveBeenCalledTimes(1);
+        expect(mockSleep).not.toHaveBeenCalled();
+        expect(result.statusCode).toBe(403);
+    });
+
+    it('never retries a 403 that arrives on the 409 update either', async () => {
+        const update = jest.fn().mockResolvedValue({ success: false, statusCode: 403 });
+
+        await once(service(jest.fn().mockResolvedValue({ success: false, statusCode: 409 }), update));
+
+        expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry when the caller did not ask', async () => {
+        const register = jest.fn().mockResolvedValue({ success: false, statusCode: 500 });
+
+        await run(service(register), false, undefined, false);
+
+        expect(register).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the admins the first try lost when the retry succeeds', async () => {
+        const register = jest
+            .fn()
+            .mockResolvedValueOnce({ success: false, statusCode: 409 })
+            .mockResolvedValueOnce({ success: true });
+        const update = jest.fn().mockResolvedValueOnce({
+            success: false,
+            statusCode: 500,
+            grantsRestored: false,
+            lostGrants: ['a****@x.test'],
+        });
+
+        const result = await once(service(register, update));
+
+        expect(result).toEqual({ registered: true, lostGrants: ['a****@x.test'] });
     });
 });
 

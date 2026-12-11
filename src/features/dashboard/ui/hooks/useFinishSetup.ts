@@ -3,8 +3,9 @@
  * opens it (the "N steps remaining" line, or the creation end screen's Finish Setup arriving as
  * `openFinishSetup`), Open Commerce Admin, and the run behind Apply.
  *
- * Apply on Republish the Code runs the dashboard's own Republish, in its own progress window: the
- * guide closes for it, as the integration guide hands a run that needs a window to the progress
+ * Apply runs the fix of the step it is on (`applySteps`): Repair the Site Configuration asks for
+ * the repair command, and Republish the Code runs the dashboard's own Republish, in its own
+ * progress window. The guide closes for either, as the integration guide hands a run that needs a window to the progress
  * window (`useGuideRun`'s `onAsk`). A successful Republish checks the step again on the extension
  * side (`republishStorefrontContent`, whichever door ran it), and the status push it ends with
  * redraws the line, the dots and, reopened, the guide.
@@ -18,7 +19,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import type { GuideRun } from '@/features/dashboard/ui/components/integrations/useGuideRun';
+import {
+    REPUBLISH_CODE_STEP,
+    SITE_CONFIG_STEP,
+} from '@/features/eds/services/storefront/finishSetupStepIds';
 import type { FinishSetupStatus } from '@/types/webviewPayloads';
+
+/**
+ * Apply each step's own fix (PL-101), in the guide's order: the repair first, waited for (the
+ * command shows its own progress and its own answer, and republishes the settings itself), then
+ * Republish in its own window. A repair that did not answer in time does not stop the Republish:
+ * the command has already said what happened. Finish Setup steps have no undo, so the run's mode
+ * is not read.
+ */
+async function applySteps(stepIds: readonly string[], republish: () => void): Promise<void> {
+    if (stepIds.includes(SITE_CONFIG_STEP)) {
+        await webviewClient.request('repairSiteConfiguration').catch(() => undefined);
+    }
+    if (stepIds.includes(REPUBLISH_CODE_STEP)) republish();
+}
 
 export interface FinishSetupControls {
     /** The steps, as the last status push carried them. */
@@ -28,7 +47,7 @@ export interface FinishSetupControls {
     close: () => void;
     /** Opens Commerce Admin; settles once its window is likely up. */
     openAdmin: () => Promise<unknown>;
-    /** Apply's run: Republish. Absent when the dashboard has no Republish (not a storefront). */
+    /** Apply's run: each step's fix. Absent when the dashboard has no Republish (not a storefront). */
     run?: GuideRun;
 }
 
@@ -64,9 +83,9 @@ export function useFinishSetup(
             running: false,
             stepIds: [],
             results: {},
-            start: () => {
+            start: (_mode, stepIds) => {
                 setIsOpen(false);
-                republish();
+                void applySteps(stepIds, republish);
             },
         };
     }, [republish]);

@@ -24,7 +24,7 @@ import { codeServedNow } from '@/features/eds/services/storefront/codeServed';
 import {
     REPUBLISH_CODE_STEP,
     SITE_CONFIG_STEP,
-} from '@/features/eds/services/storefront/codeStepRecord';
+} from '@/features/eds/services/storefront/finishSetupStepIds';
 import { extractRepublishParams } from '@/features/eds/services/storefront/storefrontRepublishService';
 import type { FinishSetupRecord, Project } from '@/types/base';
 import type { Logger } from '@/types/logger';
@@ -201,4 +201,24 @@ export async function checkSiteConfigStep(
     const record = project.finishSetup?.[SITE_CONFIG_STEP];
     if (!record) return undefined;
     return withCheck(project, SITE_CONFIG_STEP, record, await checkSiteConfig(project, reads));
+}
+
+/**
+ * The project's Repair the Site Configuration step after a repair wrote the site configuration
+ * (PL-101): its read-back is the step's check, so a verified repair marks it done and one that
+ * did not read back opens it. The caller saves it.
+ *
+ * @param verified - the repair's read-back (`siteConfigReadsBack`)
+ * @returns the project with the settled record, or undefined when the project has no such step
+ */
+export function siteConfigStepAfterRepair(project: Project, verified: boolean): Project | undefined {
+    const record = project.finishSetup?.[SITE_CONFIG_STEP];
+    if (!record) return undefined;
+    const found: StepCheck = verified
+        ? { done: true, note: 'The repair wrote the site configuration, and it reads back.' }
+        : {
+              done: false,
+              note: 'The repair wrote the site configuration, but it did not read back with its overlay.',
+          };
+    return withCheck(project, SITE_CONFIG_STEP, record, found);
 }

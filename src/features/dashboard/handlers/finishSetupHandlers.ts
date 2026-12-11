@@ -36,7 +36,7 @@ import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive
 import {
     REPUBLISH_CODE_STEP,
     SITE_CONFIG_STEP,
-} from '@/features/eds/services/storefront/codeStepRecord';
+} from '@/features/eds/services/storefront/finishSetupStepIds';
 import { fetchServedConfigJson } from '@/features/eds/services/storefront/servedStorefrontConfig';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 import type { FinishSetupRecord, Project } from '@/types/base';

@@ -341,7 +341,9 @@ describe('dashboardHandlers', () => {
             // revealFile (101 → 102, walk F236, 2026-11-18): Share Demo's result shows the saved
             // file in the file browser.
             // fixOperationWithAi (102 → 103, PL-106, 2026-12-10): the progress window's Fix with AI.
-            expect(types).toHaveLength(103);
+            // repairSiteConfiguration (103 → 104, PL-101 slice 7, 2026-12-11): Finish Setup's Apply
+            // on Repair the Site Configuration, through the Site Access screen's own handler.
+            expect(types).toHaveLength(104);
         });
 
         it('should have handlers as functions', () => {

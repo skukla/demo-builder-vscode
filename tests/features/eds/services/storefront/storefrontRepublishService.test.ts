@@ -91,14 +91,16 @@ describe('republishStorefrontConfig — persisting the cleared flag', () => {
         expect(persist).toHaveBeenCalledWith(project);
     });
 
-    it('does NOT clear or save when the remote sync failed', async () => {
-        // Drift is unresolved, so the tile must stay amber.
+    it('does NOT clear the flag when the remote sync failed, and saves only the settings step', async () => {
+        // Drift is unresolved, so the tile must stay amber. The save is the Finish Setup
+        // settings part the failure leaves (PL-101); the flag is not cleared in it.
         mockSync.mockResolvedValue({ success: false, error: 'push rejected' });
         const { project, persist, result } = run();
         await result;
 
         expect(project).not.toHaveProperty('edsStorefrontStatusSummary', 'published');
-        expect(persist).not.toHaveBeenCalled();
+        expect(persist).toHaveBeenCalledTimes(1);
+        expect(project.finishSetup).toEqual({ 'republish-code': { settings: true } });
     });
 
     it('does NOT clear or save when the project has no EDS metadata', async () => {
@@ -430,5 +432,100 @@ describe('republishStorefrontConfig — what it records as published', () => {
         await run({}, project).result;
 
         expect(updateStorefrontState).toHaveBeenCalledWith(project, {});
+    });
+});
+
+/**
+ * PL-101 slice 6: every door that republishes the settings (the Republish tile, the mesh deploy,
+ * an integration's add or redeploy, Configure's save, the repair) ends here, so the settings part
+ * of the Republish step is written on a failure and cleared on a publish, here and nowhere else.
+ */
+describe('republishStorefrontConfig: the Finish Setup settings part', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockGenerate.mockReturnValue({ success: true, content: '{}' });
+        mockSync.mockResolvedValue({ success: true });
+        (fsPromises.writeFile as jest.Mock).mockResolvedValue(undefined);
+    });
+
+    const step = (project: { finishSetup?: Record<string, unknown> }) =>
+        project.finishSetup?.['republish-code'];
+
+    it.each([
+        ['the settings could not be built', () => mockGenerate.mockReturnValue({ success: false, error: 'bad' })],
+        ['config.json could not be written', () => (fsPromises.writeFile as jest.Mock).mockRejectedValue(new Error('EACCES'))],
+        ['the push failed', () => mockSync.mockResolvedValue({ success: false, error: 'push rejected' })],
+        ['the CDN refused it', () => mockSync.mockResolvedValue({ success: true, githubPushed: true, cdnError: 'Adobe refused' })],
+        ['it threw', () => mockSync.mockRejectedValue(new Error('boom'))],
+    ])('leaves the settings part, and saves it, when %s', async (_, fail) => {
+        fail();
+        const { project, persist, result } = run();
+        await result;
+
+        expect(step(project)).toEqual({ settings: true });
+        expect(persist).toHaveBeenCalledWith(project);
+    });
+
+    it('re-opens a finished step, keeping its files, when the settings fail to publish', async () => {
+        mockSync.mockResolvedValue({ success: false, error: 'push rejected' });
+        const project = edsProject({}, {
+            finishSetup: { 'republish-code': { files: ['/scripts/aem.js'], state: 'done', lastCheck: 'passed' } },
+        });
+
+        await run({}, project).result;
+
+        expect(step(project)).toEqual({ files: ['/scripts/aem.js'], settings: true });
+    });
+
+    it('clears the settings part on a publish, and the step with it when nothing is left', async () => {
+        const project = edsProject({}, { finishSetup: { 'republish-code': { settings: true } } });
+
+        const { persist, result } = run({}, project);
+        await result;
+
+        expect(project.finishSetup).toBeUndefined();
+        expect(persist).toHaveBeenCalledWith(project);
+    });
+
+    it('clears only the settings part and its last check, leaving the code files', async () => {
+        const settingsNote = 'The live site still serves the previous settings (config.json).';
+        const project = edsProject({}, {
+            finishSetup: {
+                'republish-code': {
+                    files: ['/scripts/aem.js'],
+                    settings: true,
+                    note: settingsNote,
+                    lastCheck: 'failed',
+                },
+                'site-config': {},
+            },
+        });
+
+        await run({}, project).result;
+
+        expect(project.finishSetup).toEqual({
+            'republish-code': { files: ['/scripts/aem.js'] },
+            'site-config': {},
+        });
+    });
+
+    it('leaves no step for a project that is not a storefront', async () => {
+        const bare = createMockProject({ name: 'p', path: '/p', componentInstances: {} });
+
+        await run({}, bare).result;
+
+        expect(bare.finishSetup).toBeUndefined();
+    });
+
+    it("answers the republish's own failure when saving the step fails too", async () => {
+        mockSync.mockResolvedValue({ success: false, error: 'push rejected' });
+        const persist = jest.fn(async () => {
+            throw new Error('disk full');
+        });
+
+        const answer = await run({ persist }).result;
+
+        expect(answer).toMatchObject({ success: false, error: 'push rejected' });
+        expect(logger.warn).toHaveBeenCalled();
     });
 });

@@ -465,8 +465,9 @@ export const READ_DESCRIPTORS: ToolDescriptor[] = [
         readOnly: true,
         description:
             "Read what the open project still needs after it was created or reset (its Finish " +
-            'Setup): steps a run could not finish itself, e.g. republish the storefront code ' +
-            "(republish-code) or set the store's root category (pack-root-category), each done, " +
+            'Setup): steps a run could not finish itself, e.g. repair the site configuration ' +
+            '(site-config; refused means no admin role yet), republish the storefront code and ' +
+            "settings (republish-code) or set the store's root category (pack-root-category), each done, " +
             'dismissed (skipped) or still to do, with the last check\'s note. As saved: runs no ' +
             'check (check_finish_setup does). An empty list means nothing is left.',
         map: dashboardHandlers,

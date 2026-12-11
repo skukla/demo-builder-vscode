@@ -153,11 +153,12 @@ describe('finishSetupOf', () => {
         expect(step.why).toContain('product pages do not load');
     });
 
-    it('sends the SC to Site Access first when the write was refused', () => {
+    it('sends the SC to Site Access first when the write was refused, outside Apply', () => {
         const project = createMockProject({ finishSetup: { 'site-config': { refused: true } } });
 
         const [step] = finishSetupOf(project, undefined);
 
+        expect(step.applicable).toBe(false);
         expect(step.why).toContain('no admin role');
         expect(step.path).toStrictEqual(['Project Dashboard', 'Site Access']);
         expect(step.then).toContain('Demo Builder: Repair Site Configuration');

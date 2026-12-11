@@ -100,6 +100,8 @@ export async function registerConfigurationService(
             // probably propagation. On an existing repo it is a real refusal and
             // waiting 135s only delays the message that explains it.
             retryOn403: edsConfig.repoMode === 'new',
+            // Once more before the write becomes a Finish Setup step (PL-101).
+            retryOnceOnFailure: true,
             onProgress: (message) =>
                 context.sendMessage('storefront-setup-progress', {
                     phase: 'site-config',

@@ -75,7 +75,7 @@ jest.mock('@/features/eds/services/github/githubRepoLifecycle', () => ({
 // stripping it and re-running this suite.
 
 jest.mock('@/core/utils/timeoutConfig', () => ({
-    TIMEOUTS: { QUICK: 5000, CONFIG_SERVICE_RETRY_DELAY: 0 },
+    TIMEOUTS: { QUICK: 5000, CONFIG_SERVICE_RETRY_DELAY: 0, SITE_WRITE_RETRY_DELAY: 0 },
 }));
 
 // Mock fetch for code sync verification
@@ -338,7 +338,8 @@ describe('registerConfigurationService - new repo 403 multi-retry on propagation
         // 403 → retry 1 returns 500 (non-403, non-401, non-409) → stop retrying
         mockRegisterSite
             .mockResolvedValueOnce({ success: false, statusCode: 403, error: 'Forbidden' })
-            .mockResolvedValueOnce({ success: false, statusCode: 500, error: 'Server error' });
+            .mockResolvedValueOnce({ success: false, statusCode: 500, error: 'Server error' })
+            .mockResolvedValueOnce({ success: true });
 
         await executeStorefrontSetupPhases(
             context,
@@ -348,8 +349,9 @@ describe('registerConfigurationService - new repo 403 multi-retry on propagation
             SERVICES
         );
 
-        // Initial + 1 retry that returned 500 — should not continue retrying
-        expect(mockRegisterSite).toHaveBeenCalledTimes(2);
+        // Initial + 1 propagation retry that returned 500 ends the 403 backoff. Then the
+        // one plain retry before recording a step (PL-101 slice 4b), which succeeds here.
+        expect(mockRegisterSite).toHaveBeenCalledTimes(3);
     });
 
     it('triggers re-auth when retry returns 401', async () => {
@@ -573,6 +575,25 @@ describe('registerConfigurationService - the site config it could not write', ()
         const result = await run({ ...createEdsConfig(), byomOverlayUrl: 'https://byom.example.com' });
 
         expect(result.siteConfigNotWritten).toStrictEqual({});
+    });
+
+    it('tries the write once more before recording it, so a passing failure leaves no step', async () => {
+        mockRegisterSite
+            .mockResolvedValueOnce({ success: false, statusCode: 500, error: 'Server error' })
+            .mockResolvedValueOnce({ success: true });
+
+        const result = await run();
+
+        expect(mockRegisterSite).toHaveBeenCalledTimes(2);
+        expect(result).not.toHaveProperty('siteConfigNotWritten');
+    });
+
+    it('does not try a refused (403) write again on an existing repository', async () => {
+        mockRegisterSite.mockResolvedValue({ success: false, statusCode: 403, error: 'Forbidden' });
+
+        await run({ ...createEdsConfig(), repoMode: 'existing' as const, existingRepo: 'test-owner/test-repo' });
+
+        expect(mockRegisterSite).toHaveBeenCalledTimes(1);
     });
 
     it('records it when the write threw (not a DA.live sign-in)', async () => {
