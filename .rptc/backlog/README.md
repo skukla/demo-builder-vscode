@@ -600,7 +600,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (140)
+### platform  (141)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -744,6 +744,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | shipped |
 | `PL-135` | fix | [A mutation ledger entry can point at the wrong copy of a repeated line](2026-12-07-mutation-ledger-anchor-matches-twin-line.md) | — | low | shipped |
 | `PL-136` | fix | [The Headless + ACCS stack can be picked by no demo package](2026-12-09-headless-accs-stack-unreachable.md) | — | low | dropped |
+| `PL-137` | fix | [A tracked package.json.backup still lists removed scripts](2026-12-11-package-json-backup-left-tracked.md) | — | low | backlog |
 
 <!-- END GENERATED registry -->
 
@@ -892,7 +893,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*492 item(s) sit outside the A–G chain.*
+*493 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

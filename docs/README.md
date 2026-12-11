@@ -14,6 +14,7 @@ how one rule ended up stated in three places and another (`Pattern B`) in none.
 | **Subsystems** | How one part actually works | [`systems/`](systems/) | Reference you read, not steps you run |
 | **Procedures** | Ordered steps somebody executes | `.claude/skills/` | Invoked, never transcribed |
 | **The toolchain** | Which tool answers which question, and the trap each one carries | [`development/toolchain.md`](development/toolchain.md) | Am I about to hand-roll a check a tool already performs? |
+| **The process map** | Every piece of the development process: when it runs, what it reads and writes, who it tells | [`map/README.md`](map/README.md), generated from [`map/pieces.json`](map/pieces.json) by the pipeline's `process_map` tool | Which hook, check or scan already does this, and when? |
 | **Entry points** | Getting one audience started | [`../CONTRIBUTING.md`](../CONTRIBUTING.md), [`../tests/README.md`](../tests/README.md) | Who is this for? |
 | **Records** | What happened, dated | `.rptc/`, [`CHANGELOG.md`](CHANGELOG.md), [`research/`](research/) | Describes a moment, not the present |
 

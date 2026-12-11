@@ -12,6 +12,9 @@ names_check: ["**"]
 redact_from: [~/.config/dev-pipeline/private-names.txt]
 artifact_dir: .rptc
 records_dir: .rptc/dream
+# The process map (PL-122): every piece of the development process, what it reads and writes,
+# who it tells. Check it with the process_map tool; its page is docs/map/README.md beside it.
+process_map: docs/map/pieces.json
 on_demand_plugins: [tech-case-engine]
 standards: [CLAUDE.md#what-this-extension-never-compromises-on, CLAUDE.md#words-on-screen]
 periodic:
