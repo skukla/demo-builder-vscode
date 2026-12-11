@@ -112,20 +112,7 @@ describe('EnvironmentSetup - Configuration', () => {
             );
         });
 
-        it('should mark as configured even after failure', async () => {
-            const executeCommand = jest.fn().mockResolvedValue({
-                stdout: '',
-                stderr: 'Command failed',
-                code: 1,
-                duration: 100
-            });
-
-            await environmentSetup.ensureAdobeCLIConfigured(executeCommand);
-            await environmentSetup.ensureAdobeCLIConfigured(executeCommand);
-
-            // Should only attempt once (marked as configured despite failure)
-            expect(executeCommand).toHaveBeenCalledTimes(1);
-        });
+        // Not retried after a failure: environmentSetup-session.test.ts.
     });
 
 });
