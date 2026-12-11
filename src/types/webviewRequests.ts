@@ -1205,3 +1205,11 @@ export interface BackgroundOperationRequest {
     /** The title the window ends on with a warning, when it is neither of those ("Some Updates Didn't Apply"). */
     warnedTitle?: PlainText;
 }
+
+/** Fix with AI on a progress window's failure (PL-106): open the SC's AI on it. */
+export interface FixOperationWithAiRequest {
+    /** The window's failure title: "Couldn't Install Bodea". */
+    failureTitle: PlainText;
+    /** The reason the window shows, when it has one; a long one is cut to fit the prompt. */
+    reason?: PlainText;
+}

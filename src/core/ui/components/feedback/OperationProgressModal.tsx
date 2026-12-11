@@ -10,7 +10,8 @@
  * notification that keeps narrating it. A success closes it by itself, unless it carries a
  * warning (the SC must act), a note (the SC need only know; shown as a plain success) or a
  * next step, which wait to be read. A failure
- * stays: the reason, Retry, and the Debug Logs where the full detail went.
+ * stays: the reason, the Debug Logs where the full detail went, and Retry while a retry can help or
+ * Fix with AI once it cannot (`progressFailureButtons`, PL-106).
  *
  * Its window keeps the height it opens at for every state but a clean success, which is a small
  * window of its own (`ProgressDialog`; owner, 2026-11-11, 2026-11-17 walk F222, and 2026-11-20). A question is its
@@ -24,9 +25,9 @@
  * nothing left to answer it.
  *
  * Its host must register `getOperationProgress`, `backgroundOperation`,
- * `answerOperationPrompt` and `openDebugLogs` in the screen's handler map; the first
- * two are shared from `core/vscode/operationProgress`, the third from
- * `core/vscode/operationPrompt`.
+ * `answerOperationPrompt`, `openDebugLogs` and `fixOperationWithAi` in the screen's handler
+ * map; they are shared from `core/vscode/operationProgress`, `core/vscode/operationPrompt` and
+ * `core/vscode/operationFixWithAi`.
  *
  * @module core/ui/components/feedback/OperationProgressModal
  */
@@ -40,6 +41,12 @@ import {
     type ProgressFrame,
     type RunOutcome,
 } from '@/core/ui/components/feedback/OperationProgressBody';
+import {
+    failureButtons,
+    shownFailure,
+    useFailureRetries,
+    type ShownFailure,
+} from '@/core/ui/components/feedback/progressFailureButtons';
 import type { ModalStatus } from '@/core/ui/components/ui/Modal';
 import { ProgressDialog, type ProgressAction } from '@/core/ui/components/ui/ProgressDialog';
 import { useOperationProgress } from '@/core/ui/hooks/useOperationProgress';
@@ -160,20 +167,16 @@ function isRunning(prompt: OperationProgressPayload['prompt'], failed: boolean, 
     return !prompt && !failed && !succeeded;
 }
 
-/**
- * What a failure offers: the detail it wrote to the logs, and another go. The run's own next step
- * takes Retry's place when it offered one: a Clear the store refused offers Clear Again, since
- * running it again unchanged would only be refused again (owner, 2026-11-29).
- */
-function failureButtons(failed: boolean, onRetry: () => void, instead: ProgressModalNextStep | undefined, onClose: () => void): ProgressAction[] {
-    if (!failed) return [];
-    const logs: ProgressAction = {
-        label: 'Open Debug Logs',
-        variant: 'secondary',
-        onPress: () => webviewClient.postMessage('openDebugLogs', {}),
-    };
-    if (instead) return [logs, ...nextStepButtons(instead, onClose)];
-    return [logs, { label: 'Retry', variant: 'accent', onPress: onRetry }];
+/** An end's buttons: the failure's (or the step it offered instead), then a success's next step. */
+function endButtons(
+    failure: ShownFailure | undefined,
+    retry: () => void,
+    failedOffer: ProgressModalNextStep | undefined,
+    offering: ProgressModalNextStep | undefined,
+    onClose: () => void,
+): ProgressAction[] {
+    const instead = failedOffer ? (): ProgressAction[] => nextStepButtons(failedOffer, onClose) : undefined;
+    return [...failureButtons(failure, retry, instead), ...nextStepButtons(offering, onClose)];
 }
 
 /** A success can name itself ("No Changes to Save", walk F89) where the operation's title would not fit. */
@@ -229,6 +232,7 @@ export function OperationProgressModal({
     const onTyped = useCallback((values: Record<string, string>): void => {
         typed.current = values;
     }, []);
+    const { retries, retry } = useFailureRetries(operation?.id, succeeded, onRetry);
 
     /** Hand an answer back to the work waiting on it, with anything typed. */
     const answer = useCallback(
@@ -313,7 +317,7 @@ export function OperationProgressModal({
             actions={
                 prompt
                     ? answerButtons(prompt, answer)
-                    : [...failureButtons(failed, onRetry, failedOffer, onClose), ...nextStepButtons(offering, onClose)]
+                    : endButtons(shownFailure(progress, operation.failureTitle, retries), retry, failedOffer, offering, onClose)
             }
             stream={
                 <>

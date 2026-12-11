@@ -340,7 +340,8 @@ describe('dashboardHandlers', () => {
             // reads the datapack check on a project with no storefront to preview.
             // revealFile (101 → 102, walk F236, 2026-11-18): Share Demo's result shows the saved
             // file in the file browser.
-            expect(types).toHaveLength(102);
+            // fixOperationWithAi (102 → 103, PL-106, 2026-12-10): the progress window's Fix with AI.
+            expect(types).toHaveLength(103);
         });
 
         it('should have handlers as functions', () => {
