@@ -6,7 +6,7 @@ needs: []
 value: high
 status: active
 parent: PL-22
-rechecked: 2026-12-10 pass (look at b2052a2, 8d53379, ae197c4, 0241054 already in v1.0.0-beta.154; features/updates/services/envMerge.ts; features/eds/services/reset/edsResetUI.ts)
+rechecked: 2026-12-11 pass (look at b2052a2, 8d53379, ae197c4, 0241054 already in v1.0.0-beta.154; features/updates/services/envMerge.ts; features/eds/services/reset/edsResetUI.ts)
 ---
 
 # Read the redundancy lists and delete what pins nothing — about half of every suite is a candidate
@@ -119,6 +119,7 @@ raised here so the next queue is generated with the answer.
 - 2026-12-10  test: delete four import tests the scope and input tests repeat (`3095c0808`)
 - 2026-12-10  test(wizard): delete 16 wizard helper tests another suite repeats (`c55174410`)
 - 2026-12-11  2026-12-10 loop d, late evening: six more commits, 27 tests deleted or folded, one suite repaired. Every change measured with the redundancy sweep (0 mutants changed status in each) and proved with planted bugs that kept tests still catch. 1c75fe3fd: stalenessDetector, edsPipeline, WizardContainer, useProjectBuilder (888 mutants). dda09b503: useComponentConfig, 11 shape tests folded (217). 60fbcf391: four useFocusTrap tests asserted only on their own fixture; rewritten to ask the hook, 3 planted bugs now caught that none of them saw before. eaaa86644: the older prerequisiteRenderers suite, all 9 repeated in the -icons and -messages suites (159). d4f54881b: two readDescriptors rows the catalog table pins (474). 7eea193ae: two environmentSetup tests their sibling suites repeat (95). Lesson: S/stale.py missed old short-name reports such as useFocusTrap.json, so compare each report's date with the source's last commit. Stale September reports needing a re-measure: settingsSerializer, meshVerifier, extension, AdobeProjectPicker, adobeTools, demoPackageLoader, IntegrationDetailPanel, projectStatusUtils, updateManager. Read and kept whole: contentAuthoringTools, checkHandler, configGenerator, inExtensionMcpServer, readDescriptors' limit-default and promptId tests.
+- 2026-12-11  2026-12-10 loop e: the nine stale September reports re-measured. Deleted 10: updateManager-checking 7 (the GitHub error group and two edge cases; the plumbing suite asserts each one whole), adobeTools 1 (the signed-out list_orgs test; the guards suite asks every tool signed out), demoPackageLoader 1 (unknown package AND stack, beside unknown package), meshVerifier-di 1 (asserted only that the constructor returned an object). Proof: the four modules re-measured after; updateManager 125, adobeTools 215 and meshVerifier 218 mutants unchanged. demoPackageLoader had one change: its empty-id test was the only one reaching an early exit, so it was put back. Plus 2 planted bugs, each caught by a kept test. Read and kept whole: AdobeProjectPicker (each gating test a separate rule), IntegrationDetailPanel, settingsSerializer, projectStatusUtils (droppable lists are distinct inputs and fields, not repeats). extension.ts had a report already and was not read this round.
 
 ## The sweep finished — 2026-09-04 02:20, all 143 modules, no failures
 
