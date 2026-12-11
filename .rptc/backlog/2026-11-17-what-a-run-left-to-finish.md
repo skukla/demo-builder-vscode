@@ -6,6 +6,7 @@ needs: []
 value: high
 status: backlog
 waiting-on: before the beta.153 cut (owner, 2026-11-17)
+rechecked: 2026-12-11 pass (look at 6853ca6, 5d0c992, 12a4033, 0dd9c74, 7bb4232 already in v1.0.0-beta.154)
 ---
 
 # What a run left to finish: one list, each item with its fix
@@ -119,3 +120,4 @@ This replaces the first revision's "Demo Setup: 0 of 2 done" and "Open Demo Setu
 ## Shipped so far
 
 - 2026-11-23  Rechecked 2026-11-23: not built. No commit names it, and beta.153 shipped without it. Still open, as its own item.
+- 2026-12-11  Correction 2026-12-11: the 2026-11-23 line above is wrong. Slices 1 to 6 shipped on 2026-11-17 and are in v1.0.0-beta.154: the shared guide (7bb423298), the record and its checks (0dd9c74c6), Finish Setup on the end screen and dashboard (12a4033c5), the agent tools (6853ca618); cfcc5060e added skipped storefront steps. Left: the owner's walk on screen, and confirming every run that used to leave a sentence now writes a step (audit running in loop f).

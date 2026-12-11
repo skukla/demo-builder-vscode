@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: med
 status: backlog
+rechecked: 2026-12-11 pass (look at docs/map/pieces.json; docs/map/README.md; process_map)
 ---
 
 # Demo Builder has a process map the pipeline checks
