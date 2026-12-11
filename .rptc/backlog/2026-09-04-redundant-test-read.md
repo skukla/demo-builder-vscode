@@ -101,6 +101,10 @@ raised here so the next queue is generated with the answer.
 - 2026-12-10  test(auth): delete five sign-in message tests another test already pins exactly (`e956809fe`)
 - 2026-12-10  test(state): delete 18 state manager tests that pin nothing another test does not (`802fe81c6`)
 - 2026-12-10  docs(handoff): the afternoon loop's report, and its backlog notes (`ac6ebbb04`)
+- 2026-12-10  2026-12-10 loop d: deleted 6 command runner tests (1eaad3479): mutants 311/311, 0 changed; planted bugs caught. daLiveContentOperations' 'cover 2 of 56' is not redundancy: the file is now 105 lines of wiring with 3 mutants, and its 56 tests reach the five modules it wires. Measure those modules instead. tokenManager and projectConfigWriter read and left whole (distinct inputs). Next: installHandler (170 tests, cover 55).
+- 2026-12-10  test(shell): delete 18 process clean-up tests that repeat a stronger one (`eebc5a7aa`)
+- 2026-12-10  docs(backlog): PL-42 names the split entity fetcher, PL-90 records the vsce upgrade (`584a0d9b2`)
+- 2026-12-11  2026-12-10 loop d: installHandler 170 -> 157 in two commits (6ba0f03fc: the plugins suite had grown a twin of the decisions-plugins suite, 9 of 11 deleted after moving the one unique check; 4fd201cda: three cache tests repeated in decisions-final, one fnm copy). 437 mutants, 0 changed. wizardHelpers 178 -> 162: the nextButton suite (11) repeated navigation and libraries, plus 5 libraries copies; 389 mutants, 0 changed; review found a last-step 'stays Continue' pin no mutant can see, so it was added to the id-driven test. typeGuards re-measured (215 tests, cover 61) and left whole: its groups are distinct inputs (undefined vs null, stack ids, JSON shapes). daLiveContentCopy (165 tests, 83 mutants) not judged: its suites also reach the helper modules it calls, so it needs the joint run the 2026-12-10 adobeEntityService note describes.
 
 ## The sweep finished — 2026-09-04 02:20, all 143 modules, no failures
 

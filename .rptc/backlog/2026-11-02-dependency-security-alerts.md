@@ -55,3 +55,4 @@ under the MCP SDK. The name `proxy-addr` does not appear in the built extension,
 - 2026-12-10  chore(deps): upgrade @vscode/vsce to 4 (`5a9b0f849`)
 - 2026-12-10  docs(handoff): the afternoon loop's report, and its backlog notes (`ac6ebbb04`)
 - 2026-12-10  vsce upgraded to 4 (5a9b0f849, on develop). npm audit with dev deps: 0. Packaged VSIX unchanged (86 files, file lists identical). GitHub's remaining alert is on master and clears at the next release merge.
+- 2026-12-10  docs(backlog): PL-42 names the split entity fetcher, PL-90 records the vsce upgrade (`584a0d9b2`)
