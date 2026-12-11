@@ -109,28 +109,33 @@ export function buildHowToChangeThings(): string {
     ].join('\n');
 }
 
+/**
+ * Addresses get `sanitizeUrl` only, never `escapeMarkdown`: an agent reads AGENTS.md as
+ * raw text, so a backslash before `#` or `_` is a broken address to it. `sanitizeUrl`
+ * already removes what could start a link or a heading (newlines and `[]()`).
+ */
 export function buildEndpoints(project: Project): string {
     const endpoints: string[] = [];
 
     if (project.commerce?.instance?.url) {
         endpoints.push(
-            `- **Commerce URL:** ${escapeMarkdown(sanitizeUrl(project.commerce.instance.url))}`,
+            `- **Commerce URL:** ${sanitizeUrl(project.commerce.instance.url)}`,
         );
     }
 
     const meshEndpoint = getMeshEndpointUrl(project);
     if (meshEndpoint) {
-        endpoints.push(`- **API Mesh:** ${escapeMarkdown(sanitizeUrl(meshEndpoint))}`);
+        endpoints.push(`- **API Mesh:** ${sanitizeUrl(meshEndpoint)}`);
     }
 
     const liveUrl = getEdsLiveUrl(project);
     if (liveUrl) {
-        endpoints.push(`- **Live URL:** ${escapeMarkdown(sanitizeUrl(liveUrl))}`);
+        endpoints.push(`- **Live URL:** ${sanitizeUrl(liveUrl)}`);
     }
 
     const previewUrl = getEdsPreviewUrl(project);
     if (previewUrl) {
-        endpoints.push(`- **Preview URL:** ${escapeMarkdown(sanitizeUrl(previewUrl))}`);
+        endpoints.push(`- **Preview URL:** ${sanitizeUrl(previewUrl)}`);
     }
 
     const daLiveUrl = getEdsDaLiveUrl(
@@ -139,7 +144,7 @@ export function buildEndpoints(project: Project): string {
         getEwCanvasBranch(),
     );
     if (daLiveUrl) {
-        endpoints.push(`- **DA.live:** ${escapeMarkdown(sanitizeUrl(daLiveUrl))}`);
+        endpoints.push(`- **DA.live:** ${sanitizeUrl(daLiveUrl)}`);
     }
 
     if (endpoints.length === 0) return '';

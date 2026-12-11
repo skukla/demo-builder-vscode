@@ -260,16 +260,35 @@ describe('aiContextWriter', () => {
                 const result = generateAgentsMd(project, STACKS);
 
                 expect(result).not.toContain('javascript:');
-                // Brackets escaped by escapeMarkdown
-                expect(result).toContain('\\[invalid URL\\]');
+                expect(result).toContain('- **Commerce URL:** [invalid URL]');
             });
 
-            it('preserves # in DA.live URL (fragment separator, escaped at output boundary)', () => {
+            it('writes the DA.live URL with its # as is: an agent reads the raw text', () => {
                 const project = makeEdsProject();
                 const result = generateAgentsMd(project, STACKS);
 
-                // sanitizeUrl preserves # (valid fragment separator), escapeMarkdown then escapes it
-                expect(result).toContain('https://da.live/canvas\\#/my-org/my-site/index');
+                expect(result).toContain('- **DA.live:** https://da.live/canvas#/my-org/my-site/index');
+                expect(result).not.toContain('canvas\\#');
+            });
+
+            it('writes no backslash into an address with Markdown characters in it', () => {
+                const project = makeHeadlessProject({
+                    commerce: {
+                        type: 'platform-as-a-service',
+                        instance: {
+                            url: 'https://my_store.example.com/admin*~+!',
+                            environmentId: 'env-123',
+                            storeView: 'default',
+                            websiteCode: 'base',
+                            storeCode: 'main_website_store',
+                        },
+                    },
+                });
+                const result = generateAgentsMd(project, STACKS);
+
+                expect(result).toContain(
+                    '- **Commerce URL:** https://my_store.example.com/admin*~+!',
+                );
             });
 
             it('strips # from adobe organization field to prevent heading injection', () => {

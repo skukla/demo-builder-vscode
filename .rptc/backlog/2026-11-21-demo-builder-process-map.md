@@ -4,7 +4,8 @@ kind: feature
 area: platform
 needs: []
 value: med
-status: backlog
+status: built
+rechecked: 2026-12-11 pass (look at docs/map/pieces.json; docs/map/README.md; process_map)
 ---
 
 # Demo Builder has a process map the pipeline checks
@@ -23,3 +24,7 @@ hook rules are the obvious first sources.
 Start by asking the dev-pipeline thread for the map's shape; it offered to give it. Done when
 `.pipeline.yaml` names the map, the `process_map` tool reports it current, and every gap it finds is
 fixed or accepted with a reason.
+
+## Shipped so far
+
+- 2026-12-11  docs(map): Demo Builder's process map, checked by the pipeline (`59bf6522e`)

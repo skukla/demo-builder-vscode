@@ -6,7 +6,8 @@ npm run setup     # install, then compile everything
 
 Then press **F5** in VS Code to launch the Extension Development Host.
 
-`postinstall` runs the compile, so a plain `npm install` already leaves you built.
+A plain `npm install` does not build: the repo's `.npmrc` sets `ignore-scripts=true`, as CI
+does, so no package's install script runs here. Run `npm run compile` (or `watch:all`) after it.
 
 ## While you work
 

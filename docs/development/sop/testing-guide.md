@@ -52,7 +52,8 @@ These rules are all enforced by hook rules, because each has cost real time:
   runs; two concurrently failed 4–6 suites in all 6 runs, in different suites each
   time. A concurrent result is noise in both directions.
 
-`npm test` is the slow one — its `pretest` compiles and lints first.
+`npm test` runs jest alone. It does not compile or lint first: the repo's `.npmrc` blocks
+pre- and post-scripts.
 
 ## Related
 
