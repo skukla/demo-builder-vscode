@@ -106,3 +106,4 @@ when the registry is unreachable, and it needs a ledger for advisories judged no
 - 2026-12-11  Owner 2026-12-11: yes to step 1, a .npmrc with ignore-scripts=true so local installs match CI.
 - 2026-12-11  docs(backlog): record the owner's four answers of 2026-12-11 (`daa9f467b`)
 - 2026-12-11  chore(deps): block install scripts on local installs, as CI does (`2238d0c5f`)
+- 2026-12-11  2026-12-11: step 3 (min-release-age=3) explained to the owner; waiting on his yes or no.

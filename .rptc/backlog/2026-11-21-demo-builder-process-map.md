@@ -28,3 +28,4 @@ fixed or accepted with a reason.
 ## Shipped so far
 
 - 2026-12-11  docs(map): Demo Builder's process map, checked by the pipeline (`59bf6522e`)
+- 2026-12-11  Owner 2026-12-11: yes to the map check blocking commits. Merged to develop (ee45e2bd4). The Dev Pipeline Coordinator is adding it in the pipeline's check_commands (branch feature/process-map-in-checks), so every repo that names a map gets it.
