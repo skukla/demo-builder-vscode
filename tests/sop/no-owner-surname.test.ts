@@ -8,7 +8,7 @@
  * it looks for shapes, under tests only.)
  *
  * Left out, on purpose:
- * - the two `author` lines, which are the owner's own attribution;
+ * - the `author` line, which is the owner's own attribution;
  * - `.rptc`, the working record: its backlog and test evidence name real Adobe projects, sites and
  *   repositories, and a record that names something else is wrong;
  * - the GitHub login that holds the name inside a longer word, a real address the product uses.
@@ -19,7 +19,7 @@ import { join } from 'path';
 import { workingTreeFiles } from './architectureScan';
 
 const ROOT = join(__dirname, '..', '..');
-const AUTHOR_FILES = ['package.json', 'package.json.backup'];
+const AUTHOR_FILES = ['package.json'];
 
 const read = (file: string): string => readFileSync(join(ROOT, file), 'utf8');
 

@@ -5,7 +5,7 @@ area: platform
 needs: []
 value: med
 status: backlog
-rechecked: 2026-12-10 pass (look at fed53af already in v1.0.0-beta.154; fix/release-walk-fixes; retryCanHelp)
+rechecked: 2026-12-11 pass (look at fed53af already in v1.0.0-beta.154; fix/release-walk-fixes; retryCanHelp)
 ---
 
 # Retry only when it can help; Fix with AI when it cannot, everywhere

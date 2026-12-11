@@ -128,6 +128,8 @@ raised here so the next queue is generated with the answer.
 - 2026-12-11  test: delete five activation navigation tests the context suite repeats (`a8132533a`)
 - 2026-12-11  test: delete ten tests the September redundancy lists flagged and a re-measure confirms (`ff71919a4`)
 - 2026-12-10  docs(handoff): the evening loop's report, and its backlog notes (`0952ac7d6`)
+- 2026-12-11  Merge branch 'loop/2026-12-10-backlog-e' into develop (`398c1980d`)
+- 2026-12-11  docs(handoff): the night loop's report, and its backlog notes (`f61ddb6e3`)
 
 ## The sweep finished — 2026-09-04 02:20, all 143 modules, no failures
 

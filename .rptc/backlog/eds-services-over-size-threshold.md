@@ -1125,3 +1125,4 @@ date and what happened; a failure becomes its own `fix` item.
 - 2026-12-10  docs(backlog): EDS-8 re-reads the files that grew past their verdicts (`95d9e7f9c`)
 - 2026-12-11  2026-12-11 loop f: re-measured with worklist.py: 15 files over, 1 coupled (toolManager, pending DI-4). Every one carries a dated one-job verdict, most re-read 2026-12-10, so the count sits at its floor and no cut was invented. Record cleaned so the re-check passes (removed files no longer quoted; three live checks marked no longer applies).
 - 2026-12-11  docs(backlog): EDS-8's record names only files that exist, or says they went (`6a9d41613`)
+- 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)

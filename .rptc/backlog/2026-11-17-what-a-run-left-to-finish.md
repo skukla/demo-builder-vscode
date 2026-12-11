@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: []
 value: high
-status: backlog
+status: active
 waiting-on: before the beta.153 cut (owner, 2026-11-17)
 rechecked: 2026-12-11 pass (look at 6853ca6, 5d0c992, 12a4033, 0dd9c74, 7bb4232 already in v1.0.0-beta.154)
 ---
@@ -124,3 +124,7 @@ This replaces the first revision's "Demo Setup: 0 of 2 done" and "Open Demo Setu
 - 2026-12-11  Audit 2026-12-11 (loop f): 24 places across create, reset, republish, mesh deploy, integration add/remove, datapack runs, sync and update still leave undone work only as a toast, end-screen line or log line. Only two sources write a Finish Setup step (codeStepRecord.replaceFinishSetup, the pack-root step). Checked by reading: configServiceRegistration.ts:158 (product pages cannot serve: a caveat line, no step), storefrontContentRepublishService.ts:330 (config not regenerated: log only, run still reports success). Which ones become steps is the owner's call, given the 2026-11-19 'too complicated' revert. Recommendation: only those that stop a demo working (product pages not served, site configuration not written, republish config failed), each reusing the existing step shape. Full list in the loop-f report.
 - 2026-12-11  docs(backlog): PL-101's skipped-step slice was reverted, and the leftovers audit (`f4a90140c`)
 - 2026-12-11  Owner 2026-12-11: yes to turning four leftovers into Finish Setup steps (product pages not served, site configuration not written, republish config not rebuilt, storefront not republished after a mesh or integration change). The other twenty stay messages. Design in progress.
+- 2026-12-11  feat(finish-setup): fix what a run can before listing it, and settle steps from any door (`e2cb69a7d`)
+- 2026-12-11  feat(finish-setup): record what creation and reset leave unwritten (`c9004592a`)
+- 2026-12-11  docs(backlog): record the owner's answers on the loop f decisions (`9e0454559`)
+- 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)

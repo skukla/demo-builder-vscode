@@ -4,7 +4,8 @@ kind: fix
 area: platform
 needs: []
 value: low
-status: backlog
+status: built
+rechecked: 2026-12-11 pass
 ---
 
 # A tracked package.json.backup still lists removed scripts
@@ -25,3 +26,4 @@ Done when the file is gone, the test and `.vscodeignore` no longer name it, and 
 ## Shipped so far
 
 - 2026-12-11  docs(map): Demo Builder's process map, checked by the pipeline (`59bf6522e`)
+- 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)

@@ -108,3 +108,6 @@ when the registry is unreachable, and it needs a ledger for advisories judged no
 - 2026-12-11  chore(deps): block install scripts on local installs, as CI does (`2238d0c5f`)
 - 2026-12-11  2026-12-11: step 3 (min-release-age=3) explained to the owner; waiting on his yes or no.
 - 2026-12-11  Owner 2026-12-11: yes to step 3, min-release-age=3 in the repo .npmrc. npm's own docs (npm 11.19.1, docs/content/using-npm/config.md): it applies when npm builds the tree (install, update, outdated), not to npm ci from the lockfile, so CI is unaffected.
+- 2026-12-11  chore(deps): wait 3 days before installing a newly published version (`63a580d1e`)
+- 2026-12-11  docs(backlog): record the owner's answers on the loop f decisions (`9e0454559`)
+- 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)
