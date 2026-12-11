@@ -58,7 +58,7 @@ change the map file, then render again (the checks compare the two).
 | dev-pipeline | The dev-pipeline plugin (its own map lives in its repo). Here it runs the commit and push hooks (then this repo's .githooks), the shell guard, the freshness list, the toolbox and reflect |  |  |
 | hook-tests | Jest suites for the router, every rule's proof file, and the format hook | format-on-edit, router |  |
 | pre-push | Before a push: the rule suites (the docs gate) on every push, plus the whole-repo checks and the related tests when code changed | css-baseline-check | user: the push is refused, with the failing check |
-| sop-enforcers | The enforcer suites in tests/sop (run in every jest run), with the ledgers, fixtures and scanners they read; the registry and toolbox suites hold the tooling registry and the toolbox tools to the disk | convention-index, tool-catalog |  |
+| sop-enforcers | The enforcer suites in tests/sop (run in every jest run), with the ledgers, fixtures and scanners they read; the registry and toolbox suites hold the tooling registry and the toolbox tools to the disk | codemods, convention-index, tool-catalog |  |
 | manifest-schema | Generates the JSON schemas for the three user files the extension reads (project manifest, exported project, shared demo) from their TypeScript interfaces; run by hand after changing one, and loaded on every jest run by the schema freshness test (tests/templates/manifest-schema-freshness.test.ts) |  |  |
 | codemods | One-shot refactoring codemods, run by hand for a sweeping edit; their self-test runs in every jest run (tests/sop/codemod-harness.test.ts) |  |  |
 | tsc-blindspots | Files tsc silently skips because a same-named file shadows them |  |  |
@@ -72,7 +72,7 @@ change the map file, then render again (the checks compare the two).
 |---|---|---|---|
 | hook-tests | Jest suites for the router, every rule's proof file, and the format hook | format-on-edit, router |  |
 | ci | GitHub workflows on every push: tsc, test types, blind spots, lint, build, jest; test files past 750 lines |  | user: a red check on the push or pull request |
-| sop-enforcers | The enforcer suites in tests/sop (run in every jest run), with the ledgers, fixtures and scanners they read; the registry and toolbox suites hold the tooling registry and the toolbox tools to the disk | convention-index, tool-catalog |  |
+| sop-enforcers | The enforcer suites in tests/sop (run in every jest run), with the ledgers, fixtures and scanners they read; the registry and toolbox suites hold the tooling registry and the toolbox tools to the disk | codemods, convention-index, tool-catalog |  |
 | manifest-schema | Generates the JSON schemas for the three user files the extension reads (project manifest, exported project, shared demo) from their TypeScript interfaces; run by hand after changing one, and loaded on every jest run by the schema freshness test (tests/templates/manifest-schema-freshness.test.ts) |  |  |
 | codemods | One-shot refactoring codemods, run by hand for a sweeping edit; their self-test runs in every jest run (tests/sop/codemod-harness.test.ts) |  |  |
 | tsc-blindspots | Files tsc silently skips because a same-named file shadows them |  |  |
@@ -92,14 +92,14 @@ change the map file, then render again (the checks compare the two).
 |---|---|---|---|
 | dev-pipeline | The dev-pipeline plugin (its own map lives in its repo). Here it runs the commit and push hooks (then this repo's .githooks), the shell guard, the freshness list, the toolbox and reflect |  |  |
 | sweep | The sweep (npm run sweep) runs every periodic registry entry that names a command and writes nothing | tooling-registry |  |
-| clones-check | The test duplication burn-down: every duplicate block is fixed or carries a reason |  |  |
+| clones-check | The test duplication burn-down: every duplicate block is fixed or carries a reason (it rewrites the clone-pairs ledger in tests/sop) |  |  |
 | patches-released | The patches repo's daily gate is on, has run, and its verified boilerplate is in a release; also a daily workflow |  |  |
 | components-ci | Every repository the builder owns still carries the release process; also a daily workflow |  |  |
 | lint-types | The test tree stays clean of four type-aware lint rules the per-push lint cannot run |  |  |
 | health | One reading of codebase health, appended to a time series | code-duplication-scan |  |
 | css-cycle | One cycle of the CSS migration: triage what is left, move a family, check it |  |  |
 | adr-index | Generates the ADR index; --check fails when an ADR names a path or identifier that does not resolve |  |  |
-| convention-proofs | Whether a convention's named enforcer would actually go red when the convention breaks | css-baseline-check, sop-enforcers, source-duplication, test-file-sizes |  |
+| convention-proofs | Whether a convention's named enforcer would actually go red when the convention breaks (it plants the break by rewriting the guarded file for the run, including the codemod self-test and the mutation ledger) | css-baseline-check, sop-enforcers, source-duplication, test-file-sizes |  |
 | jest-config-check | Jest config drift |  |  |
 | test-guidelines-check | Test files that break the documented test guidelines |  |  |
 | drift-checks | Did the external contracts EDS and the data installer build on move: re-fetch safe reads and compare each shape to its committed fixture |  |  |
@@ -130,7 +130,7 @@ change the map file, then render again (the checks compare the two).
 | hook-tests | Jest suites for the router, every rule's proof file, and the format hook | format-on-edit, router |  |
 | pre-push-test | Tests the pre-push hook in a throwaway repository; run after changing it | pre-push |  |
 | npm-gate | The gate (npm run gate) runs whole-repo lint, tsc twice, the blind-spot and file-size checks, all of jest, the duplication pin and the dead-code scan. The commit check needs it to have passed on the staged files |  |  |
-| sop-enforcers | The enforcer suites in tests/sop (run in every jest run), with the ledgers, fixtures and scanners they read; the registry and toolbox suites hold the tooling registry and the toolbox tools to the disk | convention-index, tool-catalog |  |
+| sop-enforcers | The enforcer suites in tests/sop (run in every jest run), with the ledgers, fixtures and scanners they read; the registry and toolbox suites hold the tooling registry and the toolbox tools to the disk | codemods, convention-index, tool-catalog |  |
 | compile | The esbuild production build of the extension and its webviews |  |  |
 | manifest-schema | Generates the JSON schemas for the three user files the extension reads (project manifest, exported project, shared demo) from their TypeScript interfaces; run by hand after changing one, and loaded on every jest run by the schema freshness test (tests/templates/manifest-schema-freshness.test.ts) |  |  |
 | reset-rule-sync | Copies the order reset rule's cases into an ERP integration checkout and prints the fingerprint both repositories pin; run after changing the cases |  |  |
