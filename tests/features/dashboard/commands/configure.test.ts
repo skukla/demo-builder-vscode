@@ -151,18 +151,6 @@ describe('esbuild Bundle Loading', () => {
             });
         });
 
-        it('should include CSP header with correct nonce', async () => {
-            // Set up panel so getWebviewContent can access it
-            internals(command).panel = mockPanel;
-            const html = await internals(command).getWebviewContent();
-
-            // Verify CSP meta tag exists
-            expect(html).toMatch(/<meta http-equiv="Content-Security-Policy"/);
-
-            // Verify script-src includes nonce
-            expect(html).toMatch(/script-src 'nonce-[^']+'/);
-        });
-
         it('should use asWebviewUri for the bundle and baseUri paths', async () => {
             // Set up panel so getWebviewContent can access it
             internals(command).panel = mockPanel;
@@ -176,15 +164,6 @@ describe('esbuild Bundle Loading', () => {
             expect(calls[0][0].fsPath).toContain('configure-bundle.js');
         });
 
-        it('should include root div for React mounting', async () => {
-            // Set up panel so getWebviewContent can access it
-            internals(command).panel = mockPanel;
-            const html = await internals(command).getWebviewContent();
-
-            // Verify root div exists
-            expect(html).toContain('<div id="root"></div>');
-        });
-
         it('should set correct document title', async () => {
             // Set up panel so getWebviewContent can access it
             internals(command).panel = mockPanel;
@@ -193,18 +172,10 @@ describe('esbuild Bundle Loading', () => {
             expect(html).toContain('<title>Configure Project</title>');
         });
 
-        it('should include proper CSP directives', async () => {
-            // Set up panel so getWebviewContent can access it
-            internals(command).panel = mockPanel;
-            const html = await internals(command).getWebviewContent();
-
-            // Verify key CSP directives
-            expect(html).toMatch(/default-src 'none'/);
-            expect(html).toMatch(/style-src [^\s]+ 'unsafe-inline'/);
-            // img-src includes cspSource for local resources plus default sources
-            expect(html).toMatch(/img-src [^\s]+ https: data:/);
-            expect(html).toMatch(/font-src [^\s]+/);
-        });
+        // The page shell itself (CSP header and directives, the root div, one
+        // nonce per page, a fresh nonce per panel) is the shared builder's:
+        // tests/core/utils/getWebviewHTMLWithBundles.test.ts and
+        // baseWebviewCommand.messaging.test.ts "the CSP nonce" (PL-42).
     });
 
     describe('WebviewCommand Methods', () => {
@@ -221,50 +192,6 @@ describe('esbuild Bundle Loading', () => {
         it('should return correct loading message', () => {
             const loadingMessage = internals(command).getLoadingMessage();
             expect(loadingMessage).toBe('Loading project configuration');
-        });
-    });
-
-    describe('Nonce Generation', () => {
-        it('should generate unique nonce for each webview creation', async () => {
-            // Set up panel for first command
-            internals(command).panel = mockPanel;
-            const html1 = await internals(command).getWebviewContent();
-
-            // Create second command with its own panel
-            const command2 = new ConfigureProjectWebviewCommand(
-                mockContext,
-                mockStateManager as unknown as StateManager,
-                mockLogger
-            );
-            internals(command2).panel = mockPanel;
-            const html2 = await internals(command2).getWebviewContent();
-
-            // Extract nonces
-            const nonceRegex = /nonce="([^"]+)"/;
-            const nonce1 = html1.match(nonceRegex)?.[1];
-            const nonce2 = html2.match(nonceRegex)?.[1];
-
-            // Nonces should be different
-            expect(nonce1).toBeDefined();
-            expect(nonce2).toBeDefined();
-            expect(nonce1).not.toBe(nonce2);
-        });
-
-        it('should use same nonce for all script tags in same webview', async () => {
-            // Set up panel so getWebviewContent can access it
-            internals(command).panel = mockPanel;
-            const html = await internals(command).getWebviewContent();
-
-            // Extract all nonces
-            const nonceRegex = /nonce="([^"]+)"/g;
-            const nonces = [...html.matchAll(nonceRegex)].map(match => match[1]);
-
-            // All nonces should be the same
-            expect(nonces.length).toBeGreaterThan(0);
-            const firstNonce = nonces[0];
-            nonces.forEach(nonce => {
-                expect(nonce).toBe(firstNonce);
-            });
         });
     });
 });
