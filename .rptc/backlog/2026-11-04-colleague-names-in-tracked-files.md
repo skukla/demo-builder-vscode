@@ -16,7 +16,7 @@ public. `grep -rn "Morgan" .rptc docs tests` finds 14 files: plans (`datapack-st
 `step-02b.md`), completed records (`data-installer-plan`, `bodea-template`,
 `datapack-import-targeting`, `datapack-import-dependencies`), one backlog item
 (`2026-08-23-datapack-authoring-loop.md`), one research file (`adobe-project-ownership`), and two
-test comments (`importHandlers.test.ts:159`, `dataInstallerWriteClient.test.ts:144`).
+test comments (`importHandlers.test.ts:163`, `dataInstallerWriteClient.test.ts:144`).
 
 Fix: replace with "the service author" or "the service owner". Quoted owner sentences keep the
 quote and lose the name. One doc example that used a colleague's personal GitHub namespace as an

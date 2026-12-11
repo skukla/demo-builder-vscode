@@ -155,6 +155,7 @@ describe('start-datapack-import', () => {
             });
 
             expect(result.success).toBe(false);
+            expect(result.error).toBe('Select at least one data type to install.');
             expect(validateImport).not.toHaveBeenCalled();
         });
 
@@ -203,7 +204,7 @@ describe('start-datapack-import', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.error).toMatch(/store/i);
+            expect(result.error).toContain('both a target website and a store view');
             expect(startImport).not.toHaveBeenCalled();
         });
 
