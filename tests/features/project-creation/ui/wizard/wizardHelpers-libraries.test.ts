@@ -1,8 +1,9 @@
 /**
  * The wizard helpers nothing was driving: the custom-block-library
- * reconciliation, the wizard title, the backward-navigation clear, the Adobe
- * context rebuilt from an import, and the corners of `buildProjectConfig` that
- * decide what actually reaches the extension.
+ * reconciliation, the wizard title, the Adobe context rebuilt from an import,
+ * and the corners of `buildProjectConfig` that decide what actually reaches the
+ * extension. The backward-navigation clear is pinned in
+ * wizardHelpers-navigation.test.ts.
  *
  * `filterRemovedCustomLibraries` had never been called at all. It is the
  * function that stops a project keeping a block library the SC has since
@@ -12,7 +13,6 @@
 
 import {
     buildProjectConfig,
-    computeStateUpdatesForBackwardNav,
     filterRemovedCustomLibraries,
     filterStepsByComponents,
     getEnabledWizardSteps,
@@ -82,13 +82,10 @@ describe('getWizardTitle', () => {
     });
 });
 
+// The other labels, Save Changes on an edit's review included: wizardHelpers-navigation.test.ts.
 describe('getNextButtonText', () => {
     it('should stay on Continue while a selection is being confirmed, even on review', () => {
         expect(getNextButtonText(true, 3, 5, 'edit', 'review')).toBe('Continue');
-    });
-
-    it('should offer Save Changes on the review step of an edit', () => {
-        expect(getNextButtonText(false, 3, 5, 'edit', 'review')).toBe('Save Changes');
     });
 });
 
@@ -127,50 +124,6 @@ describe('filterStepsByComponents', () => {
         const steps = [step({ requiredComponents: ['commerce-mesh'] })];
 
         expect(filterStepsByComponents(steps, { frontend: 'eds' })).toStrictEqual([]);
-    });
-});
-
-describe('computeStateUpdatesForBackwardNav', () => {
-    const state = { currentStep: 'welcome' } as WizardState;
-
-    it('should clear the Adobe project and workspace when moving before their host step', () => {
-        const updates = computeStateUpdatesForBackwardNav(state, 'welcome', 0, {
-            buildStepIndex: 2,
-        });
-
-        // `toEqual` ignores keys whose value is undefined, and clearing IS
-        // setting them to undefined — so the key list is the assertion.
-        expect(Object.keys(updates).sort()).toEqual([
-            'adobeProject',
-            'adobeWorkspace',
-            'currentStep',
-            'projectsCache',
-            'workspacesCache',
-        ]);
-    });
-
-    it('should clear them when the host step is the very next one', () => {
-        const updates = computeStateUpdatesForBackwardNav(state, 'welcome', 0, {
-            buildStepIndex: 1,
-        });
-
-        expect(Object.keys(updates)).toContain('adobeWorkspace');
-    });
-
-    it('should keep them when the target is the host step itself', () => {
-        const updates = computeStateUpdatesForBackwardNav(state, 'build-your-project', 2, {
-            buildStepIndex: 2,
-        });
-
-        expect(Object.keys(updates)).toEqual(['currentStep']);
-    });
-
-    it('should keep them when there is no host step in this wizard', () => {
-        const updates = computeStateUpdatesForBackwardNav(state, 'welcome', 0, {
-            buildStepIndex: -1,
-        });
-
-        expect(Object.keys(updates)).toEqual(['currentStep']);
     });
 });
 
