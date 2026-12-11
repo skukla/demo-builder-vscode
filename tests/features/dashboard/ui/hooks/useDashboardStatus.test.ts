@@ -146,27 +146,7 @@ describe('useDashboardStatus', () => {
             expect(result.current.meshStatus).toBe('deployed');
         });
 
-        it('should clear transitioning state on definitive status', () => {
-            const { result } = renderHook(() => useDashboardStatus());
-
-            // Set transitioning
-            act(() => {
-                result.current.setIsTransitioning(true);
-            });
-
-            expect(result.current.isTransitioning).toBe(true);
-
-            // Receive definitive status
-            act(() => {
-                mocks.state.statusHandler?.({
-                    name: 'Test Project',
-                    path: '/test/path',
-                    status: 'running',
-                });
-            });
-
-            expect(result.current.isTransitioning).toBe(false);
-        });
+        // When the transitioning flag clears: useDashboardStatus-orgAndAi.test.ts.
     });
 
     describe('Mesh Status Updates', () => {
@@ -220,24 +200,6 @@ describe('useDashboardStatus', () => {
 
             // Should preserve deploying status
             expect(result.current.meshStatus).toBe('deploying');
-        });
-
-        it('should clear transitioning when mesh operation completes', () => {
-            const { result } = renderHook(() => useDashboardStatus());
-
-            // Set transitioning
-            act(() => {
-                result.current.setIsTransitioning(true);
-            });
-
-            // Mesh deployment completes
-            act(() => {
-                mocks.state.meshStatusHandler?.({
-                    status: 'deployed',
-                });
-            });
-
-            expect(result.current.isTransitioning).toBe(false);
         });
     });
 
