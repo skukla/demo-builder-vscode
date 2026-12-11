@@ -103,60 +103,8 @@ describe('useComponentConfig — narrow interface', () => {
             await settle();
         });
 
-        it('should accept packageConfigDefaults directly instead of state.packageConfigDefaults', async () => {
-            const defaults = { STORE_CODE: 'default_store' };
-
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    packageConfigDefaults: defaults,
-                    onConfigsChange: jest.fn(),
-                    onValidationChange: jest.fn(),
-                })
-            );
-
-            expect(result.current.isLoading).toBe(true);
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should accept onConfigsChange callback instead of updateState', async () => {
-            const onConfigsChange = jest.fn();
-
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange,
-                    onValidationChange: jest.fn(),
-                })
-            );
-
-            expect(result.current.isLoading).toBe(true);
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should accept onValidationChange callback instead of setCanProceed', async () => {
-            const onValidationChange = jest.fn();
-
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange: jest.fn(),
-                    onValidationChange,
-                })
-            );
-
-            expect(result.current.isLoading).toBe(true);
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
+        // packageConfigDefaults: useComponentConfig-packageDefaults.test.ts.
+        // The two callbacks: 'callback wiring' below.
     });
 
     // -------------------------------------------------------------------
@@ -215,8 +163,10 @@ describe('useComponentConfig — narrow interface', () => {
     // Return shape unchanged
     // -------------------------------------------------------------------
 
+    // Rendering with no state, updateState or setCanProceed is what this one
+    // does, so it also stands for the hook not needing WizardState.
     describe('return shape', () => {
-        it('should return componentConfigs in the result', async () => {
+        it('returns the configs, loading flag, service groups and field helpers', async () => {
             const { result } = renderHook(() =>
                 useComponentConfig({
                     componentConfigs: {},
@@ -226,143 +176,11 @@ describe('useComponentConfig — narrow interface', () => {
             );
 
             expect(result.current).toHaveProperty('componentConfigs');
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should return isLoading in the result', async () => {
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange: jest.fn(),
-                    onValidationChange: jest.fn(),
-                })
-            );
-
             expect(result.current).toHaveProperty('isLoading');
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should return serviceGroups in the result', async () => {
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange: jest.fn(),
-                    onValidationChange: jest.fn(),
-                })
-            );
-
             expect(result.current).toHaveProperty('serviceGroups');
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should return updateField function', async () => {
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange: jest.fn(),
-                    onValidationChange: jest.fn(),
-                })
-            );
-
             expect(typeof result.current.updateField).toBe('function');
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should return getFieldValue function', async () => {
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange: jest.fn(),
-                    onValidationChange: jest.fn(),
-                })
-            );
-
             expect(typeof result.current.getFieldValue).toBe('function');
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should return normalizeUrlField function', async () => {
-            const { result } = renderHook(() =>
-                useComponentConfig({
-                    componentConfigs: {},
-                    onConfigsChange: jest.fn(),
-                    onValidationChange: jest.fn(),
-                })
-            );
-
             expect(typeof result.current.normalizeUrlField).toBe('function');
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-    });
-
-    // -------------------------------------------------------------------
-    // No WizardState dependency
-    // -------------------------------------------------------------------
-
-    describe('no WizardState dependency', () => {
-        it('should not require state property', async () => {
-            // The hook should accept props without a 'state' key
-            const props = {
-                componentConfigs: {},
-                onConfigsChange: jest.fn(),
-                onValidationChange: jest.fn(),
-            };
-
-            // If the hook still required 'state', this would fail
-            // because state.componentConfigs would throw
-            expect(() => {
-                renderHook(() => useComponentConfig(props));
-            }).not.toThrow();
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should not require updateState property', async () => {
-            const props = {
-                componentConfigs: {},
-                onConfigsChange: jest.fn(),
-                onValidationChange: jest.fn(),
-            };
-
-            expect(() => {
-                renderHook(() => useComponentConfig(props));
-            }).not.toThrow();
-
-            // The registry load is still open — settle so its response commits
-            // inside act() rather than at this test's return boundary.
-            await settle();
-        });
-
-        it('should not require setCanProceed property', async () => {
-            const props = {
-                componentConfigs: {},
-                onConfigsChange: jest.fn(),
-                onValidationChange: jest.fn(),
-            };
-
-            expect(() => {
-                renderHook(() => useComponentConfig(props));
-            }).not.toThrow();
 
             // The registry load is still open — settle so its response commits
             // inside act() rather than at this test's return boundary.
