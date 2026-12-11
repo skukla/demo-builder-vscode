@@ -340,22 +340,8 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
         expect(result.current.aiMcpsError).toBe(false);
     });
 
-    it('regenerateAiFiles dispatches regenerate-ai-files then re-verifies (on demand)', async () => {
-        mocks.mockRequest.mockImplementation((type: string) =>
-            type === 'regenerate-ai-files'
-                ? Promise.resolve({ success: true })
-                : Promise.resolve(buildVerifyResponse())
-        );
-        const { result } = renderHook(() => useDashboardStatus());
-
-        await act(async () => {
-            await result.current.regenerateAiFiles();
-        });
-
-        const types = mocks.mockRequest.mock.calls.map((c) => c[0]);
-        expect(types).toContain('regenerate-ai-files');
-        expect(types).toContain('verify-ai-setup');
-    });
+    // A successful regenerate re-verifying, and a later success clearing an
+    // error: the regenerate-cycle tests in useDashboardStatus-orgAndAi (PL-42).
 
     // ─── Regenerate failure surfacing (aiRegenError) ─────────────────────────
     // The handler builds `{ success: false, error }` precisely so callers can
@@ -427,29 +413,5 @@ describe('useDashboardStatus — AI Ready Badge State', () => {
         // re-verify, and still doesn't.
         const types = mocks.mockRequest.mock.calls.map((c) => c[0]);
         expect(types).not.toContain('verify-ai-setup');
-    });
-
-    it('clears the error on the next successful regenerate', async () => {
-        mocks.mockRequest.mockImplementation((type: string) =>
-            type === 'regenerate-ai-files'
-                ? Promise.resolve({ success: false, error: 'first run failed' })
-                : Promise.resolve(buildVerifyResponse())
-        );
-        const { result } = renderHook(() => useDashboardStatus());
-
-        await act(async () => {
-            await result.current.regenerateAiFiles();
-        });
-        expect(result.current.aiRegenError).toBe('first run failed');
-
-        mocks.mockRequest.mockImplementation((type: string) =>
-            type === 'regenerate-ai-files'
-                ? Promise.resolve({ success: true })
-                : Promise.resolve(buildVerifyResponse())
-        );
-        await act(async () => {
-            await result.current.regenerateAiFiles();
-        });
-        expect(result.current.aiRegenError).toBeNull();
     });
 });
