@@ -408,15 +408,7 @@ describe('executeEdsPipeline - operations', () => {
     });
 
     describe('content publish', () => {
-        it('should skip publish when skipPublish defaults to skipContent', async () => {
-            await executeEdsPipeline(
-                { ...baseParams, skipContent: true },
-                services,
-            );
-
-            expect(mockHelixService.publishAllSiteContent).not.toHaveBeenCalled();
-        });
-
+        // Publish left unstated follows skipContent: edsPipeline-stepGating.test.ts.
         it('should publish when skipContent is true but skipPublish is false', async () => {
             await executeEdsPipeline(
                 { ...baseParams, skipContent: true, skipPublish: false },

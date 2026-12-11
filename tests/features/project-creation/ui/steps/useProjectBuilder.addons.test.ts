@@ -47,11 +47,6 @@ const mockGetResolvedMeshRequirement = getResolvedMeshRequirement as jest.Mock;
 const mockGetNativeBlockLibraries = getNativeBlockLibraries as jest.Mock;
 const mockGetDefaultBlockLibraryIds = getDefaultBlockLibraryIds as jest.Mock;
 
-/**
- * Package with a REQUIRED addon (`live-search`) and an OPTIONAL one (`foo`).
- * Drives the addon-seeding parity tests: onStackSelect must union the package's
- * required addons with the stack's default optionalAddons.
- */
 const customLib: CustomBlockLibrary = {
     name: 'My Custom Lib',
     source: { owner: 'myorg', repo: 'my-blocks', branch: 'main' },
@@ -106,26 +101,8 @@ describe('useProjectBuilder — block library handlers', () => {
 });
 
 describe('useProjectBuilder — onStackSelect addon seeding (parity)', () => {
-    it('seeds required (package) ∪ default (stack) addons on stack select', () => {
-        // withAddons requires `live-search`; edsStack defaults `live-search`.
-        const { result, updateState } = setup({ selectedPackage: 'withAddons' });
-        act(() => {
-            result.current.onStackSelect('eds-paas');
-        });
-        const call = updateState.mock.calls[0][0];
-        expect(call.selectedAddons).toEqual(['live-search']);
-    });
-
-    it('seeds only stack-default addons when the package has no required addons', () => {
-        const { result, updateState } = setup({ selectedPackage: 'citisignal' });
-        act(() => {
-            result.current.onStackSelect('eds-paas');
-        });
-        const call = updateState.mock.calls[0][0];
-        // edsStack defaults live-search (default:true); catalog-service is default:false.
-        expect(call.selectedAddons).toEqual(['live-search']);
-    });
-
+    // A package with required addons and one with none, and the state's own custom
+    // libraries winning over the defaults: useProjectBuilder.seeding.test.ts.
     it('seeds an empty addon array for a stack with no default optionalAddons', () => {
         const { result, updateState } = setup({ selectedPackage: 'starter' });
         act(() => {
@@ -189,22 +166,6 @@ describe('useProjectBuilder — onStackSelect block library seeding (parity)', (
         });
         const call = updateState.mock.calls[0][0];
         expect(call.customBlockLibraries).toEqual([customLib]);
-    });
-
-    it('preserves existing state.customBlockLibraries over the defaults', () => {
-        const existing: CustomBlockLibrary = {
-            name: 'Existing',
-            source: { owner: 'org', repo: 'existing', branch: 'main' },
-        };
-        const { result, updateState } = setup(
-            { selectedPackage: 'citisignal', customBlockLibraries: [existing] },
-            { customBlockLibraryDefaults: [customLib] }
-        );
-        act(() => {
-            result.current.onStackSelect('eds-paas');
-        });
-        const call = updateState.mock.calls[0][0];
-        expect(call.customBlockLibraries).toEqual([existing]);
     });
 
     it('clears selectedBlockLibraries + customBlockLibraries for a non-EDS stack', () => {
