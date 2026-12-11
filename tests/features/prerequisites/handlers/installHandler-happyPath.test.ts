@@ -11,6 +11,8 @@
  * - Early return when already installed
  * - Version templating in install steps
  * - Default steps optimization (only for last version)
+ *
+ * Cache invalidation after an install: installHandler-decisions-final.test.ts.
  */
 
 // Registers the shared module wall — must precede every other import here.
@@ -29,8 +31,6 @@ import {
     createInstallHandlerContext,
     setupMockCommandExecutor,
     setupSharedUtilityMocks,
-    cacheInvalidateMock,
-    mockNpmPrereq,
     lastFinalStatus,    arrangePerNodeAdobeCliInstall,
 } from './installHandler.testUtils';
 
@@ -247,56 +247,6 @@ describe('Install Handler - Happy Path', () => {
         // Install step should be called for both versions (18 and 20)
         // Default step should only be called once for version 20
         expect(mockContext.progressUnifier!.executeStep).toHaveBeenCalledTimes(3); // 2 installs + 1 default
-    });
-
-    /**
-     * Cache invalidation after an install.
-     *
-     * These exist because mutation testing could delete `invalidateCaches` whole —
-     * body, dependent loop and all — with every suite still green. The cache manager
-     * has thorough tests of its own, but they call `invalidate` directly, which
-     * proves the cache works and says nothing about whether the install path calls
-     * it. The consequence of the gap is user-visible: a prerequisite installed and
-     * then reported at its old version, because the check reads a stale cache.
-     */
-    describe('cache invalidation after install', () => {
-        it('invalidates the cache for the prerequisite it just installed', async () => {
-            const result = await handleInstallPrerequisite(mockContext, { prereqId: 0 });
-
-            expect(result.success).toBe(true);
-            expect(cacheInvalidateMock(mockContext)).toHaveBeenCalledWith(mockNpmPrereq.id);
-        });
-
-        it('also invalidates every prerequisite that DEPENDS on the installed one', async () => {
-            // The dependent loop is a separate deletable block: `invalidate` for the
-            // installed prereq can be asserted while the loop below it is dead.
-            // prereqId 0 is mockNpmPrereq — read from the testUtils state map, not
-            // assumed; the first version of this test guessed `node` and failed.
-            mockContext.sharedState.currentPrerequisites = [
-                mockNpmPrereq,
-                { ...mockAdobeCliPrereq, id: 'aio-cli', depends: [mockNpmPrereq.id] },
-                { ...mockNodePrereq, id: 'some-tool', depends: [mockNpmPrereq.id] },
-                { ...mockManualPrereq, id: 'unrelated', depends: ['something-else'] },
-            ];
-
-            await handleInstallPrerequisite(mockContext, { prereqId: 0 });
-
-            const invalidate = cacheInvalidateMock(mockContext);
-            expect(invalidate).toHaveBeenCalledWith('aio-cli');
-            expect(invalidate).toHaveBeenCalledWith('some-tool');
-            // Asserting the NEGATIVE too: a loop that invalidated everything would
-            // satisfy the two lines above and still be wrong.
-            expect(invalidate).not.toHaveBeenCalledWith('unrelated');
-        });
-
-        it('installs fine when nothing depends on the prerequisite', async () => {
-            mockContext.sharedState.currentPrerequisites = [mockNpmPrereq];
-
-            const result = await handleInstallPrerequisite(mockContext, { prereqId: 0 });
-
-            expect(result.success).toBe(true);
-            expect(cacheInvalidateMock(mockContext)).toHaveBeenCalledTimes(1);
-        });
     });
 
     /**

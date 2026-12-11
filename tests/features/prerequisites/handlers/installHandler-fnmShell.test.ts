@@ -5,7 +5,6 @@
  * The actual fnm list shell option behavior is tested in shared-per-node-status.test.ts
  *
  * Tests include:
- * - Execute fnm list with shell option
  * - Successfully detect installed Node versions with shell context
  * - Handle fnm list failure gracefully
  * - Detect partial installation correctly
@@ -34,26 +33,6 @@ describe('Install Handler - FNM Shell Options', () => {
         setupMockCommandExecutor();
         setupSharedUtilityMocks();
         mockContext = createInstallHandlerContext();
-    });
-
-    it('should execute fnm list with shell option', async () => {
-        arrangePerNodeAdobeCliInstall(mockContext);
-
-        // Mock checkPerNodeVersionStatus to return all installed (no installation needed)
-        (shared.checkPerNodeVersionStatus as jest.Mock).mockResolvedValueOnce({
-            perNodeVersionStatus: [
-                { version: 'Node 18', component: '10.0.0', installed: true },
-                { version: 'Node 20', component: '10.0.0', installed: true },
-            ],
-            perNodeVariantMissing: false,
-            missingVariantMajors: [],
-        });
-
-        const result = await handleInstallPrerequisite(mockContext, { prereqId: 0 });
-
-        expect(result.success).toBe(true);
-        // Verify checkPerNodeVersionStatus was called (which internally uses shell option for fnm list)
-        expect(shared.checkPerNodeVersionStatus).toHaveBeenCalled();
     });
 
     it('should successfully detect installed Node versions with shell context', async () => {
