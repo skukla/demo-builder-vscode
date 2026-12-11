@@ -118,7 +118,8 @@ named; the SOP holds the worked examples and the refactoring steps.
   cores, 2026-08-13; the suite count is not stated here because it moves weekly). It was 3-5 minutes before the worker and
   transform tuning landed; that figure survived in the docs long after it stopped
   being true, and it teaches you to walk away from a run that is already finished.
-  `npm test` is the slow one — its `pretest` runs compile + lint first.
+  `npm test` runs jest alone: the repo's `.npmrc` blocks pre- and post-scripts, so it no
+  longer compiles and lints first (PL-94, 2026-12-11).
 - **Never run two jest runs at once.** Measured 2026-08-13: one at a time failed 0 suites
   in 10 runs; two concurrently failed 4-6 suites in all 6 runs, on 10s timeouts, in
   different suites each time. A concurrent result is noise in both directions. A

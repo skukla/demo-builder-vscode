@@ -23,8 +23,8 @@ jobs:
           node-version: '24'
           cache: 'npm'
 
-      # postinstall runs `npm run compile` (esbuild); tsc/eslint/jest don't need
-      # the build output (jest transpiles source via swc), so skip it for speed.
+      # No install script runs: they are the usual way a compromised package gets
+      # in. The repo's .npmrc sets the same for local installs.
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
@@ -48,6 +48,11 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # The build used to ride on `pretest`, removed with install scripts (PL-94).
+      # It fails CI on a broken bundle, and the built-bundle checks read dist/.
+      - name: Build
+        run: npm run compile
 
       - name: Test
         run: npm test

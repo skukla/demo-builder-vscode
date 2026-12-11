@@ -104,7 +104,8 @@ All of them raise the heap except `test:safe`, which deliberately lowers it.
 **The full suite takes about 20 seconds**, so reach for these to stay in flow rather
 than to avoid a slow run. Figures of 3–5 minutes belong to a build long since tuned
 away; a stale one teaches you to walk away from a run that has already finished.
-`npm test` is the slowest of them, because its `pretest` compiles and lints first.
+`npm test` runs jest alone: it does not compile or lint first (the repo's `.npmrc` blocks
+pre- and post-scripts, so `pretest` was removed).
 
 ## Control the test, not just the code
 

@@ -19,6 +19,8 @@ node_modules/**
 # generated copy, node-version.generated.json, not this file).
 .tce-fetch-log
 .node-version
+# The repo's npm settings, for installs in this checkout only (PL-94, 2026-12-11).
+.npmrc
 # Added 2026-08-15: jest's transform cache moved in-repo on 2026-08-13
 # (`cacheDirectory: '<rootDir>/.jest-cache/...'`) and nothing here excluded it, so
 # beta.129 packaged 5,027 cache files — 58.6 MB, 98% of the VSIX by file count.
