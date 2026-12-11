@@ -461,11 +461,8 @@ describe('deriveIntegrationCard — url derivation', () => {
         );
 
         // Deployed is the exception: its deploy verb is not on the face (a healthy
-        // card is calm), so Redeploy joins the menu.
-        it('adds Redeploy on deployed', () => {
-            const model = deriveIntegrationCard(integration({ status: 'deployed' }));
-            expect(model.menuActions).toEqual(['manage-apis', 'redeploy', 'open', 'remove']);
-        });
+        // card is calm), so Redeploy joins the menu. Pinned in the status matrix
+        // above: "deployed WITHOUT any url".
 
         // Both would race the runner: an API change mid-deploy fights the
         // subscribe, and a remove would delete files out from under it.
