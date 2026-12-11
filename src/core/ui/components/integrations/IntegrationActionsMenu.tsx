@@ -26,6 +26,7 @@ import React from 'react';
 import type { CardAction, IntegrationCardModel } from './integrationCardModel.types';
 import { CardActionsMenu } from '@/core/ui/components/ui/CardActionsMenu';
 import { renderMenuIcon } from '@/core/ui/components/ui/menuIcons';
+import { FIX_WITH_AI } from '@/core/utils/fixWithAi';
 
 /**
  * Label + icon per menu action — EVERY action, since the kebab is the only
@@ -40,6 +41,7 @@ const MENU_ROWS: Partial<Record<CardAction, { label: string; icon: string }>> = 
     deploy: { label: 'Deploy', icon: 'play' },
     update: { label: 'Update', icon: 'redeploy' },
     retry: { label: 'Retry', icon: 'reset' },
+    'fix-with-ai': { label: FIX_WITH_AI, icon: 'ai' },
     install: { label: 'Install into Commerce', icon: 'play' },
     reinstall: { label: 'Reinstall in Commerce', icon: 'reset' },
     'sign-in': { label: 'Sign In', icon: 'admin' },

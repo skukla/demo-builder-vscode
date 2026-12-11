@@ -42,6 +42,7 @@ import type {
     LinkedCard,
 } from '@/core/ui/components/integrations/integrationCardModel.types';
 import { getStatusDisplay, severityToDot } from '@/core/ui/utils/statusVocabulary';
+import type { PlainText } from '@/core/utils/plainText';
 import { promotionVerbOf } from '@/features/app-builder/services/promotionEligibility';
 import { setupChecklistOf } from '@/features/app-builder/services/setupChecklist';
 import {
@@ -93,11 +94,16 @@ export type {
  * the new code and redeploys, so it does Retry's job too, and offering Retry alone
  * hid the update on the card that needed it (owner, 2026-09-18: "Deploy failed" on
  * one tile and "Update" only on the other).
+ *
+ * Without newer code, a failed card asks for Retry only while deploying again can
+ * help, and for Fix with AI once the failure says it cannot (`retryable`, read off
+ * its raw words when it was recorded; PL-139). Unknown stays Retry.
  */
-function statusVerb(status: CardStatus, hasUpdate = false): CardAction | undefined {
+function statusVerb(status: CardStatus, hasUpdate = false, retryable?: boolean): CardAction | undefined {
     if (status === 'not-deployed') return 'deploy';
     if (status === 'stale' || status === 'config-incomplete') return 'update';
-    if (status === 'error') return hasUpdate ? 'update' : 'retry';
+    if (status === 'error' && hasUpdate) return 'update';
+    if (status === 'error') return retryable === false ? 'fix-with-ai' : 'retry';
     if (status === 'needs-auth') return 'sign-in';
     return undefined;
 }
@@ -146,14 +152,15 @@ const INTEGRATION_STATUSES: readonly string[] = [
  * it adds optional APIs to the workspace, and a pre-built app's fixed code uses none of
  * them (owner, 2026-10-19). Its required APIs are subscribed by the deploy.
  *
- * @param hasUpdate - newer code is recorded for it
+ * @param code - newer code is recorded for it (`hasUpdate`), and whether deploying again
+ *   can help its failure (`retryable`)
  * @param ownCode - the SC's own code, not a catalog app
  * @returns the menu actions, in display order
  */
 function buildMenuActions(
     status: IntegrationStatus,
     installation: IntegrationCardModel['installation'],
-    hasUpdate: boolean,
+    code: { hasUpdate: boolean; retryable?: boolean },
     ownCode: boolean,
 ): CardAction[] {
     if (status === 'deploying') return [];
@@ -161,7 +168,7 @@ function buildMenuActions(
     // first thing in the menu. Redeploy only where there is a deployment to redo —
     // 'deploy'/'retry'/'update' already cover the other states, and offering both
     // would put two names for one intent in one menu.
-    const verb = statusVerb(status, hasUpdate);
+    const verb = statusVerb(status, code.hasUpdate, code.retryable);
     const redeploy: CardAction[] = status === 'deployed' ? ['redeploy'] : [];
     // A deployed app whose Commerce install failed is dormant, and until AB-5
     // the ONLY retry was a full redeploy round. The install verb leads for the
@@ -214,11 +221,11 @@ function buildSystemMenuActions(
     status: IntegrationStatus,
     url: string | undefined,
     usedBy: LinkedCard | undefined,
-    hasUpdate: boolean,
+    code: { hasUpdate: boolean; retryable?: boolean },
     erp: { isErp: boolean; listed: boolean; assigned: boolean },
 ): CardAction[] {
     if (status === 'deploying' || usedBy?.status === 'deploying') return [];
-    const verb = statusVerb(status, hasUpdate);
+    const verb = statusVerb(status, code.hasUpdate, code.retryable);
     const erpReached = erp.isErp && status === 'deployed' && usedBy?.status === 'deployed';
     // An ERP in its integration's list can be given products (AB-74); its modal reads the rule
     // and says so when the rule is not erp_owner, since the rule lives in the integration.
@@ -280,6 +287,7 @@ function deriveFace(
     statusLabel: string;
     dotVariant: IntegrationCardModel['dotVariant'];
     message?: string;
+    failure?: PlainText;
 } {
     const status = normalizeIntegrationStatus(
         withUpdateStatus(override?.status ?? entry.status, entry),
@@ -302,6 +310,7 @@ function deriveFace(
         statusLabel: liveStep ?? shared?.label ?? '',
         dotVariant: severityToDot(shared?.severity ?? 'neutral'),
         message: resolveCardMessage(status, liveStep, override, entry),
+        ...(status === 'error' && entry.error ? { failure: entry.error } : {}),
     };
 }
 
@@ -478,7 +487,12 @@ export function deriveIntegrationCard(
                 withErpActions(
                     entry,
                     face.status,
-                    buildMenuActions(face.status, installation, Boolean(entry.updateAvailable), !facet.prebuilt),
+                    buildMenuActions(
+                        face.status,
+                        installation,
+                        { hasUpdate: Boolean(entry.updateAvailable), retryable: entry.retryable },
+                        !facet.prebuilt,
+                    ),
                 ),
             ),
             installation,
@@ -499,6 +513,7 @@ const USE_ORDER: readonly CardAction[] = [
     'deploy',
     'update',
     'retry',
+    'fix-with-ai',
     'install',
     'sign-in',
     'open-admin',
@@ -626,7 +641,7 @@ export function deriveSystemCard(
             face.status,
             screenUrl,
             usedBy,
-            Boolean(entry.updateAvailable),
+            { hasUpdate: Boolean(entry.updateAvailable), retryable: entry.retryable },
             { isErp: type === ERP_SYSTEM_TYPE, listed: Boolean(catalogEntry?.listedAs), assigned: Boolean(entry.erpAssignment) },
         ),
         canRename: false,
@@ -719,9 +734,10 @@ function meshMenuActions(
     cardStatus: CardStatus,
     isActionDisabled: boolean,
     componentId: string | undefined,
+    retryable?: boolean,
 ): CardAction[] {
     if (isActionDisabled) return [];
-    const verb = statusVerb(cardStatus);
+    const verb = statusVerb(cardStatus, false, retryable);
     const redeploy: CardAction[] = cardStatus === 'deployed' ? ['redeploy'] : [];
     const remove: CardAction[] = componentId ? ['remove'] : [];
     return [...(verb ? [verb] : []), ...redeploy, ...remove];
@@ -840,6 +856,7 @@ export function deriveMeshCard(
         // The label is the live status text; the REASON comes off the persisted
         // entry, so an errored mesh can still explain itself after a reload.
         message: meshMessage(cardStatus, meshEntry, hasNewerCode),
+        ...(cardStatus === 'error' && meshEntry?.error ? { failure: meshEntry.error } : {}),
         hasNewerCode,
         url: meshEntry?.endpoint,
         urlLabel: 'Endpoint',
@@ -849,7 +866,7 @@ export function deriveMeshCard(
         // actually exists to tear down. Both are deliberate actions, which is why
         // they live here rather than on the face. Withheld while an op is in
         // flight: an action you cannot take is not offered.
-        menuActions: meshMenuActions(cardStatus, isActionDisabled, meshComponentId),
+        menuActions: meshMenuActions(cardStatus, isActionDisabled, meshComponentId, meshEntry?.retryable),
         componentId: meshComponentId,
         canRename: false,
         // Off the SAME entry the endpoint and last-deploy come from — the scope

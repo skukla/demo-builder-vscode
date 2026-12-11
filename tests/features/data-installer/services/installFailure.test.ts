@@ -259,17 +259,27 @@ describe('installFailedOf: the read', () => {
         });
     });
 
+    // Owner, 2026-12-11: with no raw words to read, our own sentence says whether a retry can help.
+    // Something unreachable can come back; a store with nothing to install into cannot.
     it.each([
-        ['the engine stop with no target', 'Choose the website and store view to install into first.'],
-        ['a library that could not be opened', "Demo Builder's datapacks aren't available right now."],
-        ['a Data Installer that could not be reached', 'The Data Installer is not reachable.'],
-        ['a datapack library that could not be reached', 'The datapack library is not reachable.'],
-        ['a datapack library that cannot be read from here', 'The datapack library cannot be read from here.'],
-        ['datapacks not available for the project', 'Datapacks are not available for this project.'],
-    ])('keeps an old record whose reason is %s word for word', (_what, reason) => {
+        ['the engine stop with no target', 'Choose the website and store view to install into first.', false],
+        ['a library that could not be opened', "Demo Builder's datapacks aren't available right now.", true],
+        ['a Data Installer that could not be reached', 'The Data Installer is not reachable.', true],
+        ['a datapack library that could not be reached', 'The datapack library is not reachable.', true],
+        ['a datapack library that cannot be read from here', 'The datapack library cannot be read from here.', false],
+        ['datapacks not available for the project', 'Datapacks are not available for this project.', false],
+    ])('keeps an old record whose reason is %s word for word, and says whether a retry can help', (_what, reason, retryable) => {
         const record: DatapackInstallFailure = { ...PACK, reason, at: AT.toISOString(), retries: 0 };
 
-        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: reason, retries: 0 });
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: reason, retries: 0, retryable });
+    });
+
+    it('reads the raw words, not our sentence, when a record has both', () => {
+        const shown = plain('The datapack library is not reachable.');
+        const record: DatapackInstallFailure = { ...PACK, reason: 'POST /V1/products 400', shown, at: AT.toISOString(), retries: 0 };
+
+        // Our sentence alone would say true; the refused request says a retry cannot help.
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))?.retryable).toBe(false);
     });
 
     it('CONTROL: an old record whose reason is a tidy raw message is not taken for ours', () => {

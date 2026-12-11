@@ -21,6 +21,7 @@ import type { SecretStorageLike } from '@/core/di/serviceLocator';
 import type { CommandExecutor } from '@/core/shell/commandExecutor';
 import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/orgContextEnv';
 import { agentDetailOf } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { PlainError, plain, type PlainText } from '@/core/utils/plainText';
 import { recordDeployOutcome } from '@/features/app-builder/services/appBuilderDeployOutcome';
@@ -259,6 +260,8 @@ export async function deployMeshHeadless(
         recordDeployOutcome(project, 'mesh', meshComponent.id, {
             status: 'error',
             error: reason,
+            // Read off the raw failure, never stored: can deploying again help? (PL-139)
+            ...retryOf(error),
         });
         // The SUMMARY has to move too. The success path above sets it to
         // 'deployed'; leaving it untouched here meant a failed redeploy kept

@@ -70,6 +70,19 @@ describe('deployMeshHeadless', () => {
         );
     });
 
+    // PL-139: the card's menu reads it, since the reason it keeps is already plain.
+    it.each([
+        ['a timeout, which a retry can get past', 'connect ETIMEDOUT 10.0.0.1:443', true],
+        ['a refused request, which it cannot', 'POST /V1/products 400 {"message":"sku"}', false],
+    ])('records whether a retry can help when the deploy answers %s', async (_what, raw, retryable) => {
+        mockDeploy.mockResolvedValue({ success: false, error: plain('It did not deploy.'), agentDetail: raw });
+        const d = deps();
+
+        await deployMeshHeadless(d);
+
+        expect(d.project.appBuilderComponents?.['commerce-mesh']).toMatchObject({ status: 'error', retryable });
+    });
+
     it('does not persist a home path from raw CLI output', async () => {
         mockDeploy.mockRejectedValue(new Error('failed reading /Users/someone/.demo-builder/projects/p/mesh.json'));
         const d = deps();

@@ -38,12 +38,13 @@ describe('SelectionStepContent in a dialog', () => {
         expect(onLoad).toHaveBeenCalledTimes(1);
     });
 
-    it('reports an org mismatch with the org switch as the main action, last', () => {
+    // A Retry could never help: the token reaches one org (owner, 2026-12-11).
+    it('reports an org mismatch with the org switch as its only action', () => {
         const onSwitchOrg = jest.fn();
         const { outcome } = hosted({ error: 'Wrong org.', errorCode: ErrorCode.ORG_MISMATCH, onSwitchOrg });
 
-        expect(outcome().actions.map((action: { label: string }) => action.label)).toEqual(['Retry', 'Switch IMS Org']);
-        outcome().actions[1].onPress();
+        expect(outcome().actions.map((action: { label: string }) => action.label)).toEqual(['Switch IMS Org']);
+        outcome().actions[0].onPress();
         expect(onSwitchOrg).toHaveBeenCalledTimes(1);
     });
 

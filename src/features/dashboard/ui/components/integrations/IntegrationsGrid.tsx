@@ -30,6 +30,7 @@ import { AppBuilderComponentRemoveDialog } from '../AppBuilderComponentRemoveDia
 import { ErpDowntimeDialog, type ErpDemoControlTarget } from '../ErpDowntimeDialog';
 import { IntegrationSettingsModal } from '../IntegrationSettingsModal';
 import { ManageApisModal } from '../ManageApisModal';
+import { fixCardWithAi } from './cardFixWithAi';
 import type { ErpAssignControls } from './ErpAssignDialogs';
 import { ErpConfirmDialogs, useErpConfirms } from './ErpConfirmDialogs';
 import { FlaggedCardDialogs, needsReinstall, removalStopped } from './FlaggedCardDialogs';
@@ -164,6 +165,11 @@ export function IntegrationsGrid({
             // A link with no spinner of its own: the notification shows Chrome starting.
             if (action === 'open-admin') {
                 webviewClient.postMessage('openAdminPanel', { notify: true });
+                return;
+            }
+            // Before the mesh branch, which would deploy (PL-139).
+            if (action === 'fix-with-ai') {
+                fixCardWithAi(model);
                 return;
             }
             // Remove is checked BEFORE the mesh branch. handleMeshAction treats

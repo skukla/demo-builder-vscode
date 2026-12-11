@@ -252,4 +252,33 @@ describe('deployAppBuilderComponent — a collaborator that throws', () => {
         });
         expect(deps.saveProject).toHaveBeenLastCalledWith(project);
     });
+
+    // PL-139: the card's menu reads it, since the reason it keeps is already plain.
+    it.each([
+        ['a timeout, which a retry can get past', 'connect ETIMEDOUT 10.0.0.1:443', true],
+        ['a refused request, which it cannot', 'POST /V1/products 400 {"message":"sku"}', false],
+    ])('records whether a retry can help %s, read off the raw words', async (_what, raw, retryable) => {
+        const project = deployedMeshProject();
+        const deps = createDeps({ deployMesh: jest.fn().mockRejectedValue(new Error(raw)) });
+
+        await deployAppBuilderComponent(project, ID, deps);
+
+        expect(project.appBuilderComponents![ID].retryable).toBe(retryable);
+    });
+
+    it.each([
+        ['a timeout, which a retry can get past', 'connect ETIMEDOUT 10.0.0.1:443', true],
+        ['a refused request, which it cannot', 'POST /V1/products 400 {"message":"sku"}', false],
+    ])('records whether a retry can help when the deploy answers %s', async (_what, raw, retryable) => {
+        const project = deployedMeshProject();
+        const deps = createDeps({
+            deployMesh: jest.fn().mockResolvedValue({
+                success: false, error: plain('The mesh did not deploy.'), agentDetail: raw,
+            }),
+        });
+
+        await deployAppBuilderComponent(project, ID, deps);
+
+        expect(project.appBuilderComponents![ID]).toMatchObject({ status: 'error', retryable });
+    });
 });

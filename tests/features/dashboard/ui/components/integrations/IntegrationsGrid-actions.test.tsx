@@ -27,6 +27,7 @@ import {
     setupUser,
     twoDeployed,
 } from './IntegrationsGrid.testUtils';
+import { plain } from '@/core/utils/plainText';
 
 /** One deployed custom integration (non-catalog id ⇒ renamable). */
 function oneDeployed() {
@@ -126,6 +127,31 @@ describe('IntegrationsGrid actions', () => {
                 progress: 'modal',
                 id: 'custom-app',
             });
+        });
+
+        // PL-139: a failure a retry cannot get past opens the SC's AI instead of deploying again.
+        it("routes an error card's Fix with AI to fixOperationWithAi, deploying nothing", async () => {
+            const user = setupUser();
+            renderGrid({
+                appBuilderComponents: {
+                    'custom-app': {
+                        ...DEPLOYED_INTEGRATION,
+                        status: 'error',
+                        error: plain('Adobe refused the deploy.'),
+                        retryable: false,
+                    },
+                },
+            });
+
+            const tile = card('custom-app', 'Deploy failed');
+            expect(within(tile).queryByRole('button', { name: /^retry$/i })).not.toBeInTheDocument();
+            await user.click(within(tile).getByRole('button', { name: /^fix with ai$/i }));
+
+            expect(getClient().postMessage).toHaveBeenCalledWith('fixOperationWithAi', {
+                failureTitle: "Couldn't Deploy custom-app",
+                reason: 'Adobe refused the deploy.',
+            });
+            expect(getClient().postMessage).not.toHaveBeenCalledWith('deployAppBuilderComponent', expect.anything());
         });
 
         it('routes a card with a recorded update to updateAppBuilderComponent, not a bare redeploy', async () => {

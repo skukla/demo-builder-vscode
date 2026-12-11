@@ -100,17 +100,16 @@ describe('SelectionStepContent — which state it shows', () => {
 
     describe('an org mismatch is not retryable', () => {
         // The token reaches exactly one IMS org, so re-running the same call fails
-        // identically. The recovery is a forced sign-in; Try Again drops to
-        // secondary rather than disappearing, because the transient case still
-        // exists.
-        it('offers Switch IMS Org when the host can perform one', async () => {
+        // identically. The recovery is a forced sign-in, and it is the only button:
+        // a Retry beside it could never help (owner, 2026-12-11).
+        it('offers Switch IMS Org, and no Retry, when the host can perform one', async () => {
             const onSwitchOrg = jest.fn();
             renderContent({ error: 'Wrong org', errorCode: ErrorCode.ORG_MISMATCH, onSwitchOrg });
 
             await user().click(screen.getByRole('button', { name: /switch ims org/i }));
 
             expect(onSwitchOrg).toHaveBeenCalledTimes(1);
-            expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: /retry|fix with ai/i })).not.toBeInTheDocument();
         });
 
         it('falls back to Retry alone when the host cannot switch orgs', () => {

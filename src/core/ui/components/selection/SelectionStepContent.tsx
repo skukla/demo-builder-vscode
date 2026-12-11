@@ -91,7 +91,7 @@ export interface SelectionStepContentProps<T extends SelectableItem> {
     hasLoadedOnce: boolean;
     /** Error message if loading failed */
     error: PlainText | null;
-    /** Typed failure code — ORG_MISMATCH swaps Retry for the org recovery. */
+    /** Typed failure code — ORG_MISMATCH replaces Retry with the org recovery. */
     errorCode?: ErrorCode | null;
     /**
      * Whether a retry can help the failure (the extension reads its raw words, PL-106). Retry while
@@ -203,9 +203,9 @@ export function SelectionStepContent<T extends SelectableItem>({
     if (error && !isLoading) {
         if (dialogHost && isSignedOut(errorCode)) return <SignedOutOutcome host={dialogHost} onLoad={onLoad} />;
         // An org mismatch is NOT retryable: the token reaches exactly one org, so
-        // re-running the same call fails identically. The canonical recovery is a
-        // FORCED sign-in ("Switch IMS Org") — see the adobe-org-context model. Try
-        // Again stays as the secondary, for the genuinely transient case.
+        // re-running the same call fails identically. The one way on is a FORCED
+        // sign-in ("Switch IMS Org"), see the adobe-org-context model, so it is the
+        // only button: a Try Again beside it could never help (owner, 2026-12-11).
         const isOrgMismatch = errorCode === ErrorCode.ORG_MISMATCH && onSwitchOrg;
         // Retry while a retry can help, Fix with AI once it cannot (PL-106).
         const tryAgain = retryOrFix(
@@ -220,7 +220,7 @@ export function SelectionStepContent<T extends SelectableItem>({
                         title: labels.errorTitle,
                         status: 'error',
                         lines: [error],
-                        actions: isOrgMismatch ? [tryAgain, { label: 'Switch IMS Org', onPress: onSwitchOrg }] : [tryAgain],
+                        actions: isOrgMismatch ? [{ label: 'Switch IMS Org', onPress: onSwitchOrg }] : [tryAgain],
                     }}
                 />
             );
@@ -241,7 +241,6 @@ export function SelectionStepContent<T extends SelectableItem>({
                                       onPress: onSwitchOrg,
                                       variant: 'accent' as const,
                                   },
-                                  { ...tryAgain, variant: 'secondary' as const },
                               ]
                             : [{ ...tryAgain, variant: 'accent' as const }]
                     }

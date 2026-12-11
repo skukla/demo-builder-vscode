@@ -35,10 +35,7 @@ import type {
     StorefrontSetupProgressPayload,
     StorefrontSetupProgressPhase,
 } from '@/types/webviewPayloads';
-import type {
-    StorefrontSetupPartialState,
-    StorefrontSetupStartPayload,
-} from '@/types/webviewRequests';
+import type { StorefrontSetupPartialState, StorefrontSetupStartPayload } from '@/types/webviewRequests';
 
 /** The progress a finished run shows. Every other value arrives on the push. */
 const COMPLETE_PROGRESS = 100;
@@ -73,6 +70,7 @@ export interface StorefrontSetupState {
     error?: PlainText;
     errorCode?: ErrorCode; // as the push's `code`: which failure offers a way on of its own (AI-87)
     errorRetryable?: boolean; // as the push's `retryable`: Retry while it can help, else Fix with AI (PL-106)
+    needsEarlierStep?: true; // the way on is an unfinished earlier step: Back, not Retry
     /**
      * Non-fatal reasons product detail pages will not work. The completed screen used to
      * hardcode "Storefront Published" and render nothing from the completion payload — so a
@@ -262,6 +260,7 @@ export function applyIncompleteConfig(prev: StorefrontSetupState): StorefrontSet
         ...prev,
         phase: 'error',
         error: plain('Storefront configuration is incomplete — go back and finish the Storefront step.'),
+        needsEarlierStep: true,
     };
 }
 

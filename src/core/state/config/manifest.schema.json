@@ -829,6 +829,10 @@
           "$ref": "#/definitions/PlainText",
           "description": "Why the last deploy failed — set with `status: 'error'`, cleared by the next non-error outcome (see `recordDeployOutcome`).\n\nWithout it a failed component persisted the fact of failure and none of the reason, so the card read \"Deploy failed\" / MESH ERROR and the only way to learn more was to run the deploy again and watch the logs. Redacted and first-line-only via `sanitizeErrorForLogging` before it lands here: this is persisted to the project manifest on disk, so raw CLI output must not be."
         },
+        "retryable": {
+          "type": "boolean",
+          "description": "Whether deploying again can get past that failure, read off its raw words before they were made plain (PL-106, `retryOf`). The card's menu offers Retry while it can, and Fix with AI once it cannot (PL-139). Absent when the words did not say, or on no failure."
+        },
         "providesEnvVars": {
           "type": "object",
           "additionalProperties": {

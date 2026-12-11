@@ -4,7 +4,7 @@ kind: feature
 area: platform
 needs: [PL-106]
 value: med
-status: backlog
+status: built
 ---
 
 # A failed integration card offers Retry whether or not it can help
@@ -32,3 +32,24 @@ What the fix needs:
 
 Recommendation: do it. It is the one failure surface in PL-106's list still outside the rule, and
 the words it needs are already stored.
+
+## Widened 2026-12-11: the last three screens too
+
+The owner asked to fix every Retry still outside the rule, so this item now covers four places:
+
+1. **The integration card** (above). One correction to the plan: `entry.error` is stored in plain
+   words, and the rule reads raw words only, so the card cannot decide from it later. The deploy
+   now records `retryable` on the component's saved state when it fails (from the raw error), and
+   the card reads that. A failure saved before this change has no answer and keeps Retry.
+2. **Storefront setup, incomplete configuration**: a retry cannot help, the way on is an earlier
+   step. The button becomes Back.
+3. **Wrong Adobe organization**: Try Again only fails the same way. Switch IMS Org is the one
+   button.
+4. **A datapack failure saved with only our own sentence**: each of our sentences now says whether
+   a retry can help. "Not reachable" and "not available right now" keep Retry; "cannot be read
+   from here", "not available for this project" and "no store to install into" offer Fix with AI.
+
+## Shipped so far
+
+- 2026-12-11  fix(retry): offer Retry only when it can help on the last four screens (`8d051eca0`)
+- 2026-12-11  docs(backlog): widen PL-139 to the last three Retry screens (`71525d431`)

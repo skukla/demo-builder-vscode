@@ -39,6 +39,7 @@ export type DeployOutcome = Pick<
     | 'userDeclinedUpdate'
     | 'declinedAt'
     | 'error'
+    | 'retryable'
 > &
     // Identity, supplied only when CREATING an entry. An update inherits these
     // from the entry it is updating — which is why they are optional rather than
@@ -118,6 +119,19 @@ function resolveErrorReason(
 }
 
 /**
+ * Whether a retry can help the failure persisted beside it (PL-139): it travels with the reason
+ * {@link resolveErrorReason} keeps, so a non-error outcome clears it and a reasonless failure keeps
+ * the recorded one.
+ */
+function resolveRetryable(
+    existing: AppBuilderComponentState | undefined,
+    outcome: DeployOutcome,
+): boolean | undefined {
+    if (outcome.status !== 'error') return undefined;
+    return outcome.error === undefined ? existing?.retryable : outcome.retryable;
+}
+
+/**
  * Merge a deploy outcome into `project.appBuilderComponents` (in place, like the
  * headless paths' existing singular writes — the caller saves the project).
  * Identity fields the outcome doesn't know (source, name, providesEnvVars) are
@@ -153,6 +167,10 @@ export function recordDeployOutcome(
             error: resolveErrorReason(existing, outcome),
         },
     };
+    // Deleted rather than written as undefined, so an entry with no failure carries no key for it.
+    const retryable = resolveRetryable(existing, outcome);
+    if (retryable === undefined) delete project.appBuilderComponents[id].retryable;
+    else project.appBuilderComponents[id].retryable = retryable;
     // A deploy makes a stopped removal's reason stale; the next removal finds
     // out afresh whether its clean-up can finish.
     delete project.appBuilderComponents[id].removalStopped;
