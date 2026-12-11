@@ -28,66 +28,64 @@ describe('useFocusTrap - Accessibility', () => {
     });
 
     describe('focusable elements', () => {
-        it('excludes disabled buttons', () => {
-            const disabledButton = document.createElement('button');
-            disabledButton.disabled = true;
-            container.appendChild(disabledButton);
-
-            const { result } = renderHook(() => useFocusTrap({ enabled: true }));
-
+        /**
+         * Turns the trap on with auto-focus over `container` and returns the
+         * element it focused, which is the first one it counts as focusable.
+         */
+        async function firstFocused(focusableSelector?: string): Promise<Element | null> {
+            const { result, rerender } = renderHook(
+                ({ enabled }) => useFocusTrap({ enabled, autoFocus: true, focusableSelector }),
+                { initialProps: { enabled: false } },
+            );
             result.current.current = container;
+            rerender({ enabled: true });
+            await waitForEffectExecution();
+            return document.activeElement;
+        }
 
-            // The disabled button should not be in focus trap cycle
-            // This is tested by the default selector excluding [disabled]
-            expect(disabledButton.disabled).toBe(true);
-        });
+        function button(label: string): HTMLButtonElement {
+            const el = document.createElement('button');
+            el.textContent = label;
+            return el;
+        }
 
-        it('excludes elements with tabindex="-1"', () => {
-            const excludedButton = document.createElement('button');
-            excludedButton.setAttribute('tabindex', '-1');
-            container.appendChild(excludedButton);
-
-            const { result } = renderHook(() => useFocusTrap({ enabled: true }));
-
-            result.current.current = container;
-
-            // Element with tabindex="-1" should be excluded
-            expect(excludedButton.getAttribute('tabindex')).toBe('-1');
-        });
-
-        it('includes input elements', () => {
+        it('excludes disabled buttons', async () => {
             container.innerHTML = '';
-            const input1 = document.createElement('input');
-            const input2 = document.createElement('input');
-            container.appendChild(input1);
-            container.appendChild(input2);
+            const disabledButton = button('Disabled');
+            disabledButton.disabled = true;
+            const next = button('Next');
+            container.append(disabledButton, next);
 
-            const { result } = renderHook(() => useFocusTrap({ enabled: true }));
-
-            result.current.current = container;
-
-            // Inputs should be included in focus trap
-            expect(input1.tagName).toBe('INPUT');
-            expect(input2.tagName).toBe('INPUT');
+            expect(await firstFocused()).toBe(next);
         });
 
-        it('respects custom focusable selector', () => {
+        it('excludes elements with tabindex="-1"', async () => {
+            container.innerHTML = '';
+            const excludedButton = button('Skipped');
+            excludedButton.setAttribute('tabindex', '-1');
+            const next = button('Next');
+            container.append(excludedButton, next);
+
+            expect(await firstFocused()).toBe(next);
+        });
+
+        it('includes input elements', async () => {
+            container.innerHTML = '';
+            const input = document.createElement('input');
+            container.append(input, button('After'));
+
+            expect(await firstFocused()).toBe(input);
+        });
+
+        it('respects custom focusable selector', async () => {
             container.innerHTML = '';
             const customElement = document.createElement('div');
             customElement.setAttribute('data-focusable', 'true');
-            container.appendChild(customElement);
+            customElement.setAttribute('tabindex', '0');
+            // The default selector would pick this button first.
+            container.append(button('Default pick'), customElement);
 
-            const { result } = renderHook(() =>
-                useFocusTrap({
-                    enabled: true,
-                    focusableSelector: '[data-focusable="true"]',
-                })
-            );
-
-            result.current.current = container;
-
-            // Custom selector should work
-            expect(customElement.getAttribute('data-focusable')).toBe('true');
+            expect(await firstFocused('[data-focusable="true"]')).toBe(customElement);
         });
     });
 
