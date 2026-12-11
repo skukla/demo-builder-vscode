@@ -7,13 +7,13 @@
  * Covers the happy path, error handling and edge cases.
  */
 
-import { handleCheckAuth } from '@/features/authentication/handlers/authenticationHandlers';
+import { handleCheckAuth } from '@/features/authentication/handlers/checkAuthHandler';
 import type { HandlerContext } from '@/types/handlers';
 import type { AdobeOrg } from '@/features/authentication/services/types';
 import { createAuthHandlerContext, mockOrg, mockProject } from './testUtils';
 import { entityServicesOf } from '../../../helpers/authenticationServiceFake';
 
-describe('authenticationHandlers - handleCheckAuth', () => {
+describe('checkAuthHandler - handleCheckAuth', () => {
     let mockContext: jest.Mocked<HandlerContext>;
 
     beforeEach(() => {

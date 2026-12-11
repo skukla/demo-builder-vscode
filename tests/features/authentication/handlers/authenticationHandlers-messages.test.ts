@@ -9,7 +9,8 @@
  * -authenticate-new-auth, -authenticate-edge-cases and -authenticate-errors.
  */
 
-import { handleCheckAuth, handleAuthenticate } from '@/features/authentication/handlers/authenticationHandlers';
+import { handleAuthenticate } from '@/features/authentication/handlers/authenticationHandlers';
+import { handleCheckAuth } from '@/features/authentication/handlers/checkAuthHandler';
 import type { HandlerContext } from '@/types/handlers';
 import { createAuthHandlerContext, mockOrg, mockProject, mockOrgs } from './testUtils';
 import { entityServicesOf } from '../../../helpers/authenticationServiceFake';

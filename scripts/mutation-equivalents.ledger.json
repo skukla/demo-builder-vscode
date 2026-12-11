@@ -426,14 +426,25 @@
             "source": "reports/mutation/focus.json run of 2026-09-03 (adobeContextResolver)"
         },
         {
-            "module": "src/features/authentication/handlers/authenticationHandlers.ts",
+            "module": "src/features/authentication/handlers/checkAuthHandler.ts",
             "anchors": [
-                "if (tokenInspection && !tokenInspection.valid) {",
                 "const tokenExpiresIn = tokenInspection.expiresIn;",
                 "const validation = context.authManager?.getCacheManager().getValidationCache();",
                 "const cachedOrg = context.authManager?.getCacheManager().getCachedOrganization();",
                 "const currentOrg = orgs?.[0];",
-                "context.authManager?.getCacheManager().setCachedOrganization(currentOrg);",
+                "context.authManager?.getCacheManager().setCachedOrganization(currentOrg);"
+            ],
+            "mutants": 7,
+            "category": "optionalChain",
+            "reason": "`authManager` is optional on HandlerContext, so every read of it needs the `?.`, and `orgs` inherits the same optionality from `authManager?.getOrganizations()`. Each of these sites is reached only after `isAuthenticated()` returned true, or with a cached org only the service could have set; with no service the check leaves first, which the check-auth test without a service pins ('Not signed in', not a crash). The `tokenManager?.inspectToken()` read: a missing token manager makes the inspection undefined, which the caller treats as the thrown case. Split from the authenticationHandlers row when check-auth moved to its own file (2026-12-11); its 16 mutants divided by the `?.` operators at each file's lines, 7 here.",
+            "decision": "none: the `?.` is required by the type at every site",
+            "recorded": "2026-09-03",
+            "source": "reports/mutation/focus.json run of 2026-09-03 (authenticationHandlers)"
+        },
+        {
+            "module": "src/features/authentication/handlers/authenticationHandlers.ts",
+            "anchors": [
+                "if (tokenInspection && !tokenInspection.valid) {",
                 "const tokenValid = await checkTokenExpiry(context);",
                 "if (orgs?.length === 1) {",
                 "context.authManager?.getCacheManager().setCachedOrganization(org);",
@@ -441,15 +452,15 @@
                 "const currentOrg = await context.authManager?.getEntityServices()",
                 "? context.authManager?.getCacheManager().wasOrgClearedDueToValidation()"
             ],
-            "mutants": 16,
+            "mutants": 9,
             "category": "optionalChain",
-            "reason": "`authManager` is optional on HandlerContext, so every read of it needs the `?.`, and `orgs` inherits the same optionality from `authManager?.getOrganizations()`. But each of these sites is reached only AFTER a step that needs the service to answer: a successful `login`, an `isAuthenticated()` that returned true, or a cached org that only the service could have set. With no service those answers are undefined and the flow leaves before any of these lines, which the check-auth test without a service pins ('Not signed in', not a crash). So dropping a `?.` here can never throw on any reachable input. The two `tokenManager?.inspectToken()` reads are the same shape one level down: a missing token manager makes the inspection undefined, and both callers treat an undefined inspection and a thrown one identically (their catch returns the same value). Anchors name a unique neighbouring line where the mutated line appears twice in this module.",
+            "reason": "`authManager` is optional on HandlerContext, so every read of it needs the `?.`, and `orgs` inherits the same optionality from `authManager?.getOrganizations()`. But each of these sites is reached only AFTER a step that needs the service to answer: a successful `login`, an `isAuthenticated()` that returned true, or a cached org that only the service could have set. (Its check-auth sites moved to checkAuthHandler.ts on 2026-12-11, with 7 of the 16 mutants.) With no service those answers are undefined and the flow leaves before any of these lines. (The test without a service that pinned this moved with check-auth; no sign-in test drives that case.) So dropping a `?.` here can never throw on any reachable input. The one `tokenManager?.inspectToken()` read, in `checkTokenExpiry`, is the same shape one level down: a missing token manager makes the inspection undefined, which its caller treats the same as a thrown one (the catch returns the same value). Anchors name a unique neighbouring line where a mutated line is not unique in this module.",
             "decision": "none \u2014 the `?.` is required by the type at every site",
             "recorded": "2026-09-03",
             "source": "reports/mutation/focus.json run of 2026-09-03 (authenticationHandlers)"
         },
         {
-            "module": "src/features/authentication/handlers/authenticationHandlers.ts",
+            "module": "src/features/authentication/handlers/checkAuthHandler.ts",
             "anchors": [
                 "if (!tokenInspection) {"
             ],
@@ -461,20 +472,31 @@
             "source": "reports/mutation/focus.json run of 2026-09-03 (authenticationHandlers)"
         },
         {
-            "module": "src/features/authentication/handlers/authenticationHandlers.ts",
+            "module": "src/features/authentication/handlers/checkAuthHandler.ts",
             "anchors": [
-                "if (tokenExpiringSoon) {",
-                "context.logger.error('[Auth] Failed to fetch organizations:', error as Error);"
+                "if (tokenExpiringSoon) {"
             ],
-            "mutants": 4,
+            "mutants": 2,
             "category": "block",
-            "reason": "Two bodies that only log. The first is a warning when the token is about to expire; `tokenExpiringSoon` itself is returned and pinned by the expiry tests, so forcing or emptying the guard changes only whether the warning is written. The second is the catch around post-login org resolution: it logs and lets `orgResult` keep its default, which the failed-fetch test pins ('Sign-in complete', selection required); emptied, it does the same without the log.",
-            "decision": "none \u2014 both logs are the operator's only trace of the condition",
+            "reason": "A body that only logs: a warning when the token is about to expire. `tokenExpiringSoon` itself is returned and pinned by the expiry tests, so forcing or emptying the guard changes only whether the warning is written. Split from the authenticationHandlers row when check-auth moved to its own file (2026-12-11).",
+            "decision": "none: the log is the operator's only trace of the condition",
             "recorded": "2026-09-03",
             "source": "reports/mutation/focus.json run of 2026-09-03 (authenticationHandlers)"
         },
         {
             "module": "src/features/authentication/handlers/authenticationHandlers.ts",
+            "anchors": [
+                "context.logger.error('[Auth] Failed to fetch organizations:', error as Error);"
+            ],
+            "mutants": 2,
+            "category": "block",
+            "reason": "A body that only logs. (Its token-expiry sibling moved to checkAuthHandler.ts on 2026-12-11.) It is the catch around post-login org resolution: it logs and lets `orgResult` keep its default, which the failed-fetch test pins ('Sign-in complete', selection required); emptied, it does the same without the log.",
+            "decision": "none: the log is the operator's only trace of the condition",
+            "recorded": "2026-09-03",
+            "source": "reports/mutation/focus.json run of 2026-09-03 (authenticationHandlers)"
+        },
+        {
+            "module": "src/features/authentication/handlers/checkAuthHandler.ts",
             "anchors": [
                 "return { currentOrg: undefined };",
                 ": { currentOrg: undefined };"

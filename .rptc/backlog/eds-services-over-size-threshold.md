@@ -1017,6 +1017,12 @@ date and what happened; a failure becomes its own `fix` item.
       and "Click Continue to proceed with project creation."; with warnings, the orange
       icon, "Storefront Published, with warnings" and each warning (now grey) above the
       hint. Nothing pinned to the top, nothing clipped.
+- [ ] **The sign-in check after it left the sign-in handlers file** (2026-12-11,
+      `checkAuthHandler.ts`): open Add Integration signed out, then signed in, then with
+      a token near expiry. Each shows the same status as before (signed out, the org
+      name, the expiry warning). Not measured: the mutation score of either file, because
+      mutation work was paused that day; the next mutation run adds `checkAuthHandler.ts`
+      and re-measures `authenticationHandlers.ts`.
 
 ## Shipped so far
 
