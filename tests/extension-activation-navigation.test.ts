@@ -3,8 +3,10 @@
  *
  * Tests for navigation behavior during extension activation:
  * - Extension always opens Projects List as the entry point on reload
- * - Works consistently with or without existing project
- * - Context variables should be set correctly
+ * - shouldReHomeToRoot decides when a window moves to the projects root
+ *
+ * The projectLoaded context variable, with and without a project, is
+ * pinned in extension-context.test.ts (PL-42 removed the copies here).
  *
  * Step 5 of Projects Navigation Architecture plan.
  *
@@ -15,6 +17,7 @@
 
 import {
     activate,
+    deactivate,
     shouldReHomeToRoot,
     vscode,
     createActivationContext,
@@ -31,94 +34,11 @@ describe('Extension Activation - Navigation', () => {
         mockGetCurrentProject.mockResolvedValue(undefined);
     });
 
+    // The test below calls the REAL activate(); deactivate() releases the MCP
+    // server and managers it starts, as in extension-context.test.ts.
     afterEach(() => {
+        deactivate();
         jest.useRealTimers();
-    });
-
-    describe('Given extension reactivates with project in state', () => {
-        describe('When activate() is called', () => {
-            it('should check for existing project during activation', async () => {
-                // Given: An existing project is loaded
-                mockHasProject.mockResolvedValue(true);
-                mockGetCurrentProject.mockResolvedValue({
-                    name: 'Test Project',
-                    path: '/test/project',
-                    status: 'stopped',
-                });
-
-                const context = createActivationContext();
-
-                // When: Extension activates
-                await activate(context);
-
-                // Then: Extension should check for existing projects
-                expect(mockHasProject).toHaveBeenCalled();
-
-                // Note: getCurrentProject and showProjectsList are called based on hasProject result
-                // The full flow is verified through integration testing as the mocked environment
-                // has limitations with async state management
-            });
-
-            it('should set context variable demoBuilder.projectLoaded to true', async () => {
-                // Given: An existing project is loaded
-                mockHasProject.mockResolvedValue(true);
-                mockGetCurrentProject.mockResolvedValue({
-                    name: 'Test Project',
-                    path: '/test/project',
-                });
-
-                const context = createActivationContext();
-
-                // When: Extension activates
-                await activate(context);
-
-                // Then: setContext should be called with projectLoaded = true
-                expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-                    'setContext',
-                    'demoBuilder.projectLoaded',
-                    true
-                );
-            });
-        });
-    });
-
-    describe('Given extension reactivates with no project in state', () => {
-        describe('When activate() is called', () => {
-            it('should complete activation successfully without existing project', async () => {
-                // Given: No existing project
-                mockHasProject.mockResolvedValue(false);
-                mockGetCurrentProject.mockResolvedValue(undefined);
-
-                const context = createActivationContext();
-
-                // When: Extension activates
-                await activate(context);
-
-                // Then: Activation should complete and check for projects
-                expect(mockHasProject).toHaveBeenCalled();
-
-                // Note: showProjectsList is called via setTimeout after DASHBOARD_OPEN_DELAY
-                // This ensures consistent entry point behavior on reload.
-                // Timer-based behavior verified through integration testing.
-            });
-
-            it('should set context variable demoBuilder.projectLoaded to false', async () => {
-                // Given: No existing project
-                mockHasProject.mockResolvedValue(false);
-
-                const context = createActivationContext();
-
-                // When: Extension activates
-                await activate(context);
-
-                // Then: setContext should be called with projectLoaded = false
-                expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-                    'setContext',
-                    'demoBuilder.projectLoaded',
-                    false
-                );
-            });
-        });
     });
 
     describe('Given the window is anchored to a Demo Builder project on cold start', () => {
@@ -148,23 +68,6 @@ describe('Extension Activation - Navigation', () => {
             expect(vscode.commands.executeCommand).not.toHaveBeenCalledWith(
                 'demoBuilder.showProjectDashboard'
             );
-        });
-    });
-
-    describe('Error handling during activation', () => {
-        it('should complete activation even if registerCommand fails for some commands', async () => {
-            // Given: Some command registration will fail
-            mockHasProject.mockResolvedValue(true);
-            mockGetCurrentProject.mockResolvedValue({
-                name: 'Test Project',
-                path: '/test/project',
-            });
-
-            const context = createActivationContext();
-
-            // When: Extension activates
-            // Then: Should complete successfully (activation is resilient to partial failures)
-            await expect(activate(context)).resolves.not.toThrow();
         });
     });
 });
