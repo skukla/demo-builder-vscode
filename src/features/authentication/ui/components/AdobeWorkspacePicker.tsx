@@ -84,6 +84,7 @@ export function AdobeWorkspacePicker({
         hasLoadedOnce,
         error,
         errorCode,
+        errorRetryable,
         searchQuery,
         setSearchQuery,
         load: loadWorkspaces,
@@ -147,6 +148,7 @@ export function AdobeWorkspacePicker({
             hasLoadedOnce={hasLoadedOnce}
             error={error}
             errorCode={errorCode}
+            errorRetryable={errorRetryable}
             dialogHost={dialogHost}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -160,7 +162,7 @@ export function AdobeWorkspacePicker({
                 loadingSubMessage: state.adobeProject
                     ? `Fetching from project: ${state.adobeProject.title || state.adobeProject.name}`
                     : undefined,
-                errorTitle: 'Error Loading Workspaces',
+                errorTitle: plain('Error Loading Workspaces'),
                 emptyTitle: 'No Workspaces Found',
                 emptyMessage: `No workspaces found in project ${state.adobeProject?.title || state.adobeProject?.name}. Please create a workspace in Adobe Console first.`,
                 searchPlaceholder: 'Type to filter workspaces',

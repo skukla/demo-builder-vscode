@@ -73,7 +73,18 @@ describe('resolveResult — dry run', () => {
             title: 'Dry Run Failed',
             // Walk F221: plain words, never the transport's.
             message: 'No answer came in time.',
+            // PL-106: Retry while a retry can help; the failure did not say, so it may.
+            action: 'retry',
         });
+    });
+
+    it.each([
+        ['a retry cannot help', { retryable: false }],
+        ['two retries have not helped', { retryable: true, retries: 2 }],
+    ])('offers Fix with AI on a failure when %s (PL-106)', (_name, extra) => {
+        const dryRun = { ...failed<{ valid: boolean }>('Request timed out'), failure: { message: plain('No answer.'), ...extra } };
+
+        expect(resolveResult('dryRun', sources({ dryRun }))?.action).toBe('fix');
     });
 
     it('prefers the failure over a value the request is still holding', () => {

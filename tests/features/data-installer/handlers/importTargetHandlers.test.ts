@@ -289,7 +289,8 @@ describe('the recorded sample-data choice', () => {
 describe('a failed install of the project\'s datapack', () => {
     // The fixture is a record from before `shown`, whose reason is no named sentence of ours: the
     // screen reads the fixed sentence and the raw reason goes to agents (PL-124 slice 5).
-    const OLD_RECORD_READ = { shown: "Demo Builder couldn't tell what went wrong.", agentDetail: DATAPACK_INSTALL_FAILURE.reason, retries: 0 };
+    // Words that say nothing a retry could get past: not retryable (PL-106).
+    const OLD_RECORD_READ = { shown: "Demo Builder couldn't tell what went wrong.", agentDetail: DATAPACK_INSTALL_FAILURE.reason, retries: 0, retryable: false };
 
     it('reports its reason, for agents, and retries when the record names the project\'s datapack', async () => {
         const data = await target({ ...ACCS_PROJECT, datapack: FAILED_PACK, datapackInstallFailure: DATAPACK_INSTALL_FAILURE });

@@ -40,13 +40,14 @@ import { StepsWindow } from '@/core/ui/components/ui/StepsDialog';
 import type { TreeListNode } from '@/core/ui/components/ui/TreeList';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { FIX_WITH_AI, FIX_WITH_AI_HINT, failedButtonLabel } from '@/core/utils/fixWithAi';
+import { plain } from '@/core/utils/plainText';
 import { WAIT_STAGES } from '@/core/utils/waitStages';
 import type { ClearCheck } from '@/types/demoDataWipe';
 
 /** The words the window shows that are not the extension's own. */
 export const CLEAR_COPY = {
     nothing: 'Nothing to clear on these websites.',
-    unreachable: "Couldn't Reach Commerce",
+    unreachable: plain("Couldn't Reach Commerce"),
     openAdmin: 'Open Commerce Admin',
 };
 
@@ -80,10 +81,10 @@ export function fixButton(check: ClearCheck, clear: Pick<ProjectClear, 'retries'
         onPress: clear.fixWithAi,
         hint: FIX_WITH_AI_HINT,
     };
-    if (kinds.has('slow'))
-        return failedButtonLabel(clear.retries) === FIX_WITH_AI
-            ? fix
-            : { label: 'Retry', variant: 'secondary', onPress: clear.retry };
+    if (kinds.has('slow')) {
+        const label = failedButtonLabel(clear.retries);
+        return label === FIX_WITH_AI ? fix : { label, variant: 'secondary', onPress: clear.retry };
+    }
     if (kinds.has('refused'))
         return { label: CLEAR_COPY.openAdmin, variant: 'secondary', onPress: clear.openAdmin };
     return kinds.has('strange') ? fix : undefined;

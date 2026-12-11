@@ -28,6 +28,8 @@ import { buildOrgTargetFromProjectAdobe, withOrgContext } from '@/core/shell/org
 import { resolveApiOwners } from '@/core/state/apiOwners';
 import { resolveApiRowStates } from '@/core/state/apiRowState';
 import { applyDesiredApis, resolveDesiredApis } from '@/core/state/componentApiPicks';
+import { rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { CONSOLE_APIS_OPERATION_ID } from '@/core/utils/operationIds';
 import { OPERATION_STAGES } from '@/core/utils/operationStages';
 import { plain, plainLine, plainList, plainName, plainOf, type PlainText } from '@/core/utils/plainText';
@@ -144,7 +146,8 @@ export const handleListConsoleApis: MessageHandler<{ componentId?: string }> = a
     } catch (err) {
         // The screen gets the sentence; Adobe's own words go to the log (PL-124).
         context.logger.warn(`[Console APIs] Could not list Adobe APIs: ${toError(err).message}`);
-        return { success: false, error: plain('Could not list Adobe APIs.') };
+        // Whether a retry can help, read off Adobe's words before they are dropped (PL-106).
+        return { success: false, error: plain('Could not list Adobe APIs.'), ...retryOf(rawWords(err)) };
     }
 };
 

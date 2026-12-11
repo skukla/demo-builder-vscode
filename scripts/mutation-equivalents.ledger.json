@@ -3537,7 +3537,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 297,
+            "line": 305,
             "near": "setFailedPhase(undefined);",
             "mutants": 1,
             "category": "other",
@@ -4636,7 +4636,7 @@
             "anchors": [
                 "}, [updateEdsConfig, resetCreation]);"
             ],
-            "line": 198,
+            "line": 199,
             "mutants": 1,
             "category": "other",
             "reason": "Emptying handleCreateNew's dependency array pins it to the first updateEdsConfig, and so to the edsConfig present at mount. Its patch cannot show that: handleCreateNew explicitly sets repoMode, repoName, selectedRepo, existingRepo, resetToTemplate, createdRepo and daLiveSite - every field a repository selection or a name keystroke can change between mount and the press. Whatever stale config it spreads is overwritten field for field by the patch itself, so no input distinguishes the stale closure from a fresh one. The sibling handler (handleUseExisting, the same anchor on a later line) does NOT overwrite repoName, which is why its mutant is killed by a test rather than recorded here.",
@@ -8728,7 +8728,7 @@
             "anchors": [
                 "default:"
             ],
-            "line": 345,
+            "line": 349,
             "near": "return { variant: 'warning', title: plainLine`${words.nounTitle} Status Unknown`, message: later };",
             "mutants": 1,
             "category": "branch",
@@ -13414,7 +13414,7 @@
             "anchors": [
                 "const componentId = payload?.componentId;"
             ],
-            "line": 386,
+            "line": 389,
             "near": "const current = componentId",
             "mutants": 1,
             "category": "optionalChain",
@@ -13820,7 +13820,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 173,
+            "line": 178,
             "near": "return token;",
             "mutants": 1,
             "category": "other",
@@ -13834,7 +13834,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 179,
+            "line": 185,
             "near": "setPhase('failed');",
             "mutants": 1,
             "category": "other",

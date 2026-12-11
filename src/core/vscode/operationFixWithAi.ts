@@ -1,10 +1,13 @@
 /**
- * Fix with AI on a progress window's failure (PL-106): open the SC's AI on what failed.
+ * Fix with AI on a failure (PL-106): open the SC's AI on what failed.
  *
- * The window offers it in place of Retry once a retry cannot help (`failedButtonLabel`). Every
- * screen that hosts the window registers this beside `openDebugLogs`. The engine is not chosen
- * here: the Chat command (`demoBuilder.openInClaude`) reads the SC's setting and opens Copilot or
- * Claude Code, as creation's pause does.
+ * A failure offers it in place of Retry once a retry cannot help (`failedButtonLabel`,
+ * `retryOrFix`): the progress window, the wizard's pickers and steps, the API lists and the data
+ * installer. Every handler map behind those screens registers this message; the rule check
+ * `retry-only-when-it-can-help.test.ts` holds the ones beside `openDebugLogs` to it.
+ *
+ * The engine is not chosen here: the Chat command (`demoBuilder.openInClaude`) reads the SC's
+ * setting and opens Copilot or Claude Code, as creation's pause does.
  *
  * @module core/vscode/operationFixWithAi
  */

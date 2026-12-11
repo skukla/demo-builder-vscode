@@ -626,6 +626,18 @@ describe('missing inputs and failed reads', () => {
             expect(result.error).toBe('Could not list Adobe APIs.');
             const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
             expect(warned.some((line) => line.includes('catalog exploded'))).toBe(true);
+            // Nothing in its words a retry gets past: Manage APIs offers Fix with AI (PL-106).
+            expect(result.retryable).toBe(false);
+        });
+
+        it('says a retry can help a read that timed out (PL-106)', async () => {
+            (getAvailableAppBuilderComponents as jest.Mock).mockImplementationOnce(() => {
+                throw new Error('Console request timed out');
+            });
+
+            const result = await handleListConsoleApis(consoleApiContext(consoleApiProject()), undefined);
+
+            expect(result).toMatchObject({ success: false, retryable: true });
         });
     });
 

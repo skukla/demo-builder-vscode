@@ -17,7 +17,7 @@ const ADDRESS = 'demoBuilder.dataInstaller.apiBaseUrl';
 // A handler's answer is plain words already (PL-124 slice 5), so the screen shows it as it is.
 const refused = (message: PlainText, setting?: string) => ({ message, code: ErrorCode.AUTH_FORBIDDEN, ...(setting ? { setting } : {}) });
 const unconfigured = (message: PlainText, setting?: string) => ({ message, code: ErrorCode.INVALID_OPERATION, ...(setting ? { setting } : {}) });
-const TITLE = "Datapacks Aren't Available";
+const TITLE = plain("Datapacks Aren't Available");
 
 describe('renderDataInstallerFailure, a surface about datapacks', () => {
     beforeEach(() => jest.clearAllMocks());
@@ -66,5 +66,53 @@ describe('renderDataInstallerFailure, the one list', () => {
         render(renderDataInstallerFailure({ message: plain('Sign in.'), code: ErrorCode.AUTH_REQUIRED }, jest.fn(), { unreachableTitle: TITLE }));
 
         expect(screen.getByRole('button', { name: 'Sign In with Adobe' })).toBeInTheDocument();
+    });
+});
+
+/** Retry while a retry can help, Fix with AI once it cannot or two retries have not (PL-106). */
+describe('renderDataInstallerFailure, Retry or Fix with AI', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    const down = { message: plain('The service did not answer.'), code: ErrorCode.UNKNOWN };
+
+    it('offers Retry while a retry can help, and it runs the request again', () => {
+        const onRetry = jest.fn();
+        render(renderDataInstallerFailure({ ...down, retryable: true, retries: 1 }, onRetry));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['a retry cannot help', { retryable: false }],
+        ['two retries have not helped', { retryable: true, retries: 2 }],
+    ])('offers Fix with AI when %s, opening the AI on the title and reason', (_name, extra) => {
+        const onRetry = jest.fn();
+        render(renderDataInstallerFailure({ ...down, ...extra }, onRetry));
+
+        expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Fix with AI' }));
+        expect(webviewClient.postMessage).toHaveBeenCalledWith('fixOperationWithAi', {
+            failureTitle: "Couldn't Load Datapacks",
+            reason: 'The service did not answer.',
+        });
+        expect(onRetry).not.toHaveBeenCalled();
+    });
+
+    it('names the surface title in the Fix with AI request when it has its own', () => {
+        render(renderDataInstallerFailure({ ...down, retryable: false }, jest.fn(), { unreachableTitle: TITLE }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fix with AI' }));
+        expect(webviewClient.postMessage).toHaveBeenCalledWith('fixOperationWithAi', expect.objectContaining({ failureTitle: TITLE }));
+    });
+
+    it('offers Fix with AI on a refused sign-in a retry cannot help', () => {
+        render(renderDataInstallerFailure({ ...refused(plain('Refused.')), retryable: false }, jest.fn()));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fix with AI' }));
+        expect(webviewClient.postMessage).toHaveBeenCalledWith('fixOperationWithAi', {
+            failureTitle: 'Sign-In Not Accepted',
+            reason: 'Refused.',
+        });
     });
 });

@@ -271,6 +271,8 @@ describe('authenticationHandlers - handleCheckAuth', () => {
                 message: 'Connection problem',
                 subMessage:
                     "Can't reach Adobe services. Check your internet connection and try again.",
+                // Read off the raw words: a dropped connection, so checking again can help (PL-106).
+                retryable: true,
             });
         });
     });

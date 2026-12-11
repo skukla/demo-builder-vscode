@@ -243,6 +243,7 @@ export function AdobeProjectPicker({
         hasLoadedOnce,
         error,
         errorCode,
+        errorRetryable,
         searchQuery,
         setSearchQuery,
         load: loadProjects,
@@ -305,9 +306,9 @@ export function AdobeProjectPicker({
                 hasLoadedOnce={hasLoadedOnce}
                 error={error}
                 errorCode={errorCode}
-                // Org mismatch is unrecoverable by retry: the token reaches ONE org.
-                // A FORCED sign-in is the only way to land in another (the model's
-                // rule 3), and the extension re-checks the landed org afterwards.
+                errorRetryable={errorRetryable}
+                // Org mismatch is unrecoverable by retry: the token reaches ONE org. A FORCED
+                // sign-in is the only way into another (rule 3); the landed org is re-checked.
                 onSwitchOrg={switchOrg}
                 dialogHost={dialogHost}
                 searchQuery={searchQuery}
@@ -324,7 +325,7 @@ export function AdobeProjectPicker({
                     loadingSubMessage: state.adobeOrg?.name
                         ? `Fetching from organization: ${state.adobeOrg.name}`
                         : 'Fetching projects',
-                    errorTitle: 'Error Loading Projects',
+                    errorTitle: plain('Error Loading Projects'),
                     emptyTitle: 'No Projects Found',
                     emptyMessage: state.adobeOrg?.name
                         ? `No projects found in organization ${state.adobeOrg.name}. Please create a project in Adobe Console first.`

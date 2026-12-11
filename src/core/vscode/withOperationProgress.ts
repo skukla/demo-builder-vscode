@@ -23,10 +23,11 @@
  * @module core/vscode/withOperationProgress
  */
 
-import { pushOperationProgress, retryOf } from './operationProgress';
+import { pushOperationProgress } from './operationProgress';
 import { withModalAsking } from './operationPrompt';
 import { withProgressRegister } from './progressRegister';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { detailFor, expectationFor } from '@/core/utils/operationStages';
 import { withStepSink } from '@/core/utils/operationStepChannel';
 import { COULDNT_TELL, type PlainText } from '@/core/utils/plainText';

@@ -23,9 +23,10 @@
  * @module features/data-installer/ui/hooks/useDataInstallerRequest
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { plainFailure } from '../../plainFailure';
 import { useVSCodeRequest } from '@/core/ui/hooks/useVSCodeRequest';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { plain, type PlainText } from '@/core/utils/plainText';
 import type { HandlerResponse } from '@/types/handlers';
 
@@ -43,6 +44,10 @@ export interface DataInstallerFailure {
     unanswered?: true;
     /** The setting the message sends the SC to, which the failure offers to open (`open-setting`). */
     setting?: string;
+    /** Whether a retry can help, when the handler said (read off the raw words, PL-106). */
+    retryable?: boolean;
+    /** Loads started while this failure showed, all failed: after two, Fix with AI. Absent at none. */
+    retries?: number;
 }
 
 export interface DataInstallerRequest<T> {
@@ -76,9 +81,22 @@ export function useDataInstallerRequest<T>(
     options: { timeout?: number } = {},
 ): DataInstallerRequest<T> {
     const { execute, loading, error, data } = useVSCodeRequest<HandlerResponse>(type, options);
+    // A load that repeats the failed request while its failure shows is a retry of it; a load of
+    // anything else (another pack opened) and a success start the count again.
+    const [retries, setRetries] = useState(0);
+    const failing = useRef(false);
+    const lastPayload = useRef<string | undefined>(undefined);
+    failing.current = error !== null || data?.success === false;
+    useEffect(() => {
+        if (data?.success === true && error === null) setRetries(0);
+    }, [data, error]);
 
     const load = useCallback(
         (payload?: unknown): void => {
+            const asked = JSON.stringify(payload ?? null);
+            const again = asked === lastPayload.current; // read now: the update below runs later
+            if (failing.current) setRetries((count) => (again ? count + 1 : 0));
+            lastPayload.current = asked;
             // `execute` rethrows so callers can await it; nothing awaits it here,
             // and an unhandled rejection in a webview is a console error the user
             // sees instead of the state we already keep.
@@ -88,8 +106,10 @@ export function useDataInstallerRequest<T>(
     );
 
     const failure = useMemo((): DataInstallerFailure | null => {
+        const counted = retries > 0 ? { retries } : {};
         if (error) {
-            return { message: plainFailure(error), unanswered: true };
+            // No handler answered, so the thrown words are read here: a timeout is worth a retry.
+            return { message: plainFailure(error), unanswered: true, ...retryOf(error), ...counted };
         }
         if (data && data.success === false) {
             return {
@@ -97,10 +117,12 @@ export function useDataInstallerRequest<T>(
                 message: data.error ?? UNSTATED_FAILURE,
                 ...(typeof data.code === 'string' ? { code: data.code } : {}),
                 ...(typeof data.setting === 'string' ? { setting: data.setting } : {}),
+                ...(typeof data.retryable === 'boolean' ? { retryable: data.retryable } : {}),
+                ...counted,
             };
         }
         return null;
-    }, [error, data]);
+    }, [error, data, retries]);
 
     const value = useMemo(
         (): T | null => (data?.success ? ((data.data ?? null) as T | null) : null),

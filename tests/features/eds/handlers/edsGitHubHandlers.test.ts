@@ -189,4 +189,17 @@ describe('the repository list door that fails', () => {
         expect(result).toMatchObject({ success: false, error: said });
         expect(c.sendMessage).toHaveBeenCalledWith('get-github-repos-error', expect.objectContaining({ error: said }));
     });
+
+    // PL-106: read off GitHub's raw words, sent beside the plain ones.
+    it.each([
+        ['a timeout', 'Failed to list repositories: request timed out', true],
+        ['a refusal', 'Failed to list repositories: Bad credentials', false],
+    ])('says whether a retry can help %s', async (_case, raw, retryable) => {
+        const c = ctx();
+        repoOperations.listUserRepositories.mockRejectedValue(new PlainError(plain('Failed to list repositories'), raw));
+
+        await handleGetGitHubRepos(c);
+
+        expect(c.sendMessage).toHaveBeenCalledWith('get-github-repos-error', expect.objectContaining({ retryable }));
+    });
 });

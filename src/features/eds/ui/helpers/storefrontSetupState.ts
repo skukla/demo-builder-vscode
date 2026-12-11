@@ -72,6 +72,7 @@ export interface StorefrontSetupState {
     progress: number;
     error?: PlainText;
     errorCode?: ErrorCode; // as the push's `code`: which failure offers a way on of its own (AI-87)
+    errorRetryable?: boolean; // as the push's `retryable`: Retry while it can help, else Fix with AI (PL-106)
     /**
      * Non-fatal reasons product detail pages will not work. The completed screen used to
      * hardcode "Storefront Published" and render nothing from the completion payload — so a
@@ -243,16 +244,15 @@ export function applyComplete(
 }
 
 /** The run failed. */
-export function applyError(
-    prev: StorefrontSetupState,
-    data: StorefrontSetupErrorPayload,
-): StorefrontSetupState {
+export function applyError(prev: StorefrontSetupState, data: StorefrontSetupErrorPayload): StorefrontSetupState {
     return {
         ...prev,
         phase: 'error',
         message: data.message || 'An error occurred',
         error: data.error,
         ...(data.code ? { errorCode: data.code } : {}),
+        // A Retry starts from a fresh state (`useStorefrontSetup`), so no earlier answer lingers.
+        ...(data.retryable === undefined ? {} : { errorRetryable: data.retryable }),
     };
 }
 

@@ -154,6 +154,7 @@ export function useAuthStatus({
                     email: authData.email,
                     error: authData.error,
                     code: authData.code,  // Pass through typed error code
+                    retryable: authData.retryable,
                     requiresOrgSelection: authData.requiresOrgSelection,
                     orgLacksAccess: authData.orgLacksAccess,
                     tokenExpiresIn: authData.tokenExpiresIn,

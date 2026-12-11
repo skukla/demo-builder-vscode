@@ -121,6 +121,31 @@ describe('useOrgApis', () => {
         expect(result.current.error).toBeUndefined();
     });
 
+    // PL-106: the dialog offers Retry while a retry can help and Fix with AI once it cannot.
+    it("carries the failure's own answer to whether a retry can help", async () => {
+        mockRequest.mockResolvedValue({ success: false, error: 'Could not list Adobe APIs.', retryable: false });
+        const { result } = renderOrgApis();
+
+        await waitFor(() => expect(result.current.error).toBe('Could not list Adobe APIs.'));
+        expect(result.current.retryable).toBe(false);
+    });
+
+    it('counts the retries on a failure, and from nothing once the list arrives', async () => {
+        mockRequest.mockResolvedValueOnce({ success: false, error: 'Request timeout' });
+        mockRequest.mockResolvedValueOnce({ success: false, error: 'Request timeout' });
+        const { result } = renderOrgApis();
+        await waitFor(() => expect(result.current.error).toBe('Request timeout'));
+        expect(result.current.retries).toBe(0);
+
+        await act(async () => result.current.retry());
+        await waitFor(() => expect(result.current.error).toBe('Request timeout'));
+        expect(result.current.retries).toBe(1);
+
+        await act(async () => result.current.retry());
+        await waitFor(() => expect(result.current.apis).toEqual([FFS]));
+        expect(result.current.retries).toBe(0);
+    });
+
     // New component ids re-fire the list. The in-flight response for the PREVIOUS ids must be
     // dropped: it describes a question no longer asked.
     describe('a superseded request is ignored', () => {

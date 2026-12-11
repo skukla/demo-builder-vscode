@@ -28,6 +28,7 @@
 
 import { DialogContainer } from '@adobe/react-spectrum';
 import React, { useCallback, useEffect, useState } from 'react';
+import { retryOrFix, type ShownFailure } from '@/core/ui/components/feedback/retryOrFix';
 import { ApiAccessPicker, type ApiAccessOption } from '@/core/ui/components/selection/ApiAccessPicker';
 import type { ActionButton, ModalWait } from '@/core/ui/components/ui/Modal';
 import { ResultWindow } from '@/core/ui/components/ui/ResultDialog';
@@ -63,6 +64,8 @@ interface ListConsoleApisResponse {
     error?: PlainText;
     /** AUTH_REQUIRED distinguishes "signed out" from a retryable failure. */
     code?: ErrorCode;
+    /** Whether a retry can help, read off Adobe's words by the handler (PL-106). */
+    retryable?: boolean;
 }
 
 interface SetConsoleApisResponse {
@@ -92,7 +95,6 @@ export interface ManageApisModalProps {
 export const MANAGE_APIS_COPY = {
     title: (name: string) => `Manage APIs for ${name}`,
     loadFailedTitle: plain("Couldn't Load Adobe APIs"),
-    retry: 'Retry',
     signInTitle: plain('Sign In to Adobe'),
     signIn: 'Sign In with Adobe',
     // Says the browser is coming before it does: an unannounced jump reads as a glitch.
@@ -118,8 +120,12 @@ interface ApiList {
     /** The OPTIONAL extras as loaded: Apply is a no-op (disabled) until `selected` differs. */
     initial: string[];
     selected: string[];
-    /** A failed read, retryable. */
+    /** A failed read. */
     loadError: PlainText | null;
+    /** With a failed read: whether a retry can help, when the handler could tell (PL-106). */
+    loadRetryable?: boolean;
+    /** Retries on the failed read so far: after two, Fix with AI takes Retry's place. */
+    retries: number;
     /** The read failed for want of a sign-in: signing in is the way on, never a Retry. */
     needsSignIn: boolean;
     isLoading: boolean;
@@ -137,6 +143,8 @@ function useApiList(componentId: string | undefined): ApiList {
     const [initial, setInitial] = useState<string[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
     const [loadError, setLoadError] = useState<PlainText | null>(null);
+    const [loadRetryable, setLoadRetryable] = useState<boolean | undefined>(undefined);
+    const [retries, setRetries] = useState(0);
     const [needsSignIn, setNeedsSignIn] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     /** Bumped by Retry to re-fire the fetch. */
@@ -153,8 +161,10 @@ function useApiList(componentId: string | undefined): ApiList {
                     setApis(toOptions(res.data.apis));
                     setSelected(added);
                     setInitial(added);
+                    setRetries(0);
                 } else {
                     setNeedsSignIn(res?.code === ErrorCode.AUTH_REQUIRED);
+                    setLoadRetryable(res?.retryable);
                     setLoadError(res?.error ?? plain('Could not load Adobe APIs.'));
                 }
             })
@@ -169,22 +179,29 @@ function useApiList(componentId: string | undefined): ApiList {
         };
     }, [reloadKey, componentId]);
 
-    const retry = useCallback((): void => {
+    const reload = useCallback((): void => {
         setLoadError(null);
+        setLoadRetryable(undefined);
         setNeedsSignIn(false);
         setIsLoading(true);
         setReloadKey((key) => key + 1);
     }, []);
+    // A pressed Retry counts; the reload after a sign-in does not (PL-106). Mounted per opening,
+    // so the count starts from nothing each time the dialog opens.
+    const retry = useCallback((): void => {
+        setRetries((count) => count + 1);
+        reload();
+    }, [reload]);
     const toggle = useCallback((code: string): void => {
         setSelected((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
     }, []);
     // The one Sign In (`authenticate`, every screen's); resolves when the browser flow ends,
     // so the reload lands on a signed-in session.
     const signIn = useCallback((): void => {
-        void webviewClient.request('authenticate').catch(() => undefined).then(retry);
-    }, [retry]);
+        void webviewClient.request('authenticate').catch(() => undefined).then(reload);
+    }, [reload]);
 
-    return { apis, initial, selected, loadError, needsSignIn, isLoading, toggle, retry, signIn };
+    return { apis, initial, selected, loadError, loadRetryable, retries, needsSignIn, isLoading, toggle, retry, signIn };
 }
 
 /**
@@ -198,11 +215,18 @@ function applyingWait(stage: string | undefined, step: string | undefined): Moda
 
 /**
  * A read with no list to show: signed out, whose one way on is signing in (never a Retry), or a
- * failed read, whose way on is Retry. Its own small result window, in place of the steps.
+ * failed read, whose way on is Retry while a retry can help and Fix with AI once it cannot (PL-106).
+ * Its own small result window, in place of the steps.
  */
 function NoListWindow({ list, title, onClose }: { list: ApiList; title: string; onClose: () => void }): React.ReactElement {
     const signIn: ActionButton = { label: MANAGE_APIS_COPY.signIn, variant: 'accent', onPress: list.signIn };
-    const retry: ActionButton = { label: MANAGE_APIS_COPY.retry, variant: 'accent', onPress: list.retry };
+    const failure: ShownFailure = {
+        failureTitle: MANAGE_APIS_COPY.loadFailedTitle,
+        reason: list.loadError ?? undefined,
+        retryable: list.loadRetryable,
+        retries: list.retries,
+    };
+    const retry: ActionButton = { ...retryOrFix(failure, list.retry), variant: 'accent' };
     const end = list.needsSignIn
         ? { outcome: MANAGE_APIS_COPY.signInTitle, status: 'warning' as const, line: MANAGE_APIS_COPY.signInBody, action: signIn }
         : { outcome: MANAGE_APIS_COPY.loadFailedTitle, status: 'error' as const, line: list.loadError, action: retry };

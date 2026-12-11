@@ -6,6 +6,7 @@
  * Shared preamble in AddIntegrationFlowModal.testUtils: import the SUT from there only.
  */
 
+import { mockPostMessage } from '../../../../../helpers/webviewClientMock';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import {
@@ -119,6 +120,34 @@ describe('AddIntegrationFlowModal — a failed read of the APIs', () => {
         await click('Add Integration');
         await waitFor(() => expect(builder.onAddCustomAppBuilderComponent).toHaveBeenCalled());
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    // PL-106: Retry only while a retry can help; Fix with AI once it cannot.
+    it('offers Fix with AI in Retry\'s place when the read says a retry cannot help', async () => {
+        answerList({ ...FAILED_ANSWER, retryable: false });
+        renderEdit();
+        await screen.findByRole('heading', { name: "Couldn't Load Adobe APIs" });
+
+        expect(footerButtons()).toEqual(['Back', 'Cancel', 'Fix with AI']);
+        await click('Fix with AI');
+
+        expect(mockPostMessage).toHaveBeenCalledWith('fixOperationWithAi', {
+            failureTitle: "Couldn't Load Adobe APIs",
+            reason: 'Adobe API catalog unavailable.',
+        });
+    });
+
+    it('offers Fix with AI once two retries have not helped', async () => {
+        answerList(FAILED_ANSWER);
+        renderEdit();
+        await screen.findByRole('heading', { name: "Couldn't Load Adobe APIs" });
+
+        await click('Retry');
+        await screen.findByRole('heading', { name: "Couldn't Load Adobe APIs" });
+        await click('Retry');
+        await screen.findByRole('heading', { name: "Couldn't Load Adobe APIs" });
+
+        expect(footerButtons()).toEqual(['Back', 'Cancel', 'Fix with AI']);
     });
 });
 

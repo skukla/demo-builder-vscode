@@ -190,6 +190,42 @@ describe('Create on the project window', () => {
         expect(screen.getByText('Adobe did not answer.')).toBeInTheDocument();
         expect(footerButtons()).toEqual(['Back', 'Cancel', 'Retry']);
     });
+
+    // PL-106: Retry only while a retry can help, read off the read's raw words by the extension.
+    it("offers Fix with AI in Retry's place when the read says a retry cannot help", async () => {
+        answer({
+            'create-adobe-project': { success: true, data: NEW_PROJECT, projects: [NEW_PROJECT] },
+            'get-workspaces': {
+                success: false,
+                error: 'Failed to load workspaces.',
+                retryable: false,
+            },
+        });
+        renderDestination();
+        await click('new-project');
+        typeName('Project Name', 'Acme Demo');
+
+        await click('Create');
+
+        expect(screen.getByRole('heading', { name: 'Project Setup Failed' })).toBeInTheDocument();
+        expect(footerButtons()).toEqual(['Back', 'Cancel', 'Fix with AI']);
+    });
+
+    it('offers Fix with AI once two retries have not helped', async () => {
+        answer({
+            'create-adobe-project': { success: true, data: NEW_PROJECT, projects: [NEW_PROJECT] },
+            'get-workspaces': { success: false, error: 'Adobe did not answer.' },
+        });
+        renderDestination();
+        await click('new-project');
+        typeName('Project Name', 'Acme Demo');
+        await click('Create');
+
+        await click('Retry');
+        await click('Retry');
+
+        expect(footerButtons()).toEqual(['Back', 'Cancel', 'Fix with AI']);
+    });
 });
 
 describe('New on the workspace list', () => {

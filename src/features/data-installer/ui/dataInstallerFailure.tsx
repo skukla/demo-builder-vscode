@@ -10,13 +10,15 @@
  * The house rules it encodes: **signed-out is never a Retry.** It is a
  * `StatusDisplay` whose action starts a user-initiated sign-in (`AdobeAuthStep`
  * is the reference). And **a message that names a setting opens it**: the failure
- * carries the setting's id and gets an Open Settings button.
+ * carries the setting's id and gets an Open Settings button. **Retry only while it
+ * can help**: Fix with AI once a retry cannot, or two have not (`retryOrFix`, PL-106).
  *
  * @module features/data-installer/ui/dataInstallerFailure
  */
 
 import React from 'react';
 import type { DataInstallerFailure } from './hooks/useDataInstallerRequest';
+import { retryOrFix } from '@/core/ui/components/feedback/retryOrFix';
 import { StatusDisplay } from '@/core/ui/components/feedback/StatusDisplay';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import { plain, type PlainText } from '@/core/utils/plainText';
@@ -30,8 +32,11 @@ export interface DataInstallerFailureOptions {
      * The title when nothing answered, for a surface that is not only about the Data Installer. Its
      * failure is the datapack store's, so the Data Installer's own advice is not offered with it.
      */
-    unreachableTitle?: string;
+    unreachableTitle?: PlainText;
 }
+
+/** A signed-in SC the store turned away. */
+const REFUSED = plain('Sign-In Not Accepted');
 
 type Action = { label: string; onPress: () => void; variant: 'primary' | 'secondary' };
 
@@ -44,6 +49,13 @@ function openSettingAction(failure: DataInstallerFailure, variant: Action['varia
     if (!failure.setting) return [];
     const setting = failure.setting;
     return [{ label: 'Open Settings', onPress: () => webviewClient.postMessage('open-setting', { setting }), variant }];
+}
+
+/** Retry, or Fix with AI on this title and the failure's words once retrying cannot help. */
+function retryAction(failure: DataInstallerFailure, title: PlainText, onRetry: () => void): Action {
+    const shown = { failureTitle: title, reason: failure.message, retries: failure.retries ?? 0 };
+    const retryable = failure.retryable === undefined ? {} : { retryable: failure.retryable };
+    return { ...retryOrFix({ ...shown, ...retryable }, onRetry), variant: 'primary' };
 }
 
 /**
@@ -64,7 +76,6 @@ export function renderDataInstallerFailure(
     // one: a 404 from a deployment that had gone left a colleague looking at Retry with
     // nothing saying the project could go ahead (beta.149, 2026-10-26).
     const extra = options.extraDetail ? [options.extraDetail] : undefined;
-    const retry: Action = { label: 'Retry', onPress: onRetry, variant: 'primary' };
     if (failure.code === ErrorCode.AUTH_REQUIRED) {
         return (
             <StatusDisplay
@@ -84,10 +95,10 @@ export function renderDataInstallerFailure(
         return (
             <StatusDisplay
                 variant="warning"
-                title="Sign-In Not Accepted"
+                title={REFUSED}
                 message={failure.message}
                 details={extra}
-                actions={[...openSettingAction(failure, 'secondary'), retry]}
+                actions={[...openSettingAction(failure, 'secondary'), retryAction(failure, REFUSED, onRetry)]}
             />
         );
     }
@@ -105,13 +116,14 @@ export function renderDataInstallerFailure(
         );
     }
 
+    const title = options.unreachableTitle ?? plain("Couldn't Load Datapacks");
     return (
         <StatusDisplay
             variant="error"
-            title={options.unreachableTitle ?? "Couldn't Load Datapacks"}
+            title={title}
             message={failure.message}
             details={extra}
-            actions={[...openSettingAction(failure, 'secondary'), retry]}
+            actions={[...openSettingAction(failure, 'secondary'), retryAction(failure, title, onRetry)]}
         />
     );
 }

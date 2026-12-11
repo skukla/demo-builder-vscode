@@ -49,8 +49,11 @@ export interface EntityCreate {
     busy: boolean;
     /** Why the create was refused, shown under the field. */
     error?: PlainText;
-    /** The project was made but its workspace could not be read: the window's outcome, with Retry. */
-    setupFailure?: { error?: PlainText; retry: () => void };
+    /**
+     * The project was made but its workspace could not be read: the window's outcome, with Retry
+     * while a retry can help (`retryable`, when the read could tell) and Fix with AI once it cannot.
+     */
+    setupFailure?: { error?: PlainText; retryable?: boolean; retry: () => void };
     open: (entity: CreatableEntity) => void;
     /** Back to the list (ignored while the create runs). */
     close: () => void;
@@ -108,7 +111,7 @@ function useWorkspaceCreate(
 function projectFailure(phases: ReturnType<typeof useProjectCreationPhases>): Pick<EntityCreate, 'error' | 'setupFailure'> {
     if (phases.phase !== 'failed') return {};
     if (phases.failedPhase === 'creating') return { error: phases.error };
-    return { setupFailure: { error: phases.error, retry: phases.retry } };
+    return { setupFailure: { error: phases.error, retryable: phases.retryable, retry: phases.retry } };
 }
 
 /**

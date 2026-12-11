@@ -401,6 +401,18 @@ describe('handleListOrgConsoleApis', () => {
             const warned = (context.logger.warn as jest.Mock).mock.calls.map(([line]) => String(line));
             expect(warned.some((line) => line.includes('503 from Console'))).toBe(true);
         });
+
+        // PL-106: the dialog offers Retry only while a retry can help, read off Adobe's words.
+        it.each([
+            ['a timeout', 'Console request timed out', true],
+            ['anything else', '503 from Console', false],
+        ])('says whether a retry can help %s', async (_what, raw, retryable) => {
+            mockGetServicesForOrg.mockRejectedValue(new Error(raw));
+
+            const result = await handleListOrgConsoleApis(makeContext(), { componentIds: [] });
+
+            expect(result).toMatchObject({ success: false, retryable });
+        });
     });
 });
 

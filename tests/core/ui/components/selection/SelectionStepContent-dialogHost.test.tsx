@@ -7,7 +7,7 @@
 
 import '@testing-library/jest-dom';
 
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import React from 'react';
 import { baseLabels, renderContent } from './SelectionStepContent.testUtils';
 import { ErrorCode } from '@/types/errorCodes';
@@ -33,7 +33,8 @@ describe('SelectionStepContent in a dialog', () => {
         });
         expect(screen.getByText('Adobe did not answer.')).toHaveClass('dialog-line');
         expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
-        outcome().actions[0].onPress();
+        // Retry counts itself (PL-106), a state change: pressed inside act.
+        act(() => outcome().actions[0].onPress());
         expect(onLoad).toHaveBeenCalledTimes(1);
     });
 

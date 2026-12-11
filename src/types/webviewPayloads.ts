@@ -804,6 +804,11 @@ export interface AuthStatusPayload {
     /** A code for what went wrong, never words: `code` picks what the step says. */
     error?: 'network' | 'timeout' | 'failed';
     code?: ErrorCode;
+    /**
+     * With an error: whether checking again can help (`classifyTransience`, read off the raw words).
+     * The step offers Retry while it can and Fix with AI once it cannot (PL-106).
+     */
+    retryable?: boolean;
     email?: string;
     requiresOrgSelection?: boolean;
     orgLacksAccess?: boolean;
@@ -1005,13 +1010,18 @@ export interface StorefrontSetupCompletePayload {
     bundleImport?: BundleImportResult;
 }
 
-/** `storefront-setup-error` — the pipeline failed; the wizard offers Retry. */
+/** `storefront-setup-error` — the pipeline failed; the wizard offers Retry or Fix with AI. */
 export interface StorefrontSetupErrorPayload {
     message: string;
     /** What failed, in our words: the failed screen's message. */
     error: PlainText;
     /** Set when the failure has a way on of its own: `GITHUB_ACCOUNT_MANAGED` offers the account switch (AI-87). */
     code?: ErrorCode;
+    /**
+     * Whether a retry can help (`classifyTransience`, read off the run's raw words). The screen
+     * offers Retry while it can and Fix with AI once it cannot (PL-106); absent when unknown.
+     */
+    retryable?: boolean;
 }
 
 /**
@@ -1023,4 +1033,20 @@ export interface StorefrontGitHubAppRequiredPayload {
     repo: string;
     installUrl: string;
     message: string;
+}
+
+/**
+ * A picker's list that did not load (`get-projects`, `get-workspaces`, `get-github-repos-error`):
+ * `useSelectionStep` shows it in place of the list.
+ */
+export interface SelectionFailurePayload {
+    /** What failed, in our words. */
+    error: PlainText;
+    /** Which failure has a way on of its own: an org mismatch offers the org switch. */
+    code?: ErrorCode;
+    /**
+     * Whether a retry can help (`classifyTransience`, read off the raw words). The picker offers
+     * Retry while it can and Fix with AI once it cannot (PL-106); absent when the words said nothing.
+     */
+    retryable?: boolean;
 }

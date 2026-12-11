@@ -12,7 +12,7 @@ were wrong within an hour of being written. This one is derived from the
 handbook's own callouts and checked against the enforcers on disk in both
 directions, so it cannot.
 
-- **154** conventions, **151** enforced
+- **155** conventions, **152** enforced
 - **31** name the decision record behind them
 - **6** name a procedure — an SOP or a skill
 - **1** have all three layers
@@ -157,6 +157,7 @@ it means the rule rests on somebody noticing.
 | Styling reaches Spectrum through `UNSAFE_className` and the `cn()` helper, not through style objects. |  |  | `inline-styles.test.ts` |
 | Class names are not assembled dynamically beyond a small ceiling. |  |  | `dynamicClassSiteCeiling` ledger |
 | Text never ends in an ellipsis. A progress message says what is happening — "Saving the demo package", not "Saving the demo package…" — and a button that opens a picker says what it opens. |  |  | `no-trailing-ellipsis.test.ts` |
+| A failure offers Retry only while a retry can help, and Fix with AI once it cannot or after two retries that did not help. The extension says which with the failure (`retryable`, read off the raw words by `retryOf` before they are made plain), and the screen builds the button through `failedButtonLabel` or `retryOrFix`, whose Fix with AI posts `fixOperationWithAi` with the failure's title and reason; every handler map behind such a screen registers that message. |  |  | `retry-only-when-it-can-help.test.ts` |
 
 ## 8. Agents are a second door, never the only one
 

@@ -55,6 +55,8 @@ interface HandlerResult<T> {
     projects?: AdobeProject[];
     error?: PlainText;
     code?: string;
+    /** Whether a retry can help, read off the raw words by the handler (PL-106). */
+    retryable?: boolean;
 }
 
 export interface UseProjectCreationPhasesOptions {
@@ -78,6 +80,8 @@ export interface UseProjectCreationPhasesResult {
     error?: PlainText;
     /** Which phase failed (create failures return to the form; others get Retry). */
     failedPhase?: ProjectCreationActivePhase;
+    /** With a failure: whether a retry can help, when the handler could tell (PL-106). */
+    retryable?: boolean;
     /** The creation-time subscribe result (success OR failure), exposed for the creation UI. */
     enableResult?: EnsureResult;
     /** The name passed to the current/last run — lets the form re-open prefilled after a create failure. */
@@ -136,6 +140,7 @@ export function useProjectCreationPhases({
     const [failedPhase, setFailedPhase] = useState<ProjectCreationActivePhase | undefined>(
         undefined,
     );
+    const [retryable, setRetryable] = useState<boolean | undefined>(undefined);
     const [enableResult, setEnableResult] = useState<EnsureResult | undefined>(undefined);
     const [projectName, setProjectName] = useState('');
 
@@ -172,9 +177,10 @@ export function useProjectCreationPhases({
         return token;
     }, []);
 
-    const fail = useCallback((at: ProjectCreationActivePhase, message: PlainText): void => {
+    const fail = useCallback((at: ProjectCreationActivePhase, message: PlainText, canRetry?: boolean): void => {
         setFailedPhase(at);
         setError(message);
+        setRetryable(canRetry);
         setPhase('failed');
     }, []);
 
@@ -224,6 +230,7 @@ export function useProjectCreationPhases({
                     fail(
                         'workspace',
                         (!res?.success && res?.error) || plain('No workspaces found in the new project.'),
+                        res?.retryable,
                     );
                     return;
                 }
@@ -292,6 +299,7 @@ export function useProjectCreationPhases({
 
     const clearOutcome = useCallback((): void => {
         setError(undefined);
+        setRetryable(undefined);
         setFailedPhase(undefined);
         setEnableResult(undefined);
     }, []);
@@ -338,6 +346,7 @@ export function useProjectCreationPhases({
         phaseSubMessage: phaseSubMessageFor(phase),
         error,
         failedPhase,
+        retryable,
         enableResult,
         projectName,
         start,

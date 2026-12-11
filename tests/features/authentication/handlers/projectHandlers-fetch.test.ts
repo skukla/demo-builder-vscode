@@ -126,6 +126,20 @@ describe('projectHandlers - Fetch', () => {
             expect(result.data).toStrictEqual([]);
         });
 
+        // PL-106: whether a retry can help is read off the raw words and sent beside the plain ones.
+        it.each([
+            ['a timeout', new Error('Request timed out.'), true],
+            ['a refusal', new Error('403: organization 123 denied'), false],
+        ])('says whether a retry can help %s', async (_what, raised, retryable) => {
+            entityServicesOf(mockContext.authManager).resolver.getCurrentOrganization.mockResolvedValue(mockOrganization);
+            mockContext.authManager.getProjects.mockRejectedValue(raised);
+
+            const result = await handleGetProjects(mockContext);
+
+            expect(result).toMatchObject({ success: false, retryable });
+            expect(mockContext.sendMessage).toHaveBeenCalledWith('get-projects', expect.objectContaining({ retryable }));
+        });
+
         it('should handle timeout error', async () => {
             entityServicesOf(mockContext.authManager).resolver.getCurrentOrganization.mockResolvedValue(mockOrganization);
             mockContext.authManager.getProjects.mockRejectedValue(
@@ -140,6 +154,7 @@ describe('projectHandlers - Fetch', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith('get-projects', {
                 error: expect.any(String),
                 code: 'TIMEOUT', // Typed error includes error code
+                retryable: true,
             });
         });
 
@@ -157,6 +172,8 @@ describe('projectHandlers - Fetch', () => {
             expect(mockContext.sendMessage).toHaveBeenCalledWith('get-projects', {
                 error: 'Failed to load projects. Please try again.',
                 code: 'UNKNOWN',
+                // A dropped connection: a retry can help (PL-106).
+                retryable: true,
             });
             expect(mockContext.logger.error).toHaveBeenCalledWith(
                 'Failed to get projects:',
@@ -305,10 +322,12 @@ describe('projectHandlers - Fetch', () => {
 
                 const result = await handleGetProjects(mockContext);
 
-                expect(result).toEqual({ success: false, error: shown, code: expect.any(String) });
+                // None of the three is one a retry gets past (PL-106).
+                expect(result).toEqual({ success: false, error: shown, code: expect.any(String), retryable: false });
                 expect(mockContext.sendMessage).toHaveBeenCalledWith('get-projects', {
                     error: shown,
                     code: expect.any(String),
+                    retryable: false,
                 });
             });
         });

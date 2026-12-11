@@ -206,7 +206,8 @@ describe('installFailedOf: the read', () => {
     it("gives the plain sentence, the retries and the raw words for agents when the record names the project's datapack", () => {
         const project = failedProject({ datapackInstallFailure: { ...PACK, ...REFUSED, at: AT.toISOString(), retries: 2 } });
 
-        expect(installFailedOf(project)).toStrictEqual({ shown: REFUSED.shown, retries: 2, agentDetail: REFUSED.reason });
+        // A refused request: installing again cannot help (PL-106).
+        expect(installFailedOf(project)).toStrictEqual({ shown: REFUSED.shown, retries: 2, agentDetail: REFUSED.reason, retryable: false });
     });
 
     it('gives no agentDetail when the raw words were the sentence itself', () => {
@@ -233,7 +234,8 @@ describe('installFailedOf: the read', () => {
         const raw = 'connect ETIMEDOUT 10.0.0.1:443';
         const project = failedProject({ datapackInstallFailure: { ...PACK, reason: raw, at: AT.toISOString(), retries: 0 } });
 
-        expect(installFailedOf(project)).toStrictEqual({ shown: NO_ANSWER_IN_TIME, retries: 0, agentDetail: raw });
+        // A timeout: installing again can help (PL-106).
+        expect(installFailedOf(project)).toStrictEqual({ shown: NO_ANSWER_IN_TIME, retries: 0, agentDetail: raw, retryable: true });
     });
 
     // PL-124 slice 5: the translator no longer passes unknown text through, so a Node path stays out.
@@ -243,7 +245,7 @@ describe('installFailedOf: the read', () => {
 
         const failed = installFailedOf(failedProject({ datapackInstallFailure: record }));
 
-        expect(failed).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: raw });
+        expect(failed).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: raw, retryable: false });
         expect(failed?.shown).not.toMatch(/ENOENT|\/Users/);
     });
 
@@ -273,7 +275,7 @@ describe('installFailedOf: the read', () => {
     it('CONTROL: an old record whose reason is a tidy raw message is not taken for ours', () => {
         const record: DatapackInstallFailure = { ...PACK, reason: 'Request failed.', at: AT.toISOString(), retries: 0 };
 
-        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: 'Request failed.' });
+        expect(installFailedOf(failedProject({ datapackInstallFailure: record }))).toStrictEqual({ shown: COULDNT_TELL, retries: 0, agentDetail: 'Request failed.', retryable: false });
     });
 
     it('gives nothing for a record about another datapack', () => {

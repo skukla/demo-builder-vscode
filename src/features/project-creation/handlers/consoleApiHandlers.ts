@@ -16,6 +16,8 @@
 
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { resolveApiRowStates, type ApiOwner } from '@/core/state/apiRowState';
+import { rawWords } from '@/core/utils/failureSentence';
+import { retryOf } from '@/core/utils/fixWithAi';
 import { plain } from '@/core/utils/plainText';
 import { fetchApiAccessRows } from '@/features/app-builder/services/apiAccessRows';
 import { computeRequiredApis } from '@/features/app-builder/services/apiSubscriber';
@@ -116,6 +118,11 @@ export const handleListOrgConsoleApis: MessageHandler<{
     } catch (err) {
         // Adobe's own words go to the log; the screen says what did not happen (PL-124).
         context.logger.warn(`[Console APIs] Could not list Adobe APIs: ${toError(err).message}`);
-        return { success: false, error: plain('Could not list Adobe APIs.') };
+        // Whether a retry can help, read off Adobe's words before they are dropped (PL-106).
+        return {
+            success: false,
+            error: plain('Could not list Adobe APIs.'),
+            ...retryOf(rawWords(err)),
+        };
     }
 };

@@ -105,6 +105,7 @@ export function RepoSelectionInline({
         isRefreshing,
         hasLoadedOnce,
         error,
+        errorRetryable,
         searchQuery,
         setSearchQuery,
         load: loadRepos,
@@ -309,6 +310,7 @@ export function RepoSelectionInline({
                         isRefreshing={isRefreshing}
                         hasLoadedOnce={hasLoadedOnce}
                         error={error}
+                        errorRetryable={errorRetryable}
                         searchQuery={searchQuery}
                         onSearchChange={setSearchQuery}
                         onLoad={loadRepos}
@@ -318,7 +320,7 @@ export function RepoSelectionInline({
                         labels={{
                             loadingMessage: 'Loading your repositories',
                             loadingSubMessage: 'Fetching repositories with write access',
-                            errorTitle: 'Error Loading Repositories',
+                            errorTitle: plain('Error Loading Repositories'),
                             emptyTitle: 'No Repositories Found',
                             emptyMessage:
                                 'No repositories found with write access. Create a new repository to get started.',

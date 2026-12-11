@@ -23,6 +23,8 @@ interface ListOrgApisResponse {
     error?: PlainText;
     /** AUTH_REQUIRED distinguishes "signed out" from a retryable failure. */
     code?: ErrorCode;
+    /** Whether a retry can help, read off the raw words by the handler (PL-106). */
+    retryable?: boolean;
     data?: { apis: ApiAccessOption[] };
 }
 
@@ -32,11 +34,15 @@ interface OrgApisRead {
     error?: PlainText;
     /** The failure is "not signed in": a sign-in, never a Retry. */
     needsSignIn: boolean;
+    /** With an error: whether a retry can help, when the handler could tell (PL-106). */
+    retryable?: boolean;
 }
 
 export interface OrgApis extends OrgApisRead {
     /** Read the list again. */
     retry: () => void;
+    /** Retries since the list last arrived, all failed: after two, Fix with AI takes Retry's place. */
+    retries: number;
 }
 
 const NO_APIS: ApiAccessOption[] = [];
@@ -44,8 +50,8 @@ const NO_APIS: ApiAccessOption[] = [];
 // one frame of an empty list before the read starts.
 const LOADING: OrgApisRead = { apis: NO_APIS, loading: true, needsSignIn: false };
 
-function readFailed(error: PlainText, needsSignIn = false): OrgApisRead {
-    return { apis: NO_APIS, loading: false, error, needsSignIn };
+function readFailed(error: PlainText, needsSignIn = false, retryable?: boolean): OrgApisRead {
+    return { apis: NO_APIS, loading: false, error, needsSignIn, ...(retryable === undefined ? {} : { retryable }) };
 }
 
 /**
@@ -56,7 +62,11 @@ function readFailed(error: PlainText, needsSignIn = false): OrgApisRead {
 export function useOrgApis(active: boolean, componentIds: string[]): OrgApis {
     const [read, setRead] = useState<OrgApisRead>(LOADING);
     const [reloadKey, setReloadKey] = useState(0);
-    const retry = useCallback(() => setReloadKey((key) => key + 1), []);
+    const [retries, setRetries] = useState(0);
+    const retry = useCallback(() => {
+        setRetries((count) => count + 1);
+        setReloadKey((key) => key + 1);
+    }, []);
 
     useEffect(() => {
         if (!active) return undefined;
@@ -66,11 +76,13 @@ export function useOrgApis(active: boolean, componentIds: string[]): OrgApis {
             .request<ListOrgApisResponse>('list-org-console-apis', { componentIds })
             .then((res) => {
                 if (cancelled) return;
-                setRead(
-                    res.success && res.data
-                        ? { apis: res.data.apis, loading: false, needsSignIn: false }
-                        : readFailed(res.error ?? plain('Could not list Adobe APIs.'), res.code === ErrorCode.AUTH_REQUIRED),
-                );
+                if (res.success && res.data) {
+                    setRead({ apis: res.data.apis, loading: false, needsSignIn: false });
+                    setRetries(0);
+                    return;
+                }
+                const signedOut = res.code === ErrorCode.AUTH_REQUIRED;
+                setRead(readFailed(res.error ?? plain('Could not list Adobe APIs.'), signedOut, res.retryable));
             })
             .catch((err: unknown) => {
                 if (!cancelled) setRead(readFailed(failureSentence(plain('The Adobe APIs could not be listed'), err)));
@@ -81,5 +93,5 @@ export function useOrgApis(active: boolean, componentIds: string[]): OrgApis {
         };
     }, [active, componentIds, reloadKey]);
 
-    return { ...read, retry };
+    return { ...read, retry, retries };
 }

@@ -13,6 +13,7 @@ import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import React from 'react';
 import { SelectionStepContent } from '@/core/ui/components/selection/SelectionStepContent';
 import type { SelectableItem } from '@/core/ui/components/selection/SelectionStepContent';
+import { plain } from '@/core/utils/plainText';
 
 export interface OrgItem extends SelectableItem {
     id: string;
@@ -27,7 +28,7 @@ export const items: OrgItem[] = [
 export const baseLabels = {
     heading: '',
     loadingMessage: 'Loading organizations',
-    errorTitle: 'Error Loading Organizations',
+    errorTitle: plain('Error Loading Organizations'),
     emptyTitle: 'No Organizations',
     emptyMessage: 'No organizations found.',
     searchPlaceholder: 'Type to filter organizations...',

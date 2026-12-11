@@ -252,7 +252,8 @@ describe('fix-datapack-import-with-ai from the dry run', () => {
 });
 
 // Step-04 S8 (J6-3, owner 2026-11-12): a failed creation install's flyout offers Fix with AI once
-// retries have not helped. The prompt is built from the project's record, never from the window.
+// retries have not helped, or at once when no retry can help (PL-106). The prompt is built from
+// the project's record, never from the window.
 describe('fix-datapack-import-with-ai from a failed install', () => {
     const FAILED = { ...DATAPACK_INSTALL_FAILURE, retries: 2 };
 
@@ -288,6 +289,17 @@ describe('fix-datapack-import-with-ai from a failed install', () => {
         expect(prompt).toContain(`- ${FAILED.reason}`);
         expect(prompt).toContain('2 retries');
         expect(prompt).toContain('install_datapack');
+    });
+
+    it('says nothing about retries when none were tried: no retry could help (PL-106)', async () => {
+        await importFixWithAiHandlers['fix-datapack-import-with-ai'](
+            contextWith({ datapack: FAILED_PACK, datapackInstallFailure: { ...FAILED, retries: 0 } }),
+            { from: 'install-failed' }
+        );
+
+        const prompt = sentPrompt();
+        expect(prompt).not.toMatch(/retr(y|ies)/);
+        expect(prompt).toContain('Tailspin Demo failed.');
     });
 
     it('reads the project’s record, not the last job, and nothing the window sends', async () => {

@@ -418,7 +418,32 @@ describe('handleStartStorefrontSetup — the two outcomes', () => {
         expect(messagePayload(context, 'storefront-setup-error')).toEqual({
             message: 'Storefront setup failed',
             error: "The storefront couldn't be set up.",
+            // Its raw words name no timeout or dropped connection: a retry cannot help (PL-106).
+            retryable: false,
         });
+    });
+
+    // PL-106: the screen offers Retry only while a retry can help, read off the run's raw words.
+    it('says a retry can help a run its raw words say timed out', async () => {
+        mockExecutePhases.mockResolvedValue({
+            success: false,
+            error: plain('fstab.yaml never synced'),
+            agentDetail: 'Code sync: request timed out after 120s',
+        });
+        const context = createContext();
+
+        await handleStartStorefrontSetup(context, payload());
+
+        expect(messagePayload(context, 'storefront-setup-error')).toMatchObject({ retryable: true });
+    });
+
+    it('says nothing of a retry when the run left no raw words to read', async () => {
+        mockExecutePhases.mockResolvedValue({ success: false, error: plain('fstab.yaml never synced') });
+        const context = createContext();
+
+        await handleStartStorefrontSetup(context, payload());
+
+        expect(messagePayload(context, 'storefront-setup-error')).not.toHaveProperty('retryable');
     });
 
     it("copies an added demo's row onto the config the phases read", async () => {

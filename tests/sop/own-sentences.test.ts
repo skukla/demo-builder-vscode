@@ -123,9 +123,13 @@ import {
  * A seventeenth (2026-12-09, EDS-129): `handedOn` 339 -> 340, no new unmarked sentence: a Fix with
  * AI finish whose push GitHub refuses for the account (`pendingClashFinish.ts`) hands on whole the
  * `PlainText` clause `githubWriteAccess.ts` writes (`pushRefusedReason`).
+ * A rise of `uiWords` (2026-12-11, PL-106): 5 -> 7, no new unmarked sentence: Fix with AI on a
+ * datapack failure (`dataInstallerFailure.tsx`) and a failed Dry Run (`DryRunWindow.tsx`) carries
+ * the reason the screen shows, `failure.message` and `result.message`, both typed `PlainText`. The
+ * scan reads any `.message` as raw words.
  */
 const GAP_CEILINGS: Gaps = {
-    uiWords: 5,
+    uiWords: 7,
     modalWarnings: 0,
     messageFields: 121,
     handedOn: 340,
