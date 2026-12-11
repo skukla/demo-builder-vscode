@@ -290,7 +290,7 @@
         "src/features/app-builder/services/setupConfigChecks.ts | new Error(answer)": "passedOn",
         "src/features/authentication/handlers/authenticationHandlers.ts | error: 'timeout'": "ownLiteral",
         "src/features/authentication/handlers/authenticationHandlers.ts | error: 'failed'": "ownLiteral",
-        "src/features/authentication/handlers/authenticationHandlers.ts | error: 'network'": "ownLiteral",
+        "src/features/authentication/handlers/checkAuthHandler.ts | error: 'network'": "ownLiteral",
         "src/features/authentication/handlers/deleteAdobeProjectHandler.ts | error: NOT_PROJECT_OWNER_MESSAGE": "passedOn",
         "src/features/authentication/services/adobeConsoleExtensionPoints.ts | error: 'A workspace id is required.'": "ownLiteral",
         "src/features/authentication/services/adobeConsoleExtensionPoints.ts | ownFailure(NO_ORG_OR_PROJECT)": "passedOn",

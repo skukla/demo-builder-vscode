@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: high
-status: backlog
+status: active
 layer: G
 rechecked: 2026-12-11 pass (look at 822b86b, 38d4208, eccc065, 655f757, 97c5b05, 3644ec3, 36c7170, b6cb33e, a0dc565, 38c820a, 6c454ab, 359f94e, e05b164, c9e1011, 8b86e4b, 41eaa32, 116cb1b, 390db8b, 65c6f8b, aecdca0, 1752d17, dadb2cb,...)
 ---
@@ -1017,6 +1017,12 @@ date and what happened; a failure becomes its own `fix` item.
       and "Click Continue to proceed with project creation."; with warnings, the orange
       icon, "Storefront Published, with warnings" and each warning (now grey) above the
       hint. Nothing pinned to the top, nothing clipped.
+- [ ] **The sign-in check after it left the sign-in handlers file** (2026-12-11,
+      `checkAuthHandler.ts`): open Add Integration signed out, then signed in, then with
+      a token near expiry. Each shows the same status as before (signed out, the org
+      name, the expiry warning). Not measured: the mutation score of either file, because
+      mutation work was paused that day; the next mutation run adds `checkAuthHandler.ts`
+      and re-measures `authenticationHandlers.ts`.
 
 ## Shipped so far
 
@@ -1126,3 +1132,4 @@ date and what happened; a failure becomes its own `fix` item.
 - 2026-12-11  2026-12-11 loop f: re-measured with worklist.py: 15 files over, 1 coupled (toolManager, pending DI-4). Every one carries a dated one-job verdict, most re-read 2026-12-10, so the count sits at its floor and no cut was invented. Record cleaned so the re-check passes (removed files no longer quoted; three live checks marked no longer applies).
 - 2026-12-11  docs(backlog): EDS-8's record names only files that exist, or says they went (`6a9d41613`)
 - 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)
+- 2026-12-11  refactor(auth): move the sign-in check to its own file (`a3e83a845`)
