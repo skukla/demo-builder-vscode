@@ -14748,7 +14748,7 @@
             "anchors": [
                 "if (project.commerce?.instance?.url) {"
             ],
-            "line": 115,
+            "line": 120,
             "mutants": 1,
             "category": "branch",
             "reason": "CommerceConfig declares `instance` required, so a project whose commerce block has no instance cannot be built without a cast; dropping the second `?.` changes nothing a typed caller can reach.",
@@ -14761,7 +14761,7 @@
             "anchors": [
                 "if (!rawRepo) continue;"
             ],
-            "line": 216,
+            "line": 221,
             "mutants": 1,
             "category": "branch",
             "reason": "An empty repo value that passes this check is sanitized to '' and caught by `if (!repoSlug) continue;` two lines later, so no row is written either way.",
@@ -14774,7 +14774,7 @@
             "anchors": [
                 "if (!project.selectedPackage && !project.demo) return 'Unknown';"
             ],
-            "line": 323,
+            "line": 328,
             "mutants": 1,
             "category": "branch",
             "reason": "Removing the early return (`if (false)`) sends a project with neither a package nor a demo to resolveStorefrontForProject, which returns undefined for it, so the `?? project.selectedPackage ?? 'Unknown'` chain lands on the same 'Unknown'. The sibling mutant (`project.demo` unnegated) is killed by the added-demo test.",

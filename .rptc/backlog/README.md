@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (74)
+### ai  (75)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -261,7 +261,8 @@ each item's own file; what has already landed against an item is in its
 | `AI-96` | fix | [Tool catalog cuts long descriptions](2026-12-08-tool-catalog-cuts-long-descriptions.md) | — | low | built |
 | `AI-97` | fix | [create_project names one missing input at a time](2026-12-09-create-project-names-one-missing-field.md) | — | low | built |
 | `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
-| `AI-99` | fix | [A chat that auto-declines approval blocks every agent write](2026-12-10-chat-auto-decline-blocks-agent-writes.md) | — | high | active |
+| `AI-99` | fix | [A chat that auto-declines approval blocks every agent write](2026-12-10-chat-auto-decline-blocks-agent-writes.md) | — | high | built |
+| `AI-100` | fix | [AGENTS.md writes a backslash into web addresses](2026-12-11-agents-md-addresses-escaped.md) | — | med | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -347,7 +348,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-71` | feature | [The DA.live block library without Universal Editor's `component-definition.json`](2026-11-08-block-library-without-universal-editor.md) | — | high | active |
 | `EDS-72` | fix | [Importing a demo file gives the SC the project, not a template to build one from](2026-11-18-import-file-creates-the-project.md) | _the owner's live check: reset an imported project and see its own code come back_ | high | gated |
 | `EDS-73` | fix | [Deleting a storefront leaves its AEM Configuration Service site behind](2026-11-18-delete-leaves-config-service-site.md) | — | med | shipped |
-| `EDS-74` | fix | [Deleting a storefront leaves its publish key registered with the shared PDP action](2026-11-18-delete-leaves-publish-key-registration.md) | — | low | backlog |
+| `EDS-74` | fix | [Deleting a storefront leaves its publish key registered with the shared PDP action](2026-11-18-delete-leaves-publish-key-registration.md) | — | low | built |
 | `EDS-75` | fix | [A created storefront's sitemap is the template's, unchanged](2026-11-18-created-site-keeps-template-sitemap.md) | — | med | shipped |
 | `EDS-76` | fix | [Reset and creation record the storefront's state from what they published](2026-11-22-storefront-state-from-the-published-snapshot.md) | — | low | shipped |
 | `EDS-78` | fix | [Bodea's Form block fails to load on every Bodea storefront](2026-11-24-bodea-form-block-fails-to-load.md) | — | high | shipped |
@@ -389,7 +390,7 @@ each item's own file; what has already landed against an item is in its
 | `EDS-129` | fix | [Template update: say who GitHub refused, and check before starting](2026-12-09-template-update-push-refused-says-why.md) | — | med | built |
 | `EDS-130` | fix | [An update that worked shows green; the local copy gets a quiet note](2026-12-09-update-local-copy-note-not-warning.md) | — | med | built |
 | `EDS-131` | fix | [An agent's push brings the local copy up to GitHub first](2026-12-09-agent-push-repairs-local-copy-first.md) | EDS-130 | high | built |
-| `EDS-132` | fix | [Bodea home page shows no hero banner](2026-12-10-bodea-home-hero-banners-hidden.md) | — | high | backlog |
+| `EDS-132` | fix | [Bodea home page shows no hero banner](2026-12-10-bodea-home-hero-banners-hidden.md) | — | high | built |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
 ### app-builder  (145)
@@ -631,7 +632,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-121` | chore | └ [The Pattern B sendMessage ceiling rose; nothing brings it down](2026-11-21-pattern-b-ceiling-rising-again.md) | — | low | dropped |
 | `PL-17` | question | [The architecture is written for the extension host only; the frontend has rules but no document](2026-08-28-adr015-webview-jurisdiction.md) | — | high | shipped |
 | `PL-18` | feature | [ADR-017 §6 is stated but unenforced — the check that closes it](2026-08-29-adr017-stylesheet-bundle-check.md) | — | high | shipped |
-| `PL-42` | fix | └ [Read the redundancy lists and delete what pins nothing — about half of every suite is a candidate](2026-09-04-redundant-test-read.md) | — | high | backlog |
+| `PL-42` | fix | └ [Read the redundancy lists and delete what pins nothing — about half of every suite is a candidate](2026-09-04-redundant-test-read.md) | — | high | active |
 | `PL-43` | fix | └ [651 assertions claim something is empty using a comparison that accepts an empty value instead](2026-09-04-lenient-equality-hides-empty-values.md) | — | high | shipped |
 | `PL-45` | fix | └ [Tests named so the mirror convention misses them](2026-09-05-tests-named-so-the-mirror-convention-misses-them.md) | — | high | shipped |
 | `PL-25` | chore | [Skill descriptions should trigger, not describe](skill-description-triggers.md) | — | med | dropped |
@@ -663,7 +664,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-41` | fix | [Three suites fail only under full-suite load, and it costs real pushes](2026-09-03-suites-that-fail-only-under-load.md) | — | med | shipped |
 | `PL-44` | fix | └ [A lint probe planted inside tests/ races every suite that walks tests/](2026-09-05-lint-probe-races-every-tree-walker.md) | — | med | shipped |
 | `PL-116` | fix | └ [One rule decides which test suites belong to a module, in every mutation script](2026-11-21-one-rule-for-a-modules-suites.md) | — | low | shipped |
-| `PL-117` | chore | └ [agentsMdSections and useProjectSelectHandlers get mutation-baseline rows](2026-11-21-two-modules-get-mutation-rows.md) | — | low | backlog |
+| `PL-117` | chore | └ [agentsMdSections and useProjectSelectHandlers get mutation-baseline rows](2026-11-21-two-modules-get-mutation-rows.md) | — | low | built |
 | `PL-51` | fix | [Test suites that rebuild a mock wall their family helper already owns](2026-09-08-suites-rebuilding-their-family-mock-wall.md) | — | med | shipped |
 | `PL-52` | fix | [A hook-proof suite fails under full parallel load and refuses pushes](2026-09-08-hook-proof-suite-flakes-under-load.md) | — | med | shipped |
 | `PL-53` | question | [351 of the god file's 647 classes appear in no source string — 254 rules deleted](2026-09-09-god-file-classes-nothing-uses.md) | — | med | shipped |
@@ -689,7 +690,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-69` | chore | [Every clone pair gets a verdict, and the 34 that are the same job get extracted](2026-10-08-every-clone-pair-gets-a-verdict.md) | — | med | shipped |
 | `PL-70` | chore | [Mutation gaps after the stale row remeasure](2026-10-10-mutation-gaps-after-the-stale-row-remeasure.md) | _the overnight mutation re-measure, started by the owner; close it if it still reads 0_ | med | gated |
 | `PL-71` | fix | [Widening a mutation measurement crashes when the module is imported everywhere](2026-10-10-mutation-widen-crashes-on-widely-imported-module.md) | — | low | shipped |
-| `PL-72` | chore | [The result builders' failure-flag tests sit in a suite a mutation measurement cannot count](2026-10-10-mutation-suite-named-for-behaviour-hides-mcp-tool-result-tests.md) | — | low | backlog |
+| `PL-72` | chore | [The result builders' failure-flag tests sit in a suite a mutation measurement cannot count](2026-10-10-mutation-suite-named-for-behaviour-hides-mcp-tool-result-tests.md) | — | low | built |
 | `PL-73` | chore | [Review the tests the redundancy sweep found idle](2026-10-11-review-the-idle-test-leads.md) | — | low | backlog |
 | `PL-74` | fix | [The jest-concurrent hook proof failed once under the full suite's load](2026-10-12-the-jest-concurrent-hook-proof-failed-once-under-load.md) | — | low | shipped |
 | `PL-75` | feature | [Edit applies only what changed](2026-10-12-edit-applies-only-what-changed.md) | — | high | backlog |
@@ -706,13 +707,13 @@ each item's own file; what has already landed against an item is in its
 | `PL-86` | fix | [The hook router's tests flake: old once-per-session markers survive and collide](2026-11-01-hook-router-tests-flake-on-stale-markers.md) | — | med | shipped |
 | `PL-88` | feature | [A mesh is released and updated like the other components](2026-11-01-mesh-updates-like-other-components.md) | — | high | shipped |
 | `PL-89` | feature | [Every component ships as a semantic-version release](2026-11-02-component-semantic-versions.md) | — | high | shipped |
-| `PL-90` | fix | [Work through the dependency security alerts on the repositories we own](2026-11-02-dependency-security-alerts.md) | — | high | backlog |
+| `PL-90` | fix | [Work through the dependency security alerts on the repositories we own](2026-11-02-dependency-security-alerts.md) | — | high | built |
 | `PL-91` | question | [Should the other libraries live outside the extension, the way datapacks now do?](2026-11-04-libraries-outside-the-extension.md) | — | med | spiked |
 | `PL-92` | question | [What plug-in contract lets an SC's own integration bring its extension behaviour?](2026-11-04-integration-plugin-mechanism.md) | — | med | open |
-| `PL-93` | chore | [Colleague first names in tracked files](2026-11-04-colleague-names-in-tracked-files.md) | — | low | backlog |
+| `PL-93` | chore | [Colleague first names in tracked files](2026-11-04-colleague-names-in-tracked-files.md) | — | low | built |
 | `PL-94` | chore | [Harden what we take from npm, and act on the advisories already in the tree](2026-11-06-npm-supply-chain-hardening.md) | — | high | backlog |
 | `PL-95` | chore | [Before the next release cut: the two lapsed quality passes](2026-11-07-pre-cut-quality-passes.md) | _the next release cut (beta.153) — run just before `cut-release`, after the walk's last fix_ | high | shipped |
-| `PL-96` | chore | [Dependabot's open alerts on the lockfile](2026-11-09-dependabot-vulnerabilities.md) | — | med | backlog |
+| `PL-96` | chore | [Dependabot's open alerts on the lockfile](2026-11-09-dependabot-vulnerabilities.md) | — | med | built |
 | `PL-97` | chore | [Real store codes from local settings](2026-11-16-real-store-codes-from-local-settings.md) | — | low | backlog |
 | `PL-98` | chore | [Batch question table shell](2026-11-16-batch-question-table-shell.md) | — | low | shipped |
 | `PL-99` | chore | [Finished items still naming work](2026-11-16-finished-items-still-naming-work.md) | — | low | shipped |
@@ -742,7 +743,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-133` | chore | [Walk the beta.154 release tests](2026-12-04-walk-beta-154.md) | — | high | shipped |
 | `PL-134` | fix | [Mutation ledger reasons that name another line by number go stale](2026-12-07-mutation-ledger-reasons-cite-line-numbers.md) | — | low | shipped |
 | `PL-135` | fix | [A mutation ledger entry can point at the wrong copy of a repeated line](2026-12-07-mutation-ledger-anchor-matches-twin-line.md) | — | low | shipped |
-| `PL-136` | fix | [The Headless + ACCS stack can be picked by no demo package](2026-12-09-headless-accs-stack-unreachable.md) | — | low | backlog |
+| `PL-136` | fix | [The Headless + ACCS stack can be picked by no demo package](2026-12-09-headless-accs-stack-unreachable.md) | — | low | dropped |
 
 <!-- END GENERATED registry -->
 
@@ -891,7 +892,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*491 item(s) sit outside the A–G chain.*
+*492 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

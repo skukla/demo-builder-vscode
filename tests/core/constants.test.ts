@@ -170,8 +170,9 @@ describe('AI_CONTEXT_VERSION', () => {
     // 72: a project's name may have spaces, and the tools take its title (AI-86).
     // 73: what ADDED_NEED_ANSWER asks, and how `added` answers it (DI-40).
     // 74: the git-sync hook pushes through the agent entry point sync_storefront uses (EDS-131).
-    it('is 74 (the hook brings the copy up to GitHub and puts back an undone fix, EDS-131)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(74);
+    // 75: AGENTS.md writes web addresses without Markdown backslashes (AI-100).
+    it('is 75 (AGENTS.md addresses carry no Markdown backslashes, AI-100)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(75);
     });
 });
 

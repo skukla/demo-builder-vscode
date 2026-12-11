@@ -422,7 +422,10 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // install undid is put back, and a change that needs the user's answer stops the push. The hook
 // itself reaches existing projects on the activation sweep's tier 1; sync-changes.md says what the
 // agent is now told and what to do, and existing bundles would describe the old bare git push.
-export const AI_CONTEXT_VERSION = 74;
+// v75 (2026-12-11, AI-100): AGENTS.md writes web addresses without Markdown backslashes, so the
+// DA.live canvas address reads `canvas#/org/site` rather than `canvas\#/org/site`. Existing
+// bundles would go on handing the agent a broken address.
+export const AI_CONTEXT_VERSION = 75;
 
 /**
  * Component IDs for standardized component instance access

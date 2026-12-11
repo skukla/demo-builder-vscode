@@ -77,8 +77,7 @@ describe('aiContextWriter', () => {
                 const project = makeEdsProject();
                 const result = generateAgentsMd(project, STACKS);
 
-                // # is escaped by escapeMarkdown at the output boundary
-                expect(result).toContain('https://da.live/canvas\\#/my-org/my-site/index');
+                expect(result).toContain('https://da.live/canvas#/my-org/my-site/index');
             });
 
             it('uses the Experience Workspace canvas URL when the project is set to EW', () => {
@@ -95,9 +94,9 @@ describe('aiContextWriter', () => {
 
                 // Param-less production canvas form (default ewCanvasBranch '') with
                 // the extensionless `index` doc (da.live appends `.html` itself; a
-                // `.html` suffix double-appends and 404s). escapeMarkdown escapes only `#`.
-                expect(result).toContain('https://da.live/canvas\\#/my-org/my-site/index');
-                expect(result).not.toContain('https://da.live/\\#/my-org/my-site');
+                // `.html` suffix double-appends and 404s).
+                expect(result).toContain('https://da.live/canvas#/my-org/my-site/index');
+                expect(result).not.toContain('https://da.live/#/my-org/my-site');
             });
 
             it('includes the local storefront path', () => {

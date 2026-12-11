@@ -41,14 +41,15 @@ export function buildStorefront(project: Project): string {
         lines.push(`- **GitHub repo:** https://github.com/${githubRepo}`);
     }
 
+    // Addresses are not escaped: see buildEndpoints in agentsMdSections.ts.
     const previewUrl = getEdsPreviewUrl(project);
     if (previewUrl) {
-        lines.push(`- **Preview URL:** ${escapeMarkdown(sanitizeUrl(previewUrl))}`);
+        lines.push(`- **Preview URL:** ${sanitizeUrl(previewUrl)}`);
     }
 
     const liveUrl = getEdsLiveUrl(project);
     if (liveUrl) {
-        lines.push(`- **Live URL:** ${escapeMarkdown(sanitizeUrl(liveUrl))}`);
+        lines.push(`- **Live URL:** ${sanitizeUrl(liveUrl)}`);
     }
 
     lines.push('');
