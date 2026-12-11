@@ -29,6 +29,7 @@ import {
 } from './dashboardHandlers';
 import { handlePrepareProjectsBatch, handleRunProjectsBatch } from './projectsBatchHandlers';
 import { handleSetViewModeOverride } from '@/core/handlers/viewModeHandler';
+import { handleFixOperationWithAi } from '@/core/vscode/operationFixWithAi';
 import {
     handleBackgroundOperation,
     handleGetOperationProgress,
@@ -121,4 +122,5 @@ export const projectsListHandlers = defineHandlers({
     // a prerequisite missing, a merge needing a decision (PL-59, owner 2026-09-20).
     answerOperationPrompt: handleAnswerOperationPrompt,
     openDebugLogs: handleOpenDebugLogs,
+    fixOperationWithAi: handleFixOperationWithAi,
 });

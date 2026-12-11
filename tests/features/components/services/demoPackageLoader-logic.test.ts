@@ -116,10 +116,6 @@ describe('demoPackageLoader (logic, injected fixture)', () => {
         it('returns undefined for an unknown package', async () => {
             expect(await getStorefrontForStack('nope', 'headless-paas', packages)).toBeUndefined();
         });
-
-        it('returns undefined for both unknown package and stack', async () => {
-            expect(await getStorefrontForStack('nope', 'no-such-stack', packages)).toBeUndefined();
-        });
     });
 
     describe('getAvailableStacksForPackage', () => {

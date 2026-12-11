@@ -157,22 +157,6 @@ describe('skillsWriter — playwright-skill gating on tool availability', () => 
             }
         });
 
-        it('writes no extend-app-builder-app for a storefront with no App Builder app', async () => {
-            // AI-1o. The gate used to be "needs App Builder TOOLING", which an
-            // EDS storefront satisfies because it calls search-commerce-docs.
-            // Building an app is a different question, and this project is not.
-            mockDisk();
-
-            const summary = await writeSkillFiles(
-                PROJECT_PATH,
-                makeEdsProject({ path: PROJECT_PATH }),
-                makeTestWriter(PROJECT_PATH)
-            );
-
-            expect(summary.written).not.toContain('extend-app-builder-app');
-            expect(writtenFiles().some((p) => p.endsWith('extend-app-builder-app'))).toBe(false);
-        });
-
         it('records no hash entries for gated-out skills', async () => {
             mockDisk();
             const writer = makeTestWriter(PROJECT_PATH);
@@ -366,6 +350,7 @@ describe('skillsWriter — the App Builder skill set follows the work, not the t
         );
 
         expect(summary.written).not.toContain('extend-app-builder-app');
+        expect(writtenFiles().some((p) => p.endsWith('extend-app-builder-app'))).toBe(false);
     });
 
     it('still writes it for a mesh project — the control', async () => {

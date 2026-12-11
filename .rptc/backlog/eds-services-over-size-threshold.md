@@ -452,12 +452,16 @@ these to move the number, and stops when only they are left.
   caller outside the pipeline. Left whole.
 - `core/utils/timeoutConfig.ts` (436): one registry of constants, about 100 code lines.
   Its header promises "deprecated aliases" that do not exist; the sentence was stale
-  and was removed 2026-12-10.
+  and was removed 2026-12-10. Re-read 2026-12-10 at 532: 115 code lines and 311 comment
+  lines; the growth is new timeout values plus `slowCommandThreshold`. Left whole.
 - `authentication/services/adobeWorkspaceCredentials.ts` (578): every credential
-  operation on one workspace; already cut once from the entity fetcher.
+  operation on one workspace; already cut once from the entity fetcher. Re-read 2026-12-10
+  at 586 (393 code lines): the growth is the plain-words failure wiring. Left whole.
 - `updates/services/componentUpdater.ts` (533): updating one component over private steps.
 - `prerequisites/handlers/installHandler.ts` (649): one handler for one message; the only
-  seam (Node target-version helpers, ~130 lines) leaves it over the limit anyway.
+  seam (Node target-version helpers, ~130 lines) leaves it over the limit anyway. Re-read
+  2026-12-10 at 664: the growth is two fixes (PL-130, PL-132); the seam would still leave
+  about 533 lines. Left whole.
 - `project-creation/ui/steps/IntegrationsStep.tsx` (444): one step; children already
   extracted; 290 code lines.
 - `eds/services/configService/configServiceAccess.ts` (488): the 2026-08-15 verdict
@@ -465,7 +469,10 @@ these to move the number, and stops when only they are left.
 - `project-creation/services/aiBundle/claudeSettingsWriter.ts` (461): 50% comments,
   191 code lines, one settings file.
 - `project-creation/ui/steps/ReviewStep.tsx` (395): one screen; derivation already in
-  `reviewStepHelpers.tsx`.
+  `reviewStepHelpers.tsx`. Re-read 2026-12-10 at 421 (349 code lines): the growth is three
+  review fixes (F203, F211, F283). The one seam left, the storefront rows' derivation
+  (`deriveGithubRepoInfo`, `deriveDaLiveInfo`, `hasEdsConfiguration`, about 60 lines),
+  would still leave about 360. Left whole.
 - `data-installer/ui/views/DatapackCatalogView.tsx` (391): one view, 232 code lines.
 - `projects-dashboard/utils/projectStatusUtils.ts` (335): 164 code lines, 146 comment lines.
 - `project-creation/services/meshSetupService.ts` (444): one job, 313 code lines.
@@ -473,7 +480,13 @@ these to move the number, and stops when only they are left.
 - `updates/services/templateSyncService.ts` (427): one class syncing a storefront with
   its template over git.
 - `authentication/handlers/authenticationHandlers.ts` (525): two entry points sharing
-  five helpers; 25 raw lines over.
+  five helpers; 25 raw lines over. Re-read 2026-12-10 at 553 (386 code lines): the
+  helpers still cross both ways (the sign-in path calls `checkTokenExpiry` and
+  `getAuthSubMessage`, the check path calls `autoSelectSingleOrg`), so a split by entry
+  point needs a third file of shared helpers. Left whole. Also re-measured that day, all
+  growth in comments or a few lines: `claudeSettingsWriter` 496 (198 code),
+  `configServiceAccess` 494 (241), `meshSetupService` 464 (324), `projectStatusUtils` 359
+  (170).
 - `core/ui/components/forms/FieldHelpButton.tsx` (360): 10 lines over.
 - `authentication/ui/components/AdobeEntityFields.tsx` (356): 6 lines over.
 - `projects-dashboard/services/edsExternalCleanup.ts` (426), 2026-12-10: **one job, left
@@ -1098,3 +1111,5 @@ date and what happened; a failure becomes its own `fix` item.
 - 2026-12-10  2026-12-10 loop: PrerequisitesManager.ts 494 -> 218, check engine moved to prerequisiteChecker.ts (301), checkAllPrerequisites deleted; componentRequirements kept for PR-1 D5. godFileCandidates 16 -> 15, godFileCoupled 2 -> 1. Commit 5e55ff3f7. No live check needed (prerequisite checks run on every wizard open; covered by suites).
 - 2026-12-10  docs(backlog): EDS-8 re-reads edsPipeline at 1153 lines, still one job (`7aee267cf`)
 - 2026-12-10  docs(backlog): EDS-8 logs the PrerequisitesManager split (`e24c6348a`)
+- 2026-12-11  2026-12-10 loop e: re-measured (15 over, 1 coupled, unchanged) and re-read the files that grew past their verdicts: timeoutConfig 532, adobeWorkspaceCredentials 586, installHandler 664, ReviewStep 421, authenticationHandlers 553, plus four whose growth was comments. Each still does one job; dated verdicts added to the triage list. No split: the count stays at the one-job floor.
+- 2026-12-10  docs(backlog): EDS-8 re-reads the files that grew past their verdicts (`95d9e7f9c`)

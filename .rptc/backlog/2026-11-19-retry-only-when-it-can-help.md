@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: med
 status: backlog
+rechecked: 2026-12-10 pass (look at fed53af already in v1.0.0-beta.154; fix/release-walk-fixes; retryCanHelp)
 ---
 
 # Retry only when it can help; Fix with AI when it cannot, everywhere
@@ -69,3 +70,5 @@ Retry label offered without it.
 - 2026-11-19  refactor(errors): one answer to "can a retry help?"; file the convention for everywhere (PL-106) (`fed53af8b`)
 - 2026-11-21  Reconciled 2026-11-21: only the Updates window and the data installer follow the rule; OperationProgressModal.tsx still offers Retry on every failure. Left: retryable in the shared failure shapes (with PL-102 slice 4), every listed screen on failedButtonLabel, and a rule check.
 - 2026-12-09  Paused 2026-12-09: no work for over 14 days (stale check); back to backlog until picked up again.
+- 2026-12-11  2026-12-11 loop e: slice 1 shipped (046b47a8d) on the shared progress window: Retry only while a retry can help (retryable read off the run's own words), Fix with AI once it cannot or after two failed retries, Debug Logs beside either. Fix with AI opens a new chat on the failure, registered on all four screens that host the window. Two opus reviews, all findings fixed. Also narrowed agent-detail-off-screen to value imports (what esbuild ships), with a planted-breach control. Left: the other screens the item lists (data installer windows send no retryable yet and fall back to Retry), and the owner's look on screen.
+- 2026-12-11  docs(backlog): PL-106 logs its first slice, the shared progress window (`40b8ed873`)

@@ -21,6 +21,7 @@ import { StandalonePanelCommand } from '@/commands/standalonePanelCommand';
 import { BaseWebviewCommand } from '@/core/base/baseWebviewCommand';
 import type { WebviewCommunicationManager } from '@/core/communication/webviewCommunicationManager';
 import { plain, type PlainText } from '@/core/utils/plainText';
+import { handleFixOperationWithAi } from '@/core/vscode/operationFixWithAi';
 import { handleGetOperationProgress, handleOpenDebugLogs } from '@/core/vscode/operationProgress';
 import { showPlainWarning } from '@/core/vscode/plainNotice';
 import { handleTakeClearRequest, requestClearWindow } from '@/features/data-installer/handlers/clearWindowRequest';
@@ -64,6 +65,7 @@ const settingsHandlers: HandlerMap = {
 const progressWindowHandlers: HandlerMap = {
     getOperationProgress: handleGetOperationProgress,
     openDebugLogs: handleOpenDebugLogs,
+    fixOperationWithAi: handleFixOperationWithAi,
 };
 
 /** The Clear window the Command Palette held for this screen (C5). Screen-only: an agent has no window. */

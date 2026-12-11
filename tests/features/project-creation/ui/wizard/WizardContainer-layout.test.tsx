@@ -46,20 +46,8 @@ describe('WizardContainer - Layout Components', () => {
             ).toBeInTheDocument();
         });
 
-        it('should display current step name as the header subtitle crumb', async () => {
-            const { container } = await renderWizard(
-                <WizardContainer
-                    componentDefaults={createMockComponentDefaults()}
-                    wizardSteps={createMockWizardSteps()}
-                />
-            );
-
-            // Subtitle is an inline crumb (not an H3). The timeline rail also lists
-            // step names, so scope the assertion to the header region.
-            const header = container.querySelector('.page-header') as HTMLElement;
-            expect(within(header).getByText(/demo setup/i)).toBeInTheDocument();
-        });
-
+        // The first step's name in the header: WizardContainer-stackChange.test.tsx
+        // "should name the current step in the header".
         it('should update the subtitle crumb when navigating to a different step', async () => {
             const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
             const { container } = await renderWizard(

@@ -9,6 +9,8 @@
  * @module core/utils/fixWithAi
  */
 
+import { classifyTransience } from '@/core/errors';
+
 /** The button that opens the SC's AI on a problem. */
 export const FIX_WITH_AI = 'Fix with AI';
 
@@ -31,4 +33,35 @@ export const RETRIES_BEFORE_FIX = 2;
  */
 export function failedButtonLabel(retries: number, retryable = true): string {
     return retryable && retries < RETRIES_BEFORE_FIX ? 'Retry' : FIX_WITH_AI;
+}
+
+/**
+ * Whether a retry can help a failure, read off its raw words (an outcome's `agentDetail`, or what
+ * was thrown). Undefined when there are none to read, so the caller's default stands.
+ *
+ * @param raw - the failure's own words, never the plain ones shown
+ * @returns whether a retry can help, or undefined when unknown
+ */
+export function retryableFrom(raw: unknown): boolean | undefined {
+    if (raw === undefined || raw === null || raw === '') return undefined;
+    return classifyTransience(raw).retryable;
+}
+
+/**
+ * The prompt a progress window's Fix with AI opens the SC's AI with (PL-106): what failed, why,
+ * and where the detail is. The run's own words are in the Debug Logs, which the agent reads.
+ *
+ * @param failureTitle - the window's failure title: "Couldn't Redeploy ERP Integration"
+ * @param reason - the window's reason, or that Demo Builder could not tell
+ * @returns the prompt
+ */
+export function operationFixPrompt(failureTitle: string, reason: string): string {
+    return [
+        `In Demo Builder: ${failureTitle}.`,
+        `Reason: ${reason}`,
+        '',
+        "Read Demo Builder's logs with read_debug_logs for the full detail. Find the cause and " +
+            'fix it where it lives, using the Demo Builder tools. Tell me what you found and what you ' +
+            'changed, so I can run it again.',
+    ].join('\n');
 }

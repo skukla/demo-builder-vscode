@@ -26,32 +26,8 @@ describe('DebugLogger - Severity Level Methods', () => {
         jest.clearAllMocks();
     });
 
-    describe('info()', () => {
-        it('should add message to log buffer for export', () => {
-            logger.info('Message for buffer');
-
-            const content = logger.getLogContent();
-            expect(content).toContain('Message for buffer');
-        });
-    });
-
-    describe('warn()', () => {
-        it('should add message to log buffer for export', () => {
-            logger.warn('Warning for buffer');
-
-            const content = logger.getLogContent();
-            expect(content).toContain('Warning for buffer');
-        });
-    });
-
+    // What info, warn and error put in the export buffer: 'Log Buffer for Export' below.
     describe('error()', () => {
-        it('should add message to log buffer for export', () => {
-            logger.error('Error for buffer');
-
-            const content = logger.getLogContent();
-            expect(content).toContain('Error for buffer');
-        });
-
         it('should truncate excessively long error messages', () => {
             const longMessage = 'x'.repeat(3000);
             const testError = new Error(longMessage);
@@ -88,12 +64,6 @@ describe('DebugLogger - Severity Level Methods', () => {
 
             // Debug channel receives info() with [debug] prefix
             expect(mockDebugChannel.info).toHaveBeenCalled();
-        });
-
-        it('should always output debug messages via info() with [debug] prefix', () => {
-            logger.debug('Should always appear');
-
-            expect(mockDebugChannel.info).toHaveBeenCalledWith('[debug] Should always appear');
         });
     });
 

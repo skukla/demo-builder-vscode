@@ -61,6 +61,7 @@ import { handleRequestStatus, handleSwitchOrg } from './statusHandlers';
 import { executeCommandForWorkingProject } from '@/core/handlers/projectCommandHelper';
 import { handleSetViewModeOverride } from '@/core/handlers/viewModeHandler';
 import { plain, plainLine, type PlainText } from '@/core/utils/plainText';
+import { handleFixOperationWithAi } from '@/core/vscode/operationFixWithAi';
 import {
     handleBackgroundOperation,
     handleGetOperationProgress,
@@ -263,6 +264,7 @@ export const dashboardHandlers = defineHandlers({
     openAdminPanel: handleOpenAdminPanel,
     configure: handleConfigure,
     openDebugLogs: handleOpenDebugLogs,
+    fixOperationWithAi: handleFixOperationWithAi,
     openDevConsole: handleOpenDevConsole,
     openAemAssets: handleOpenAemAssets,
     getProjectUrls: handleGetProjectUrls,

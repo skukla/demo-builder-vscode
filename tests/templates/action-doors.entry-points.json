@@ -156,6 +156,7 @@
                 "handler:configure",
                 "handler:editProject",
                 "handler:finishSetup",
+                "handler:fixOperationWithAi",
                 "handler:navigate",
                 "handler:navigateBack",
                 "handler:open-block-library-settings",

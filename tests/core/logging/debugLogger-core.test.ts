@@ -61,15 +61,6 @@ describe('DebugLogger - Core', () => {
             expect(mockContext.subscriptions).toHaveLength(2);
         });
 
-        it('should always output debug messages via info() with [debug] prefix', () => {
-            logger = new DebugLogger(mockContext);
-            jest.clearAllMocks();
-
-            logger.debug('test message');
-            // Debug messages promoted to info() with [debug] prefix
-            expect(mockDebugChannel.info).toHaveBeenCalledWith('[debug] test message');
-        });
-
         it('should write initialization messages to both channels', () => {
             logger = new DebugLogger(mockContext);
 

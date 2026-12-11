@@ -33,11 +33,6 @@ describe('MeshVerifierService - DI Pattern', () => {
     });
 
     describe('Constructor Injection', () => {
-        it('should accept logger via constructor', () => {
-            expect(service).toBeDefined();
-            expect(service).toBeInstanceOf(MeshVerifierService);
-        });
-
         it('should use injected logger when verifying mesh deployment', async () => {
             const project = createMockProject({
                 componentInstances: {

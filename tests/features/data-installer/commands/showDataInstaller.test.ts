@@ -133,8 +133,8 @@ describe('ShowDataInstallerCommand', () => {
             // purpose: it opens a VS Code pane, so it has no business in the read
             // map the MCP descriptors mirror. Named here rather than derived,
             // because being outside both maps is the whole point of it. The same goes
-            // for the house progress window's two messages, which "Save store changes to
-            // this pack" opens (datapack-engine step 05), and `takeClearRequest`, where the
+            // for the house progress window's three messages, which "Save store changes to
+            // this pack" opens (datapack-engine step 05; Fix with AI, PL-106), and `takeClearRequest`, where the
             // screen takes a Clear window the Command Palette held for it (step 06 C5).
             expect(registered).toEqual(
                 [
@@ -143,6 +143,7 @@ describe('ShowDataInstallerCommand', () => {
                     'open-setting',
                     'getOperationProgress',
                     'openDebugLogs',
+                    'fixOperationWithAi',
                     'takeClearRequest',
                 ].sort()
             );

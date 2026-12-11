@@ -4,9 +4,10 @@
  *
  * The sibling suites cover the happy paths of each handler. What was left were
  * the branches only an unusual project or an unusual service answer reaches: no
- * project open, a reset asked for without confirm, and the project-scope fallback
- * that stops an agent importing into `base`. What the finished watch records moved
- * to `importJobWatch.test.ts` with the watch (2026-10-08).
+ * project open, and a reset asked for without confirm. The project-scope fallback
+ * that stops an agent importing into `base` is pinned in `importHandlers.scope.test.ts`.
+ * What the finished watch records moved to `importJobWatch.test.ts` with the watch
+ * (2026-10-08).
  */
 
 import {
@@ -17,29 +18,10 @@ import {
     resetImportHandlerMocks,
     stubEngine,
 } from './importHandlers.testUtils';
-import type { Project } from '@/types/base';
-
-const PAAS_WITH_SCOPE: Partial<Project> = {
-    name: 'demo-a',
-    componentSelections: { backend: 'adobe-commerce-paas' },
-    componentConfigs: {
-        'adobe-commerce-paas': {
-            ADOBE_COMMERCE_ADMIN_USERNAME: 'admin',
-            ADOBE_COMMERCE_ADMIN_PASSWORD: 'fake-test-pw-not-a-secret',
-            ADOBE_COMMERCE_WEBSITE_CODE: 'project_site',
-            ADOBE_COMMERCE_STORE_VIEW_CODE: 'project_view',
-        },
-    },
-};
 
 beforeEach(() => {
     resetImportHandlerMocks();
 });
-
-/** The request body the write client was constructed to send. */
-function sentRequest(startImport: jest.Mock) {
-    return startImport.mock.calls[0][0];
-}
 
 describe('no project open', () => {
     it('refuses a start rather than writing into an unnamed instance', async () => {
@@ -92,38 +74,6 @@ describe('reset-datapack without confirmation', () => {
 
         expect(client.startDelete).not.toHaveBeenCalled();
         expect(result.success).toBe(false);
-    });
-});
-
-describe("the project's scope as a fallback target", () => {
-    it("uses the project's scope when the caller names none", async () => {
-        // The MCP rows leave both codes optional. Without this an agent that
-        // skipped the scope list would import — and RESET — against `base`.
-        const { context } = makeImportHarness(PAAS_WITH_SCOPE);
-        const client = happyEngine();
-
-        await importHandlers['start-datapack-import'](context, PAYLOAD);
-
-        expect(sentRequest(client.startImport).target).toEqual({
-            websiteCode: 'project_site',
-            storeCode: 'project_view',
-        });
-    });
-
-    it("lets a caller's explicit scope win over the project's", async () => {
-        const { context } = makeImportHarness(PAAS_WITH_SCOPE);
-        const client = happyEngine();
-
-        await importHandlers['start-datapack-import'](context, {
-            ...PAYLOAD,
-            websiteCode: 'chosen_site',
-            storeCode: 'chosen_view',
-        });
-
-        expect(sentRequest(client.startImport).target).toEqual({
-            websiteCode: 'chosen_site',
-            storeCode: 'chosen_view',
-        });
     });
 });
 

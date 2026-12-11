@@ -261,10 +261,12 @@ describe('the plugin loop itself', () => {
         (context.prereqManager!.getPluginInstallCommands as jest.Mock).mockResolvedValue(undefined);
         aim(prereqWithPlugin({}, ['React App']));
 
-        await handleInstallPrerequisite(context, { prereqId: 0 });
+        const result = await handleInstallPrerequisite(context, { prereqId: 0 });
 
         expect(context.prereqManager!.getPluginInstallCommands).toHaveBeenCalledWith('adobe-cli', 'api-mesh');
         expect(pluginRunVersions(execute, PLUGIN_CMD)).toStrictEqual([]);
+        // Skipped, not crashed on the missing commands.
+        expect(result.success).toBe(true);
     });
 
     it('announces each plugin install with the manager’s message and the tool’s requiredness', async () => {

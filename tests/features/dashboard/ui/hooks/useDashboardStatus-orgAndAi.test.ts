@@ -331,18 +331,8 @@ describe('the AI regenerate cycle', () => {
         });
     }
 
-    it('reports the handler own error when the regenerate fails', async () => {
-        mocks.mockRequest.mockResolvedValue({
-            success: false,
-            error: 'npm install failed in the project',
-        });
-        const { result } = renderWithOrg();
-
-        await regenerate(result);
-
-        // Discarding it left the modal returning to idle with no signal.
-        expect(result.current.aiRegenError).toBe('npm install failed in the project');
-    });
+    // The handler's own error, and the re-verify after it: useDashboardStatus-aiReady
+    // "captures the handler error on {success:false} and still re-verifies" (PL-42).
 
     it('reports a generic message when the failure carries none', async () => {
         mocks.mockRequest.mockResolvedValue({ success: false });

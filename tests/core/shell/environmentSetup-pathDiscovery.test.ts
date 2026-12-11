@@ -128,23 +128,8 @@ describe('EnvironmentSetup - Path Discovery', () => {
             expect(result).toBe(customPath);
         });
 
-        it('should reject which result if path does not exist (security)', () => {
-            // Given: fnm is NOT in common locations
-            // And: which fnm returns a path that doesn't exist
-            const { execSync } = require('child_process');
-
-            // No paths exist (including the which result)
-            (fsSync.existsSync as jest.Mock).mockReturnValue(false);
-
-            // which command returns a non-existent path
-            (execSync as jest.Mock).mockReturnValue('/fake/path/fnm\n');
-
-            // When: findFnmPath is called
-            const result = environmentSetup.findFnmPath();
-
-            // Then: Returns null (security: PATH manipulation protection)
-            expect(result).toBeNull();
-        });
+        // A path `which` names that does not exist is refused (security):
+        // environmentSetup-discovery.test.ts.
 
         it('should use first line from which command with multiple results', () => {
             // Given: which fnm returns multiple paths (one per line)

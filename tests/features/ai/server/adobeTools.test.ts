@@ -25,6 +25,7 @@ describe('registerAdobeTools', () => {
         clearAdobeTarget();
     });
 
+    // list_orgs signed out: adobeTools-guards.test.ts asks every tool signed out (PL-42).
     it('list_orgs returns lean orgs when authenticated', async () => {
         const server = fakeServer();
         registerAdobeTools(server, ctxFactoryWith(makeAuth()));
@@ -32,14 +33,6 @@ describe('registerAdobeTools', () => {
             { id: 'org-1', name: 'Org One' },
             { id: 'org-2', name: 'Org Two' },
         ]);
-    });
-
-    it('returns a needsAuth handoff when not authenticated', async () => {
-        const auth = makeAuth({ isAuthenticated: jest.fn(async () => false) });
-        const server = fakeServer();
-        registerAdobeTools(server, ctxFactoryWith(auth));
-        expect(await server.call('list_orgs')).toMatchObject({ needsAuth: 'adobe' });
-        expect(auth.getOrganizations).not.toHaveBeenCalled();
     });
 
     it('select_org validates the id and stores the target WITHOUT mutating the global', async () => {

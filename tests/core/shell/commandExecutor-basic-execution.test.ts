@@ -98,11 +98,7 @@ describe('CommandExecutor - Basic Execution', () => {
             expect(outputLines).toEqual(['line1\n', 'line2\n']);
         });
 
-        it('should validate and enforce minimum timeout', async () => {
-            await expect(
-                commandExecutor.execute('echo test', { timeout: 500 })
-            ).rejects.toThrow('Timeout must be at least 1000ms');
-        });
+        // The minimum timeout: commandExecutor-timeout.test.ts.
 
         it('should use exclusive execution when exclusive option is set', async () => {
             const mockSubprocess = createMockExecaSubprocess();

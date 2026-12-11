@@ -19,8 +19,6 @@ import {
  * - Validation caching
  * - Org list caching
  * - Console.where caching
- *
- * Total tests: 26
  */
 
 // Mock getLogger
@@ -219,14 +217,9 @@ describe('AuthCacheManager - Read/Write Operations', () => {
         });
     });
 
+    // Storing and reading a granted result: 'keeps a GRANTED result well past five
+    // minutes' below, which reads it back ten minutes later.
     describe('developer-permissions caching', () => {
-        it('should cache the developer-permission probe result', () => {
-            cacheManager.setCachedDeveloperPermissions({ hasPermissions: true });
-            const result = cacheManager.getCachedDeveloperPermissions();
-
-            expect(result).toEqual({ hasPermissions: true });
-        });
-
         it('should return undefined when no developer-permission result cached', () => {
             const result = cacheManager.getCachedDeveloperPermissions();
 

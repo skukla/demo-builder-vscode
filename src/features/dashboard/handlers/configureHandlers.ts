@@ -18,6 +18,7 @@
 
 import * as vscode from 'vscode';
 import { validateURL } from '@/core/validation/URLValidator';
+import { handleFixOperationWithAi } from '@/core/vscode/operationFixWithAi';
 import {
     handleBackgroundOperation,
     handleGetOperationProgress,
@@ -165,4 +166,5 @@ export const configureHandlers = defineHandlers({
     answerOperationPrompt: handleAnswerOperationPrompt,
     backgroundOperation: handleBackgroundOperation,
     openDebugLogs: handleOpenDebugLogs,
+    fixOperationWithAi: handleFixOperationWithAi,
 });

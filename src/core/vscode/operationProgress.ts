@@ -29,6 +29,7 @@ import {
     forwardToBackgroundNotice,
     openBackgroundNotice,
 } from './operationBackgroundNotice';
+import { retryableFrom } from '@/core/utils/fixWithAi';
 import { COULDNT_TELL, plain } from '@/core/utils/plainText';
 import { ErrorCode } from '@/types/errorCodes';
 import type { HandlerContext, HandlerResponse, MessageHandler } from '@/types/handlers';
@@ -133,6 +134,16 @@ export async function pushOperationProgress(
 }
 
 /**
+ * A failure's `retryable`, when its raw words say (PL-106); nothing when they do not.
+ *
+ * @param raw - the run's own words or what it threw
+ */
+export function retryOf(raw: unknown): { retryable?: boolean } {
+    const retryable = retryableFrom(raw);
+    return retryable === undefined ? {} : { retryable };
+}
+
+/**
  * Wrap an operation handler so the modal that started it always gets an end.
  *
  * The progress inside `withComponentProgress` covers the operation itself. It cannot
@@ -163,7 +174,7 @@ export function narrateOutcomeToModal<P extends { progress?: 'modal' }>(
                 await pushOperationProgress(
                     result.success
                         ? { id, state: 'succeeded' }
-                        : { id, state: 'failed', error: result.error || COULDNT_TELL },
+                        : { id, state: 'failed', error: result.error || COULDNT_TELL, ...retryOf(result.agentDetail) },
                 );
             }
             return result;
@@ -174,6 +185,7 @@ export function narrateOutcomeToModal<P extends { progress?: 'modal' }>(
                 id,
                 state: 'failed',
                 error: COULDNT_TELL,
+                ...retryOf(error),
             });
             throw error;
         }

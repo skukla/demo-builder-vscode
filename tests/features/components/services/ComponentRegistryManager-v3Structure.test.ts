@@ -74,34 +74,8 @@ describe('ComponentRegistryManager - Section-Based Structure', () => {
         });
     });
 
+    // Lookups and lists for the other sections: ComponentRegistryManager-retrieval.test.ts.
     describe('getComponentById', () => {
-        it('should find frontend by id (eds)', async () => {
-            mockLoader.load.mockResolvedValue(mockRawRegistry);
-
-            const component = await manager.getComponentById('eds');
-
-            expect(component).toBeDefined();
-            expect(component?.name).toBe('Edge Delivery Services');
-        });
-
-        it('should find backend by id (adobe-commerce-paas)', async () => {
-            mockLoader.load.mockResolvedValue(mockRawRegistry);
-
-            const component = await manager.getComponentById('adobe-commerce-paas');
-
-            expect(component).toBeDefined();
-            expect(component?.name).toBe('Adobe Commerce PaaS');
-        });
-
-        it('should find dependency by id (test-tool)', async () => {
-            mockLoader.load.mockResolvedValue(mockRawRegistry);
-
-            const component = await manager.getComponentById('test-tool');
-
-            expect(component).toBeDefined();
-            expect(component?.name).toBe('Test Tool');
-        });
-
         it('should find mesh component by id (commerce-mesh)', async () => {
             mockLoader.load.mockResolvedValue(mockRawRegistry);
 
@@ -109,27 +83,6 @@ describe('ComponentRegistryManager - Section-Based Structure', () => {
 
             expect(component).toBeDefined();
             expect(component?.name).toBe('Adobe Commerce API Mesh');
-        });
-    });
-
-    describe('getFrontends/getBackends', () => {
-        it('should return all frontends', async () => {
-            mockLoader.load.mockResolvedValue(mockRawRegistry);
-
-            const frontends = await manager.getFrontends();
-
-            expect(frontends).toHaveLength(2);
-            expect(frontends.find(f => f.id === 'eds')).toBeDefined();
-            expect(frontends.find(f => f.id === 'headless')).toBeDefined();
-        });
-
-        it('should return all backends', async () => {
-            mockLoader.load.mockResolvedValue(mockRawRegistry);
-
-            const backends = await manager.getBackends();
-
-            expect(backends).toHaveLength(1);
-            expect(backends[0].id).toBe('adobe-commerce-paas');
         });
     });
 });

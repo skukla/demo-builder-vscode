@@ -58,6 +58,12 @@ function aim(prereq: PrerequisiteDefinition): void {
     ]);
 }
 
+/**
+ * Mutation testing once deleted `invalidateCaches` whole with every suite green: the
+ * cache manager's own tests call `invalidate` directly, which says nothing about the
+ * install path calling it. Missed, an SC installs a tool and sees its old version,
+ * because the next check reads a stale cache.
+ */
 describe('cache invalidation after an install', () => {
     it('invalidates the prerequisite that was just installed', async () => {
         aim(GIT);

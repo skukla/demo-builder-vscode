@@ -80,8 +80,11 @@ const LEDGER: Readonly<Record<string, Reason>> = {
  * take their labels from the extension (Retry, Fix with AI, Check Again), as a question's do.
  * 79 -> 80 on 2026-11-20 (Delete checks who uses a datapack first): the In Use window's title is the
  * datapack's name (`ResultDialog.title` in `PackActions`), the SC's own words.
+ * 80 -> 82 on 2026-12-10 (PL-106, Fix with AI on the progress window): the window's own failure
+ * title is carried to the AI prompt (`shownFailure` and the `fixOperationWithAi` request in
+ * `progressFailureButtons.ts`), the same words the window's title already shows.
  */
-const DYNAMIC_PIN = 80;
+const DYNAMIC_PIN = 82;
 
 /**
  * The six dialog layouts (the Steps layout joined 2026-11-11) hand their caller's words on to Modal (`title={title}`). Those words are

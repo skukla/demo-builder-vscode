@@ -23,7 +23,7 @@
  * @module core/vscode/withOperationProgress
  */
 
-import { pushOperationProgress } from './operationProgress';
+import { pushOperationProgress, retryOf } from './operationProgress';
 import { withModalAsking } from './operationPrompt';
 import { withProgressRegister } from './progressRegister';
 import { withPhaseSinks } from '@/core/utils/agentPhaseChannel';
@@ -104,7 +104,8 @@ function endOf(id: string, result: OperationOutcome): OperationProgressPayload {
     const rows = result.rows?.length ? { rows: result.rows } : {};
     if (!result.success) {
         const offer = result.offer ? { offer: result.offer } : {};
-        return { id, state: 'failed', error: result.error || COULDNT_TELL, ...rows, ...offer };
+        const retry = retryOf(result.agentDetail);
+        return { id, state: 'failed', error: result.error || COULDNT_TELL, ...retry, ...rows, ...offer };
     }
     return {
         id,

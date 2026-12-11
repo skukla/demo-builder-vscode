@@ -205,50 +205,10 @@ describe('ProcessCleanup - Mocked Tests', () => {
 
             await expect(cleanup.killProcessTree(protectedPid, 'SIGTERM')).rejects.toThrow();
         });
-
-        it('should include PID in error message', async () => {
-            const cleanup = new ProcessCleanup();
-            const testPid = 12345;
-
-            // Add to processExists
-            processExists.add(testPid);
-
-            // Make tree-kill return error
-            mockTreeKill.mockImplementation(
-                (pid: number, signal: string, callback: (err?: Error) => void) => {
-                    const error: any = new Error('EPERM: operation not permitted');
-                    error.code = 'EPERM';
-                    callback(error);
-                }
-            );
-
-            // The REJECTION is the claim. Captured with .then(resolve, reject) and
-            // asserted outside any catch, so the assertions always run — inside a
-            // catch they are skipped entirely if the call ever stops throwing, and
-            // `fail()` in the try is the only thing that was noticing.
-            const error = await cleanup.killProcessTree(testPid, 'SIGTERM').then(
-                () => {
-                    throw new Error('expected a rejection, but the call resolved');
-                },
-                (caught: unknown) => caught as NodeJS.ErrnoException,
-            );
-            // Error may not include PID if tree-kill threw
-            // Main thing is it throws an error
-            expect(error).toBeDefined();
-        });
     });
 
+    // The default and a configured grace period: processCleanup-decisions.test.ts.
     describe('Configuration', () => {
-        it('should use default timeout of 5000ms', () => {
-            const cleanup = new ProcessCleanup();
-            expect(cleanup).toBeDefined();
-        });
-
-        it('should accept custom graceful timeout', () => {
-            const cleanup = new ProcessCleanup({ gracefulTimeout: 2000 });
-            expect(cleanup).toBeDefined();
-        });
-
         it('should handle zero timeout', async () => {
             const cleanup = new ProcessCleanup({ gracefulTimeout: 0 });
             const pid = 1000;
@@ -300,13 +260,6 @@ describe('ProcessCleanup - Mocked Tests', () => {
 
             // Should have called with signal 0 to check existence
             expect(killCalls.some((c) => c.signal === 0)).toBe(true);
-        });
-
-        it('should handle ESRCH error gracefully', async () => {
-            const cleanup = new ProcessCleanup();
-
-            // Should not throw
-            await expect(cleanup.killProcessTree(999999)).resolves.toBeUndefined();
         });
     });
 

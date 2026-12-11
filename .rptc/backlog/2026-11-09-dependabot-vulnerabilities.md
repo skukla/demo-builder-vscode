@@ -4,7 +4,7 @@ kind: chore
 area: platform
 needs: []
 value: med
-status: backlog
+status: built
 rechecked: 2026-12-10 pass (look at @modelcontextprotocol/sdk)
 ---
 
@@ -56,3 +56,4 @@ Not decided: whether this blocks beta.153. The owner asked for it to be filed, n
 - 2026-11-17  2026-11-17 release walk: npm audit on fix/release-walk-fixes found 0 vulnerabilities in shipped (production) dependencies and 60 high, 0 critical in development tooling. GitHub's 214 (5 critical) is master, which is older. Owner: post-release, not part of beta.153.
 - 2026-12-10  2026-12-10 Re-measured: GitHub shows 1 open alert (was 207), npm audit finds 0 in shipped dependencies. npm audit fix (no --force) closes that alert: module-lookup-amd's newer version no longer uses glob, so its old glob 7.2.3 and three packages only it used are gone, leaving glob 14.0.6 alone; cheerio 1.2.0 and requirejs 2.3.8 came along in range, all development tooling. The import-loop scan still reads all 2026 files. Left: 5 moderate in @vscode/vsce's cheerio/css-what chain, development only; the fix is vsce 4.1.1, a major version of the packaging tool, so the owner decides.
 - 2026-12-10  chore(deps): close the one open dependency alert, within range (`dae3df4bf`)
+- 2026-12-10  Done on develop. npm audit with dev deps: 0 after vsce 4 (5a9b0f849). GitHub's only open alert, #24 glob (patched 14.0.6), is master's older lockfile; develop's tree has glob 14.0.6 only. Clears at the next release merge.

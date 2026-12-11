@@ -62,29 +62,7 @@ describe('a call with no payload at all', () => {
         expect(result.error).toBe('A datapack name and version are required.');
     });
 
-    it('refuses a payload with an empty dataTypes array', async () => {
-        const { context } = makeImportHarness();
-        happyEngine();
-
-        const result = await importHandlers['start-datapack-import'](context, {
-            ...PAYLOAD,
-            dataTypes: [],
-        });
-
-        expect(result.error).toBe('Select at least one data type to install.');
-    });
-
-    it('refuses a website code with no store code', async () => {
-        const { context } = makeImportHarness();
-        happyEngine();
-
-        const result = await importHandlers['start-datapack-import'](context, {
-            ...PAYLOAD,
-            websiteCode: 'only_the_website',
-        });
-
-        expect(result.error).toContain('both a target website and a store view');
-    });
+    // An empty data type list and a website with no store view: importHandlers.test.ts 'input'.
 
     it('refuses a store code with no website code', async () => {
         const { context } = makeImportHarness();

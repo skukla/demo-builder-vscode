@@ -169,14 +169,6 @@ describe('StalenessDetector - State Detection', () => {
             expect(result.hasChanges).toBe(false);
         });
 
-        it('should handle missing mesh component gracefully', async () => {
-            const project = createStalenessProject();
-
-            const result = await detectMeshChanges(project, {}, meshDeps);
-
-            expect(result.hasChanges).toBe(false);
-            expect(result.envVarsChanged).toBe(false);
-            expect(result.sourceFilesChanged).toBe(false);
-        });
+        // A project with no mesh component: stalenessDetector-edgeCases.test.ts.
     });
 });

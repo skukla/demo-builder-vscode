@@ -138,23 +138,6 @@ export const sharedEnvVars: Record<string, Omit<EnvVarDefinition, 'key'>> = {
         description: 'Mesh endpoint',
         default: 'default-endpoint',
     },
-    SHARED_VAR: {
-        label: 'Shared Var',
-        type: 'text',
-        description: 'Shared variable',
-        default: 'default-value',
-    },
-    DEFAULT_VAR: {
-        label: 'Default Var',
-        type: 'text',
-        description: 'Variable with default',
-        default: 'default-value',
-    },
-    EMPTY_VAR: {
-        label: 'Empty Var',
-        type: 'text',
-        description: 'Variable without default',
-    },
     DOCUMENTED_VAR: {
         label: 'Documented Var',
         type: 'text',

@@ -144,9 +144,10 @@ describe('projectsListHandlers', () => {
         // 28 since 2026-11-16 (release test 2.7): the dashboard runs its Delete itself; takeDeleteRequest left.
         // 30 since 2026-11-19: fixUpdateWithAi and checkUpdateRows, an update fixed in place.
         // 31 since EDS-130: replaceLocalChanges, Replace Changed Files under an update.
+        // 32 since PL-106: fixOperationWithAi, the progress window's Fix with AI.
         it('should have exactly the pinned number of handlers', () => {
             const types = getRegisteredTypes(projectsListHandlers) as Array<keyof typeof projectsListHandlers>;
-            expect(types).toHaveLength(31);
+            expect(types).toHaveLength(32);
             expect(hasHandler(projectsListHandlers, 'replaceLocalChanges')).toBe(true);
             expect(hasHandler(projectsListHandlers, 'recheckUpdates')).toBe(true);
             expect(hasHandler(projectsListHandlers, 'takeDeleteRequest')).toBe(false);

@@ -5,6 +5,7 @@ area: platform
 needs: []
 value: high
 status: backlog
+rechecked: 2026-12-10 pass (look at ab2c287, e8619cd already in v1.0.0-beta.154; @types/uuid; @modelcontextprotocol/sdk; @azure/cosmos; @hono/node-server)
 ---
 
 # Harden what we take from npm, and act on the advisories already in the tree
@@ -53,9 +54,52 @@ and the MCP SDK's server dependencies (`body-parser`, `@hono/node-server`).
 5. Triage the rest: which advisories reach code this extension runs, and which sit in server code
    it never starts.
 
+## What the 2026-12-10 loop measured for steps 1 and 3
+
+Step 5 is done: `npm audit`, development tooling included, reads 0 (after the vsce 4
+upgrade). Steps 1 and 3 are one file, a repo `.npmrc`, and both are measured:
+
+**Step 3, the waiting period, exists.** npm 11.19.1 (this machine) has `min-release-age`
+(days). The owner's machine already sets `min-release-age=3`, in a user `~/.npmrc` headed
+"Managed by Adobe Package Policy". The repo sets nothing, so a contributor or a CI runner
+without that policy takes a version published minutes ago. A repo `.npmrc` line gives
+everyone the same three days.
+
+**Step 1, blocking install scripts, works on macOS too.** CI has always installed with
+`npm ci --ignore-scripts`, which proves Linux. On macOS, a fresh `npm ci --ignore-scripts`
+in a scratch copy then gave: `npm run compile` exit 0, 513 suites and 7,884 tests passing
+(`tests/core` and `tests/features/ai/server`), and both native modules loading
+(`tree-sitter` from its shipped prebuilds, `@parcel/watcher`). Nine packages carry
+install scripts; none of them was needed. One of them, `@scarf/scarf` (pulled in by
+Adobe's Console library through `swagger-client`), is an install-time usage report, which
+the setting also stops.
+
+A packaging run in that scratch copy failed, but on the location, not the setting:
+running every skipped script afterwards (`npm rebuild`) left the same failure, and the
+real checkout packages 86 files.
+
+**What the setting changes for the people who work here:**
+
+- `npm install` no longer builds the extension afterwards (the root `postinstall` is
+  `npm run compile`). Run `npm run compile` or `watch:all` after installing.
+- `npm test` no longer compiles and lints first. npm skips pre- and post-scripts under
+  `ignore-scripts`, so `pretest` would not run. Nothing in the gate or CI uses `npm test`.
+  Folding the two steps into `test` itself keeps it as it is.
+
+**The proposed file**, waiting on the owner's go:
+
+```
+ignore-scripts=true
+min-release-age=3
+```
+
+Step 2, the CI audit gate, is still open: `npm audit` needs the network, so a gate fails
+when the registry is unreachable, and it needs a ledger for advisories judged not to apply.
+
 ## Shipped so far
 
 - 2026-11-05  chore(deps): drop crypto-js, axios, @types/uuid and uuid (`e8619cd0a`)
 - 2026-11-21  Reconciled 2026-11-21: upgrades done, adm-zip and zod (5277b8b9f) and the MCP SDK (7953b8421). Left: .npmrc with ignore-scripts, a CI gate on high/critical advisories with a ledger, a waiting period for new versions, and the remaining advisories.
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-05. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-02  2026-12-02: cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m, critical, Windows only, a production dependency through execa and the MCP SDK) and terser 5.51.4 (GHSA-6jpm-p5cq-9q44, build only), lockfile only. tar went to 8.0.2 the same day (PL-127). npm audit then found 0 vulnerabilities. Nothing was run on Windows.
+- 2026-12-10  Steps 1 and 3 measured (dc92071c5): npm 11.19 has min-release-age; a scripts-blocked install on macOS builds, passes 7,884 tests and loads both native modules. Proposed .npmrc (ignore-scripts=true, min-release-age=3) waits on the owner's go; side effects listed in the item.

@@ -215,6 +215,8 @@ describe('wizardHelpers - navigation', () => {
             expect(getNextButtonText(false, 8, 11, 'create', 'review')).toBe('Create');
             expect(getNextButtonText(false, 8, 11, 'edit', 'review')).toBe('Save Changes');
             expect(getNextButtonText(false, 9, 11, undefined, 'storefront-setup')).toBe('Continue');
+            // The last step is not the review step, so it stays Continue too.
+            expect(getNextButtonText(false, 10, 11)).toBe('Continue');
         });
     });
 

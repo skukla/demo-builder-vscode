@@ -205,6 +205,8 @@ describe('a modal-hosted request always ends', () => {
             id: 'erp-sync',
             state: 'failed',
             error: "Demo Builder couldn't tell what went wrong.",
+            // A missing file is not one a retry gets past: the window offers Fix with AI (PL-106).
+            retryable: false,
             startedAt: expect.any(Number),
             tookMs: expect.any(Number),
         });

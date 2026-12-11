@@ -3,13 +3,11 @@
  *
  * Tests extension update checking functionality:
  * - Version detection and comparison
- * - GitHub API error handling
- * - Rate limiting (403)
- * - Network timeouts
  * - Security validation
- * - Edge cases (missing assets, invalid versions)
  *
- * Total tests: 13
+ * A bad answer from GitHub (404, 403, 5xx, a network failure, a "Not Found" body), a tag that is
+ * not a version and a release with no .vsix are pinned, with stronger assertions, in
+ * updateManager-plumbing.test.ts (PL-42, 2026-12-11).
  */
 
 // Mock global fetch
@@ -22,8 +20,6 @@ import {
     createMockWorkspaceConfig,
     createMockRelease,
     mockFetchSuccess,
-    mockFetchError,
-    mockFetchNetworkError,
     mockSecurityValidationPass,
     mockSecurityValidationFail,
 } from './updateManager.testUtils';
@@ -95,50 +91,6 @@ describe('UpdateManager - Update Checking', () => {
         });
     });
 
-    describe('GitHub API error handling', () => {
-        it('should handle GitHub API 404', async () => {
-            mockFetchError(404);
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            expect(result.hasUpdate).toBe(false);
-            expect(result.current).toBe('1.0.0');
-            expect(result.latest).toBe('1.0.0');
-        });
-
-        it('should handle GitHub rate limit (403)', async () => {
-            mockFetchError(403);
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            expect(result.hasUpdate).toBe(false);
-        });
-
-        it('should handle GitHub server errors (5xx)', async () => {
-            mockFetchError(500);
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            expect(result.hasUpdate).toBe(false);
-        });
-
-        it('should handle network timeouts', async () => {
-            mockFetchNetworkError('Network timeout');
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            expect(result.hasUpdate).toBe(false);
-        });
-
-        it('should handle "Not Found" message in response', async () => {
-            mockFetchSuccess({ message: 'Not Found' });
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            expect(result.hasUpdate).toBe(false);
-        });
-    });
-
     describe('version comparison', () => {
         it('should compare semantic versions correctly', async () => {
             mockContext.extension.packageJSON.version = '1.0.0';
@@ -170,35 +122,5 @@ describe('UpdateManager - Update Checking', () => {
             expect(result.hasUpdate).toBe(true);
         });
 
-        it('should handle invalid version formats', async () => {
-            const mockRelease = {
-                tag_name: 'invalid-version',
-                body: 'Invalid release',
-                published_at: '2024-01-01T00:00:00Z',
-                prerelease: false,
-                assets: [],
-            };
-
-            mockFetchSuccess(mockRelease);
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            // Should not crash, should return no update
-            expect(result.hasUpdate).toBe(false);
-        });
-    });
-
-    describe('edge cases', () => {
-        it('should handle missing assets in release', async () => {
-            const mockRelease = createMockRelease({
-                version: '1.1.0',
-                hasAssets: false,
-            });
-            mockFetchSuccess(mockRelease);
-
-            const result = await updateManager.checkExtensionUpdate();
-
-            expect(result.hasUpdate).toBe(false);
-        });
     });
 });

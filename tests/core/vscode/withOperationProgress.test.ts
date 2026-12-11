@@ -160,6 +160,27 @@ describe('started from a button on a screen (R1)', () => {
         expect(modalPayloads().at(-1)).toEqual({ id: ID, state: 'failed', error: 'Adobe refused this.' });
     });
 
+    // PL-106: the window offers Retry only when a retry can help, read off the run's own words.
+    it('says a retry can help a failure whose own words are a timeout', async () => {
+        await withOperationProgress({ id: ID, title: 'Deploying ERP', inModal: true }, async () => ({
+            success: false,
+            error: plain('Adobe did not answer in time.'),
+            agentDetail: 'connect ETIMEDOUT 10.0.0.1:443',
+        }));
+
+        expect(modalPayloads().at(-1)).toMatchObject({ state: 'failed', retryable: true });
+    });
+
+    it('says a retry cannot help a failure whose own words are not transient', async () => {
+        await withOperationProgress({ id: ID, title: 'Deploying ERP', inModal: true }, async () => ({
+            success: false,
+            error: plain('Adobe refused this.'),
+            agentDetail: 'The workspace has no Runtime namespace.',
+        }));
+
+        expect(modalPayloads().at(-1)).toMatchObject({ state: 'failed', retryable: false });
+    });
+
     // The step offered in place of Retry (a Clear the store refused offers Clear Again, 2026-11-29).
     it("ends a failed run's modal with the next step it offered", async () => {
         await withOperationProgress({ id: ID, title: 'Clearing Demo Data', inModal: true }, async () => ({

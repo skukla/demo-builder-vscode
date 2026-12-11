@@ -490,6 +490,12 @@ export interface OperationProgressPayload {
     step?: string;
     expectation?: string;
     error?: PlainText;
+    /**
+     * On a failure: whether a retry can help (`classifyTransience`, read off the run's raw words). The
+     * window offers Retry while it can, and Fix with AI once it cannot (PL-106). Absent when the run
+     * left no raw words to read: the window then offers Retry until retrying has not helped.
+     */
+    retryable?: boolean;
     /** What a run that succeeded could not do, for the SC to read before the modal closes. */
     warning?: PlainText;
     /** What a run that succeeded leaves the SC to know; shown as a plain success, not a warning. */

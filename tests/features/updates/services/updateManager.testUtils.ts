@@ -201,23 +201,6 @@ export function mockFetchSuccess(data: any): void {
 }
 
 /**
- * Mocks a fetch error response
- */
-export function mockFetchError(status: number): void {
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
-        ok: false,
-        status,
-    });
-}
-
-/**
- * Mocks a fetch network error
- */
-export function mockFetchNetworkError(message: string = 'Network timeout'): void {
-    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error(message));
-}
-
-/**
  * Sets up security validation mock to allow all URLs
  */
 export function mockSecurityValidationPass(): void {

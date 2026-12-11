@@ -4,7 +4,7 @@ kind: fix
 area: platform
 needs: []
 value: high
-status: backlog
+status: built
 rechecked: 2026-12-10 pass (look at 1622fa2, 7eeed42 already in v1.0.0-beta.154; @adobe/aio-lib-ims)
 ---
 
@@ -52,3 +52,7 @@ under the MCP SDK. The name `proxy-addr` does not appear in the built extension,
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-02. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-07  Extension alerts before beta.154: cross-spawn, tar and terser were already fixed on develop (ab2c28789, 7d6e8b990); GitHub reads master, so they close when beta.154 merges. minimatch was held at 11.0.8 by our own override, inside the alert's range; the override now pins 11.0.10. Left: a moderate glob 7 advisory under madge (dev only), with no fix inside its parent's range.
 - 2026-12-10  2026-12-10 loop read: the extension's runtime dependencies audit clean (npm audit --omit=dev: 0 of every severity). With dev tools: 5 moderate, all under @vscode/vsce 3.x (the fix is vsce 4, a major, an owner call already queued). GitHub's one open alert here is glob, development scope, patched in 14.0.6. Left: the other repositories' runtime alerts and the citisignal-nextjs local-only release, both owner work.
+- 2026-12-10  chore(deps): upgrade @vscode/vsce to 4 (`5a9b0f849`)
+- 2026-12-10  docs(handoff): the afternoon loop's report, and its backlog notes (`ac6ebbb04`)
+- 2026-12-10  vsce upgraded to 4 (5a9b0f849, on develop). npm audit with dev deps: 0. Packaged VSIX unchanged (86 files, file lists identical). GitHub's remaining alert is on master and clears at the next release merge.
+- 2026-12-10  docs(backlog): PL-42 names the split entity fetcher, PL-90 records the vsce upgrade (`584a0d9b2`)
