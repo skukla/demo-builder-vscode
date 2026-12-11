@@ -3,6 +3,10 @@
  *
  * Tests message consistency and security patterns for authentication handlers.
  * Ensures messages remain constant during loading states and are properly sanitized.
+ *
+ * The opening message when signed out, the browser message, the final states and the
+ * timeout are pinned, with the same inputs, in authenticationHandlers-checkAuth,
+ * -authenticate-new-auth, -authenticate-edge-cases and -authenticate-errors.
  */
 
 import { handleCheckAuth, handleAuthenticate } from '@/features/authentication/handlers/authenticationHandlers';
@@ -27,18 +31,6 @@ describe('authenticationHandlers - Message Patterns', () => {
         });
 
         describe('handleCheckAuth message behavior', () => {
-            it('should use constant "Checking authentication status" during checking', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-
-                await handleCheckAuth(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenCalledWith('auth-status', {
-                    isChecking: true,
-                    message: 'Checking authentication status',
-                    subMessage: 'Validating authorization token',
-                });
-            });
-
             it('should NOT change message text based on internal state', async () => {
                 (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(true);
                 (mockContext.authManager!.getCacheManager().getCachedOrganization as jest.Mock).mockReturnValue(mockOrg);
@@ -57,22 +49,6 @@ describe('authenticationHandlers - Message Patterns', () => {
         });
 
         describe('handleAuthenticate message constancy during loading', () => {
-            it('should use constant "Signing in" when starting authentication', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
-                (entityServicesOf(mockContext.authManager).resolver.getCurrentOrganization as jest.Mock).mockResolvedValue(mockOrg);
-                (entityServicesOf(mockContext.authManager).resolver.getCurrentProject as jest.Mock).mockResolvedValue(mockProject);
-
-                await handleAuthenticate(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenCalledWith('auth-status', {
-                    isChecking: true,
-                    message: 'Signing in',
-                    subMessage: 'Opening browser',
-                    isAuthenticated: false,
-                });
-            });
-
             it('should use constant message for force=true login', async () => {
                 (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
                 (mockContext.authManager!.getSdkClient().ensureInitialized as jest.Mock).mockResolvedValue(undefined);
@@ -144,88 +120,6 @@ describe('authenticationHandlers - Message Patterns', () => {
                     const payload = call[1] as AuthStatusPayload;
                     expect(payload.message).not.toContain('organization');
                     expect(payload.message).not.toContain('multiple');
-                });
-            });
-        });
-
-        describe('handleAuthenticate final state messages', () => {
-            it('should show "All set!" when single org auto-selected', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
-                (mockContext.authManager!.getSdkClient().ensureInitialized as jest.Mock).mockResolvedValue(undefined);
-                (mockContext.authManager!.getOrganizations as jest.Mock).mockResolvedValue([mockOrg]);
-                (mockContext.authManager!.getCacheManager().setCachedOrganization as jest.Mock).mockReturnValue(undefined);
-
-                await handleAuthenticate(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
-                    authenticated: true,
-                    isAuthenticated: true,
-                    isChecking: false,
-                    organization: mockOrg,
-                    message: 'All set!',
-                    subMessage: `Connected to ${mockOrg.name}`,
-                    requiresOrgSelection: false,
-                    orgLacksAccess: false,
-                });
-            });
-
-            it('should show "Sign-in complete" when multiple orgs need selection', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
-                (mockContext.authManager!.getSdkClient().ensureInitialized as jest.Mock).mockResolvedValue(undefined);
-                (mockContext.authManager!.getOrganizations as jest.Mock).mockResolvedValue(mockOrgs);
-
-                await handleAuthenticate(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
-                    authenticated: true,
-                    isAuthenticated: true,
-                    isChecking: false,
-                    organization: undefined,
-                    message: 'Sign-in complete',
-                    subMessage: 'Choose your organization to continue',
-                    requiresOrgSelection: true,
-                    orgLacksAccess: false,
-                });
-            });
-
-            it('should show "No organizations found" when zero orgs', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(true);
-                (mockContext.authManager!.getSdkClient().ensureInitialized as jest.Mock).mockResolvedValue(undefined);
-                (mockContext.authManager!.getOrganizations as jest.Mock).mockResolvedValue([]);
-
-                await handleAuthenticate(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
-                    authenticated: true,
-                    isAuthenticated: true,
-                    isChecking: false,
-                    organization: undefined,
-                    message: 'No organizations found',
-                    subMessage: 'Your Adobe account doesn\'t have access to any organizations with App Builder',
-                    requiresOrgSelection: true,
-                    orgLacksAccess: true,
-                });
-            });
-        });
-
-        describe('error state messages', () => {
-            it('should show timeout message when login times out', async () => {
-                (mockContext.authManager!.isAuthenticated as jest.Mock).mockResolvedValue(false);
-                (mockContext.authManager!.login as jest.Mock).mockResolvedValue(false);
-
-                await handleAuthenticate(mockContext);
-
-                expect(mockContext.sendMessage).toHaveBeenLastCalledWith('auth-status', {
-                    authenticated: false,
-                    isAuthenticated: false,
-                    isChecking: false,
-                    error: 'timeout',
-                    code: 'TIMEOUT',
-                    message: 'Sign-in timed out',
-                    subMessage: 'The browser window may have been closed. Please try again.',
                 });
             });
         });
