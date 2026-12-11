@@ -27,3 +27,4 @@ Done when the file is gone, the test and `.vscodeignore` no longer name it, and 
 
 - 2026-12-11  docs(map): Demo Builder's process map, checked by the pipeline (`59bf6522e`)
 - 2026-12-11  docs(loop): loop f's report, its commits logged, AI-100 and PL-122 built (`9b7a3dbdb`)
+- 2026-12-11  chore: delete the tracked package.json.backup (`e3604fbd9`)
