@@ -73,3 +73,4 @@ Retry label offered without it.
 - 2026-12-11  2026-12-11 loop e: slice 1 shipped (046b47a8d) on the shared progress window: Retry only while a retry can help (retryable read off the run's own words), Fix with AI once it cannot or after two failed retries, Debug Logs beside either. Fix with AI opens a new chat on the failure, registered on all four screens that host the window. Two opus reviews, all findings fixed. Also narrowed agent-detail-off-screen to value imports (what esbuild ships), with a planted-breach control. Left: the other screens the item lists (data installer windows send no retryable yet and fall back to Retry), and the owner's look on screen.
 - 2026-12-11  docs(backlog): PL-106 logs its first slice, the shared progress window (`40b8ed873`)
 - 2026-12-11  Owner 2026-12-11: keep the narrowed agent-detail-off-screen check (value imports only, as esbuild ships).
+- 2026-12-11  docs(backlog): record the owner's four answers of 2026-12-11 (`daa9f467b`)

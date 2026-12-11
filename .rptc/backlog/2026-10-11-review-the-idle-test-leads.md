@@ -65,3 +65,4 @@ assertion that kills something, or left with a one-line reason.
 - 2026-12-11  2026-12-10 loop d: the prerequisite shared-* suites still read idle (59 of 74 tests catch nothing in shared.ts, re-measured today), but that is a measuring artifact, not dead tests: shared.ts is now 69 lines that re-export four files split out of it (nodeVersionRequirements, prerequisiteStatusMessages, perNodeVersionStatus, prerequisiteCheckError), and the suites test those. None of the four has a mutation baseline row, and three have no suite named for them, so the sweep cannot score them. Same gap as AI-98; left for when mutation work resumes. No tests removed.
 - 2026-12-10  docs(handoff): the evening loop's report, and its backlog notes (`0952ac7d6`)
 - 2026-12-11  Owner 2026-12-11: the mutation pause still covers this item; resume after beta.155 ships.
+- 2026-12-11  docs(backlog): record the owner's four answers of 2026-12-11 (`daa9f467b`)

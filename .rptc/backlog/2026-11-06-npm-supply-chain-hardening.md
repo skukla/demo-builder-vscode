@@ -104,3 +104,5 @@ when the registry is unreachable, and it needs a ledger for advisories judged no
 - 2026-12-02  2026-12-02: cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m, critical, Windows only, a production dependency through execa and the MCP SDK) and terser 5.51.4 (GHSA-6jpm-p5cq-9q44, build only), lockfile only. tar went to 8.0.2 the same day (PL-127). npm audit then found 0 vulnerabilities. Nothing was run on Windows.
 - 2026-12-10  Steps 1 and 3 measured (dc92071c5): npm 11.19 has min-release-age; a scripts-blocked install on macOS builds, passes 7,884 tests and loads both native modules. Proposed .npmrc (ignore-scripts=true, min-release-age=3) waits on the owner's go; side effects listed in the item.
 - 2026-12-11  Owner 2026-12-11: yes to step 1, a .npmrc with ignore-scripts=true so local installs match CI.
+- 2026-12-11  docs(backlog): record the owner's four answers of 2026-12-11 (`daa9f467b`)
+- 2026-12-11  chore(deps): block install scripts on local installs, as CI does (`2238d0c5f`)

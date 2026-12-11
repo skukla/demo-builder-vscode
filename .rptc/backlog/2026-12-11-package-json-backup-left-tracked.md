@@ -21,3 +21,7 @@ Not deleted in the same change because one suite reads it:
 it from that list and from `.vscodeignore` too, and checking nothing else expects it.
 
 Done when the file is gone, the test and `.vscodeignore` no longer name it, and the gate passes.
+
+## Shipped so far
+
+- 2026-12-11  docs(map): Demo Builder's process map, checked by the pipeline (`59bf6522e`)

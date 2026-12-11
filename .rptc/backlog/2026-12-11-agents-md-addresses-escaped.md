@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: med
-status: backlog
+status: built
 ---
 
 # AGENTS.md writes a backslash into web addresses
@@ -31,3 +31,4 @@ activation sweep rewrites AGENTS.md unless the SC edited it.
 The owner said yes to the fix on 2026-12-11, knowing existing projects regenerate.
 
 ## Shipped so far
+- 2026-12-11  fix(ai): AGENTS.md writes web addresses without Markdown backslashes (`98cd925a9`)
