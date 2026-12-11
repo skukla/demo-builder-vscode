@@ -5,7 +5,7 @@ area: platform
 needs: []
 value: high
 status: backlog
-rechecked: 2026-12-10 pass (look at ab2c287, e8619cd already in v1.0.0-beta.154; @types/uuid; @modelcontextprotocol/sdk; @azure/cosmos; @hono/node-server)
+rechecked: 2026-12-11 pass (look at ab2c287, e8619cd already in v1.0.0-beta.154; @types/uuid; @modelcontextprotocol/sdk; @azure/cosmos; @hono/node-server; @parcel/watcher; @scarf/scarf)
 ---
 
 # Harden what we take from npm, and act on the advisories already in the tree
@@ -103,3 +103,4 @@ when the registry is unreachable, and it needs a ledger for advisories judged no
 - 2026-11-22  Paused 2026-11-22: back to backlog, last work 2026-11-05. Where it stopped is the 2026-11-21 reconcile line above.
 - 2026-12-02  2026-12-02: cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m, critical, Windows only, a production dependency through execa and the MCP SDK) and terser 5.51.4 (GHSA-6jpm-p5cq-9q44, build only), lockfile only. tar went to 8.0.2 the same day (PL-127). npm audit then found 0 vulnerabilities. Nothing was run on Windows.
 - 2026-12-10  Steps 1 and 3 measured (dc92071c5): npm 11.19 has min-release-age; a scripts-blocked install on macOS builds, passes 7,884 tests and loads both native modules. Proposed .npmrc (ignore-scripts=true, min-release-age=3) waits on the owner's go; side effects listed in the item.
+- 2026-12-11  Owner 2026-12-11: yes to step 1, a .npmrc with ignore-scripts=true so local installs match CI.

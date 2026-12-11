@@ -31,3 +31,4 @@ pivot "Mutation work paused; back to bugs and the beta.154 cut"). Do it when tha
 ## Shipped so far
 
 - 2026-12-10  refactor(ai): split create_project's tool file by job (`01eb8aecc`)
+- 2026-12-11  Owner 2026-12-11: the mutation pause still covers this item; resume after beta.155 ships.
