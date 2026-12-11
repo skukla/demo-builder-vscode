@@ -507,6 +507,31 @@ describe('handleStartStorefrontSetup — the two outcomes', () => {
         ]);
     });
 
+    // PL-101: creation saves it as the project's Repair the Site Configuration step.
+    it('hands back a site config it could not write, and nothing when it wrote it', async () => {
+        mockExecutePhases.mockResolvedValue({
+            success: true,
+            repoUrl: 'https://github.com/demo-org/demo-repo',
+            siteConfigNotWritten: { refused: true },
+        });
+        const failed = createContext();
+        await handleStartStorefrontSetup(failed, payload());
+
+        mockExecutePhases.mockResolvedValue({
+            success: true,
+            repoUrl: 'https://github.com/demo-org/demo-repo',
+        });
+        const written = createContext();
+        await handleStartStorefrontSetup(written, payload());
+
+        expect(messagePayload(failed, 'storefront-setup-complete')?.siteConfigNotWritten).toStrictEqual({
+            refused: true,
+        });
+        expect(messagePayload(written, 'storefront-setup-complete')).not.toHaveProperty(
+            'siteConfigNotWritten'
+        );
+    });
+
     // EDS-71 step 4c: creation records them for the Draft Examples tile; an empty list clears it.
     it('hands back the blocks the block list left on a placeholder, an empty list included', async () => {
         mockExecutePhases.mockResolvedValue({

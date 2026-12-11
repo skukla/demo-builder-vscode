@@ -122,7 +122,6 @@ async function registerAgain(
     logger: Logger,
     onProgress?: (message: string) => void | Promise<void>,
 ): Promise<RepairSiteConfigResult> {
-    const { byomOverlayUrl } = resolveStorefrontConfig(project);
     const daLiveAuth = getDaLiveAuthService(context);
     const tokenProvider = createDaLiveServiceTokenProvider(daLiveAuth);
     const userEmail = await daLiveAuth.getUserEmail();
@@ -133,7 +132,22 @@ async function registerAgain(
         tokenProvider,
         logger,
         userEmail: userEmail || undefined,
-        resolveOverlayUrl: (org, site) => resolveByomOverlayConfig(byomOverlayUrl, org, site),
+        resolveOverlayUrl: overlayResolverFor(project),
         onProgress,
     });
+}
+
+/**
+ * The overlay one project's storefront needs, by DA.live org and site: the setting first, the
+ * demo package's own `byomOverlayUrl` as the fallback (see "The detail that fails silently"
+ * above). Shared by the repair and the Finish Setup step's Check (PL-101), so the Check looks
+ * for exactly the overlay a repair would write.
+ *
+ * @param project - the project whose storefront is checked or repaired
+ */
+export function overlayResolverFor(
+    project: Project,
+): (daLiveOrg: string, daLiveSite: string) => string | undefined {
+    const { byomOverlayUrl } = resolveStorefrontConfig(project);
+    return (org, site) => resolveByomOverlayConfig(byomOverlayUrl, org, site);
 }

@@ -966,6 +966,15 @@ export interface StorefrontBrokenLink {
     pages: string[];
 }
 
+/**
+ * A storefront's site configuration that setup could not write (PL-101): creation saves it as the
+ * project's Repair the Site Configuration step. `refused` when the write got a 403, so the step
+ * sends the SC to Site Access first.
+ */
+export interface SiteConfigNotWritten {
+    refused?: boolean;
+}
+
 /** `storefront-setup-complete` — the pipeline finished. */
 export interface StorefrontSetupCompletePayload {
     message: string;
@@ -988,6 +997,8 @@ export interface StorefrontSetupCompletePayload {
     storefrontBuildComplete?: boolean;
     /** The code files the live site did not serve yet; creation saves them as the Republish the Code step (PL-101). */
     codeNotServed?: string[];
+    /** The site configuration setup could not write; creation saves it as a Finish Setup step (PL-101). */
+    siteConfigNotWritten?: SiteConfigNotWritten;
     /** The blocks the DA.live block list left on a placeholder; creation records them (EDS-71 4c). */
     blocksNeedingExamples?: string[];
     /** What setup made from an imported bundle; creation records it on the project (EDS-72). */

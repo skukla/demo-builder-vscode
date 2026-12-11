@@ -5,8 +5,10 @@
  * (`SetupGuide`, `useSetupChecklist`), so these answer exactly as the integration checklist's
  * handlers do (`setupChecklistHandlers.ts`): `{ success: true, data: { items } }`, or a refusal.
  *
- * Checks read only. Republish the Code compares the live site with the repository
- * (`checkCodeStep`, never the publishing `confirmStorefrontCodeServed`); Set the Root Category
+ * Checks read only, dispatched by step id. Repair the Site Configuration reads the site config
+ * back (`checkSiteConfigStep`); Republish the Code compares the live site with the repository
+ * and the project's settings (`checkCodeStep`, never the publishing
+ * `confirmStorefrontCodeServed`); Set the Root Category
  * runs the datapack's own read-only check (`checkRecordedRootStep`), opening the store as every
  * datapack action does (`openProjectStore`: org guard first).
  *
@@ -18,7 +20,7 @@
 import { plain, plainLine, plainName, type PlainText } from '@/core/utils/plainText';
 import { postStatusUpdate } from '@/features/dashboard/handlers/statusHandlers';
 import { finishSetupOf } from '@/features/dashboard/services/finishSetup';
-import { type CodeStepReads, checkCodeStep } from '@/features/dashboard/services/finishSetupChecks';
+import { checkCodeStep, checkSiteConfigStep } from '@/features/dashboard/services/finishSetupChecks';
 import { readPackRootStep } from '@/features/dashboard/services/projectFinishSetup';
 import { failure } from '@/features/data-installer/handlers/packSave';
 import { openProjectStore } from '@/features/data-installer/handlers/storeChangesHandlers';
@@ -27,8 +29,15 @@ import {
     PACK_ROOT_STEP_ID,
     type PackRootStep,
 } from '@/features/data-installer/services/demoBuilderEngine/packRootStep';
-import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
-import { REPUBLISH_CODE_STEP } from '@/features/eds/services/storefront/codeStepRecord';
+import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
+import { ConfigurationService } from '@/features/eds/services/configService/configurationService';
+import { overlayResolverFor } from '@/features/eds/services/configService/repairSiteConfigForProject';
+import { createDaLiveServiceTokenProvider } from '@/features/eds/services/daLive/daLiveTokenProviders';
+import {
+    REPUBLISH_CODE_STEP,
+    SITE_CONFIG_STEP,
+} from '@/features/eds/services/storefront/codeStepRecord';
+import { fetchServedConfigJson } from '@/features/eds/services/storefront/servedStorefrontConfig';
 import type { SetupChecklistItem } from '@/types/appBuilderComponents';
 import type { FinishSetupRecord, Project } from '@/types/base';
 import { ErrorCode } from '@/types/errorCodes';
@@ -65,6 +74,12 @@ function answer(opened: Opened): HandlerResponse {
     return { success: true, data: { items: finishSetupOf(opened.project, opened.packRoot) } };
 }
 
+/**
+ * Steps whose record IS the step: the run that wrote it is the only thing that says it exists, so
+ * an empty record is kept (removing it on Undo Skip would make the step vanish).
+ */
+const RECORD_IS_THE_STEP = new Set<string>([SITE_CONFIG_STEP]);
+
 /** Save the project with one step's record replaced (removed when empty, the map too). */
 async function saveRecord(
     context: HandlerContext,
@@ -73,7 +88,8 @@ async function saveRecord(
     record: FinishSetupRecord,
 ): Promise<Opened> {
     const { [stepId]: _old, ...rest } = opened.project.finishSetup ?? {};
-    const records = Object.keys(record).length > 0 ? { ...rest, [stepId]: record } : rest;
+    const keep = Object.keys(record).length > 0 || RECORD_IS_THE_STEP.has(stepId);
+    const records = keep ? { ...rest, [stepId]: record } : rest;
     const { finishSetup: _was, ...base } = opened.project;
     const project: Project =
         Object.keys(records).length > 0 ? { ...base, finishSetup: records } : base;
@@ -152,17 +168,48 @@ async function checkRoot(context: HandlerContext, opened: Opened): Promise<Opene
     }
 }
 
-/** The code step's check, saved. */
-async function checkCode(
+/** Save the project a check answered, if it answered one. */
+async function saveChecked(
     context: HandlerContext,
     opened: Opened,
-    reads: CodeStepReads,
+    project: Project | undefined,
 ): Promise<Opened> {
-    const project = await checkCodeStep(opened.project, reads);
     if (!project) return opened;
     await context.stateManager.saveProject(project);
     return { ...opened, project };
 }
+
+/** The code step's check (its files and its settings), saved. */
+async function checkCode(context: HandlerContext, opened: Opened): Promise<Opened> {
+    const { logger } = context;
+    const project = await checkCodeStep(
+        opened.project,
+        getGitHubServices(context.context.secrets).fileOperations,
+        { servedConfig: (owner, repo) => fetchServedConfigJson(owner, repo, logger), logger },
+    );
+    return saveChecked(context, opened, project);
+}
+
+/**
+ * The site-config step's check, saved. Reads with the stored DA.live sign-in, which never opens
+ * a sign-in prompt (`DaLiveAuthService.getAccessToken`): without one the read cannot tell, and
+ * the step is left as it was.
+ */
+async function checkSiteConfig(context: HandlerContext, opened: Opened): Promise<Opened> {
+    const tokenProvider = createDaLiveServiceTokenProvider(getDaLiveAuthService(context.context));
+    const project = await checkSiteConfigStep(opened.project, {
+        configurationService: new ConfigurationService(tokenProvider, context.logger),
+        resolveOverlayUrl: overlayResolverFor(opened.project),
+    });
+    return saveChecked(context, opened, project);
+}
+
+/** Each step's check, by step id. */
+const CHECKS: Record<string, (context: HandlerContext, opened: Opened) => Promise<Opened | Refusal>> = {
+    [SITE_CONFIG_STEP]: checkSiteConfig,
+    [REPUBLISH_CODE_STEP]: checkCode,
+    [PACK_ROOT_STEP_ID]: checkRoot,
+};
 
 /** The steps a check request covers: the one asked for, or every checkable one not skipped. */
 function stepsToCheck(opened: Opened, stepId: unknown): SetupChecklistItem[] | HandlerResponse {
@@ -190,14 +237,9 @@ export const handleCheckFinishSetupSteps: MessageHandler<CheckFinishSetupStepsRe
     if (!Array.isArray(steps)) return steps;
     let opened: Opened = first;
     for (const step of steps) {
-        const next: Opened | Refusal =
-            step.id === REPUBLISH_CODE_STEP
-                ? await checkCode(
-                      context,
-                      opened,
-                      getGitHubServices(context.context.secrets).fileOperations,
-                  )
-                : await checkRoot(context, opened);
+        const check = CHECKS[step.id];
+        if (!check) continue;
+        const next = await check(context, opened);
         if ('error' in next) return next.error;
         opened = next;
     }
@@ -210,7 +252,8 @@ export const handleCheckFinishSetupSteps: MessageHandler<CheckFinishSetupStepsRe
 /**
  * Handle 'prepareFinishSetupChecks' — what the guide sends as it opens. The integrations' sign in
  * to Commerce ahead (`handlePrepareSetupChecks`); these have nothing to warm: the code check reads
- * GitHub and the site, and the root check opens the store as every datapack action does. Answers
+ * GitHub and the site, the site-config check reads with the DA.live sign-in already stored, and
+ * the root check opens the store as every datapack action does. Answers
  * the steps, as 'getFinishSetup' does.
  */
 export const handlePrepareFinishSetupChecks: MessageHandler = async (context) =>

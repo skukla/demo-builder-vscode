@@ -386,6 +386,12 @@ async function setupThenCreate(run: EdsRun): Promise<ReturnType<typeof asText>> 
             installedBlockLibraries: complete.installedBlockLibraries,
             // Stamped on THIS project by creation, as the wizard does ("Needs reset").
             storefrontBuildComplete: complete.storefrontBuildComplete,
+            // Saved as the project's Finish Setup steps, as the wizard does (PL-101). This door
+            // dropped `codeNotServed` until 2026-12-11: no agent's project got Republish the Code.
+            codeNotServed: complete.codeNotServed,
+            ...(complete.siteConfigNotWritten
+                ? { siteConfigNotWritten: complete.siteConfigNotWritten }
+                : {}),
             // The Draft Examples tile's count, recorded as the wizard does (EDS-71 step 4c).
             blocksNeedingExamples: complete.blocksNeedingExamples,
             // An imported project's commit, recorded for Reset as the wizard does (EDS-72).

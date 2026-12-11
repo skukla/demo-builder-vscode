@@ -261,6 +261,28 @@ describe('populateEdsMetadata — the steps setup left to finish', () => {
 
         expect(target.finishSetup).toStrictEqual({ 'republish-code': { files: ['scripts/old.js'] } });
     });
+
+    it('saves Repair the Site Configuration, refused, when setup could not write the site config', async () => {
+        const target = project();
+        const config = ran(['scripts/commerce.js']);
+        config.edsConfig = { ...config.edsConfig!, siteConfigNotWritten: { refused: true } };
+
+        await populateEdsMetadata(context(), target, config, true);
+
+        expect(target.finishSetup).toStrictEqual({
+            'site-config': { refused: true },
+            'republish-code': { files: ['scripts/commerce.js'] },
+        });
+    });
+
+    it('CONTROL: an edit that ran no setup keeps the site-config step it had', async () => {
+        const target = project();
+        target.finishSetup = { 'site-config': {} };
+
+        await populateEdsMetadata(context(), target, CONFIG, true);
+
+        expect(target.finishSetup).toStrictEqual({ 'site-config': {} });
+    });
 });
 
 // EDS-71 step 4c: the blocks setup's block list left on a placeholder, for the Draft Examples tile.

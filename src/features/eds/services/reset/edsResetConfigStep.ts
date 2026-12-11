@@ -56,6 +56,18 @@ export interface ConfigStepServices {
     configService?: RegistrarConfigService;
 }
 
+/** What steps 6-7 did, as the reset needs it for its result and its Finish Setup steps. */
+export interface ConfigStepResult {
+    /** The site configuration was written. */
+    configWritten: boolean;
+    /** Masked addresses whose admin grants could not be handed back. */
+    lostGrants?: string[];
+    /** The write was refused (403): the caller holds no admin role on the site's configuration. */
+    refused?: true;
+    /** config.json was not published, so the live site still serves the previous settings. */
+    settingsNotPublished?: true;
+}
+
 /**
  * Steps 6-7: Publish config.json to CDN and register site with Configuration Service.
  *
@@ -86,7 +98,7 @@ export async function publishConfigAndRegisterSite(
     report: (step: number, message: string) => void,
     /** Service seam — see {@link ConfigStepServices}. Production never passes it. */
     services?: ConfigStepServices,
-): Promise<{ configWritten: boolean; lostGrants?: string[] }> {
+): Promise<ConfigStepResult> {
     // Reported on the RESULT, not just the progress line. Steps 8-11 overwrite
     // that line within seconds, so a run that skipped this write used to end with
     // '"<project>" reset successfully' — repo rewritten, PDPs dead, user misled.
@@ -96,6 +108,13 @@ export async function publishConfigAndRegisterSite(
     // was dead).
     let configWritten: boolean;
     let lostGrants: string[] | undefined;
+    // What the reset leaves as Finish Setup steps (PL-101): said on the result, never only logged.
+    let refused = false;
+    let settingsNotPublished = false;
+    const leftovers = () => ({
+        ...(refused ? { refused: true as const } : {}),
+        ...(settingsNotPublished ? { settingsNotPublished: true as const } : {}),
+    });
 
     // Step 6: Publish config.json to CDN.
     // The tokenProvider IS required. A comment here used to claim the GitHub
@@ -116,6 +135,7 @@ export async function publishConfigAndRegisterSite(
     } catch (configError) {
         logger.warn(`[EdsReset] Failed to publish config.json: ${(configError as Error).message}`);
         report(RESET_STEP.publishingCodeAndSettings, 'Settings publish failed');
+        settingsNotPublished = true;
     }
 
     // Step 7: Update Configuration Service with current content source.
@@ -155,6 +175,7 @@ export async function publishConfigAndRegisterSite(
                 : (outcome.error ?? `registration failed (${outcome.statusCode ?? 'unknown'})`),
         };
         configWritten = configResult.success;
+        refused = !configResult.success && configResult.statusCode === 403;
         if (configResult.success) {
             logger.info('[EdsReset] Configuration Service updated');
             report(RESET_STEP.publishingCodeAndSettings, 'Site config updated');
@@ -194,7 +215,7 @@ export async function publishConfigAndRegisterSite(
                     'The reset will continue — afterwards, sign in and run ' +
                     '"Demo Builder: Repair Site Configuration" to finish it.',
             );
-            return { configWritten: false, lostGrants: configError.lostGrants };
+            return { configWritten: false, lostGrants: configError.lostGrants, ...leftovers() };
         }
         if (byomOverlayUrl) {
             // Same constant as the branch above. "Reset again" lived here and is
@@ -210,5 +231,5 @@ export async function publishConfigAndRegisterSite(
         configWritten = false;
     }
 
-    return { configWritten, lostGrants };
+    return { configWritten, lostGrants, ...leftovers() };
 }

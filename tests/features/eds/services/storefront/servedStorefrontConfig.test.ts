@@ -9,6 +9,7 @@
 import {
     describeScope,
     parseStorefrontConfigJson,
+    fetchServedConfigJson,
     fetchServedStorefrontConfig,
     scopesMatch,
     type StoreScope,
@@ -247,5 +248,24 @@ describe('parseStorefrontConfigJson', () => {
         ['true', true],
     ])('is undefined when public.default is %s', (_label, value) => {
         expect(parseStorefrontConfigJson({ public: { default: value } })).toBeUndefined();
+    });
+});
+
+// PL-101: the settings Check compares the whole served file, not only the scope and endpoint.
+describe('fetchServedConfigJson', () => {
+    it('answers the whole parsed config.json, flags and all', async () => {
+        const body = { public: { default: { 'commerce-b2b-enabled': true, extra: { a: 1 } } } };
+        respond(body);
+
+        await expect(fetchServedConfigJson('acme', 'shop', mockLogger)).resolves.toStrictEqual(body);
+        expect((global.fetch as jest.Mock).mock.calls[0][0]).toBe(
+            'https://main--shop--acme.aem.live/config.json'
+        );
+    });
+
+    it('answers undefined when the file cannot be read', async () => {
+        respond({}, false, 404);
+
+        await expect(fetchServedConfigJson('acme', 'shop', mockLogger)).resolves.toBeUndefined();
     });
 });

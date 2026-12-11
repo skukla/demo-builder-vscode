@@ -520,3 +520,66 @@ describe('registerConfigurationService - overlay registration failure is surface
         expect(mockSurfaceOverlayFailure).toHaveBeenCalled();
     });
 });
+
+/**
+ * PL-101: a site config setup could not write rides out on the result, for creation to save as the
+ * project's Repair the Site Configuration step. Every branch where the write did not land sets it;
+ * a written config (with or without an overlay) does not.
+ */
+describe('registerConfigurationService - the site config it could not write', () => {
+    let context: HandlerContext;
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        context = createSetupContext();
+    });
+
+    const run = (config = createEdsConfig()) =>
+        executeStorefrontSetupPhases(context, config, new AbortController().signal, undefined, SERVICES);
+
+    it('says nothing when the site config was written, with no overlay configured', async () => {
+        mockRegisterSite.mockResolvedValue({ success: true });
+
+        const result = await run();
+
+        expect(mockRegisterSite).toHaveBeenCalled();
+        expect(result).not.toHaveProperty('siteConfigNotWritten');
+    });
+
+    it('says nothing when the site config was written with its overlay', async () => {
+        mockRegisterSite.mockResolvedValue({ success: true });
+
+        const result = await run({ ...createEdsConfig(), byomOverlayUrl: 'https://byom.example.com' });
+
+        expect(result).not.toHaveProperty('siteConfigNotWritten');
+    });
+
+    it('records a refusal when the write got a 403', async () => {
+        mockRegisterSite.mockResolvedValue({ success: false, statusCode: 403, error: 'Forbidden' });
+
+        const result = await run({
+            ...createEdsConfig(),
+            repoMode: 'existing' as const,
+            existingRepo: 'test-owner/test-repo',
+        });
+
+        expect(result.siteConfigNotWritten).toStrictEqual({ refused: true });
+    });
+
+    it('records the overlay the owner named: configured, and not registered', async () => {
+        mockRegisterSite.mockResolvedValue({ success: false, statusCode: 409, error: 'Conflict' });
+        mockUpdateSiteConfig.mockResolvedValue({ success: false, statusCode: 500, error: 'API rejected' });
+
+        const result = await run({ ...createEdsConfig(), byomOverlayUrl: 'https://byom.example.com' });
+
+        expect(result.siteConfigNotWritten).toStrictEqual({});
+    });
+
+    it('records it when the write threw (not a DA.live sign-in)', async () => {
+        mockRegisterSite.mockRejectedValue(new Error('Network timeout'));
+
+        const result = await run();
+
+        expect(result.siteConfigNotWritten).toStrictEqual({});
+    });
+});

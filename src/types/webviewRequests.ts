@@ -644,6 +644,8 @@ export interface ProjectCreationConfig {
         storefrontBuildComplete?: boolean;
         /** The code files the live site did not serve after setup: saved as the Republish the Code step (PL-101). */
         codeNotServed?: string[];
+        /** The site configuration setup could not write: saved as the Repair the Site Configuration step (PL-101). */
+        siteConfigNotWritten?: import('./webviewPayloads').SiteConfigNotWritten;
         /** The blocks setup's DA.live block list left on a placeholder: recorded on the project (EDS-71 4c). */
         blocksNeedingExamples?: string[];
         /** What setup made from an imported bundle: creation records it on the project (EDS-72). */

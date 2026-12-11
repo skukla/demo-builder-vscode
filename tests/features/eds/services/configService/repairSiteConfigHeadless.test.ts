@@ -12,7 +12,10 @@
  * - The admin pin runs only after a successful write, and merges.
  */
 
-import { repairSiteConfig } from '@/features/eds/services/configService/repairSiteConfigHeadless';
+import {
+    repairSiteConfig,
+    siteConfigReadsBack,
+} from '@/features/eds/services/configService/repairSiteConfigHeadless';
 import type { RepairSiteConfigParams } from '@/features/eds/services/configService/repairSiteConfigHeadless';
 import type { ConfigurationService } from '@/features/eds/services/configService/configurationService';
 import { DaLiveAuthError } from '@/features/eds/services/types';
@@ -318,5 +321,29 @@ describe('repairSiteConfig', () => {
             'someone@adobe.com',
             expect.anything()
         );
+    });
+});
+
+/**
+ * The one rule for "the site configuration is in place", shared by the repair's read-back and
+ * the Finish Setup step's Check (PL-101), so the two cannot disagree.
+ */
+describe('siteConfigReadsBack', () => {
+    const OVERLAY = 'https://overlay.example/render';
+
+    it('holds when the config reads back with the overlay the storefront needs', () => {
+        expect(siteConfigReadsBack({ readable: true, overlayUrl: OVERLAY }, OVERLAY)).toBe(true);
+    });
+
+    it('holds for a readable config when no overlay is expected (BYOM off)', () => {
+        expect(siteConfigReadsBack({ readable: true }, undefined)).toBe(true);
+    });
+
+    it('fails when an overlay is expected and the config has none', () => {
+        expect(siteConfigReadsBack({ readable: true }, OVERLAY)).toBe(false);
+    });
+
+    it('fails when the config could not be read', () => {
+        expect(siteConfigReadsBack({ readable: false, overlayUrl: OVERLAY }, OVERLAY)).toBe(false);
     });
 });

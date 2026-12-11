@@ -105,6 +105,79 @@ describe('finishSetupOf', () => {
         expect(finishSetupOf(project, undefined)).toStrictEqual([]);
     });
 
+    it('titles the step Republish the Storefront when the settings are part of it', () => {
+        const project = createMockProject({
+            finishSetup: { 'republish-code': { files: ['scripts/a.js'], settings: true } },
+        });
+
+        const [step] = finishSetupOf(project, undefined);
+
+        expect(step).toMatchObject({
+            id: 'republish-code',
+            title: 'Republish the Storefront',
+            where: 'Project Dashboard > Republish',
+            checkable: true,
+            applicable: true,
+        });
+        expect(step.why).toContain('config.json');
+        expect(step.why).toContain('scripts/a.js');
+    });
+
+    it('lists the settings-only step, titled Republish the Storefront, with no file named', () => {
+        const project = createMockProject({
+            finishSetup: { 'republish-code': { settings: true } },
+        });
+
+        const [step] = finishSetupOf(project, undefined);
+
+        expect(step).toMatchObject({ id: 'republish-code', title: 'Republish the Storefront' });
+        expect(step.why).toContain('config.json');
+        expect(step.why).not.toContain('code file');
+    });
+
+    it('lists Repair the Site Configuration, open, pointing at the repair command', () => {
+        const project = createMockProject({ finishSetup: { 'site-config': {} } });
+
+        const [step] = finishSetupOf(project, undefined);
+
+        expect(step).toMatchObject({
+            id: 'site-config',
+            title: 'Repair the Site Configuration',
+            where: 'Command Palette > Demo Builder: Repair Site Configuration',
+            path: ['Command Palette', 'Demo Builder: Repair Site Configuration'],
+            state: 'open',
+            checkState: 'unchecked',
+            checkable: true,
+            applicable: true,
+        });
+        expect(step.why).toContain('product pages do not load');
+    });
+
+    it('sends the SC to Site Access first when the write was refused', () => {
+        const project = createMockProject({ finishSetup: { 'site-config': { refused: true } } });
+
+        const [step] = finishSetupOf(project, undefined);
+
+        expect(step.why).toContain('no admin role');
+        expect(step.path).toStrictEqual(['Project Dashboard', 'Site Access']);
+        expect(step.then).toContain('Demo Builder: Repair Site Configuration');
+    });
+
+    it('orders the steps site configuration, code, then root category', () => {
+        const project = createMockProject({
+            finishSetup: {
+                'republish-code': { files: ['scripts/a.js'] },
+                'site-config': {},
+            },
+        });
+
+        expect(finishSetupOf(project, ROOT).map((step) => step.id)).toStrictEqual([
+            'site-config',
+            'republish-code',
+            'pack-root-category',
+        ]);
+    });
+
     it('names the root step on the guide\'s step rail by its action, Set the Root Category', () => {
         const [step] = finishSetupOf(createMockProject(), ROOT);
 

@@ -390,5 +390,23 @@ describe('republishStorefrontContent', () => {
             expect(res.success).toBe(true);
             expect(project.finishSetup?.['republish-code']).not.toHaveProperty('lastCheck', 'passed');
         });
+
+        it("checks the settings too when the step names them, reading the live site's config.json", async () => {
+            const { project, githubFiles, persist } = withCodeStep();
+            project.finishSetup = { 'republish-code': { settings: true } };
+            // The live site serves settings the project does not render.
+            global.fetch = jest.fn(async () => ({
+                ok: true,
+                json: async () => ({ public: { default: { 'commerce-endpoint': 'https://old.example' } } }),
+            })) as unknown as typeof fetch;
+
+            await republishStorefrontContent(params({ project, githubFiles, persist }));
+
+            const urls = (global.fetch as jest.Mock).mock.calls.map(([url]) => String(url));
+            expect(urls.some((url) => url.endsWith('/config.json'))).toBe(true);
+            const step = project.finishSetup?.['republish-code'];
+            expect(step).toMatchObject({ lastCheck: 'failed' });
+            expect(step?.note).toContain('previous settings');
+        });
     });
 });

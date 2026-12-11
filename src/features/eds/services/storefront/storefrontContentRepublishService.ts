@@ -33,6 +33,7 @@ import { knownHelixPlain } from '../errorFormatters';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
 import type { GitHubTokenService } from '../github/githubTokenService';
 import { HelixService } from '../helix/helixService';
+import { fetchServedConfigJson } from './servedStorefrontConfig';
 import { republishStorefrontConfig } from './storefrontRepublishService';
 import { hasCatalogPagesPending } from './storeScopeChange';
 import { replaceStoreScopePages, type StoreScopeReport } from './storeScopePages';
@@ -235,15 +236,15 @@ async function replaceStorePages(
 
 /**
  * After a republish that succeeded: check the project's Finish Setup step "Republish the Code",
- * so it turns done when the site now serves its files (PL-101). Here, not at each door, so the
- * button and the agent's `republish` both leave the step as the site is (PL-104 fix 10). Nothing
- * when the project has no such step; never throws, because the republish has succeeded whatever
- * this finds.
+ * so it turns done when the site serves its files and any settings it names (PL-101). Here, not
+ * at each door, so the button and the agent's `republish` both leave the step as the site is
+ * (PL-104 fix 10). Never throws: the republish has succeeded whatever this finds.
  */
 async function recheckCodeStep(params: RepublishContentParams): Promise<void> {
     const { project, githubFiles, persist, logger } = params;
     try {
-        const checked = await checkCodeStep(project, githubFiles);
+        const servedConfig = (owner: string, repo: string) => fetchServedConfigJson(owner, repo, logger);
+        const checked = await checkCodeStep(project, githubFiles, { servedConfig, logger });
         if (!checked) return;
         project.finishSetup = checked.finishSetup;
         await persist(project);

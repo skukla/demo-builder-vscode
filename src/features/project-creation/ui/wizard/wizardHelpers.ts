@@ -516,6 +516,13 @@ function buildProjectEdsConfig(wizardState: ProjectConfigSource) {
         ...pickStorefrontDerived(eds),
         repoUrl: eds.repoUrl,
         preflightComplete: eds.preflightComplete,
+        ...whatSetupFound(eds),
+    };
+}
+
+/** What the storefront step's setup reported, for creation to record: each only when there is one. */
+function whatSetupFound(eds: NonNullable<ProjectConfigSource['edsConfig']>) {
+    return {
         ...(eds.brokenLinks?.length ? { brokenLinks: eds.brokenLinks } : {}),
         ...(eds.installedBlockLibraries?.length
             ? { installedBlockLibraries: eds.installedBlockLibraries }
@@ -524,6 +531,7 @@ function buildProjectEdsConfig(wizardState: ProjectConfigSource) {
             ? { storefrontBuildComplete: eds.storefrontBuildComplete }
             : {}),
         ...(eds.codeNotServed?.length ? { codeNotServed: eds.codeNotServed } : {}),
+        ...(eds.siteConfigNotWritten ? { siteConfigNotWritten: eds.siteConfigNotWritten } : {}),
         // An empty list is kept: on an edit it clears the last record (EDS-71 step 4c).
         ...(eds.blocksNeedingExamples ? { blocksNeedingExamples: eds.blocksNeedingExamples } : {}),
         // An imported project's commit: creation records it for Reset (EDS-72).

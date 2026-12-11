@@ -128,6 +128,8 @@ export function useStorefrontSetup(
                     storefrontBuildComplete: data.storefrontBuildComplete,
                     // Saved by creation as the project's Republish the Code step (PL-101).
                     codeNotServed: data.codeNotServed,
+                    // Saved by creation as the Repair the Site Configuration step (PL-101).
+                    siteConfigNotWritten: data.siteConfigNotWritten,
                     // Recorded by creation for the Draft Examples tile (EDS-71 step 4c).
                     blocksNeedingExamples: data.blocksNeedingExamples,
                     // Recorded on an imported project by creation, for Reset (EDS-72).

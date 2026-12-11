@@ -91,7 +91,10 @@ function recordWhatSetupFound(
     if (typeof edsConfig.storefrontBuildComplete === 'boolean') {
         recordStorefrontBuilt(project, edsConfig.storefrontBuildComplete);
         // Setup built it: what it left to finish replaces the record (PL-101).
-        replaceFinishSetup(project, edsConfig.codeNotServed);
+        replaceFinishSetup(project, {
+            codeNotServed: edsConfig.codeNotServed,
+            siteConfigNotWritten: edsConfig.siteConfigNotWritten,
+        });
     }
 }
 

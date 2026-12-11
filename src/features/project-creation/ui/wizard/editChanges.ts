@@ -132,6 +132,7 @@ const EDS_FIELDS: Record<keyof EDSConfig, Kind> = {
     installedBlockLibraries: 'screen',
     storefrontBuildComplete: 'screen',
     codeNotServed: 'screen',
+    siteConfigNotWritten: 'screen',
     blocksNeedingExamples: 'screen',
     bundleImport: 'screen',
 };

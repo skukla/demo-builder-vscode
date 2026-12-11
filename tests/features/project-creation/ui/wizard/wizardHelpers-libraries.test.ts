@@ -364,6 +364,15 @@ describe('buildProjectConfig', () => {
             expect(withEds({ codeNotServed: [] })).not.toHaveProperty('codeNotServed');
         });
 
+        // PL-101: saved by creation as the project's Repair the Site Configuration step.
+        it('should hand over a site config setup could not write, and no key when it wrote it', () => {
+            expect(withEds({ siteConfigNotWritten: { refused: true } })?.siteConfigNotWritten).toStrictEqual({
+                refused: true,
+            });
+            expect(withEds({ siteConfigNotWritten: {} })?.siteConfigNotWritten).toStrictEqual({});
+            expect(withEds({})).not.toHaveProperty('siteConfigNotWritten');
+        });
+
         // EDS-71 step 4c: an empty list is handed over too, so an edit clears the last record.
         it('should hand over the blocks left on a placeholder, an empty list included', () => {
             expect(withEds({ blocksNeedingExamples: ['tabs'] })?.blocksNeedingExamples).toStrictEqual(['tabs']);

@@ -126,8 +126,10 @@ export interface Project {
      */
     datapackInstallFailure?: DatapackInstallFailure;
     /**
-     * The steps a run left for the SC to finish (PL-101), by step id: Republish the Code
-     * (`republish-code`, with the files the live site did not serve yet) and where the SC is on
+     * The steps a run left for the SC to finish (PL-101), by step id: Repair the Site
+     * Configuration (`site-config`, the site configuration was not written), Republish the Code
+     * (`republish-code`, the files the live site did not serve yet, and whether the settings
+     * were not republished) and where the SC is on
      * each step the Finish Setup guide lists (Skip, Mark as Done, what its last check found). A
      * finished step is kept, shown done, until the next creation or reset REPLACES the record.
      * Absent when no run left anything. Never exported in a project file.
@@ -304,10 +306,20 @@ export interface SetupStepRecord {
     checkedAt?: string;
 }
 
-/** One Finish Setup step's saved state (PL-101): a setup step's record, and the files a code step is about. */
+/** One Finish Setup step's saved state (PL-101): a setup step's record, and what its step is about. */
 export interface FinishSetupRecord extends SetupStepRecord {
     /** Republish the Code: the repository paths the live site did not serve as committed. */
     files?: string[];
+    /**
+     * Republish the Code: the storefront's settings (config.json) were not republished, so the
+     * live site still serves the previous ones. The step is then titled Republish the Storefront.
+     */
+    settings?: true;
+    /**
+     * Repair the Site Configuration: the write was refused (403), so the SC's Adobe account
+     * holds no admin role on the site's configuration and needs one in Site Access first.
+     */
+    refused?: true;
 }
 
 /** What a setup check concluded. */

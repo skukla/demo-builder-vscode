@@ -265,6 +265,21 @@ describe('StorefrontSetupStep — completion keeps what creation must record', (
         });
     });
 
+    // PL-101: creation saves it as the project's Repair the Site Configuration step.
+    it('holds a site config setup could not write', () => {
+        const { updateState } = renderStep();
+
+        pushComplete({
+            message: 'Done',
+            githubRepo: 'https://github.com/o/r',
+            siteConfigNotWritten: { refused: true },
+        });
+
+        expect(updateState).toHaveBeenCalledWith({
+            edsConfig: expect.objectContaining({ siteConfigNotWritten: { refused: true } }),
+        });
+    });
+
     // EDS-71 step 4c: creation records them for the Draft Examples tile.
     it('holds the blocks the DA.live block list left on a placeholder', () => {
         const { updateState } = renderStep();

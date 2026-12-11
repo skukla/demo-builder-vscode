@@ -129,6 +129,9 @@ export async function registerConfigurationService(
                 logger,
             );
         } else {
+            // Any reason, overlay or not: creation saves it as Repair the Site Configuration
+            // (PL-101). A 403 is a refusal the SC must first fix in Site Access.
+            repoInfo.siteConfigNotWritten = registration.statusCode === 403 ? { refused: true } : {};
             await context.sendMessage('storefront-setup-progress', {
                 phase: 'site-config',
                 message:
@@ -176,6 +179,8 @@ export async function registerConfigurationService(
         logger.error(
             `[Storefront Setup] Configuration Service failed: ${(error as Error).message}`,
         );
+        // The write did not land: creation saves it as Repair the Site Configuration (PL-101).
+        repoInfo.siteConfigNotWritten = {};
         await context.sendMessage('storefront-setup-progress', {
             phase: 'site-config',
             message:

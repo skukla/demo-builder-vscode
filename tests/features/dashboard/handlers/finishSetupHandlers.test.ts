@@ -13,8 +13,10 @@ jest.mock('@/features/data-installer/handlers/storeChangesHandlers', () => ({
     openProjectStore: (...args: unknown[]) => mockOpenStore(...args),
 }));
 const mockGithub = { getLatestCommitSha: jest.fn(), getFileContent: jest.fn() };
+const mockDaLiveToken = jest.fn();
 jest.mock('@/features/eds/handlers/edsServiceCache', () => ({
     getGitHubServices: () => ({ fileOperations: mockGithub }),
+    getDaLiveAuthService: () => ({ getAccessToken: () => mockDaLiveToken() }),
 }));
 
 import * as fs from 'fs';
@@ -120,7 +122,10 @@ function setup(
         path: projectDir,
         selectedStack: 'eds-paas',
         componentInstances: {
-            'eds-storefront': { ...eds, metadata: { githubRepo: 'acme/demo-storefront' } },
+            'eds-storefront': {
+                ...eds,
+                metadata: { githubRepo: 'acme/demo-storefront', daLiveOrg: 'acme' },
+            },
         },
         ...(finishSetup ? { finishSetup } : {}),
         ...(withPack ? { datapack: PACK } : {}),
@@ -193,6 +198,20 @@ describe('setFinishSetupStep', () => {
         await handleSetFinishSetupStep(context, { stepId: 'republish-code', state: 'open' });
 
         expect(saved()?.finishSetup).toStrictEqual(CODE);
+    });
+
+    // The site-config record IS the step: one left with nothing in it must stay, or Undo Skip
+    // would make the step vanish.
+    it('Undo Skip on Repair the Site Configuration keeps the step, open', async () => {
+        const { context, saved } = setup({ 'site-config': { state: 'dismissed' } });
+
+        const result = await handleSetFinishSetupStep(context, {
+            stepId: 'site-config',
+            state: 'open',
+        });
+
+        expect(saved()?.finishSetup).toStrictEqual({ 'site-config': {} });
+        expect(itemsOf(result)[0]).toMatchObject({ id: 'site-config', state: 'open' });
     });
 
     it("Mark as Done on the datapack's step saves it done on the project", async () => {
@@ -313,6 +332,55 @@ describe('checkFinishSetupSteps', () => {
         await expect(
             handleCheckFinishSetupSteps(context, { stepId: 'pack-root-category' })
         ).resolves.toStrictEqual(refusal);
+    });
+
+    it('checks Repair the Site Configuration by reading the site config with the DA.live sign-in', async () => {
+        mockDaLiveToken.mockResolvedValue('da-token');
+        const overlay = 'https://overlay.example/render?org=acme&site=demo-storefront';
+        const read = jest.fn(async () => ({
+            ok: true,
+            json: async () => ({ content: { overlay: { url: overlay } } }),
+        }));
+        global.fetch = read as unknown as typeof fetch;
+        const { context, saved } = setup({ 'site-config': {} });
+
+        const result = await handleCheckFinishSetupSteps(context, { stepId: 'site-config' });
+
+        expect(itemsOf(result)[0]).toMatchObject({ id: 'site-config', state: 'done' });
+        expect(saved()?.finishSetup?.['site-config']).toMatchObject({ lastCheck: 'passed' });
+        expect(read).toHaveBeenCalledWith(
+            'https://admin.hlx.page/config/acme/sites/demo-storefront.json',
+            expect.objectContaining({
+                method: 'GET',
+                headers: { Authorization: 'Bearer da-token' },
+            })
+        );
+    });
+
+    it('cannot tell about the site configuration with no DA.live sign-in, and asks for none', async () => {
+        mockDaLiveToken.mockResolvedValue(null);
+        const read = jest.fn();
+        global.fetch = read as unknown as typeof fetch;
+        const { context, saved } = setup({ 'site-config': {} });
+
+        const result = await handleCheckFinishSetupSteps(context, { stepId: 'site-config' });
+
+        expect(itemsOf(result)[0]).toMatchObject({ state: 'open', checkState: 'unknown' });
+        expect(saved()?.finishSetup?.['site-config']).toMatchObject({ lastCheck: 'unknown' });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it('checks every step not skipped, the site configuration and the code alike', async () => {
+        mockDaLiveToken.mockResolvedValue(null);
+        serve({ 'scripts/commerce.js': 'new' });
+        const { context } = setup({ 'site-config': {}, ...CODE });
+
+        const result = await handleCheckFinishSetupSteps(context, {});
+
+        expect(itemsOf(result).map((item) => [item.id, item.checkState])).toStrictEqual([
+            ['site-config', 'unknown'],
+            ['republish-code', 'passed'],
+        ]);
     });
 
     it('refuses a step it cannot check', async () => {

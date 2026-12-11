@@ -571,3 +571,46 @@ describe('create_project — the block libraries storefront setup installed', ()
         expect(capturedWizardState().edsConfig?.blocksNeedingExamples).toStrictEqual(['tabs']);
     });
 });
+
+// PL-101: an agent's project gets the Finish Setup steps the wizard's does. Before 2026-12-11 the
+// agent's door dropped `codeNotServed`, so an agent-created project never got Republish the Code.
+describe('create_project — the steps setup left to finish', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        defaultStorefrontSetup();
+    });
+
+    it('threads the code the live site did not serve and the unwritten site config into creation', async () => {
+        storefrontSetup.mockImplementationOnce(async (ctx: { sendMessage: (t: string, d?: unknown) => Promise<void> }) => {
+            await ctx.sendMessage('storefront-setup-complete', {
+                message: 'Done',
+                githubRepo: 'https://github.com/o/r',
+                codeNotServed: ['scripts/commerce.js'],
+                siteConfigNotWritten: { refused: true },
+            } satisfies StorefrontSetupCompletePayload);
+            return { success: true };
+        });
+
+        await toolServer().call(EDS);
+
+        expect(capturedWizardState().edsConfig).toMatchObject({
+            codeNotServed: ['scripts/commerce.js'],
+            siteConfigNotWritten: { refused: true },
+        });
+    });
+
+    it('CONTROL: threads neither when setup left nothing', async () => {
+        storefrontSetup.mockImplementationOnce(async (ctx: { sendMessage: (t: string, d?: unknown) => Promise<void> }) => {
+            await ctx.sendMessage('storefront-setup-complete', {
+                message: 'Done',
+                githubRepo: 'https://github.com/o/r',
+            } satisfies StorefrontSetupCompletePayload);
+            return { success: true };
+        });
+
+        await toolServer().call(EDS);
+
+        expect(capturedWizardState().edsConfig).not.toHaveProperty('siteConfigNotWritten');
+        expect(capturedWizardState().edsConfig?.codeNotServed).toBeUndefined();
+    });
+});

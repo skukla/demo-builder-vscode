@@ -93,22 +93,39 @@ export async function fetchServedStorefrontConfig(
     repo: string,
     logger: Logger,
 ): Promise<ServedStorefrontConfig | undefined> {
-    const url = `${aemLiveBaseUrl(owner, repo)}/config.json`;
+    const json = await fetchServedConfigJson(owner, repo, logger);
+    if (json === undefined) return undefined;
+    const parsed = parseStorefrontConfigJson(json);
+    if (!parsed) {
+        logger.debug('[Served Config] config.json has no public.default block');
+        return undefined;
+    }
+    const { commerceEndpoint, scope } = parsed;
+    return { commerceEndpoint, scope };
+}
 
+/**
+ * Fetch the storefront's served `config.json`, parsed and whole: what the Finish Setup step's
+ * settings Check compares with the settings the project renders now (PL-101).
+ *
+ * @param owner - GitHub owner
+ * @param repo - GitHub repository name
+ * @param logger - for the skip reason
+ * @returns The parsed file, or undefined when it cannot be read
+ */
+export async function fetchServedConfigJson(
+    owner: string,
+    repo: string,
+    logger: Logger,
+): Promise<unknown> {
+    const url = `${aemLiveBaseUrl(owner, repo)}/config.json`;
     try {
         const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUTS.QUICK) });
         if (!response.ok) {
             logger.debug(`[Served Config] ${url} returned HTTP ${response.status}`);
             return undefined;
         }
-
-        const parsed = parseStorefrontConfigJson(await response.json());
-        if (!parsed) {
-            logger.debug('[Served Config] config.json has no public.default block');
-            return undefined;
-        }
-        const { commerceEndpoint, scope } = parsed;
-        return { commerceEndpoint, scope };
+        return (await response.json()) as unknown;
     } catch (error) {
         logger.debug(`[Served Config] Could not read ${url}: ${(error as Error).message}`);
         return undefined;

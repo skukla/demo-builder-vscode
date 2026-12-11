@@ -19,7 +19,7 @@ import type { PlainText } from '@/core/utils/plainText';
 import type { TemplateSyncService } from '@/features/updates/services/templateSyncService';
 import type { InstalledBlockLibrary } from '@/types/blockLibraries';
 import type { BundleImportResult } from '@/types/projectFile';
-import type { StorefrontBrokenLink } from '@/types/webviewPayloads';
+import type { SiteConfigNotWritten, StorefrontBrokenLink } from '@/types/webviewPayloads';
 
 /**
  * Result of storefront setup phase execution
@@ -44,6 +44,8 @@ export interface StorefrontSetupResult {
     storefrontBuildComplete?: boolean;
     /** See {@link RepoInfo.codeNotServed} — spread in from the threaded repoInfo. */
     codeNotServed?: string[];
+    /** See {@link RepoInfo.siteConfigNotWritten} — spread in from the threaded repoInfo. */
+    siteConfigNotWritten?: SiteConfigNotWritten;
     /** See {@link RepoInfo.blocksNeedingExamples} — spread in from the threaded repoInfo. */
     blocksNeedingExamples?: string[];
     /** See {@link RepoInfo.bundleImport} — spread in from the threaded repoInfo. */
@@ -132,6 +134,12 @@ export interface RepoInfo {
      * step (PL-101). Absent when the site serves them all.
      */
     codeNotServed?: string[];
+    /**
+     * The site configuration phase 3 could not write (`registerConfigurationService`), for
+     * creation to save as the project's Repair the Site Configuration step (PL-101). Absent when
+     * the write landed, with or without an overlay.
+     */
+    siteConfigNotWritten?: SiteConfigNotWritten;
     /**
      * The blocks whose DA.live example the block list left on a placeholder
      * (`EdsPipelineResult.blocksNeedingExamples`), for creation to record on the project

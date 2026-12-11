@@ -248,7 +248,12 @@ describe('publishConfigAndRegisterSite — the failure nuances', () => {
         mockPreviewCode.mockRejectedValue(new Error('helix 500'));
         const report = jest.fn();
 
-        await expect(run({}, report)).resolves.toEqual({ configWritten: true });
+        // The settings the live site serves are the old ones: said on the result, so the reset
+        // can leave the Finish Setup step that republishes them (PL-101).
+        await expect(run({}, report)).resolves.toEqual({
+            configWritten: true,
+            settingsNotPublished: true,
+        });
         expect(mockRegisterSiteConfig).toHaveBeenCalled();
         // The SC is told the publish failed and that the reset carries on.
         expect(report).toHaveBeenCalledWith(CODE_AND_SETTINGS, 'Settings publish failed');
@@ -274,7 +279,21 @@ describe('publishConfigAndRegisterSite — the failure nuances', () => {
     it('a FAILED registration reports configWritten FALSE — the "reset successfully" lie', async () => {
         mockRegisterSiteConfig.mockResolvedValue({ registered: false, statusCode: 403 });
 
-        await expect(run()).resolves.toEqual({ configWritten: false });
+        // A 403 is a refusal: the Finish Setup step sends the SC to Site Access first (PL-101).
+        await expect(run()).resolves.toEqual({ configWritten: false, refused: true });
+    });
+
+    it('a failed registration that was not a 403 is not called a refusal', async () => {
+        mockRegisterSiteConfig.mockResolvedValue({ registered: false, statusCode: 500 });
+
+        await expect(run()).resolves.not.toHaveProperty('refused');
+    });
+
+    it('a published config.json and a written site config leave nothing to finish', async () => {
+        const result = await run();
+
+        expect(result).not.toHaveProperty('refused');
+        expect(result).not.toHaveProperty('settingsNotPublished');
     });
 
     it('a failed registration WITH an overlay surfaces the shared BYOM advice', async () => {

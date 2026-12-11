@@ -137,6 +137,8 @@ function recordedByCreation(result: StorefrontSetupResult): Partial<StorefrontSe
         storefrontBuildComplete: result.storefrontBuildComplete,
         // Saved as the project's Republish the Code step (PL-101).
         ...(result.codeNotServed?.length ? { codeNotServed: result.codeNotServed } : {}),
+        // Saved as the project's Repair the Site Configuration step (PL-101).
+        ...(result.siteConfigNotWritten ? { siteConfigNotWritten: result.siteConfigNotWritten } : {}),
         // The Draft Examples tile's count (EDS-71 step 4c); an empty list clears an edit's record.
         ...(result.blocksNeedingExamples
             ? { blocksNeedingExamples: result.blocksNeedingExamples }

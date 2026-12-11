@@ -496,6 +496,8 @@ describe('when the run does not finish', () => {
             storefrontBuildComplete: true,
             // Phase 3 wrote the new site, so a stop would remove it (F275).
             siteWritten: true,
+            // No Config Service is stood up here, so the site config write never lands (PL-101).
+            siteConfigNotWritten: {},
         });
     });
 
@@ -683,6 +685,8 @@ describe('when the run does finish', () => {
             repoUrl: 'https://github.com/test-owner/test-repo',
             storefrontBuildComplete: true,
             siteWritten: true,
+            // No Config Service is stood up here, so the site config write never lands (PL-101).
+            siteConfigNotWritten: {},
         });
     });
 });

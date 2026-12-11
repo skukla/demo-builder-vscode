@@ -597,6 +597,8 @@ export interface EDSConfig {
     storefrontBuildComplete?: boolean;
     /** The code files the live site did not serve after preflight; creation saves them as a Finish Setup step (PL-101). */
     codeNotServed?: string[];
+    /** The site configuration preflight could not write; creation saves it as a Finish Setup step (PL-101). */
+    siteConfigNotWritten?: import('./webviewPayloads').SiteConfigNotWritten;
     /** The blocks preflight's DA.live block list left on a placeholder; creation records them (EDS-71 4c). */
     blocksNeedingExamples?: string[];
     /** What preflight made from an imported bundle; creation records it on the project (EDS-72). */

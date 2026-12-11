@@ -82,6 +82,24 @@ export interface RepairSiteConfigParams {
 }
 
 /**
+ * Whether a site configuration read back is in place: readable, and carrying an overlay when the
+ * storefront expects one. The one rule for the repair's `verified` and the Finish Setup step's
+ * Check (PL-101), so the two cannot disagree.
+ *
+ * With BYOM off there is no overlay to find, so a readable config IS the confirmation. Demanding
+ * an overlay would report every non-BYOM storefront as unverified.
+ *
+ * @param readBack - what `ConfigurationService.readSiteOverlayUrl` answered
+ * @param expectedOverlay - the overlay the storefront needs, absent when BYOM is off
+ */
+export function siteConfigReadsBack(
+    readBack: Awaited<ReturnType<ConfigurationService['readSiteOverlayUrl']>>,
+    expectedOverlay: string | undefined,
+): boolean {
+    return readBack.readable && (expectedOverlay ? Boolean(readBack.overlayUrl) : true);
+}
+
+/**
  * Repair one storefront's site configuration.
  *
  * Retries a 403 on the propagation backoff unconditionally — unlike the wizard,
@@ -175,10 +193,7 @@ export async function repairSiteConfig(
     await onProgress?.('Confirming the overlay is registered');
     const readBack = await configurationService.readSiteOverlayUrl(repoOwner, repoName);
 
-    // With BYOM off there is no overlay to find, so a readable config IS the
-    // confirmation. Demanding an overlay would report every non-BYOM storefront
-    // as unverified.
-    const verified = readBack.readable && (overlayUrl ? Boolean(readBack.overlayUrl) : true);
+    const verified = siteConfigReadsBack(readBack, overlayUrl);
     if (!verified) {
         logger.warn(
             `[ConfigService] ${repoOwner}/${repoName}: write succeeded but the overlay did not ` +

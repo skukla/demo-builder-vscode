@@ -711,12 +711,36 @@ describe('executeEdsReset - the project\'s Finish Setup steps', () => {
         });
     });
 
+    it.each([
+        ['was not written', { configWritten: false }, {}],
+        ['was refused (403)', { configWritten: false, refused: true }, { refused: true }],
+    ])('saves Repair the Site Configuration when the site configuration %s', async (_why, result, record) => {
+        mockPublishConfig.mockResolvedValue(result);
+
+        const { project } = await runReset();
+
+        expect(project.finishSetup).toStrictEqual({ 'site-config': record });
+    });
+
+    it('saves the settings part of the Republish step when config.json was not published', async () => {
+        mockPublishConfig.mockResolvedValue({ configWritten: true, settingsNotPublished: true });
+        mockCodeServed.mockResolvedValue({ files: ['scripts/commerce.js'], sentence: '1 code file did not reach the live site.' });
+
+        const { project } = await runReset();
+
+        const record = { files: ['scripts/commerce.js'], settings: true };
+        expect(project.finishSetup).toStrictEqual({ 'republish-code': record });
+    });
+
     it('replaces an earlier record when the site serves everything (no stale step)', async () => {
         const { project } = await runReset({
             project: createMockProject({
                 selectedPackage: 'citisignal',
                 selectedStack: 'eds-paas',
-                finishSetup: { 'republish-code': { files: ['scripts/old.js'], state: 'done' } },
+                finishSetup: {
+                    'republish-code': { files: ['scripts/old.js'], settings: true, state: 'done' },
+                    'site-config': { refused: true },
+                },
             }),
         });
 

@@ -73,8 +73,9 @@ const FIELDS: { [K in keyof Required<Project>]: Decision<Project[K]> } = {
     datapackInstallFailure: { roundTrips: DATAPACK_INSTALL_FAILURE },
     finishSetup: {
         roundTrips: {
-            'republish-code': { files: ['scripts/commerce.js'], state: 'done', lastCheck: 'passed', checkedAt: '2026-11-17T10:00:00.000Z' },
+            'republish-code': { files: ['scripts/commerce.js'], settings: true, state: 'done', lastCheck: 'passed', checkedAt: '2026-11-17T10:00:00.000Z' },
             'pack-root-category': { state: 'dismissed' },
+            'site-config': { refused: true, state: 'dismissed' },
         },
     },
     commerceAdminExperience: { roundTrips: 'classic' },
