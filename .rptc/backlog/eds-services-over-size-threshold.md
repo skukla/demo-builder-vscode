@@ -6,6 +6,7 @@ needs: []
 value: high
 status: backlog
 layer: G
+rechecked: 2026-12-11 pass (look at 822b86b, 38d4208, eccc065, 655f757, 97c5b05, 3644ec3, 36c7170, b6cb33e, a0dc565, 38c820a, 6c454ab, 359f94e, e05b164, c9e1011, 8b86e4b, 41eaa32, 116cb1b, 390db8b, 65c6f8b, aecdca0, 1752d17, dadb2cb,...)
 ---
 # Files over the god-file threshold
 
@@ -21,7 +22,7 @@ layer: G
 
 *The item in one paragraph. Moved off the index 2026-08-26, which carried a second copy that drifted from this file.*
 
-**Re-measured 2026-08-24: the candidate set rolled over.** Everything the item spent August on is cut — `executor.ts` (→ 493-line orchestrator + seven phase modules), `helixService.ts` (1845→823 over two cuts: key store, bulk-job protocol, auth seam, errors, API keys, site content), `mcp-server.ts` (1794→398 registration facade over `src/mcp/`), `adobeEntityFetcher.ts` (1769→273 facade over five services) — every cut behavior-preserving with existing suites untouched. The item's top banner carries the CURRENT table: `configure.ts` (916L, **32 non-type imports**) is the strongest candidate; `authenticationService.ts` (~42 methods) and `githubFileOperations.ts` (17) need a delegation-vs-logic read before a verdict; `projects-dashboard/dashboardHandlers.ts` is ~2× the handler threshold; and the never-examined `.tsx` tier has five components over 600 lines (`repoSelectionInline.helpers.tsx` 856 the standout). Earlier history: **re-measured 2026-08-19 and the item was pointed at the wrong files.** It was opened on `configurationService.ts` (532) and `edsResetService.ts` (343) — the two SMALLEST candidates in the repo. Ranked by the coupling signals `decompose-god-file` actually uses, the real ones are `executor.ts` (1403 code lines, **23** non-type imports, **33** functions), `adobeEntityFetcher.ts` (1232, **21** methods) and `helixService.ts` (1313, **16** methods), none of which had ever been filed. `configurationService.ts` fails the coupling test outright (2 imports, 7 methods) and should be left alone. One cut taken so far: `helixKeyStore.ts` (168 lines) lifted Admin API key persistence out of `helixService.ts` with **88 tests across 7 suites passing untouched**; the next cut there needs an auth-header provider designed rather than code moved, because `pollJobCompletion` binds to `this`. **IT IS A GATE AS OF 2026-09-10.** `tests/sop/god-file-ratchet.test.ts` pins two shrink-only numbers — `godFileCandidates` 68 and `godFileCoupled` 31 — and `.claude/hooks/rules/49-god-file.rule` states the measurement when you edit an oversized file. Until then this was the only quality rule here whose cadence was a person typing `/sop-scan`. Re-measure before picking anything up — the lesson of this item is that it tracked files somebody touched, not files measurement condemns. Filed 2026-08-15, corrected 2026-08-19.
+**Re-measured 2026-08-24: the candidate set rolled over.** Everything the item spent August on is cut — `executor.ts` (→ 493-line orchestrator + seven phase modules), `helixService.ts` (1845→823 over two cuts: key store, bulk-job protocol, auth seam, errors, API keys, site content), `mcp-server.ts` (1794→398 registration facade over `src/mcp/`), adobeEntityFetcher.ts (1769→273 facade over five services; removed 2026-09-21) — every cut behavior-preserving with existing suites untouched. The item's top banner carries the CURRENT table: `configure.ts` (916L, **32 non-type imports**) is the strongest candidate; `authenticationService.ts` (~42 methods) and `githubFileOperations.ts` (17) need a delegation-vs-logic read before a verdict; `projects-dashboard/dashboardHandlers.ts` is ~2× the handler threshold; and the never-examined `.tsx` tier has five components over 600 lines (repoSelectionInline.helpers.tsx 856 the standout). Earlier history: **re-measured 2026-08-19 and the item was pointed at the wrong files.** It was opened on `configurationService.ts` (532) and `edsResetService.ts` (343) — the two SMALLEST candidates in the repo. Ranked by the coupling signals `decompose-god-file` actually uses, the real ones are `executor.ts` (1403 code lines, **23** non-type imports, **33** functions), adobeEntityFetcher.ts (1232, **21** methods) and `helixService.ts` (1313, **16** methods), none of which had ever been filed. `configurationService.ts` fails the coupling test outright (2 imports, 7 methods) and should be left alone. One cut taken so far: `helixKeyStore.ts` (168 lines) lifted Admin API key persistence out of `helixService.ts` with **88 tests across 7 suites passing untouched**; the next cut there needs an auth-header provider designed rather than code moved, because `pollJobCompletion` binds to `this`. **IT IS A GATE AS OF 2026-09-10.** `tests/sop/god-file-ratchet.test.ts` pins two shrink-only numbers — `godFileCandidates` 68 and `godFileCoupled` 31 — and `.claude/hooks/rules/49-god-file.rule` states the measurement when you edit an oversized file. Until then this was the only quality rule here whose cadence was a person typing `/sop-scan`. Re-measure before picking anything up — the lesson of this item is that it tracked files somebody touched, not files measurement condemns. Filed 2026-08-15, corrected 2026-08-19.
 
 > **ADJUDICATED 2026-08-24 (same day, after reading each candidate): the
 > rolled-over set is LEFT ALONE, deliberately.** The user asked whether
@@ -78,8 +79,8 @@ layer: G
 > (806).
 >
 > **New: the `.tsx` tier (threshold 350) has never been examined by this
-> item.** Standouts: `eds/ui/steps/repoSelectionInline.helpers.tsx` **856**,
-> `ImportDatapackModal.tsx` 660, `dashboard/ui/components/ActionGrid.tsx`
+> item.** Standouts: eds/ui/steps/repoSelectionInline.helpers.tsx **856**,
+> ImportDatapackModal.tsx 660, `dashboard/ui/components/ActionGrid.tsx`
 > 660, `StorefrontSetupStep.tsx` 631, `RepoSelectionInline.tsx` 631. Measure
 > their coupling (props count, mixed responsibilities, hook-extraction
 > candidates) before cutting — component thresholds trip on doc-comment
@@ -90,7 +91,7 @@ layer: G
 > untouched except one file-path pin; full suite 1137/1137 green; madge: no
 > cycles):
 >
-> - **`adobeEntityFetcher.ts` 1769 → 273-line facade** + five collaborators:
+> - **adobeEntityFetcher.ts 1769 → 273-line facade** + five collaborators:
 >   `adobeCliFallback` (236), `adobeEntityReads` (540), `adobeWorkspaceCredentials`
 >   (458), `adobeOrgServices` (255), `adobeConsoleProjectOps` (454). Constructor
 >   and all 23 public signatures unchanged; the token-org fallback routes through
@@ -132,7 +133,7 @@ layer: G
 > cycle count unchanged. Remaining candidates by the same measurement (fresh
 > 2026-08-23): `helixService.ts` 1845 (next cut needs the auth-header provider
 > DESIGNED — `pollJobCompletion` binds to `this`), `mcp-server.ts` 1794 (48
-> functions), `adobeEntityFetcher.ts` 1769 (35 methods — the facade split
+> functions), adobeEntityFetcher.ts 1769 (35 methods — the facade split
 > pattern already exists beside it). Re-measure again before the next cut.
 
 > **The title used to say "Two EDS services". It was wrong** — see the
@@ -251,7 +252,7 @@ uses, not line count:
 |---|---|---|---|---|
 | `project-creation/handlers/executor.ts` | 1403 | **23** | **33** | no |
 | `eds/services/helix/helixService.ts` | 1313 | 8 | **16** | no |
-| `authentication/services/adobeEntityFetcher.ts` | 1232 | 9 | **21** | no |
+| authentication/services/adobeEntityFetcher.ts (removed 2026-09-21) | 1232 | 9 | **21** | no |
 | `mcp-server.ts` | 1291 | 11 | — | no |
 | `eds/services/daLive/daLiveContentCopy.ts` | 811 | 13 | — | no |
 | `eds/services/configService/configurationService.ts` | 532 | 2 | 7 | yes |
@@ -282,7 +283,7 @@ Cleared the bar: **all 179 EDS suites (2,308 tests) passed with ZERO edits to
 existing tests**; 12 new unit tests pin the protocol at the module seam.
 Madge: no cycles. `helixService.ts` is now 1642 lines (was 1845). Remaining
 candidates unchanged (page-operations split = collaborating objects, still a
-design decision; `mcp-server.ts` 1794; `adobeEntityFetcher.ts` 1769).
+design decision; `mcp-server.ts` 1794; adobeEntityFetcher.ts 1769).
 
 ## `helixService.ts` — one cut taken, the rest is not free
 
@@ -316,7 +317,7 @@ section above, which is the same argument and was right the first time.
 
 > Read this whole file, then RE-MEASURE — the table is dated and files move.
 > The candidates ranked by coupling, not size, are `executor.ts` (23 non-type
-> imports, 33 functions), `adobeEntityFetcher.ts` (21 methods) and the rest of
+> imports, 33 functions), adobeEntityFetcher.ts (21 methods) and the rest of
 > `helixService.ts`. `configurationService.ts` is over on size only; leave it.
 > For `helixService.ts` the next cut is the bulk-job protocol, and it needs an
 > auth-header provider passed in rather than `this` — design that interface
@@ -412,14 +413,14 @@ these to move the number, and stops when only they are left.
 8. `data-installer/services/dataInstallerWriteClient.ts` (579/400): import/validate/delete
    vs export (its suites are already split that way). A doc comment near line 166 sits
    on the wrong function; fix in the same sitting.
-9. DONE 2026-10-09 (504 -> 332, see the log). `data-installer/ui/components/ImportDatapackModal.tsx` (504/350): view-state helpers
+9. DONE 2026-10-09 (504 -> 332, see the log). data-installer/ui/components/ImportDatapackModal.tsx (504/350, removed 2026-11-12): view-state helpers
    vs the modal component. The view choice, the watched job, the busy line and the footer row
-   moved to `importModalView.ts`. The split blinded `modal-steady-height` to this very
+   moved to importModalView.ts. The split blinded `modal-steady-height` to this very
    modal (it counted view branches in the modal's own file only); the scan now also reads the
    modal's own body file, with a planted control.
 10. DONE 2026-10-09 (565 -> 324, see the log). `eds/services/storefront/storefrontRepublishService.ts` (567/400): config republish vs
     full content republish. The content republish moved to `storefrontContentRepublishService.ts`.
-11. DONE 2026-10-09 (helpers 440 -> 145, RepoSelectionInline 490 -> 327, see the log). `eds/ui/steps/repoSelectionInline.helpers.tsx` (440/350) then
+11. DONE 2026-10-09 (helpers 440 -> 145, RepoSelectionInline 490 -> 327, see the log). eds/ui/steps/repoSelectionInline.helpers.tsx (440/350, since renamed .ts) then
     `eds/ui/steps/RepoSelectionInline.tsx` (490/350): pure verdict functions vs form and
     notice components; repo-creation hook, repo-readiness hook, selection component.
 12. DONE 2026-10-09 (555 -> 282, see the log). `authentication/services/adobeConsoleProjectOps.ts` (555/400): Console project
@@ -555,7 +556,7 @@ these to move the number, and stops when only they are left.
   **Decide (with AB-8):** if creation is not coming back, delete them (no soft deprecation).
 
 - 2026-10-09  From the WebviewClient verdict. The extension still registers a
-  `'re-detect-context'` handler (`handleReDetectContext` in `organizationHandlers.ts`, wired in
+  `'re-detect-context'` handler (`handleReDetectContext` in organizationHandlers.ts, wired in
   `ProjectCreationHandlerRegistry.ts`), but no webview sends that message and none listens for
   its reply; the only sender was the client helper deleted today, which itself had no caller.
   The handler is unreachable. **Done the same day:** checked that no agent tool dispatches it
@@ -679,7 +680,9 @@ date and what happened; a failure becomes its own `fix` item.
       (`runAndWatch` now lives in `importJobWatch.ts`); (2) a reset of the same pack, confirmed,
       clears the record; (3) the modal's prefill (instance, project name, scope) and its
       website/store-view picker fill (`importTargetHandlers.ts`); (4) one export list and one
-      export (`dataInstallerExportClient.ts`); (5) the catalog browse, a datapack's detail and a
+      export (no longer applies: the export client, dataInstallerExportClient.ts, was removed
+      on 2026-11-06 in c3d501358, when Demo Builder began installing every datapack itself);
+      (5) the catalog browse, a datapack's detail and a
       job's status poll — every read now goes through `dataInstallerTransport.ts`, and a dead
       token must still produce the "sign in" refusal rather than a raw error.
 - [ ] **A repository's whole life through the new unit** (the `githubRepoOperations.ts`
@@ -915,9 +918,12 @@ date and what happened; a failure becomes its own `fix` item.
       aem.live; (3) the same from the QuickPick path (a command or a surface with no
       progress modal), with Escape cancelling and deleting nothing; (4) through the agent,
       `delete_project` on a throwaway project. The question is now
-      `deletionConfirmation.ts` and the online removal `edsExternalCleanup.ts`; every moved
+      deletionConfirmation.ts and the online removal `edsExternalCleanup.ts`; every moved
       function is a proven move except the plain "Are you sure" modal, which was pasted
       three times and is now one `confirmPlainDelete` with the same words and button.
+      **Overtaken in part (2026-12-11):** d7f82a5ae (2026-11-13) moved every screen's delete
+      to the batch window and removed the one-project dialogs, deletionConfirmation.ts among
+      them, so step (3)'s QuickPick path no longer exists. Steps (1), (2) and (4) still apply.
 - [ ] **Adding a block library, then refreshing it, keeps a hand edit** (the
       `blockCollectionHelpers.ts` split, 2026-10-09). On a throwaway EDS storefront, hand
       edit one existing entry in each of `component-definition.json`,
@@ -925,8 +931,12 @@ date and what happened; a failure becomes its own `fix` item.
       library from the dashboard and run Refresh Block Library: each of the three files
       carries the library's entries once (no duplicates), the hand edits are still there,
       and the new blocks appear in the DA.live library. The merge is now
-      `blockLibraryComponentMerge.ts`; every moved function is a proven move.
-- [ ] **Importing a datapack, every step of the modal** (the `ImportDatapackModal.tsx`
+      blockLibraryComponentMerge.ts; every moved function is a proven move.
+      **No longer applies (2026-12-11):** d65956e3b (2026-11-23, EDS-71) stopped block
+      library install and update merging into the three component files, and removed the merge.
+- [x] **No longer applies (2026-12-11): the modal was removed on 2026-11-12 in bbc326302,
+      when the old install window went.** Kept as a record of what was asked.
+      **Importing a datapack, every step of the modal** (the ImportDatapackModal.tsx
       split, 2026-10-09; only the `dataInstaller` bundle renders it). Open the Data Installer,
       pick a pack and press Import: (1) the form shows the project's target, Dry run, Remove
       data and Start import, disabled until a type is ticked; (2) Dry run reads "Checking",
@@ -936,7 +946,7 @@ date and what happened; a failure becomes its own `fix` item.
       Keep the data / Remove the data, and Keep returns to the form; (5) an error (for example
       the credentials refusal) shows a result with Back and "Set up credentials automatically";
       (6) a finished import shows its result, and Back returns to the form. What each state
-      shows now comes from `importModalView.ts`; every function is a proven move.
+      shows now comes from importModalView.ts; every function is a proven move.
 
 - [ ] **Both republishes after the storefrontRepublishService split** (uncommitted on
       `refactor/eds-8-god-files`): (1) change a store setting on Configure (the store scope)
