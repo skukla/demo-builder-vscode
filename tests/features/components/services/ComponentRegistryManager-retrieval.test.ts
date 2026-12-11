@@ -97,6 +97,7 @@ describe('Component Registry Manager - Component Retrieval', () => {
 
             expect(component).toBeDefined();
             expect(component?.id).toBe('adobe-commerce-paas');
+            expect(component?.name).toBe('Adobe Commerce PaaS');
         });
 
         it('should find dependency by ID', async () => {
@@ -104,6 +105,7 @@ describe('Component Registry Manager - Component Retrieval', () => {
 
             expect(component).toBeDefined();
             expect(component?.id).toBe('test-tool');
+            expect(component?.name).toBe('Test Tool');
         });
 
         it('should return undefined for non-existent component', async () => {
