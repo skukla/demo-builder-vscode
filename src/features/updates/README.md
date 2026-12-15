@@ -134,10 +134,12 @@ template deletes (`planDeletions` in `templateMergeBase.ts`):
 |---|---|
 | Already gone | Left out of the change |
 | As the template had it | Deleted |
-| A Universal Editor file that differs only by entries an older block library install recorded (`installedBlockLibraries[].addedEntries`), each still as the library added it, or only in its formatting | Put back as the template had it, then deleted (`authoringFileDeletion.ts`). The comparison is by JSON content, since an install rewrote the file in its own indentation (also when nothing is recorded any more) |
-| Anything else changed: the SC's edit, an entry nothing recorded, a library that cannot be read | The update stops before anything is applied, names the file and says to delete it on GitHub or put it back. Nothing is pushed (rule 2) |
+| A Universal Editor file that differs only by block library entries, each still exactly as its library ships it, or only in its formatting | Put back as the template had it, then deleted (`authoringFileDeletion.ts`). The entries an older install recorded (`installedBlockLibraries[].addedEntries`) are checked first. Since EDS-135, any entry still beyond the template's is checked against the files of every library the storefront may have used (`authoringFileEvidence.ts`): the project's installed libraries at their recorded commit, then each other library in `block-libraries.json` at its branch. That covers storefronts made before the record existed, like the patch canary, whose project records no libraries. Both checks use the uninstall's comparison (`blockLibraryRemovalEntries.ts`: deep-equal JSON). The rest is compared by JSON content, since an install rewrote the file in its own indentation (also when nothing is recorded any more) |
+| Anything else changed: the SC's edit, an entry no library ships as it stands, a library that cannot be read | The update stops before anything is applied, names the file and says to delete it on GitHub or put it back. Nothing is pushed (rule 2) |
 
-The local copy used by Fix with AI (`pendingClash.ts`) sorts them the same way. After a
+The local copy used by Fix with AI (`pendingClash.ts`) sorts them the same way, from the same
+proof (`entryAuthorship`). Libraries are read from GitHub only when a deleted file still holds
+entries beyond the template's, and at most once per update. After a
 successful update or reset, and when a kept clash is finished, the record forgets the entries of every
 Universal Editor file the storefront no longer has, so a later uninstall has nothing left to
 edit there.

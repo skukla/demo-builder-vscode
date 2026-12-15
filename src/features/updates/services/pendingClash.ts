@@ -35,7 +35,7 @@ import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { injectTokenIntoUrl } from '@/features/eds/services/github/githubHelpers';
 import { markKeptClash } from '@/features/eds/services/storefront/keptClashMark';
 import { prepareForAdobeChange } from '@/features/updates/services/adobeChangePrep';
-import { recordedEntriesReader, type RecordedEntriesReader } from '@/features/updates/services/authoringFileDeletion';
+import { entryAuthorship, type EntryAuthorship } from '@/features/updates/services/authoringFileEvidence';
 import { openLocalCopy, refreshLocalStorefront, type LocalCopy } from '@/features/updates/services/localStorefrontRefresh';
 import { filesSetAside, NOTHING_ASIDE, putBackOwnPieces, type SetAside } from '@/features/updates/services/setAsidePieces';
 import { applyChangeKeepingConflicts } from '@/features/updates/services/templateMergeBase';
@@ -167,13 +167,13 @@ async function putBackAroundClash(copy: LocalCopy, aside: SetAside, conflicts: s
 
 /**
  * Apply the change in the refreshed copy; the reason when it is not the clone's clash.
- * `recordedEntries` lets a deleted Universal Editor file go as it does on GitHub (EDS-71).
+ * `authorship` lets a deleted Universal Editor file go as it does on GitHub (EDS-71, EDS-135).
  */
 async function applyInCopy(
     copy: LocalCopy,
     request: KeepClashRequest,
     token: string,
-    recordedEntries: RecordedEntriesReader,
+    authorship: EntryAuthorship,
 ): Promise<NotKept | undefined> {
     const { source, base, target, preserveFiles } = request.clash;
     const sourceUrl = injectTokenIntoUrl(`https://github.com/${source.owner}/${source.repo}.git`, token);
@@ -184,7 +184,7 @@ async function applyInCopy(
     const patchDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'kept-clash-'));
     try {
         const patchFile = path.join(patchDir, 'change.patch');
-        const outcome = await applyChangeKeepingConflicts(copy.git, { base, target, preserveFiles, patchFile, recordedEntries });
+        const outcome = await applyChangeKeepingConflicts(copy.git, { base, target, preserveFiles, patchFile, authorship });
         if (outcome.kind === 'kept' && sameFiles(outcome.conflicts, request.conflicts)) return undefined;
         // The copy holds only what was just applied (it refreshed clean), so this loses nothing.
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
@@ -260,7 +260,7 @@ export async function keepClash(project: Project, request: KeepClashRequest, ctx
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);
         return notKept(plain('its local copy could not be prepared for the update'));
     }
-    const problem = await applyInCopy(copy, request, token, recordedEntriesReader(project, github.fileOperations, ctx.logger));
+    const problem = await applyInCopy(copy, request, token, entryAuthorship(project, github.fileOperations, ctx.logger));
     if (problem) {
         // The copy refreshed clean, so this drops only what was just prepared and applied.
         await copy.git('git reset --hard --quiet HEAD', TIMEOUTS.QUICK);

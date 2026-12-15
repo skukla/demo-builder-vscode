@@ -18,7 +18,8 @@
 import type { CommandResult } from '@/core/shell/types';
 import { knownPlain, plain, plainLine, plainList, plainName, type PlainText } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
-import { onlyRecordedEntriesDiffer, type RecordedEntriesReader } from '@/features/updates/services/authoringFileDeletion';
+import { onlyLibraryEntriesDiffer } from '@/features/updates/services/authoringFileDeletion';
+import type { EntryAuthorship } from '@/features/updates/services/authoringFileEvidence';
 import { failure } from '@/features/updates/services/templateSyncMessages';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
 import type { TemplateSyncResult } from '@/features/updates/services/templateSyncTypes';
@@ -48,7 +49,8 @@ const NEVER_APPLIED = ['.github'];
 /**
  * How the template's deletions meet the storefront. `skip` are left out of the change: files
  * the storefront no longer has. `toBase` are Universal Editor files that differ from the
- * template's only by Demo Builder's recorded entries (`authoringFileDeletion.ts`, EDS-71):
+ * template's only by block library entries, recorded or shipped by a known library
+ * (`authoringFileDeletion.ts`, EDS-71 and EDS-135):
  * they are put back as the template had them, so its deletion applies. `clashes` are files
  * the storefront changed that the template deletes: git cannot apply that deletion and marks
  * no conflict, and no fix can be applied in the storefront's copy either, so the update
@@ -86,7 +88,7 @@ function pathspecFor(request: Pick<TemplateChangeRequest, 'preserveFiles'>, skip
 async function planDeletions(
     git: GitStep,
     range: { base: string; target: string },
-    request: Pick<TemplateChangeRequest, 'preserveFiles' | 'recordedEntries'>,
+    request: Pick<TemplateChangeRequest, 'preserveFiles' | 'authorship'>,
 ): Promise<DeletionPlan> {
     // The same files the patch leaves out are never asked about. `-z` names each file
     // exactly as stored, never C-quoted.
@@ -111,8 +113,8 @@ async function planDeletions(
         } else if (!has.has(file)) {
             plan.skip.push(file);
         } else if (await storefrontChanged(git, range.base, file)) {
-            const read = request.recordedEntries;
-            const ours = read !== undefined && (await onlyRecordedEntriesDiffer(git, range.base, file, read));
+            const proof = request.authorship;
+            const ours = proof !== undefined && (await onlyLibraryEntriesDiffer(git, range.base, file, proof));
             (ours ? plan.toBase : plan.clashes).push(file);
         }
     }
@@ -175,10 +177,11 @@ interface TemplateChangeRequest {
     /** Where the patch is written — outside the clone's working tree. */
     patchFile: string;
     /**
-     * Demo Builder's recorded entries in the Universal Editor files, read only when the
-     * template deletes one the storefront changed. Absent: such a file stops the update.
+     * What proves entries in the Universal Editor files are a block library's (recorded, or
+     * shipped by a known library), read only when the template deletes one the storefront
+     * changed. Absent: such a file stops the update.
      */
-    recordedEntries?: RecordedEntriesReader;
+    authorship?: EntryAuthorship;
     /**
      * The template version to bring the storefront up to. Absent: the template's
      * latest commit. A thin-layer storefront passes its patches repo's tested

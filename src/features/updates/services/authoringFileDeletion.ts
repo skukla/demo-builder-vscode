@@ -2,17 +2,23 @@
  * When a template update deletes one of the Universal Editor files (EDS-71: Adobe removed
  * `component-definition.json`, `component-models.json` and `component-filters.json` from its
  * Commerce templates). Nothing in Demo Builder reads them any more, so the update takes the
- * deletion; but a storefront's copy can hold what a block library install before EDS-71 added,
- * recorded in `InstalledBlockLibrary.addedEntries`.
+ * deletion; but a storefront's copy can hold what a block library install before EDS-71 added.
  *
- * `onlyRecordedEntriesDiffer` says whether the storefront's copy is the template's (at the
- * update's base) plus those recorded entries and nothing else. The entries come out by the
- * uninstall's own rule (`blockLibraryRemovalEntries.ts`: an entry leaves only while it is still
- * deep-equal to the library's at the commit it was installed from), and an HTML example the
- * install filled into one of the template's entries leaves while it is still the library's.
+ * `onlyLibraryEntriesDiffer` says whether the storefront's copy is the template's (at the
+ * update's base) plus block library entries and nothing else. The proof comes from
+ * `authoringFileEvidence.ts`, in two passes:
+ *   1. the entries recorded in `InstalledBlockLibrary.addedEntries` come out by the uninstall's
+ *      own rule (`blockLibraryRemovalEntries.ts`: an entry leaves only while it is still
+ *      deep-equal to the library's at the commit it was installed from), and an HTML example
+ *      the install filled into one of the template's entries leaves while it is still the
+ *      library's;
+ *   2. (EDS-135) for a storefront made before that record existed, or one holding entries it
+ *      does not name: each entry the storefront has beyond the template's that a known library
+ *      ships comes out by the same rule, against that library's own files.
  * What remains is compared with the template's file as JSON content, because an install wrote
- * the file back in its own indentation. Anything else left (the SC's edit, an entry nothing
- * recorded, a library that cannot be read) means the file is not Demo Builder's to delete.
+ * the file back in its own indentation. Anything else left (the SC's edit, an entry no library
+ * ships as it stands, a library that cannot be read) means the file is not Demo Builder's to
+ * delete.
  *
  * `forgetEntriesOfFilesGone` keeps the record true after an update: it stops tracking entries
  * in a file the storefront no longer has.
@@ -21,7 +27,6 @@
  */
 
 import { isDeepStrictEqual } from 'util';
-import { extractErrorMessage } from '@/core/errors';
 import { plainLine, plainName } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import {
@@ -31,27 +36,18 @@ import {
     removeAddedEntries,
     type AuthoringFileContents,
 } from '@/features/eds/services/blockLibraryRemovalEntries';
-import type { GitHubFileOperations } from '@/features/eds/services/github/githubFileOperations';
+import { AUTHORING_FILES, type EntryAuthorship } from '@/features/updates/services/authoringFileEvidence';
 import type { GitStep } from '@/features/updates/services/templateMergeBase';
 import { TemplateSyncStepError } from '@/features/updates/services/templateSyncStepError';
 import type { Project } from '@/types/base';
 import type { AddedComponentEntries, InstalledBlockLibrary } from '@/types/blockLibraries';
-import type { Logger } from '@/types/logger';
-
-const AUTHORING_FILES: readonly string[] = [DEFINITION_FILE, FILTERS_FILE, MODELS_FILE];
-
-/** What one library recorded adding, with its own files to prove each entry is still its. */
-export interface RecordedAuthoringEntries {
-    ids: AddedComponentEntries;
-    /** The library's three files at the commit it was installed from; absent when unreadable. */
-    library: AuthoringFileContents;
-}
-
-/** Reads every library's record and files; called only when a deleted file needs it. */
-export type RecordedEntriesReader = () => Promise<RecordedAuthoringEntries[]>;
 
 type WithEntries = InstalledBlockLibrary & { addedEntries: AddedComponentEntries };
-type Entry = { id?: unknown; plugins?: unknown };
+type Entry = { id?: unknown; plugins?: unknown; components?: unknown };
+/** The id lists of a record that `removeAddedEntries` reads. */
+type EntryKind = 'definition' | 'sectionFilter' | 'filters' | 'models';
+
+const ENTRY_KINDS: readonly EntryKind[] = ['definition', 'sectionFilter', 'filters', 'models'];
 
 const hasEntries = (library: InstalledBlockLibrary): library is WithEntries => library.addedEntries !== undefined;
 
@@ -74,6 +70,46 @@ function definitionEntries(definition: unknown): Entry[] {
         isRecord(group) && Array.isArray(group.components) ? group.components.filter(isRecord) : [],
     );
 }
+
+/** The string ids of a list of entries (or of a filter's bare component names). */
+function idsOf(entries: unknown[]): string[] {
+    return entries.flatMap((entry) => {
+        const id = isRecord(entry) ? entry.id : entry;
+        return typeof id === 'string' ? [id] : [];
+    });
+}
+
+/**
+ * Every entry `file` holds, named the way a record names them. The `main` and `section`
+ * filters are the template's own containers, so only the section's components are counted.
+ */
+function entryIds(file: string, text: string | null | undefined): AddedComponentEntries {
+    const ids: AddedComponentEntries = { definition: [], sectionFilter: [], filters: [], models: [] };
+    const parsed = parseJson(text);
+    const list = Array.isArray(parsed) ? parsed.filter(isRecord) : [];
+    if (file === DEFINITION_FILE) ids.definition = idsOf(definitionEntries(parsed));
+    if (file === MODELS_FILE) ids.models = idsOf(list);
+    if (file === FILTERS_FILE) {
+        ids.filters = idsOf(list).filter((id) => id !== 'main' && id !== 'section');
+        const section = (list.find((filter) => filter.id === 'section') as Entry | undefined)?.components;
+        ids.sectionFilter = Array.isArray(section) ? idsOf(section) : [];
+    }
+    return ids;
+}
+
+/**
+ * The entries `storefront` has beyond `template`; with `library`, only those it ships under
+ * the same id.
+ */
+function extrasBeyond(file: string, storefront: string, template: string, library?: AuthoringFileContents): AddedComponentEntries {
+    const [have, had] = [entryIds(file, storefront), entryIds(file, template)];
+    const ships = library && entryIds(file, library[file]);
+    const extras = (kind: EntryKind): string[] =>
+        have[kind].filter((id) => !had[kind].includes(id) && (!ships || ships[kind].includes(id)));
+    return { definition: extras('definition'), sectionFilter: extras('sectionFilter'), filters: extras('filters'), models: extras('models') };
+}
+
+const isEmpty = (ids: AddedComponentEntries): boolean => ENTRY_KINDS.every((kind) => ids[kind].length === 0);
 
 /** An entry's `plugins.da` object, when it has one. */
 function daPluginOf(entry: Entry | undefined): Record<string, unknown> | undefined {
@@ -126,62 +162,54 @@ function sameContent(a: string, b: string): boolean {
     return left !== undefined && isDeepStrictEqual(left, parseJson(b));
 }
 
+/** `text` without each library's recorded entries; undefined when one has been changed since. */
+async function withoutRecordedEntries(file: string, text: string, authorship: EntryAuthorship): Promise<string | undefined> {
+    let rest = text;
+    for (const { ids, library } of await authorship.recorded()) {
+        const removal = removeAddedEntries(ids, { [file]: rest }, library);
+        if (removal.left.some((entry) => entry.file === file)) return undefined;
+        rest = removal.files.find((written) => written.path === file)?.content ?? rest;
+        if (file === DEFINITION_FILE) rest = withoutFilledExamples(rest, ids.htmlExamples ?? [], library[file]);
+    }
+    return rest;
+}
+
 /**
- * Whether the storefront's `file` differs from the template's at `base` only by entries Demo
- * Builder recorded adding, each still as the library added it. With nothing recorded, the
- * content comparison still decides: an older install rewrote the file in its own indentation,
- * and a library uninstalled since leaves only that. False for any other file.
+ * `text` without each entry beyond the template's that a known library ships exactly as it
+ * stands. With no entry beyond the template's (an edit to one of its own), nothing is read.
+ */
+async function withoutLibraryEntries(file: string, text: string, template: string, authorship: EntryAuthorship): Promise<string> {
+    if (isEmpty(extrasBeyond(file, text, template))) return text;
+    let rest = text;
+    for (const library of await authorship.libraries()) {
+        const ids = extrasBeyond(file, rest, template, library);
+        if (isEmpty(ids)) continue;
+        rest = removeAddedEntries(ids, { [file]: rest }, library).files.find((written) => written.path === file)?.content ?? rest;
+    }
+    return rest;
+}
+
+/**
+ * Whether the storefront's `file` differs from the template's at `base` only by block library
+ * entries, each still as the library ships it: first those recorded, then (EDS-135) any a
+ * known library ships. With nothing recorded and nothing extra, the content comparison still
+ * decides: an older install rewrote the file in its own indentation, and a library
+ * uninstalled since leaves only that. Known libraries are read only when entries remain
+ * beyond the template's. False for any other file.
  * `file` must already be safe inside double quotes (`safeInQuotes`).
  */
-export async function onlyRecordedEntriesDiffer(
+export async function onlyLibraryEntriesDiffer(
     git: GitStep,
     base: string,
     file: string,
-    read: RecordedEntriesReader,
+    authorship: EntryAuthorship,
 ): Promise<boolean> {
     if (!AUTHORING_FILES.includes(file)) return false;
-    let text = await workingTreeText(git, file);
-    for (const { ids, library } of await read()) {
-        const removal = removeAddedEntries(ids, { [file]: text }, library);
-        if (removal.left.some((entry) => entry.file === file)) return false;
-        text = removal.files.find((written) => written.path === file)?.content ?? text;
-        if (file === DEFINITION_FILE) text = withoutFilledExamples(text, ids.htmlExamples ?? [], library[file]);
-    }
-    return sameContent(text, await readBlob(git, `${base}:${file}`, file));
-}
-
-/** One library's three files at its recorded commit; a file that cannot be read is left out. */
-async function libraryFiles(
-    library: WithEntries,
-    fileOps: Pick<GitHubFileOperations, 'getFileContent'>,
-    logger: Logger,
-): Promise<AuthoringFileContents> {
-    const { owner, repo } = library.source;
-    const contents: AuthoringFileContents = {};
-    for (const file of AUTHORING_FILES) {
-        try {
-            contents[file] = (await fileOps.getFileContent(owner, repo, file, library.commitSha))?.content;
-        } catch (error) {
-            logger.warn(`[TemplateSync] Could not read ${file} of ${owner}/${repo} at ${library.commitSha}: ${extractErrorMessage(error)}`);
-        }
-    }
-    return contents;
-}
-
-/**
- * The reader for a project's recorded entries: reads GitHub once, on the first call, and only
- * for libraries that recorded any.
- */
-export function recordedEntriesReader(
-    project: Project,
-    fileOps: Pick<GitHubFileOperations, 'getFileContent'>,
-    logger: Logger,
-): RecordedEntriesReader {
-    let read: Promise<RecordedAuthoringEntries[]> | undefined;
-    const readAll = () => Promise.all((project.installedBlockLibraries ?? []).filter(hasEntries).map(
-        async (library) => ({ ids: library.addedEntries, library: await libraryFiles(library, fileOps, logger) }),
-    ));
-    return () => (read ??= readAll());
+    const unrecorded = await withoutRecordedEntries(file, await workingTreeText(git, file), authorship);
+    if (unrecorded === undefined) return false;
+    const template = await readBlob(git, `${base}:${file}`, file);
+    if (sameContent(unrecorded, template)) return true;
+    return sameContent(await withoutLibraryEntries(file, unrecorded, template, authorship), template);
 }
 
 /** The record without the entries of files the storefront no longer has; undefined when empty. */

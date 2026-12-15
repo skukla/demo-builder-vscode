@@ -184,17 +184,6 @@ export function isBlockLibraryAvailableForPackage(libraryId: string, packageId: 
 }
 
 /**
- * Whether a library comes with every storefront (`alwaysIncluded`): never offered
- * in the picker, so never counted as chosen either (the Build Your Project summary).
- *
- * @param libraryId - The block library ID
- * @returns True for an always-included library
- */
-export function isAlwaysIncludedBlockLibrary(libraryId: string): boolean {
-    return config.libraries.some((lib) => lib.id === libraryId && lib.alwaysIncluded === true);
-}
-
-/**
  * Resolve a block library ID to its source configuration.
  *
  * @param libraryId - The block library ID (e.g., "isle5")
@@ -203,6 +192,11 @@ export function isAlwaysIncludedBlockLibrary(libraryId: string): boolean {
 export function getBlockLibrarySource(libraryId: string): AddonSource | undefined {
     const lib = config.libraries.find((l) => l.id === libraryId);
     return lib?.source;
+}
+
+/** Every catalog library's source, for a question about any library a storefront may have had. */
+export function getCatalogBlockLibrarySources(): AddonSource[] {
+    return config.libraries.map((lib) => lib.source);
 }
 
 /** Whether a repository is one of the catalog's libraries, so not one an SC added by its address. */

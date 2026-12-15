@@ -156,7 +156,7 @@ describe('when the template deletes a file', () => {
         expect(originHas(DEFINITION)).toBe(false);
     }, REAL_GIT_TIMEOUT_MS);
 
-    it('stops on a copy with one extra entry when nothing is recorded', async () => {
+    it('stops on a copy with one extra entry when nothing is recorded and no library ships it', async () => {
         fx = definitionFixture([{ id: 'cards' }, { id: 'hero' }]);
         const before = originHead(fx);
 
@@ -287,7 +287,10 @@ describe('when the template deletes a file', () => {
             // As the real flow passes them: the SC's config.json is never touched.
             preserveFiles: ['config.json'],
             patchFile: path.join(fx.root, 'local.patch'),
-            recordedEntries: async () => [{ ids: recorded({ definition: ['tabs'] }), library: LIBRARY_FILES }],
+            authorship: {
+                recorded: async () => [{ ids: recorded({ definition: ['tabs'] }), library: LIBRARY_FILES }],
+                libraries: async () => [],
+            },
         });
         return { outcome, copy };
     }
