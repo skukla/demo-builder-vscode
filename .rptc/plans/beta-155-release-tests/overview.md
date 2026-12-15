@@ -21,6 +21,10 @@ follows it green. That merge was done at the beta.154 cut.
 - Back to zero after every run: delete the throwaway project with its repository and DA.live site.
 - A failure is written here with what was seen, then fixed, then the test is walked again.
 
+**The agent's writes need the owner at the VS Code window.** Every agent tool that writes asks in a
+consent dialog there, and an unanswered dialog runs nothing (seen 2026-12-14). So the agent's live runs
+happen while the owner is at that window, not while the owner is away. Reads need no one.
+
 Mark each test's **Result** line: `passed 2026-MM-DD`, or `failed 2026-MM-DD: what happened`. Only the
 owner passes a test. A line **Seen by the agent** says what an agent saw on the live system, for the owner
 to confirm.
@@ -64,7 +68,15 @@ a placeholder, no Commerce page part, no header, footer or modal; templates exac
 Catalog Menu's example starts "**How to use:**". Product Recommendations is Adobe's block here (no Isle5)
 and has no "How to use:" paragraph. Step 7 (which editor opens) is for the owner's eyes.
 
-**Result:**
+**Seen by the agent 2026-12-14:** "Walk 155 A" made in the wizard on the empty test website (the wizard
+has no authoring choice; DA.live Classic was set on Configure's Storefront tab after creation), with the
+Demo Team library (Isle5 is not offered for Starter). blocks.json: 22 blocks, no Commerce page part, no
+header, footer or modal; templates exactly the 2 expected; 0 blocks still on a placeholder. Catalog Menu's
+example starts "How to use:". Author Content opened DA.live's document editor. The palette shows each
+description in lower case: DA.live's own code lower-cases every library-metadata value
+(adobe/da-live `blocks/edit/utils/helpers.js`, `getMetadata`), so not ours to fix.
+
+**Result:** passed 2026-12-14, on Walk 155 A.
 
 #### 1.2 Draft Examples and promote
 
@@ -84,7 +96,12 @@ and has no "How to use:" paragraph. Step 7 (which editor opens) is for the owner
 (/cart); an author never places it alone. Nothing was written. The dashboard's Draft Examples dot (step 1)
 is for the owner's eyes; by the tool it should be grey with no count.
 
-**Result:**
+**Seen by the agent 2026-12-14:** On "Walk 155 A", list_blocks_needing_examples (from DA.live) gave 0.
+commerce-cart refused with the same Cart Page reason; nothing written. The dashboard showed no count
+("Every block has an example"). Wording finding: the refusal raised "Agent: Setting a block's example
+failed." in the corner, calling an intended refusal a failure.
+
+**Result:** passed 2026-12-14, on Walk 155 A.
 
 #### 1.3 Remove a block, then bring it back
 
@@ -105,7 +122,19 @@ window is for the owner's eyes. After refresh_block_library: 21 rows, no video. 
 files as the library install wrote them, pushed with sync_storefront), then refresh_block_library: 22
 rows with video, and its example page holds the library's example.
 
-**Result:**
+**Seen by the agent 2026-12-14:** On "Walk 155 A", video again. The first remove_block_from_library
+deleted the DA.live page and row and the local folder, but pushed nothing: the local copy was one
+commit behind GitHub (a "sync config.json with mesh endpoint" commit pushed at 13:45 by the app, with the
+same file left untracked locally), so the push was refused. The tool hid that, answering
+`unpublish: failed` and "removed from ... skukla/walk-155-a". After the local copy was brought level
+(identical config.json, nothing lost), a second remove pushed "AI: remove block video": repository 404,
+live list 21 rows, example page 404. The owner saw it gone from the palette, and still gone after
+Refresh Blocks. Folder restored from a copy, pushed with sync_storefront, then refresh_block_library:
+22 rows with video, its example the library's own (not a placeholder), 0 needing examples.
+The owner saw it back in the palette. Filed EDS-133 and EDS-134.
+
+**Result:** passed 2026-12-14, on Walk 155 A (the remove needed the local copy brought level
+first: EDS-133).
 
 #### 1.4 Add and remove a library
 
@@ -122,7 +151,17 @@ back. Ticking a library through the agent did add its blocks (apply_updates inst
 see 1.1), but they reached the palette only after Refresh Blocks. Steps 1 and 2 are for the owner, in
 Configure, on a storefront that has a library to untick (Isle5 can't go on a Starter one).
 
-**Result:**
+**Owner run 2026-12-14 on Walk 155 A, step 1:** unticked the Demo Team Block Collection and saved. The
+window ran "Removing libraries from the site" and ended green, "Republished", with "Demo Team Block
+Collection had no blocks left to remove." Nothing was removed: GitHub and the live list still had all
+22 blocks, the Demo Team ones included. Cause: this storefront's creation ran twice (the first stopped
+on a code publish timeout), and the second run recorded the libraries with no blocks and lost Demo Team
+from the record, so removal had nothing it could prove was the library's. Filed as EDS-136. The save
+left the local copy level with GitHub (EDS-133 did not recur here). Walk 1.4 again on a storefront
+whose creation ran once, after EDS-136.
+
+**Result:** failed 2026-12-14: unticking a library removed none of its blocks, and the window said
+"Republished" (EDS-136).
 
 #### 1.5 Reset
 
@@ -136,6 +175,14 @@ block list built with 22 blocks, 4 pages from before the reset taken off the liv
 published list is the same 22 blocks as before the reset (Adobe's, Catalog Menu, the Demo Team ones,
 video included), no Commerce page part, no header, footer or modal, and the same 2 templates. Nothing had
 been promoted in 1.2, so there was no promoted example to lose.
+
+**Seen by the agent 2026-12-14 on Walk 155 A:** reset_project ran (owner allowed it): 3471 files reset,
+blocks re-installed from 2 libraries, 115 content files copied, 71 pages published, block list built
+with 22 blocks, 12 pages from before the reset taken off. The published list afterwards is the same 22
+blocks as after creation (1.1). The two test pages of 15.1 answer 404. Nothing had been promoted, so no
+example to lose. Two faults on the way: the project's library record still names no blocks for either
+library (a reset does not repair EDS-136), and the local copy stood 12 commits behind GitHub
+afterwards (added to EDS-133).
 
 **Result:**
 
@@ -368,7 +415,11 @@ table, so this is a regression check. Throwaway projects only (rule 2 at the top
 4. Delete the project. Expect it gone from SecretStorage too (the agent's `get_project` never shows
    it, at any point).
 
-**Result:**
+**Seen by the agent 2026-12-14:** the export (Share Demo, setup only) held neither the key nor the
+value, while 4 other ACCS lines were there. After the window reload, no project file held the dummy.
+`get_project` did not show it. Step 4's delete waits for 17.2.
+
+**Result:** passed 2026-12-14 (step 4 with the delete in 17.2; the agent never saw the dummy).
 
 ## 9. Releases of owned components (PL-89)
 
@@ -686,7 +737,10 @@ owner's go.
 4. Ask the agent: "Take the no-such-blocks library off this project." Expect VS Code to ask first, then
    the library gone from Configure, and Check for Updates no longer offering it.
 
-**Result:**
+**Result:** passed 2026-12-14, on Delete Test 1208. Found on the way: an open Configure screen kept
+showing the library after the agent removed it, until reopened (AI-101); the agent's tool refused the
+bare name "no-such-blocks" and took "skukla/no-such-blocks" (AI-102); the failed row's red line repeats
+the library's name; the Updates window's Apply count includes ticked rows scrolled out of view.
 
 #### 14.3 A GitHub account your company manages (AI-87)
 
@@ -744,7 +798,16 @@ go. Writes to GitHub and DA.live. Ends with both throwaway projects deleted.
 7. On either, change the link to a page that does not exist under `/modals/`. Expect the click to open
    that address as a normal page.
 
-**Result:**
+**Seen by the agent 2026-12-14, new storefront only (Walk 155 A, made today):** wrote and published
+`/modals/size-guide` and a test page `/modal-link-test` with two links, rather than editing the home
+page. In a test browser: the size guide link opened a pop-up with the page's heading and sentence, the
+URL stayed on the test page, X closed it, and a second click opened it again (step 4). The link to
+`/modals/no-such-page` opened that address as a normal page, the storefront's "Page not found" (step 7).
+Steps 1, 5 and 6 (a storefront from before the patch) can no longer be set up: every new storefront
+now gets the patch. The test page link for the owner: `main--walk-155-a--skukla.aem.live/modal-link-test`.
+
+**Result:** passed 2026-12-14, on Walk 155 A (the new storefront half; the old one can no longer be
+made). The owner saw the size guide in a pop-up and the missing page as the storefront's 404.
 
 ## 16. A block library's update replaces its blocks (EDS-91)
 
@@ -815,6 +878,9 @@ project instead. Step 2 is waiting on a throwaway project (the first try found t
 Consent was off, and the delete went through unasked; consent is now on). Step 3 not yet run. Step 4
 passed by the owner.
 
+**Step 2 passed 2026-12-14:** the agent's delete of Delete Test 1208 was refused in the consent dialog;
+the window said nothing and the project stayed. Step 3 still open (needs a headless project).
+
 ### 14.8 Deleting a project whose integration folder is gone (AB-97, AB-98)
 
 Writes to Adobe, so it starts on the owner's go. A brand new throwaway project with one integration,
@@ -866,7 +932,11 @@ the agent; it is also the project for 14.7 step 2 and 17.2. Checked by the agent
 `/sitemap.json` has 70 rows, no French row, every address on this site (images included), and all 70
 paths answer 200 (control: a made-up path answers 404). The three faults of 2026-12-07 are gone.
 
-**Result:**
+**Seen by the agent 2026-12-14 (step 4):** reset_project on Delete Test 1208, then `/sitemap.json`:
+the same 70 paths as before the reset, none French, no address on the template's site, all 70 answer
+200 (control 404).
+
+**Result:** passed 2026-12-14.
 
 #### 17.2 Deleting the storefront removes its site configuration (EDS-73)
 
@@ -884,7 +954,14 @@ agent gets the field, not the step list. Checked afterwards: GitHub 404, the liv
 `config.json` 404, and the configuration service answers 404 for `skukla/sites/walk-154-a` exactly as for
 a made-up site name, while an existing site of the same owner answers 401 (the control).
 
-**Result:**
+**Seen by the agent 2026-12-14:** the owner deleted Delete Test 1208 from its dashboard with repository
+and DA.live site; the window showed "Deleting the site configuration (8 of 9)" and ended "Deleted".
+Afterwards: GitHub repository gone (control: another repository exists), live home page 404, the
+configuration service 404 for the site as for a made-up name (control: an existing site 401), local
+folder gone. Wording note: the step line said "Usually a few seconds" beside a 3 minute 17 second timer
+that counts the whole delete.
+
+**Result:** passed 2026-12-14.
 
 ## 18. Deleting a project removes its API Mesh and integrations (AB-87)
 
@@ -1125,6 +1202,20 @@ terminal in that copy, run `npm install`, then `git status`. It should list
 `scripts/__dropins__/tools/lib/aem/assets.js` as changed. If nothing changed, say so: tests 22.1 to
 22.3 then cannot run as written.
 
+**Corrected 2026-12-14: use `npm run install:dropins`, not `npm install`.** Adobe's template now has
+an `.npmrc` with `ignore-scripts=true`, so `npm install` copies no dropin files and changes nothing.
+Its README tells people to run `npm run install:dropins` afterwards, and that is the command that
+copies Adobe's originals over the fixes. Wherever 22.x says `npm install`, run that.
+
+**Blocked 2026-12-14 (agent, on Walk 155 A):** the storefront does not have the fix this test
+protects. `npm install` changed nothing (the `.npmrc` above); `npm run install:dropins` re-copied the
+dropins and still changed nothing, because the committed `assets.js` is Adobe's own file. Adobe's
+template moved to new minified names, the patch `aem-assets-sku-sanitization` no longer matches, and
+creation skipped it without a word. The drift gate is green only because the `b2b` ledger is held at
+an older template commit. Filed as EDS-135. Walk 22 again once a storefront made after that fix has
+the patch in `assets.js` (`git show HEAD:scripts/__dropins__/tools/lib/aem/assets.js | grep -c
+sanitizedAlias` gives 1).
+
 ### 22.1 Sync Storefront puts the fix back
 
 1. On the project's dashboard, press Sync Storefront.
@@ -1178,5 +1269,9 @@ Use a private browser window so no cart or cookie is left over.
 **Seen by the agent:** in a browser with the fix loaded by hand on 2026-12-10, a fresh guest saw only the
 guest banner, before and after a reload, and a simulated signed-in shopper saw only Enterprise Platform.
 A real sign-in and sign-out was not tried.
+
+**Not walkable yet (agent, 2026-12-14):** the only Bodea project here, the owner's own, was last
+changed on 5 December, so it does not have the fix. It needs a reset (a cloud write, on the owner's go)
+or a new throwaway Bodea project.
 
 **Result:**
