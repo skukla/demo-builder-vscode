@@ -36,6 +36,7 @@ import {
     daLiveOpsFor,
     publishStorefrontAndDaLive,
     unpublishStorefrontAndDaLive,
+    type StorefrontPublishOutcome,
 } from './blockLibraryPublish';
 import { assertBlockName, deleteBlockCode } from './blockRemoval';
 import { DEFAULT_NEEDS_EXAMPLE_LIMIT, listBlocksNeedingExamples } from './blocksNeedingExamples';
@@ -153,6 +154,11 @@ async function takeOffExamplesRecord(
         hooks?.warn?.(`[BlockTools] Draft Examples record not updated for ${blockId}: ${reason}`);
         return { examplesRecord: 'failed', examplesRecordNote: RECORD_NOT_UPDATED };
     }
+}
+
+/** The push fields of a block tool's answer: `push`, and `pushError` only when it failed (EDS-134). */
+function pushFields(outcome: StorefrontPublishOutcome): { push: string; pushError?: string } {
+    return outcome.pushError ? { push: outcome.push, pushError: outcome.pushError } : { push: outcome.push };
 }
 
 /** What `examplesRecord: 'failed'` means for the SC. */
@@ -299,7 +305,7 @@ export const blockToolHandlers = {
         if (!daLiveToken) {
             return missingDaLiveToken('promote_block_to_library');
         }
-        const githubToken = tokens?.githubToken ?? undefined;
+        const pushTokens = { githubToken: tokens?.githubToken ?? undefined, daLiveToken };
 
         // Defense-in-depth: sanitize AI-supplied HTML before it lands on the
         // published doc page. See sanitizeBlockHtml() for the allowlist rationale.
@@ -316,7 +322,7 @@ export const blockToolHandlers = {
             exampleHtml: safeHtml,
         });
         const sheet = await ops.appendBlockToLibrary(daLiveOrg, daLiveSite, { blockId, title });
-        const publish = await publishStorefrontAndDaLive(ctx, blockId, githubToken, daLiveToken);
+        const pushed = await publishStorefrontAndDaLive(ctx, blockId, pushTokens, hooks?.warn);
         // The block has an example now: the Draft Examples count drops by one.
         const record = docPage === 'written'
             ? await takeOffExamplesRecord(projectsDir, projectName, blockId, hooks)
@@ -325,9 +331,14 @@ export const blockToolHandlers = {
         return JSON.stringify({
             docPage,
             sheet: sheet.status,
-            publish,
+            ...pushFields(pushed),
+            publish: pushed.pages,
             ...record,
-            details: `Block "${title}" (${blockId}) promoted to ${daLiveOrg}/${daLiveSite}`,
+            details: pushed.pushError
+                ? `Block "${title}" (${blockId}) has its example in ${daLiveOrg}/${daLiveSite}, but the `
+                    + `storefront push did not reach GitHub, so the example page was not published: `
+                    + pushed.pushError
+                : `Block "${title}" (${blockId}) promoted to ${daLiveOrg}/${daLiveSite}`,
         });
     },
 
@@ -362,18 +373,13 @@ export const blockToolHandlers = {
         if (!daLiveToken) {
             return missingDaLiveToken('remove_block_from_library');
         }
-        const githubToken = tokens?.githubToken ?? undefined;
+        const pushTokens = { githubToken: tokens?.githubToken ?? undefined, daLiveToken };
 
         const { daLiveOrg, daLiveSite } = ctx;
         const ops = daLiveOpsFor(daLiveToken).blockLibOps;
         const removed = await ops.removeBlockFromLibrary(daLiveOrg, daLiveSite, { blockId });
         const code = await deleteCodeReported(ctx.storefrontPath, blockId);
-        const unpublish = await unpublishStorefrontAndDaLive(
-            ctx,
-            blockId,
-            githubToken,
-            daLiveToken,
-        );
+        const pushed = await unpublishStorefrontAndDaLive(ctx, blockId, pushTokens, hooks?.warn);
         // A removed block has no code left to give an example to: off the Draft Examples count.
         const record = await takeOffExamplesRecord(projectsDir, projectName, blockId, hooks);
 
@@ -381,11 +387,15 @@ export const blockToolHandlers = {
             codeFolder: code.status,
             docPage: removed.docPage,
             sheet: removed.sheet,
-            unpublish,
+            ...pushFields(pushed),
+            unpublish: pushed.pages,
             ...(code.note ? { note: code.note } : {}),
             ...record,
-            details: `Block "${blockId}" removed from the storefront and `
-                + `${daLiveOrg}/${daLiveSite}`,
+            details: pushed.pushError
+                ? `Block "${blockId}" is out of ${daLiveOrg}/${daLiveSite}'s block list, but its code `
+                    + `deletion did not reach GitHub, so the live storefront still has the block and its `
+                    + `page was not unpublished: ${pushed.pushError}`
+                : `Block "${blockId}" removed from the storefront and ${daLiveOrg}/${daLiveSite}`,
         });
     },
 };

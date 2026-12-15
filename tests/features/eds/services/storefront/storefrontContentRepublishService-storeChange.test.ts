@@ -23,7 +23,7 @@ jest.mock('@/features/eds/handlers/edsHelpers', () => ({
     configureDaLivePermissions: jest.fn(async () => ({ success: true })),
     resolveProjectAuthoringExperience: jest.fn(() => 'da-live-classic'),
 }));
-jest.mock('@/features/eds/services/configSyncService', () => ({
+jest.mock('@/features/eds/services/configCdnCheck', () => ({
     verifyConfigOnCdn: jest.fn(async () => true),
 }));
 jest.mock('@/features/eds/handlers/byomOverlay', () => ({

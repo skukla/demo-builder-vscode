@@ -171,8 +171,9 @@ describe('AI_CONTEXT_VERSION', () => {
     // 73: what ADDED_NEED_ANSWER asks, and how `added` answers it (DI-40).
     // 74: the git-sync hook pushes through the agent entry point sync_storefront uses (EDS-131).
     // 75: AGENTS.md writes web addresses without Markdown backslashes (AI-100).
-    it('is 75 (AGENTS.md addresses carry no Markdown backslashes, AI-100)', () => {
-        expect(AI_CONTEXT_VERSION).toBe(75);
+    // 76: the block skills name the storefront push as its own step (EDS-134).
+    it('is 76 (the block skills name the storefront push as its own step, EDS-134)', () => {
+        expect(AI_CONTEXT_VERSION).toBe(76);
     });
 });
 

@@ -31,7 +31,7 @@ import type { McpToolServer } from './mcpToolServer';
 import { COMPONENT_IDS } from '@/core/constants';
 import { stepPhaseReporter } from '@/core/utils/agentPhaseChannel';
 import { getDaLiveAuthService, getGitHubServices } from '@/features/eds/handlers/edsHelpers';
-import { describeCdnPropagation } from '@/features/eds/services/configSyncService';
+import { describeCdnPropagation } from '@/features/eds/services/configCdnCheck';
 import { republishStorefrontContent } from '@/features/eds/services/storefront/storefrontContentRepublishService';
 import { readStorefrontReport, storefrontReportLines } from '@/features/eds/services/storefront/storefrontReport';
 import { createStorefrontReportDeps } from '@/features/eds/services/storefront/storefrontReportDeps';

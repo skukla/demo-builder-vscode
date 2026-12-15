@@ -22,6 +22,17 @@ import {
     PROJECT_NAME,
     STOREFRONT_PATH,
 } from './mcpServer.testUtils';
+import {
+    BLOCK_HTML,
+    BLOCK_ID,
+    BLOCK_TITLE,
+    DA_LIVE_ORG,
+    DA_LIVE_SITE,
+    TOKENS,
+    manifestWith,
+    mockHappyPathFilesystem,
+    promote,
+} from './mcpServer-promoteBlock.testUtils';
 
 // Mock DaLiveContentOperations so we can assert on doc-page + sheet calls.
 const mockAppendBlockToLibrary = jest.fn();
@@ -40,107 +51,21 @@ jest.mock('@/features/eds/services/daLive/daLiveTokenProviders', () => ({
     createDaLiveTokenProvider: jest.fn(),
 }));
 
-// Mock storefrontSyncService — captures commit/push.
+// Mock storefrontSyncService — captures commit/push. The REAL PushRejectedError: the agent's sync
+// door retries by its `reason`, which a hand-written stand-in did not carry. A push that does not
+// go through is covered in mcpServer-promoteBlock-push.test.ts.
 const mockSyncAndPublish = jest.fn();
 jest.mock('@/features/eds/services/storefront/storefrontSyncService', () => ({
+    ...jest.requireActual('@/features/eds/services/storefront/storefrontSyncService'),
     syncAndPublish: (...args: unknown[]) => mockSyncAndPublish(...args),
-    PushRejectedError: class PushRejectedError extends Error {
-        constructor(message: string) {
-            super(message);
-            this.name = 'PushRejectedError';
-        }
-    },
 }));
 
 // Mock helixApiClient.previewAndPublishPage.
 const mockPreviewAndPublishPage = jest.fn();
 jest.mock('@/features/eds/services/helix/helixApiClient', () => ({
+    ...jest.requireActual('@/features/eds/services/helix/helixApiClient'),
     previewAndPublishPage: (...args: unknown[]) => mockPreviewAndPublishPage(...args),
 }));
-
-// ─── Fixtures ────────────────────────────────────────────────────────────────
-
-const BLOCK_ID = 'promo-banner';
-const BLOCK_TITLE = 'Promo Banner';
-const BLOCK_HTML = '<div class="promo-banner">Save 20% today</div>';
-const DA_LIVE_ORG = 'user-org';
-const DA_LIVE_SITE = 'user-site';
-const GITHUB_OWNER = 'user-org';
-const GITHUB_SITE = 'user-site';
-
-function manifestWith(opts: { includeStorefront?: boolean; includeDaLive?: boolean } = {}) {
-    const { includeStorefront = true, includeDaLive = true } = opts;
-    return {
-        name: 'my-project',
-        status: 'ready',
-        componentInstances: includeStorefront
-            ? {
-                  'eds-storefront': {
-                      path: STOREFRONT_PATH,
-                      metadata: includeDaLive
-                          ? {
-                                daLiveOrg: DA_LIVE_ORG,
-                                daLiveSite: DA_LIVE_SITE,
-                                githubRepo: `${GITHUB_OWNER}/${GITHUB_SITE}`,
-                            }
-                          : {},
-                  },
-              }
-            : {},
-    };
-}
-
-/**
- * Set up the standard fs mocks for a successful happy-path run:
- *   - manifest read (.demo-builder.json); any other read rejects, as a storefront
- *     on Adobe's current template has no component-definition.json
- *   - stat() on blocks/<blockId>/ resolves (block source exists)
- *   - stat() on .git resolves
- *
- * Pass `blockDirExists: false` to make the block source stat() reject.
- */
-function mockHappyPathFilesystem(
-    opts: { blockDirExists?: boolean; includeStorefront?: boolean; includeDaLive?: boolean } = {}
-) {
-    const { blockDirExists = true } = opts;
-    const manifest = manifestWith(opts);
-
-    (fsProm.readFile as jest.Mock).mockImplementation((p: string) => {
-        const sp = String(p);
-        if (sp.endsWith('.demo-builder.json')) {
-            return Promise.resolve(JSON.stringify(manifest));
-        }
-        return Promise.reject(Object.assign(new Error(`ENOENT: ${p}`), { code: 'ENOENT' }));
-    });
-
-    (fsProm.stat as jest.Mock).mockImplementation((p: string) => {
-        const sp = String(p);
-        if (sp.includes(`blocks/${BLOCK_ID}`)) {
-            return blockDirExists
-                ? Promise.resolve({ isDirectory: () => true })
-                : Promise.reject(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
-        }
-        return Promise.resolve({ size: 0 });
-    });
-
-    (fsProm.writeFile as jest.Mock).mockResolvedValue(undefined);
-    (fsProm.mkdir as jest.Mock).mockResolvedValue(undefined);
-}
-
-// ─── Tests ───────────────────────────────────────────────────────────────────
-
-// Tokens are injected by the caller (the in-extension server resolves them from
-// the live sign-in session); these direct-handler tests supply them via this
-// wrapper. The credential-source describe below exercises the wiring seam.
-const TOKENS = { daLiveToken: 'da-live-token', githubToken: 'github-token' };
-const promote = (
-    projectsDir: string,
-    projectName: string,
-    blockId: string,
-    title: string,
-    unsafeHTML: string
-): Promise<string> =>
-    toolHandlers.promoteBlockToLibrary(projectsDir, projectName, blockId, title, unsafeHTML, TOKENS);
 
 describe('toolHandlers.promoteBlockToLibrary', () => {
     beforeEach(() => {
@@ -235,6 +160,7 @@ describe('toolHandlers.promoteBlockToLibrary', () => {
         expect(result).toEqual({
             docPage: 'written',
             sheet: 'created',
+            push: 'pushed',
             publish: 'success',
             details: `Block "${BLOCK_TITLE}" (${BLOCK_ID}) promoted to ${DA_LIVE_ORG}/${DA_LIVE_SITE}`,
         });
@@ -278,19 +204,6 @@ describe('toolHandlers.promoteBlockToLibrary', () => {
         expect(result.sheet).toBe('skipped-duplicate');
         // Doc page still gets re-written (overwriting silently is the idempotency contract)
         expect(mockUpsertBlockDocPage).toHaveBeenCalled();
-    });
-
-    it('partial success — publish fails → publish: "failed" but doc + sheet statuses are real', async () => {
-        mockHappyPathFilesystem();
-        mockSyncAndPublish.mockRejectedValue(new Error('Helix admin 503'));
-
-        const raw = await promote(PROJECTS_DIR, PROJECT_NAME, BLOCK_ID, BLOCK_TITLE, BLOCK_HTML);
-        const result = JSON.parse(raw);
-
-        expect(result.docPage).toBe('written');
-        expect(result.sheet).toBe('created');
-        // Publish failed, but did NOT throw
-        expect(result.publish).toBe('failed');
     });
 
     it('sanitizer strips <script> tags before writing the doc page', async () => {

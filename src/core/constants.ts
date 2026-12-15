@@ -425,7 +425,10 @@ export const LAST_UPDATE_CHECK = 'lastUpdateCheck';
 // v75 (2026-12-11, AI-100): AGENTS.md writes web addresses without Markdown backslashes, so the
 // DA.live canvas address reads `canvas#/org/site` rather than `canvas\#/org/site`. Existing
 // bundles would go on handing the agent a broken address.
-export const AI_CONTEXT_VERSION = 75;
+// v76 (2026-12-14, EDS-134): register- and remove-custom-block name the storefront push as its own
+// step (`push`, with `pushError`), and the page step after a failed push is `not-run`. Existing
+// bundles would read a refused push as `unpublish: failed` and miss the reason.
+export const AI_CONTEXT_VERSION = 76;
 
 /**
  * Component IDs for standardized component instance access

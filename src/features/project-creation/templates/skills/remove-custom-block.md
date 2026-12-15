@@ -40,9 +40,10 @@ A structured result with per-sub-step status:
 - `codeFolder` — `deleted`, `absent` (the code was already gone), or `failed` (the page and row are gone but the code stays; `note` says why. The next Refresh Blocks lists the block again from that code, so the list heals itself; delete the folder and push to finish).
 - `docPage` — `deleted`, `absent` (already gone), or `failed`.
 - `sheet` — `removed` or `absent`.
-- `unpublish` — `success`, `partial` (the push succeeded but the unpublish hit an auth/transient error), or `failed` (committing or pushing the deletion failed, so the page was not unpublished).
+- `push` — `pushed`, `nothing-to-push`, or `failed` (the deletion did not reach GitHub, so the live storefront still has the block; `pushError` says why in a sentence). A push GitHub refused because it has newer commits is rebased onto them and pushed once more before it is answered `failed`.
+- `unpublish` — `success`, `partial` (the push succeeded but the unpublish hit an auth/transient error), or `not-run` (the push failed, so the page was not unpublished).
 
-Once the DA.live steps have run, nothing aborts: check each field to confirm it landed. When `unpublish` is `failed`, the deletion may not be committed (the sync can stop before its commit) or may be committed but not pushed. Check `git status` and `git log @{u}..HEAD` in the storefront checkout: an uncommitted deletion is committed and pushed by `sync_storefront`; a commit not yet pushed needs `git push`, because `sync_storefront` skips the push when there is nothing new to commit.
+Once the DA.live steps have run, nothing aborts: check each field to confirm it landed. When `push` is `failed`, read `pushError` first: it says what to do. The deletion may not be committed (the sync can stop before its commit) or may be committed but not pushed. Check `git status` and `git log @{u}..HEAD` in the storefront checkout: an uncommitted deletion is committed and pushed by `sync_storefront`; a commit not yet pushed needs `git push`, because `sync_storefront` skips the push when there is nothing new to commit.
 
 ## Undo
 
@@ -56,4 +57,4 @@ After `remove_block_from_library` returns, report to the user in plain language 
 - **Pages that used it:** name any you found; they need the block taken out by hand.
 - **How to undo:** one line — restoring the block's code brings it back.
 
-Keep the internal field names (`codeFolder`, `docPage`, `sheet`, `unpublish`) out of the user-facing message.
+Keep the internal field names (`codeFolder`, `docPage`, `sheet`, `push`, `unpublish`) out of the user-facing message.

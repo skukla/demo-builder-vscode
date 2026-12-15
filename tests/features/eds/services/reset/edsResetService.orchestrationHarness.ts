@@ -76,8 +76,14 @@ jest.mock('@/features/eds/services/reset/edsResetProductPages', () => ({
 }));
 
 export const mockVerifyCdnResources = jest.fn();
-jest.mock('@/features/eds/services/configSyncService', () => ({
+jest.mock('@/features/eds/services/configCdnCheck', () => ({
     verifyCdnResources: (...args: unknown[]) => mockVerifyCdnResources(...args),
+}));
+
+// Bringing the local copy level runs git in the project's folder (EDS-133); asserted by argument.
+export const mockLevelLocalCopy = jest.fn();
+jest.mock('@/features/updates/services/localCopyLevel', () => ({
+    levelLocalCopy: (...args: unknown[]) => mockLevelLocalCopy(...args),
 }));
 
 // The miss tracker writes ~/.demo-builder/patch-miss-counts.json; nothing in

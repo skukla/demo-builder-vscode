@@ -434,11 +434,7 @@
                 },
                 "features/eds/services/storefront/agentStorefrontSync.ts": {
                     "verdict": "same-policy",
-                    "reason": "EDS-131 (2026-12-09): the agent's one door, shared by `sync_storefront` (mcp/storefrontSyncHandler.ts, read 2026-11-18: tokens from the same session as the command, the same githubRepo/edsBranch fields) and the git-sync hook (dist/storefront-push.js via storefrontPushHook.ts), which until then ran its own bare `git add -A && git commit && git push` past this spine. Conflicts differ by surface, as a parameter of the one path: the agent's push stops on a clash with GitHub (refreshClash 'stop') and retries one rebase; the button passes 'push-and-resolve' and opens the merge editor."
-                },
-                "mcp/blockLibraryPublish.ts": {
-                    "verdict": "same-policy",
-                    "reason": "Read 2026-11-18. Block-library promote and remove (`promote_block_to_library`, `remove_block_from_library`) end in the same syncAndPublish with the same injected tokens, then publish or unpublish the block's library page."
+                    "reason": "EDS-131 (2026-12-09): the agent's one door, shared by `sync_storefront` (mcp/storefrontSyncHandler.ts, read 2026-11-18: tokens from the same session as the command, the same githubRepo/edsBranch fields) and the git-sync hook (dist/storefront-push.js via storefrontPushHook.ts), which until then ran its own bare `git add -A && git commit && git push` past this spine. Conflicts differ by surface, as a parameter of the one path: the agent's push stops on a clash with GitHub (refreshClash 'stop') and retries one rebase; the button passes 'push-and-resolve' and opens the merge editor. EDS-134 (2026-12-14): block-library promote and remove (`promote_block_to_library`, `remove_block_from_library`, mcp/blockLibraryPublish.ts) also push through this door, so a refused push gets the same one rebase, instead of calling syncAndPublish themselves."
                 }
             }
         },

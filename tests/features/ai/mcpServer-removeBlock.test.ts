@@ -14,7 +14,9 @@
  * real network I/O.
  */
 
+import { plain } from '@/core/utils/plainText';
 import { DaLiveContentOperations } from '@/features/eds/services/daLive/daLiveContentOperations';
+import { PushRejectedError } from '@/features/eds/services/storefront/storefrontSyncService';
 import {
     fsProm,
     path,
@@ -38,19 +40,21 @@ jest.mock('@/features/eds/services/daLive/daLiveTokenProviders', () => ({
     createDaLiveTokenProvider: jest.fn(),
 }));
 
-// Mock storefrontSyncService — captures commit/push.
+// Mock storefrontSyncService — captures commit/push and the rebase. The REAL PushRejectedError:
+// the agent's sync door retries by its `reason`, which a hand-written stand-in did not carry.
 const mockSyncAndPublish = jest.fn();
+const mockRebaseOntoRemote = jest.fn();
 jest.mock('@/features/eds/services/storefront/storefrontSyncService', () => ({
+    ...jest.requireActual('@/features/eds/services/storefront/storefrontSyncService'),
     syncAndPublish: (...args: unknown[]) => mockSyncAndPublish(...args),
-    PushRejectedError: class PushRejectedError extends Error {
-        constructor(message: string) { super(message); this.name = 'PushRejectedError'; }
-    },
+    rebaseOntoRemote: (...args: unknown[]) => mockRebaseOntoRemote(...args),
 }));
 
 // Mock helixApiClient — captures unpublish.
 const mockUnpublishPage = jest.fn();
 const mockPreviewAndPublishPage = jest.fn();
 jest.mock('@/features/eds/services/helix/helixApiClient', () => ({
+    ...jest.requireActual('@/features/eds/services/helix/helixApiClient'),
     previewAndPublishPage: (...args: unknown[]) => mockPreviewAndPublishPage(...args),
     unpublishPage: (...args: unknown[]) => mockUnpublishPage(...args),
 }));
@@ -126,7 +130,15 @@ function resetMocks(): void {
     });
     mockUnpublishPage.mockResolvedValue(true);
     mockPreviewAndPublishPage.mockResolvedValue(undefined);
+    mockRebaseOntoRemote.mockResolvedValue('clean');
 }
+
+/** The refusal GitHub gives a push from a copy that is behind (EDS-133 left it so). */
+const behind = (): PushRejectedError =>
+    new PushRejectedError(
+        plain('git push rejected: remote has new commits. Pull and rebase, then retry.'),
+        'non-fast-forward',
+    );
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
@@ -174,6 +186,7 @@ describe('toolHandlers.removeBlockFromLibrary', () => {
             codeFolder: 'deleted',
             docPage: 'deleted',
             sheet: 'removed',
+            push: 'pushed',
             unpublish: 'success',
             details: expect.stringContaining(BLOCK_ID),
         });
@@ -315,14 +328,60 @@ describe('toolHandlers.removeBlockFromLibrary', () => {
         expect(result.unpublish).toBe('partial');
     });
 
-    it('failed — storefront push throws → unpublish reported failed, no throw', async () => {
+    // EDS-134: the push failure used to be answered as `unpublish: failed`, with details saying
+    // the block was removed from the storefront, while GitHub still had it.
+    it('failed — storefront push throws → push failed with the reason, unpublish not run, no throw', async () => {
         mockFilesystem();
-        mockSyncAndPublish.mockRejectedValue(new Error('push rejected'));
+        mockSyncAndPublish.mockRejectedValue(new Error('git push failed: network unreachable'));
+        const warn = jest.fn();
+
+        const result = JSON.parse(
+            await toolHandlers.removeBlockFromLibrary(PROJECTS_DIR, PROJECT_NAME, BLOCK_ID, TOKENS, { warn }),
+        );
+
+        expect(result).toMatchObject({
+            codeFolder: 'deleted',
+            docPage: 'deleted',
+            sheet: 'removed',
+            push: 'failed',
+            pushError: 'git push failed: network unreachable',
+            unpublish: 'not-run',
+        });
+        // Unpublish never attempted when the push failed.
+        expect(mockUnpublishPage).not.toHaveBeenCalled();
+        // Details say what is done and what is not: GitHub still has the block.
+        expect(result.details).toMatch(/did not reach GitHub/);
+        expect(result.details).toContain('git push failed: network unreachable');
+        expect(result.details).not.toMatch(/removed from the storefront and/);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('git push failed: network unreachable'));
+    });
+
+    it('a refused push is rebased onto GitHub and pushed once more', async () => {
+        mockFilesystem();
+        mockSyncAndPublish
+            .mockRejectedValueOnce(behind())
+            .mockResolvedValueOnce({ committed: false, pushed: true, helixPublished: true, summary: 'ok' });
 
         const result = JSON.parse(await remove(PROJECT_NAME, BLOCK_ID));
 
-        expect(result.unpublish).toBe('failed');
-        // Unpublish never attempted when the push failed.
+        expect(mockRebaseOntoRemote).toHaveBeenCalledWith(STOREFRONT_PATH, 'github-token');
+        // The retry starts at the push: the deletion is already committed.
+        expect(mockSyncAndPublish).toHaveBeenLastCalledWith(expect.objectContaining({ skipCommit: true }));
+        expect(result).toMatchObject({ push: 'pushed', unpublish: 'success' });
+        expect(mockUnpublishPage).toHaveBeenCalled();
+    });
+
+    it('a refused push whose rebase conflicts is answered with the plain reason, not retried twice', async () => {
+        mockFilesystem();
+        mockSyncAndPublish.mockRejectedValue(behind());
+        mockRebaseOntoRemote.mockResolvedValue('aborted');
+
+        const result = JSON.parse(await remove(PROJECT_NAME, BLOCK_ID));
+
+        expect(mockSyncAndPublish).toHaveBeenCalledTimes(1);
+        expect(result.push).toBe('failed');
+        expect(result.pushError).toMatch(/rebasing onto them conflicts/);
+        expect(result.unpublish).toBe('not-run');
         expect(mockUnpublishPage).not.toHaveBeenCalled();
     });
 });

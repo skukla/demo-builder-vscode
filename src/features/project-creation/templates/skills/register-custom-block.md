@@ -31,7 +31,8 @@ A structured result with per-sub-step status:
 
 - `docPage` — wrote the example page
 - `sheet` — `created` or `appended` (row added), `renamed` (the block's row now has your title), or `skipped-duplicate` (no row change: either this block is already listed under that title, or another block has a row with that title and this block got none — then pick a title no other block uses and call again)
-- `publish` — pushed the storefront and published the example page so DA.live picks up the change
+- `push` — `pushed`, `nothing-to-push`, or `failed` (the storefront's change did not reach GitHub; `pushError` says why in a sentence). A push GitHub refused because it has newer commits is rebased onto them and pushed once more before it is answered `failed`.
+- `publish` — `success` (the example page and the block list are published, so DA.live picks up the change), `partial` (the push landed but a publish step hit an auth/transient error), or `not-run` (the push failed, so nothing was published)
 
 Any sub-step can succeed or fail independently; check the result to confirm each one landed.
 
@@ -48,7 +49,7 @@ After `promote_block_to_library` returns, report to the user in plain language �
 - **How to use it:** how an author adds it in DA.live and exactly what they type (the block's authoring rows), with **one consistent example** — don't switch SKU/value examples mid-message.
 - **The one gap + next step:** if you didn't place it on a page or run it against real data, say that's what's left and offer the single next action (e.g. a quick live-data check).
 
-Keep the internal field names (`docPage`, `sheet`, `publish`) and code symbols out of the user-facing message — "it's in the block list with a real example" is what they need to hear.
+Keep the internal field names (`docPage`, `sheet`, `push`, `publish`) and code symbols out of the user-facing message — "it's in the block list with a real example" is what they need to hear.
 
 ### PDP-targeted blocks: where they show
 
