@@ -34,7 +34,8 @@
  */
 
 import { DialogContainer } from '@adobe/react-spectrum';
-import React from 'react';
+import React, { useRef } from 'react';
+import { useTickedOutOfView } from '../hooks/useTickedOutOfView';
 import {
     APPLIED_TITLE,
     APPLYING_TITLE,
@@ -92,15 +93,27 @@ function GroupRow({ group, controls }: { group: RowGroup; controls: UpdatesModal
     );
 }
 
+/**
+ * Under the list while ticked updates are scrolled out of view, so Apply's number matches what
+ * the SC can find (PL-140, owner 2026-12-14).
+ */
+function outOfViewLine(count: number): string {
+    return count === 1 ? '1 ticked update is out of view.' : `${count} ticked updates are out of view.`;
+}
+
 /** The list as Reset Selected's table: a project per row, its updates in the Apply column, whose header ticks them all. */
 function UpdateList({ rows, controls }: { rows: PendingUpdateRow[]; controls: UpdatesModalControls }) {
     const open = rows.filter((r) => !r.lockedReason).map((r) => r.id);
     const tickedCount = open.filter((id) => controls.ticked.has(id)).length;
     const all = open.length > 0 && tickedCount === open.length;
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const outOfView = useTickedOutOfView(scrollRef, controls.ticked);
     return (
         <BatchQuestionTable
             lead={updatesLiveSite(rows) ? LIVE_SITE_SENTENCE : undefined}
             className="updates-table"
+            scrollRef={scrollRef}
+            foot={outOfView > 0 ? outOfViewLine(outOfView) : undefined}
             columns={
                 <th scope="col">
                     <CheckboxRow
