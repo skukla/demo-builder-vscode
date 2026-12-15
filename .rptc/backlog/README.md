@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (75)
+### ai  (78)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -263,6 +263,9 @@ each item's own file; what has already landed against an item is in its
 | `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
 | `AI-99` | fix | [A chat that auto-declines approval blocks every agent write](2026-12-10-chat-auto-decline-blocks-agent-writes.md) | — | high | built |
 | `AI-100` | fix | [AGENTS.md writes a backslash into web addresses](2026-12-11-agents-md-addresses-escaped.md) | — | med | built |
+| `AI-101` | fix | [An open Configure screen misses the agent's changes](2026-12-14-configure-screen-misses-agent-changes.md) | — | med | backlog |
+| `AI-102` | fix | [The agent's custom library removal refuses the bare repository name](2026-12-14-remove-custom-library-takes-bare-repo-name.md) | — | low | backlog |
+| `AI-103` | fix | [Agent consent messages are far too long](2026-12-14-agent-consent-messages-too-long.md) | — | med | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
@@ -600,11 +603,11 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (143)
+### platform  (144)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
-| `EDS-8` | chore | [Files over the god-file threshold](eds-services-over-size-threshold.md) | — | high | backlog |
+| `EDS-8` | chore | [Files over the god-file threshold](eds-services-over-size-threshold.md) | — | high | active |
 | `PL-56` | epic | └ [Project portability: export, import and copy carry the whole project](2026-09-11-project-portability.md) | — | high | backlog |
 | `PL-1` | chore | [Manifest write-back migration — retire the legacy-format read layer](2026-08-24-manifest-write-back-migration.md) | — | med | shipped |
 | `PL-2` | chore | [Regroup crowded service directories into subfolders — where measurement says so](2026-08-23-services-directory-regrouping.md) | — | low | shipped |
@@ -723,7 +726,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-103` | chore | [One Adobe sign-in handler for a screen's Sign In button](2026-11-18-one-screen-sign-in-handler.md) | — | med | backlog |
 | `PL-104` | chore | [Make the drifted doors of 13 user actions agree](2026-11-18-entry-point-drift-fixes.md) | — | high | shipped |
 | `PL-105` | chore | [After beta.153 ships: clear out the owner's unused demo resources](2026-11-18-post-release-cloud-cleanup.md) | — | low | backlog |
-| `PL-106` | feature | [Retry only when it can help; Fix with AI when it cannot, everywhere](2026-11-19-retry-only-when-it-can-help.md) | — | med | backlog |
+| `PL-106` | feature | [Retry only when it can help; Fix with AI when it cannot, everywhere](2026-11-19-retry-only-when-it-can-help.md) | — | med | built |
 | `PL-107` | fix | [Four periodic checks have no recorded run since at least October](2026-11-20-periodic-checks-unrun-since-october.md) | — | high | built |
 | `PL-108` | feature | [Build the nine accepted reflect proposals that are Demo Builder's](2026-11-20-build-nine-accepted-reflect-proposals.md) | — | med | shipped |
 | `PL-109` | fix | [The record scan should take a second or two](2026-11-20-hygiene-scan-in-two-seconds.md) | — | low | shipped |
@@ -746,7 +749,8 @@ each item's own file; what has already landed against an item is in its
 | `PL-136` | fix | [The Headless + ACCS stack can be picked by no demo package](2026-12-09-headless-accs-stack-unreachable.md) | — | low | dropped |
 | `PL-137` | fix | [A tracked package.json.backup still lists removed scripts](2026-12-11-package-json-backup-left-tracked.md) | — | low | built |
 | `PL-138` | fix | [The ledger tool turns a progress row's key into a bare number](2026-12-11-ledger-move-bare-number-progress-key.md) | — | low | backlog |
-| `PL-139` | feature | [A failed integration card offers Retry whether or not it can help](2026-12-11-integration-card-retry-only-when-it-can-help.md) | PL-106 | med | backlog |
+| `PL-139` | feature | [A failed integration card offers Retry whether or not it can help](2026-12-11-integration-card-retry-only-when-it-can-help.md) | PL-106 | med | built |
+| `PL-140` | fix | [The Updates window's Apply count includes ticked rows out of view](2026-12-14-updates-apply-counts-rows-out-of-view.md) | — | med | backlog |
 
 <!-- END GENERATED registry -->
 
@@ -888,14 +892,14 @@ the table cannot hold: why the layers are ordered this way.*
 **G** — 7 items
 
 - `EDS-7` [The two EDS service cards are one shell rendered twice](2026-08-25-eds-service-cards-are-one-shell.md) — shipped
-- `EDS-8` [Files over the god-file threshold](eds-services-over-size-threshold.md) — backlog
+- `EDS-8` [Files over the god-file threshold](eds-services-over-size-threshold.md) — active
 - `PL-1` [Manifest write-back migration — retire the legacy-format read layer](2026-08-24-manifest-write-back-migration.md) — shipped
 - `PL-2` [Regroup crowded service directories into subfolders — where measurement says so](2026-08-23-services-directory-regrouping.md) — shipped
 - `PL-3` [Monorepo Support with Independent Release Tracking - Implementation Plan](monorepo-independent-release-tracking/overview.md) — dropped
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*495 item(s) sit outside the A–G chain.*
+*499 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
