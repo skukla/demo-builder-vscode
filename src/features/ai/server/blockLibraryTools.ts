@@ -32,14 +32,25 @@ import type { HandlerContext } from '@/types/handlers';
 
 const repoOf = ({ source }: CustomBlockLibrary): string => `${source.owner}/${source.repo}`;
 
-/** The library an agent named: by its name, by owner/repo, or by its GitHub link. */
-function named(libraries: CustomBlockLibrary[], asked: string): CustomBlockLibrary | undefined {
+/**
+ * The library an agent named: by its name, by owner/repo, by its GitHub link, or by the
+ * repository part alone when only one library has it. `ambiguous` lists the owner/repo of each
+ * library sharing a bare repository name, so the refusal can name them.
+ */
+function named(
+    libraries: CustomBlockLibrary[],
+    asked: string,
+): { library?: CustomBlockLibrary; ambiguous?: string[] } {
     const link = parseGitHubUrl(asked);
     const wanted = (link ? `${link.owner}/${link.repo}` : asked).trim().toLowerCase();
-    return (
+    const exact =
         libraries.find((lib) => repoOf(lib).toLowerCase() === wanted) ??
-        libraries.find((lib) => lib.name.toLowerCase() === wanted)
-    );
+        libraries.find((lib) => lib.name.toLowerCase() === wanted);
+    if (exact) return { library: exact };
+    const byRepo = libraries.filter((lib) => lib.source.repo.toLowerCase() === wanted);
+    const repos = [...new Set(byRepo.map(repoOf))];
+    if (repos.length > 1) return { ambiguous: repos };
+    return { library: byRepo[0] };
 }
 
 /**
@@ -66,7 +77,9 @@ export function registerBlockLibraryTools(
                 'are taken out of configure_project blockLibraries, then apply_updates removes their blocks.',
             inputSchema: z
                 .object({
-                    library: z.string().describe('Its name, owner/repo or GitHub URL'),
+                    library: z
+                        .string()
+                        .describe('Its name, owner/repo, GitHub URL, or repository name when only one has it'),
                     confirm: z.boolean().optional().describe('Must be true to proceed'),
                 })
                 .strict(),
@@ -87,9 +100,16 @@ export function registerBlockLibraryTools(
             const leftBehind = findPendingBlockLibraryWork(project).remove.filter(
                 (lib) => !isCatalogBlockLibrary(lib.source),
             );
-            const library = named([...libraries, ...leftBehind], String(args?.library ?? ''));
+            const { library, ambiguous } = named(
+                [...libraries, ...leftBehind],
+                String(args?.library ?? ''),
+            );
             if (!library) {
-                const unknown = plain('The project has no custom block library by that name.');
+                const unknown = plain(
+                    ambiguous
+                        ? `More than one custom block library has that repository name: ${ambiguous.join(', ')}. Name one by owner/repo.`
+                        : 'The project has no custom block library by that name.',
+                );
                 return asText(
                     {
                         success: false,

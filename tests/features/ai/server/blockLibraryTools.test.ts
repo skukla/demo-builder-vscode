@@ -97,6 +97,8 @@ describe('remove_custom_block_library', () => {
         'Acme Blocks',
         'acme blocks',
         'ACME/blocks',
+        'blocks',
+        'BLOCKS',
         'https://github.com/acme/blocks',
         'https://github.com/acme/blocks.git',
     ])('finds the library by %s, and takes only that one off the project', async (library) => {
@@ -211,6 +213,23 @@ describe('remove_custom_block_library', () => {
             { name: 'Other Blocks', repository: 'other/kit' },
         ]);
         expect(outcome.kind).toBe('failed');
+        expect(saveProject).not.toHaveBeenCalled();
+    });
+
+    it('refuses a bare repository name two libraries share, and names both', async () => {
+        const twin: CustomBlockLibrary = {
+            name: 'Twin Blocks',
+            source: { owner: 'twin', repo: 'blocks', branch: 'main' },
+        };
+        const project = edsProject({ customBlockLibraries: [ACME, OTHER, twin] });
+
+        const { answer, outcome } = await call(project, { library: 'blocks', confirm: true });
+
+        expect(answer.error).toContain('acme/blocks');
+        expect(answer.error).toContain('twin/blocks');
+        expect(answer.error).not.toContain('other/kit');
+        expect(outcome.kind).toBe('failed');
+        expect(project.customBlockLibraries).toEqual([ACME, OTHER, twin]);
         expect(saveProject).not.toHaveBeenCalled();
     });
 
