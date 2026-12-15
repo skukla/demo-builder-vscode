@@ -45,7 +45,15 @@ Blocks (EDS-116).
   does not copy its files back, and says so (a "Left out" note in the Updates modal's
   report, and `categories.addon.leftOut` in `apply_updates`: "hero-cta (block folder
   blocks/hero-cta)"). A reset passes no record: it starts from the template, so every
-  block comes back.
+  block comes back, and it then records the blocks it copied in place of the old record.
+- **A block already there can be the library's (EDS-136).** A creation that stopped after
+  the block copy and ran again found every block already in the repository. Creation now
+  counts a block folder already there as the library's when its files are byte-identical
+  to the library's copy (same paths, same git blob shas: the proof removal needs), the
+  template does not ship that block (the template is read at its default branch), and no
+  earlier library in the run lists it. When the template cannot be read, nothing already
+  there is counted. A project whose record was left empty by such a retry is corrected
+  by its next reset.
 - **What an older install added is still recorded.** Installs before EDS-71 merged
   entries into the three files and recorded them per library
   (`installedBlockLibraries[].addedEntries`). An update keeps that record unchanged,
@@ -150,6 +158,12 @@ still as the library added it:
 - **Only a failed check is retried.** When the library could not be read at its commit,
   the record is kept for just those blocks and their entries, and the next Configure
   save offers the removal again.
+- **A record that names no blocks removes no block, and says so.** No folder can be proven
+  the library's, so every one stays, and the result is a warning: "No blocks were removed:
+  there is no record of which blocks <library> added, so any still in the storefront were
+  left in place. Reset the storefront to take them out." A reset rebuilds the code from the
+  template and the libraries still selected, so it takes out this library's own blocks and
+  keeps any the template or a selected library ships.
 - **Native libraries are never removed.** Their card is locked, and a record for one
   is never treated as unselected.
 

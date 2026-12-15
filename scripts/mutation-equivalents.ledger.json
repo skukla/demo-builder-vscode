@@ -5166,7 +5166,7 @@
         {
             "module": "src/features/eds/services/blockCollectionHelpers.ts",
             "anchors": [
-                "const skippedCount = discovered.discoveredCount - discovered.uniqueBlockIds.length;"
+                "const skippedCount = discovered.discoveredCount - owned.length;"
             ],
             "mutants": 1,
             "category": "other",
@@ -5196,18 +5196,6 @@
             "category": "branch",
             "reason": "Two mutants rewrite the `additionalTreeEntries.length > 0` comparison alone \u2014 to `>= 0` and to the constant `true` \u2014 leaving the `additionalTreeEntries &&` guard in front of it. An undefined list still short-circuits, so the only case they change is an EMPTY array, where the guarded body is `treeEntries.push(...[])` and adds nothing. The other three mutants on this line ARE killed, by the undefined-list, empty-list and populated-list tests.",
             "decision": "Equivalent: the extra branch they open pushes nothing.",
-            "recorded": "2026-09-05",
-            "source": "mutationLedger add"
-        },
-        {
-            "module": "src/features/eds/services/blockCollectionHelpers.ts",
-            "anchors": [
-                "return parts.length >= 3 && parts[0] === 'blocks' && uniqueBlockIdSet.has(parts[1]);"
-            ],
-            "mutants": 1,
-            "category": "branch",
-            "reason": "Stryker replaces the parts.length >= 3 operand with true, leaving the other two intact. For that to change the answer the listing would need a path of exactly two segments, starting with blocks/, whose second segment is in uniqueBlockIdSet \u2014 and that set is built only from three-or-more-segment blocks/<id>/... paths in the SAME listing. Git cannot hold blocks/alpha as a blob and blocks/alpha/ as a tree at once, and listRepoFiles filters to blobs, so no repository can produce both. The other two operands are killed by the path-parsing suite.",
-            "decision": "Equivalent: no git tree can satisfy the differing case.",
             "recorded": "2026-09-05",
             "source": "mutationLedger add"
         },
@@ -5982,7 +5970,7 @@
             "anchors": [
                 "} else {"
             ],
-            "line": 427,
+            "line": 387,
             "near": "logger.info('[Storefront Setup] Inspector tagging installed (standalone)');",
             "mutants": 1,
             "category": "block",

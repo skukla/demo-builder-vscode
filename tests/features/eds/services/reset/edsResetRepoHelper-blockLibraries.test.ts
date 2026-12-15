@@ -16,6 +16,7 @@ import {
     SOURCE_CUSTOM,
     buildParams,
     installDefaults,
+    mockGetLatestCommitSha,
     mocks,
     runReset,
 } from './edsResetRepoHelper.testUtils';
@@ -107,6 +108,56 @@ describe('resetRepoToTemplate — block library reinstall', () => {
         await runReset(buildParams({ project }));
 
         expect(project.installedBlockLibraries?.map((lib) => lib.source.owner)).toEqual([SOURCE_A.owner, 'other']);
+    });
+
+    // EDS-136: a reset re-installed every block and left the record a creation retry had emptied,
+    // so the library could still not be removed. What the reset copied is the record now.
+    it('records the blocks the reset copied in place of the old record, and keeps unrelated ones', async () => {
+        catalog({ 'lib-a': SOURCE_A }, { 'lib-a': 'Library A' });
+        mocks.installBlockCollections.mockResolvedValue({
+            success: true,
+            blocksCount: 2,
+            blockIds: ['cards', 'hero'],
+            libraryVersions: [{ name: 'Library A', source: SOURCE_A, commitSha: 'new', blockIds: ['cards', 'hero'] }],
+        });
+        const old = { commitSha: 'old', blockIds: [], installedAt: '2026-12-01T00:00:00.000Z' };
+        const unticked = { ...old, name: 'Gone Library', source: SOURCE_B, blockIds: ['tabs'] };
+        const project = projectWith({
+            selectedBlockLibraries: ['lib-a'],
+            installedBlockLibraries: [{ ...old, name: 'Library A', source: SOURCE_A }, unticked],
+        });
+
+        await runReset(buildParams({ project }));
+
+        expect(project.installedBlockLibraries).toEqual([
+            unticked,
+            expect.objectContaining({ name: 'Library A', commitSha: 'new', blockIds: ['cards', 'hero'], blocksCommit: 'new' }),
+        ]);
+    });
+
+    it("records a library the reset had nothing to copy for at its source's head, with no blocks", async () => {
+        catalog({ 'lib-a': SOURCE_A }, { 'lib-a': 'Library A' });
+        mocks.installBlockCollections.mockResolvedValue({ success: true, blocksCount: 0, blockIds: [], libraryVersions: [] });
+        mockGetLatestCommitSha.mockResolvedValue('head');
+        const project = projectWith({ selectedBlockLibraries: ['lib-a'] });
+
+        await runReset(buildParams({ project }));
+
+        expect(mockGetLatestCommitSha).toHaveBeenCalledWith(SOURCE_A.owner, SOURCE_A.repo, SOURCE_A.branch);
+        expect(project.installedBlockLibraries).toEqual([
+            expect.objectContaining({ name: 'Library A', commitSha: 'head', blockIds: [] }),
+        ]);
+    });
+
+    it('leaves the record alone when the reinstall failed', async () => {
+        catalog({ 'lib-a': SOURCE_A }, { 'lib-a': 'Library A' });
+        mocks.installBlockCollections.mockResolvedValue({ success: false, blocksCount: 0, blockIds: [], error: 'x' });
+        const records = [{ name: 'Library A', source: SOURCE_A, commitSha: 'old', blockIds: ['hero'], installedAt: 't' }];
+        const project = projectWith({ selectedBlockLibraries: ['lib-a'], installedBlockLibraries: records });
+
+        await runReset(buildParams({ project }));
+
+        expect(project.installedBlockLibraries).toEqual(records);
     });
 
     it('leaves out a selected library with no source; one library reads singular', async () => {

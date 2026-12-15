@@ -41,6 +41,7 @@ import {
 import { getStackById } from '@/features/components/services/demoPackageLoader';
 import {
     belongsTo,
+    blockIdOf,
     describeLeftBlock,
     removeBlockLibraryFiles,
     type BlockLibraryRemovalFileOps,
@@ -79,6 +80,11 @@ export interface BlockLibraryUninstallOutcome {
     leftEntries: LeftEntry[];
     /** Why the DA.live block list was not updated, when it was not. */
     daLiveError?: PlainText;
+    /**
+     * True when the library's record named no blocks, so nothing could be proven the
+     * library's and nothing was removed (EDS-136): its blocks may still be in the storefront.
+     */
+    unrecorded?: true;
 }
 
 function storefrontMetadata(project: Project): Record<string, unknown> | undefined {
@@ -146,10 +152,7 @@ async function blocksOfKeptLibraries(
         if (other === library || leaving.has(other)) continue;
         const { owner, repo, branch } = other.source;
         const files = await fileOps.listRepoFiles(owner, repo, branch);
-        const inRepository = files
-            .map((file) => file.path.split('/'))
-            .filter((parts) => parts.length >= 3 && parts[0] === 'blocks')
-            .map((parts) => parts[1]);
+        const inRepository = files.flatMap((file) => blockIdOf(file.path) ?? []);
         for (const id of [...other.blockIds, ...inRepository]) {
             if (!shared.has(id)) shared.set(id, other.name);
         }
@@ -267,6 +270,7 @@ export async function applyBlockLibraryUninstall(
         leftBlocks: result.leftBlocks,
         leftEntries: result.leftEntries,
         ...(daLiveError ? { daLiveError } : {}),
+        ...(library.blockIds.length === 0 ? { unrecorded: true as const } : {}),
     };
     deps.logger.info(`[Updates] ${describeUninstallOutcome(outcome, project.name)}`);
     return outcome;
@@ -289,6 +293,18 @@ function removedSentence(libraryName: string, count: number, projectName: string
 }
 
 /**
+ * A removal whose record named no blocks: no folder can be proven the library's, so none
+ * went, and any of its blocks may still be there. A reset puts the storefront's code back to
+ * its template and the libraries still selected, which takes out this library's own blocks;
+ * a block the template or a selected library ships stays, as it is theirs.
+ */
+function unrecordedSentence(libraryName: string, projectName: string | undefined): PlainText {
+    const name = plainName(libraryName);
+    const where = projectName ? plainLine` from ${plainName(projectName)}` : plain('');
+    return plainLine`No blocks were removed${where}: there is no record of which blocks ${name} added, so any still in the storefront were left in place. Reset the storefront to take them out.`;
+}
+
+/**
  * What the SC is told after a removal ran: what went, and every block or entry
  * left in place with the reason.
  *
@@ -301,7 +317,11 @@ export function describeUninstallOutcome(
     projectName?: string,
 ): PlainText {
     const count = outcome.removedBlockIds.length;
-    const sentences = [removedSentence(outcome.name, count, projectName)];
+    const sentences = [
+        outcome.unrecorded
+            ? unrecordedSentence(outcome.name, projectName)
+            : removedSentence(outcome.name, count, projectName),
+    ];
     if (outcome.leftBlocks.length > 0) {
         const left = plainList(outcome.leftBlocks.map(describeLeftBlock));
         sentences.push(plainLine`Left ${outcome.leftBlocks.length} in place: ${left}.`);

@@ -70,6 +70,24 @@ function patchedFile(content: string, group: readonly CodePatch[]): { text: stri
 }
 
 /**
+ * The patches whose file has neither the code they fix nor their fix (EDS-135): the file
+ * changed under them, so they are applied nowhere. A file the storefront lacks is not counted.
+ *
+ * @param files - repository-relative path to the file's current text
+ * @param patches - the shipped ledgers' live patches
+ */
+export function patchesThatNoLongerFit(
+    files: ReadonlyMap<string, string>,
+    patches: readonly CodePatch[],
+): CodePatch[] {
+    return patches.filter((patch) => {
+        const content = files.get(patch.target);
+        if (content === undefined || !patch.precondition) return false;
+        return !content.includes(patch.precondition) && !isAlreadyApplied(content, patch);
+    });
+}
+
+/**
  * Apply each known patch whose file fits it.
  *
  * @param files - repository-relative path to the file's current text

@@ -117,7 +117,8 @@ describe('Storefront Setup Phases - Custom Block Libraries', () => {
                 },
             ],
             expect.anything(), // logger
-            expect.anything() // inspectorEntries
+            expect.anything(), // inspectorEntries
+            undefined // the template's blocks: this fake cannot list them, so none already there is claimed
         );
     });
 
@@ -139,7 +140,8 @@ describe('Storefront Setup Phases - Custom Block Libraries', () => {
             'test-repo',
             [{ source: { owner: 'adobe', repo: 'isle5', branch: 'main' }, name: 'isle5' }],
             expect.anything(),
-            expect.anything() // inspectorEntries
+            expect.anything(), // inspectorEntries
+            undefined // the template's blocks: this fake cannot list them, so none already there is claimed
         );
 
         // When: Executing with empty custom libraries array
@@ -168,7 +170,8 @@ describe('Storefront Setup Phases - Custom Block Libraries', () => {
             'test-repo',
             [{ source: { owner: 'adobe', repo: 'isle5', branch: 'main' }, name: 'isle5' }],
             expect.anything(),
-            expect.anything() // inspectorEntries
+            expect.anything(), // inspectorEntries
+            undefined // the template's blocks: this fake cannot list them, so none already there is claimed
         );
     });
 
@@ -203,7 +206,8 @@ describe('Storefront Setup Phases - Custom Block Libraries', () => {
             'test-repo',
             [{ source: { owner: 'user', repo: 'fancy', branch: 'main' }, name: 'My Fancy Blocks' }],
             expect.anything(),
-            expect.anything() // inspectorEntries
+            expect.anything(), // inspectorEntries
+            undefined // the template's blocks: this fake cannot list them, so none already there is claimed
         );
     });
 });

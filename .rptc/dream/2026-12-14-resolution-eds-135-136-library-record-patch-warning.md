@@ -1,0 +1,15 @@
+# Resolution of review eds-135-136-library-record-patch-warning
+
+Date: 2026-12-14
+Reviewer: rptc:code-review-agent
+Model: opus
+Scope: src/features/dashboard/services/configureBlockLibraryWork.ts, src/features/eds/handlers/storefrontSetup/storefrontSetupPhase2.ts, src/features/eds/services/blockCollectionHelpers.ts, src/features/eds/services/blockLibraryRecording.ts, src/features/eds/services/blockLibraryRemoval.ts, src/features/eds/services/patches/knownPatches.ts, src/features/eds/services/reset/edsResetRepoHelper.ts, src/features/eds/services/storefront/storefrontUpToDate.ts, src/features/updates/services/blockLibraryUninstall.ts, tests/features/dashboard/services/configureBlockLibraryWork.test.ts, tests/features/eds/handlers/storefrontSetup/storefrontSetupPhase2-blockLibraries.test.ts, tests/features/eds/handlers/storefrontSetup/storefrontSetupPhase2.testUtils.ts, tests/features/eds/handlers/storefrontSetup/storefrontSetupPhases-customBlockLibraries.test.ts, tests/features/eds/services/blockCollectionHelpers-adoption.test.ts, tests/features/eds/services/reset/edsResetRepoHelper-blockLibraries.test.ts, tests/features/eds/services/storefront/storefrontUpToDate.test.ts, tests/features/updates/services/blockLibraryUninstall.test.ts
+
+4 findings.
+
+| Finding | Severity | Claim | Verdict | Note |
+|---|---|---|---|---|
+| F1 | low | Correctness: the 'no record' message tells the SC a reset will take the blocks out, but an empty record can be legitimate (all blocks supplied by the template or another library), and a reset puts those blocks straight back. | PROPOSE FIX | Fixed: the sentence now says 'any still in the storefront were left in place', so it no longer claims blocks are there when the template or another library supplied them. |
+| F2 | low | Correctness: describeUninstallOutcome returns the 'Nothing was removed' sentence before the sentences about entries left in place and DA.live errors, so an older record with addedEntries but no blockIds can have entries removed or left while the result says nothing was removed. | PROPOSE FIX | Fixed: the no-record sentence replaces only the first sentence; the left-blocks, left-entries and DA.live sentences still follow. Test: 'still names the entries it left and a DA.live failure after that sentence'. |
+| F3 | low | Fit: the moved sameSource helper does the same job as the exported sameRepo in blockLibraryPlan.ts:58, and the move gave the duplicate a new home instead of reusing the existing one. | DECLINE | There before this change (the helper moved, not added). Reusing sameRepo would make eds services import blockLibraryPlan.ts, which pulls in edsServiceCache; the five copies are filed together. |
+| F4 | low | Correctness: the warning names only the patch whose code is gone, but a stale patch also blocks the other patches on the same file, and those get no warning. | PROPOSE FIX | Fixed: the warning ends '; held back with it: <ids>' naming the other patches on the same file that were not applied. Test: 'names the patches on the same file it held back'; mutation removing the suffix is caught. |
