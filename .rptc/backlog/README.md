@@ -186,7 +186,7 @@ each item's own file; what has already landed against an item is in its
 
 <!-- BEGIN GENERATED registry -->
 
-### ai  (75)
+### ai  (78)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -263,10 +263,13 @@ each item's own file; what has already landed against an item is in its
 | `AI-98` | chore | [The three files split out of create_project have no mutation score yet](2026-12-10-create-project-split-mutation-scores.md) | — | low | backlog |
 | `AI-99` | fix | [A chat that auto-declines approval blocks every agent write](2026-12-10-chat-auto-decline-blocks-agent-writes.md) | — | high | built |
 | `AI-100` | fix | [AGENTS.md writes a backslash into web addresses](2026-12-11-agents-md-addresses-escaped.md) | — | med | built |
+| `AI-101` | fix | [An open Configure screen misses the agent's changes](2026-12-14-configure-screen-misses-agent-changes.md) | — | med | built |
+| `AI-102` | fix | [The agent's custom library removal refuses the bare repository name](2026-12-14-remove-custom-library-takes-bare-repo-name.md) | — | low | built |
+| `AI-103` | fix | [Agent consent messages are far too long](2026-12-14-agent-consent-messages-too-long.md) | — | med | backlog |
 | `EDS-33` | fix | [A storefront teardown leaves its pages live when the DA.live content is already gone](2026-10-09-teardown-unpublish-lists-from-deleted-content.md) | — | high | shipped |
 | `EDS-63` | fix | [The agent's `republish` does what the dashboard's Republish does](2026-10-23-agent-republish-matches-the-button.md) | — | med | shipped |
 
-### eds  (125)
+### eds  (129)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -393,6 +396,10 @@ each item's own file; what has already landed against an item is in its
 | `EDS-132` | fix | [Bodea home page shows no hero banner](2026-12-10-bodea-home-hero-banners-hidden.md) | — | high | built |
 | `EDS-133` | fix | [Config sync leaves the local copy behind GitHub](2026-12-14-config-sync-leaves-local-copy-behind.md) | — | high | built |
 | `EDS-134` | fix | [Block tools hide a refused push](2026-12-14-block-tools-hide-a-refused-push.md) | — | med | built |
+| `EDS-135` | fix | [New storefronts miss the product-image fix, and nothing says so](2026-12-14-assets-fix-skipped-on-new-storefronts.md) | — | high | backlog |
+| `EDS-136` | fix | [A creation that ran twice forgets which blocks a library added, so the library can't be removed](2026-12-14-creation-retry-loses-library-blocks.md) | — | high | backlog |
+| `EDS-137` | chore | ["Are these two the same GitHub repository?" is written in several places](2026-12-14-same-repository-check-written-five-times.md) | — | low | backlog |
+| `EDS-138` | fix | [Inspector tagging is logged as applied but never committed when every block is already there](2026-12-15-inspector-tagging-skipped-when-blocks-present.md) | — | med | backlog |
 | `EDS-139` | fix | [Other GitHub API writes still leave the local copy behind](2026-12-15-api-writes-leave-local-copy-behind.md) | EDS-133 | med | backlog |
 | `PL-35` | fix | [The extractResetParams stand-in has drifted from the real function](2026-09-02-eds-reset-params-fake-drift.md) | — | med | shipped |
 
@@ -603,7 +610,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (143)
+### platform  (144)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -750,6 +757,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-137` | fix | [A tracked package.json.backup still lists removed scripts](2026-12-11-package-json-backup-left-tracked.md) | — | low | built |
 | `PL-138` | fix | [The ledger tool turns a progress row's key into a bare number](2026-12-11-ledger-move-bare-number-progress-key.md) | — | low | backlog |
 | `PL-139` | feature | [A failed integration card offers Retry whether or not it can help](2026-12-11-integration-card-retry-only-when-it-can-help.md) | PL-106 | med | built |
+| `PL-140` | fix | [The Updates window's Apply count includes ticked rows out of view](2026-12-14-updates-apply-counts-rows-out-of-view.md) | — | med | built |
 
 <!-- END GENERATED registry -->
 
@@ -898,7 +906,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*498 item(s) sit outside the A–G chain.*
+*506 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 

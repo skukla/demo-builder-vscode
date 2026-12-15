@@ -14,6 +14,7 @@
 
 import { createHash } from 'crypto';
 import {
+    blockIdOf,
     gitBlobSha,
     removeBlockLibraryFiles,
     type BlockLibraryRemovalFileOps,
@@ -99,6 +100,18 @@ describe('gitBlobSha', () => {
     it('matches git for the two blobs everyone can check', () => {
         expect(gitBlobSha(Buffer.alloc(0))).toBe('e69de29bb2d1d6434b8b29ae775ad8c2e48c5391');
         expect(gitBlobSha(Buffer.from('hello\n'))).toBe('ce013625030ba8dba906f756967f9e9ca394464a');
+    });
+});
+
+describe('blockIdOf', () => {
+    it('names the block a file inside a block folder belongs to', () => {
+        expect(blockIdOf('blocks/hero/hero.js')).toBe('hero');
+        expect(blockIdOf('blocks/hero/icons/arrow.svg')).toBe('hero');
+    });
+
+    it('names no block for a file directly under blocks/ or outside it', () => {
+        expect(blockIdOf('blocks/README.md')).toBeUndefined();
+        expect(blockIdOf('scripts/hero/hero.js')).toBeUndefined();
     });
 });
 

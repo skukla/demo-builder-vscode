@@ -15,7 +15,7 @@
  * @module features/dashboard/ui/configure/hooks/useConfigureFieldValues
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UniqueField } from '../configureTypes';
 import { normalizeUrl } from '@/core/validation/Validator';
 import {
@@ -23,7 +23,10 @@ import {
     findFieldValue,
     writeFieldValue,
 } from '@/features/components/services/componentConfigWrites';
-import { diffConfigs } from '@/features/dashboard/services/configureConfigChanges';
+import {
+    applyConfigChanges,
+    diffConfigs,
+} from '@/features/dashboard/services/configureConfigChanges';
 import type { Project } from '@/types/base';
 import { hasEntries } from '@/types/typeGuards';
 import type { ComponentConfigs } from '@/types/webview';
@@ -76,19 +79,23 @@ export function useConfigureFieldValues({
     // that declares it.
     const backendId = project.componentSelections?.backend;
 
-    // Seed from whichever source has values. The screen is remounted on every
-    // `init` (the Configure entry keys it on the payload), so this seeds once.
-    useEffect(() => {
-        const seed = hasEntries(existingEnvValues) ? existingEnvValues : project.componentConfigs;
-        if (!seed) return;
-        setComponentConfigs(seed);
-        setLoadedConfigs(seed);
-    }, [existingEnvValues, project.componentConfigs]);
-
     const configChanges = useMemo(
         () => diffConfigs(loadedConfigs, componentConfigs),
         [loadedConfigs, componentConfigs],
     );
+    // Read by the seeding effect, which must run on a new seed and not on every edit.
+    const unsaved = useRef(configChanges);
+    unsaved.current = configChanges;
+
+    // Seed from whichever source has values: when the screen opens, and again when a save made
+    // elsewhere hands it the project anew (AI-101). The new values fill every field; the SC's
+    // unsaved edits are laid back over them, and still differ, so Save still sends them.
+    useEffect(() => {
+        const seed = hasEntries(existingEnvValues) ? existingEnvValues : project.componentConfigs;
+        if (!seed) return;
+        setComponentConfigs(applyConfigChanges(seed, unsaved.current));
+        setLoadedConfigs(seed);
+    }, [existingEnvValues, project.componentConfigs]);
 
     const getValueFromConfigs = useCallback(
         (field: UniqueField): string | number | boolean | undefined => {

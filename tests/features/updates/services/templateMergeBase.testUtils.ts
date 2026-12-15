@@ -204,11 +204,10 @@ export function merge(
     thinLayer = false,
 ) {
     const logger = createMockLogger();
-    const svc = new TemplateSyncService(
-        githubAccessFor(createMockSecretStorage(githubTokenSecret('gh-token')).secrets, logger),
-        logger,
-        realGitExecutor(fx),
-    );
+    const access = githubAccessFor(createMockSecretStorage(githubTokenSecret('gh-token')).secrets, logger);
+    // Never the live API: a block library read (EDS-135) finds nothing.
+    jest.spyOn(access.fileOperations, 'getFileContent').mockResolvedValue(null);
+    const svc = new TemplateSyncService(access, logger, realGitExecutor(fx));
     return svc.syncWithTemplate(storefrontProject(lastSyncedCommit, thinLayer), { strategy });
 }
 
@@ -229,28 +228,50 @@ export const recorded = (ids: Partial<AddedComponentEntries>): AddedComponentEnt
     definition: [], sectionFilter: [], filters: [], models: [], ...ids,
 });
 
+/** A library file GitHub has: its text, or undefined for a 404. */
+export type LibraryFileAnswer = (owner: string, repo: string, file: string, ref?: string) => string | undefined;
+
 /**
- * A merge of a storefront with installed libraries. GitHub's file read is the one network
- * call: it answers the library's files at the recorded commit, and nothing else.
+ * A merge of a storefront whose GitHub file reads are answered by `answer`, the one network
+ * call. `libraries` undefined: the project records none, as the patch canary's does
+ * (`canaryProject` sets no `installedBlockLibraries`).
  */
-export async function mergeWithLibraries(
+export async function mergeAnswering(
     fx: Fixture,
-    libraries: InstalledBlockLibrary[],
-    libraryFiles: Record<string, string>,
+    libraries: InstalledBlockLibrary[] | undefined,
+    answer: LibraryFileAnswer,
     strategy: 'merge' | 'reset' = 'merge',
 ) {
     const logger = createMockLogger();
     const access = githubAccessFor(createMockSecretStorage(githubTokenSecret('gh-token')).secrets, logger);
     const read = jest.spyOn(access.fileOperations, 'getFileContent').mockImplementation(
         async (owner, repo, file, ref) => {
-            const content = owner === 'acme' && repo === 'blocks' && ref === LIBRARY_SHA ? libraryFiles[file] : undefined;
+            const content = answer(owner, repo, file, ref);
             return content === undefined ? null : { content, sha: 'x', path: file, encoding: 'base64' };
         },
     );
-    const project = { ...storefrontProject(fx.t1), installedBlockLibraries: libraries };
+    const project = { ...storefrontProject(fx.t1), ...(libraries ? { installedBlockLibraries: libraries } : {}) };
     const result = await new TemplateSyncService(access, logger, realGitExecutor(fx))
         .syncWithTemplate(project, { strategy });
     return { result, project, read };
+}
+
+/**
+ * A merge of a storefront with installed libraries. GitHub answers the library's files at
+ * the recorded commit, and nothing else.
+ */
+export function mergeWithLibraries(
+    fx: Fixture,
+    libraries: InstalledBlockLibrary[],
+    libraryFiles: Record<string, string>,
+    strategy: 'merge' | 'reset' = 'merge',
+) {
+    return mergeAnswering(
+        fx,
+        libraries,
+        (owner, repo, file, ref) => (owner === 'acme' && repo === 'blocks' && ref === LIBRARY_SHA ? libraryFiles[file] : undefined),
+        strategy,
+    );
 }
 
 export const originHead = (fx: Fixture): string => git(fx, fx.scBare, 'rev-parse', 'main');

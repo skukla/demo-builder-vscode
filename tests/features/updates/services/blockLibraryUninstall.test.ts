@@ -250,6 +250,19 @@ describe('applyBlockLibraryUninstall', () => {
         });
     });
 
+    it('marks the outcome when the record named no blocks: nothing could be proven the library\'s', async () => {
+        repos({ 'me/demo-storefront': { 'blocks/hero/hero.js': HERO_JS } });
+        const record = installed({ blockIds: [] });
+        const project = edsProject({ installedBlockLibraries: [record] });
+
+        const outcome = await applyBlockLibraryUninstall({ project, library: record }, makeDeps());
+
+        expect(fileOps.commitTreeToBranch).not.toHaveBeenCalled();
+        expect(outcome).toEqual({
+            name: DEMO_TEAM.name, removedBlockIds: [], leftBlocks: [], leftEntries: [], unrecorded: true,
+        });
+    });
+
     it('takes the blocks it deleted off DA.live when the install recorded no authoring entries', async () => {
         // Installs since EDS-71 step 6 add nothing to component-definition.json,
         // so the record has no entries. The block list follows the code: the
@@ -492,6 +505,31 @@ describe('describeUninstallOutcome', () => {
         expect(describeUninstallOutcome(base, 'demo')).toBe(
             'Acme Blocks had no blocks left to remove from demo.',
         );
+    });
+
+    // EDS-136: a record a creation retry left empty removed nothing, and the window said
+    // "had no blocks left to remove" in green while every block stayed.
+    it('says no blocks were removed, and why, when the record named no blocks', () => {
+        expect(describeUninstallOutcome({ ...base, unrecorded: true }, 'demo')).toBe(
+            'No blocks were removed from demo: there is no record of which blocks Acme Blocks added, ' +
+                'so any still in the storefront were left in place. Reset the storefront to take them out.',
+        );
+        expect(describeUninstallOutcome({ ...base, unrecorded: true })).toBe(
+            'No blocks were removed: there is no record of which blocks Acme Blocks added, ' +
+                'so any still in the storefront were left in place. Reset the storefront to take them out.',
+        );
+    });
+
+    it('still names the entries it left and a DA.live failure after that sentence', () => {
+        const text = describeUninstallOutcome({
+            ...base,
+            unrecorded: true,
+            leftEntries: [{ id: 'hero', file: 'component-models.json' }],
+            daLiveError: plain('not signed in to DA.live'),
+        });
+
+        expect(text).toContain('Left 1 authoring entry changed by hand: hero (component-models.json).');
+        expect(text).toContain('The removed blocks were not taken off DA.live (not signed in to DA.live).');
     });
 
     it('names every block left in place with its reason', () => {

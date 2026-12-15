@@ -27,6 +27,10 @@ interface BatchQuestionTableProps {
     columns?: React.ReactNode;
     /** The body rows. */
     children: React.ReactNode;
+    /** A note under the table; absent, none is drawn. */
+    foot?: React.ReactNode;
+    /** The element that scrolls, for a caller measuring what is in view. */
+    scrollRef?: React.Ref<HTMLDivElement>;
 }
 
 export function BatchQuestionTable({
@@ -34,11 +38,13 @@ export function BatchQuestionTable({
     className,
     columns,
     children,
+    foot,
+    scrollRef,
 }: BatchQuestionTableProps): React.ReactElement {
     return (
         <div className="batch-confirm">
             {lead !== undefined && <LeadText>{lead}</LeadText>}
-            <div className="batch-delete scroll-fade scroll-fade--capped">
+            <div ref={scrollRef} className="batch-delete scroll-fade scroll-fade--capped">
                 <table className={cn('batch-delete-table', className)}>
                     {columns !== undefined && (
                         <thead>
@@ -51,6 +57,7 @@ export function BatchQuestionTable({
                     <tbody>{children}</tbody>
                 </table>
             </div>
+            {foot !== undefined && <p className="dialog-note">{foot}</p>}
         </div>
     );
 }

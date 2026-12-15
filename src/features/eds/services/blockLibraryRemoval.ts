@@ -107,6 +107,12 @@ function installedShas(bytes: Buffer): string[] {
     return [gitBlobSha(bytes), gitBlobSha(Buffer.from(bytes.toString('utf-8'), 'utf-8'))];
 }
 
+/** The block a file belongs to (`blocks/<id>/...`), or undefined for a file outside a block folder. */
+export function blockIdOf(path: string): string | undefined {
+    const parts = path.split('/');
+    return parts.length >= 3 && parts[0] === 'blocks' ? parts[1] : undefined;
+}
+
 /** The files under one block's folder. */
 export function pathsOfBlock<T>(files: Map<string, T>, blockId: string): Map<string, T> {
     const prefix = `blocks/${blockId}/`;

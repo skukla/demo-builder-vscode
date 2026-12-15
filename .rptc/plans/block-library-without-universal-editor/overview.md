@@ -231,6 +231,18 @@ The detail of each step:
    template had it and deleted; anything else stops the update by name; the GitHub update and the Fix
    with AI copy behave the same; a successful update or reset (or finished kept clash) forgets the record of
    files the storefront no longer has. The keep list from the 2026-11-23 bridge fix is removed.
+   **Unrecorded entries (EDS-135, 2026-12-14).** Storefronts made before the `addedEntries` record
+   existed have no record, so the step above stopped them: the patch canary's update against
+   Adobe's main stopped on "the template deletes component-definition.json, which this storefront
+   changed" (patches v1.1.13, rolled back), though the canary differs from the template only by
+   Demo Builder Blocks' `catalog-menu`. Now, after the recorded entries, any entry still beyond the
+   template's that a known library ships, deep-equal by the uninstall's comparison, is taken out
+   too (`authoringFileEvidence.ts`). Known libraries: the project's installed ones at their
+   recorded commit, and every other catalog library at its branch (the canary's project records
+   none). An entry no library ships as it stands still stops the update by name. Tested with
+   fixtures cut from the canary's and the template's real files
+   (`templateMergeBase-unrecordedEntries.test.ts`), on both the GitHub path and the Fix with AI
+   copy.
 8. **Lift the hold.** In `eds-demo-patches`: delete `b2b/last-known-good.hold`, re-apply the SKU patch
    rewrite (63c7d0f), release; the patch canary updates the canary storefront to Adobe's current
    template and must stay green.

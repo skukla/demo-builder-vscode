@@ -16,13 +16,13 @@ import {
     installBlockCollections,
     type BlockLibraryEntry,
 } from '../../services/blockCollectionHelpers';
+import { recordsOfInstall, templateBlockProof } from '../../services/blockLibraryRecording';
 import { generateFstabContent } from '../../services/fstabGenerator';
 import { GitHubFileOperations } from '../../services/github/githubFileOperations';
 import {
     generateInspectorTreeEntries,
     installInspectorTagging,
 } from '../../services/inspectorHelpers';
-import { toInstalledBlockLibrary } from '../../services/installedBlockLibraryRecord';
 import {
     placeholderLabelFiles,
     placeholderStubPathsFor,
@@ -44,7 +44,7 @@ import {
     isBlockLibraryAvailableForPackage,
     projectBlockLibraries,
 } from '@/features/components/services/blockLibraryLoader';
-import type { CustomBlockLibrary, LibraryVersionInfo } from '@/types/blockLibraries';
+import type { CustomBlockLibrary } from '@/types/blockLibraries';
 import type { HandlerContext } from '@/types/handlers';
 import type { Logger } from '@/types/logger';
 import type { StorefrontSetupProgressPayload } from '@/types/webviewPayloads';
@@ -151,7 +151,7 @@ export async function executePhaseHelixConfig(
         repoInfo,
         allLibraries,
         context,
-        options?.packageId,
+        { packageId: options?.packageId, template: { owner: edsConfig.templateOwner, repo: edsConfig.templateRepo } },
         logger,
     );
 
@@ -298,7 +298,7 @@ async function installBlockCollectionsWithTracking(
     repoInfo: RepoInfo,
     allLibraries: BlockLibraryEntry[],
     context: HandlerContext,
-    packageId: string | undefined,
+    { packageId, template }: { packageId: string | undefined; template: { owner?: string; repo?: string } },
     logger: Logger,
 ): Promise<void> {
     await context.sendMessage('storefront-setup-progress', {
@@ -337,6 +337,9 @@ async function installBlockCollectionsWithTracking(
             allLibraries,
             logger,
             inspectorEntries,
+            // A retry of a creation that stopped after the block copy finds the blocks already
+            // there: the ones identical to a library's copy are still that library's (EDS-136).
+            await templateBlockProof(githubFileOps, template, logger),
         );
         if (result.success) {
             const blockMsg =
@@ -348,57 +351,14 @@ async function installBlockCollectionsWithTracking(
             // project it creates or edits. In the wizard that project does not exist
             // yet, and `getCurrentProject()` — where these went until 2026-10-09 —
             // is whatever was open before, which got the new project's list.
-            // One that could not be read got no blocks: unrecorded, so the update check offers it.
-            const unread = result.unreadLibraries ?? [];
-            const read = allLibraries.filter((lib) => !unread.some((u) => sameSource(u.source, lib.source)));
-            const versions = await withEveryLibraryRecorded(
-                read, result.libraryVersions ?? [], githubFileOps, logger,
-            );
-            if (versions.length > 0) {
-                repoInfo.installedBlockLibraries = versions.map((lv) => toInstalledBlockLibrary(lv));
-            }
+            const records = await recordsOfInstall(allLibraries, result, githubFileOps, logger);
+            if (records.length > 0) repoInfo.installedBlockLibraries = records;
             return;
         }
         logger.warn(`[Storefront Setup] Block library installation failed: ${result.error}`);
     } else if (inspectorEntries.length > 0) {
         await applyStandaloneInspectorTagging(githubFileOps, repoInfo, packageId, context, logger);
     }
-}
-
-/**
- * Every library setup installed, including one whose blocks were all already in the
- * repository (an adopted existing repository, or blocks another library supplied).
- *
- * The installer credits a library only for blocks it copied, which is right for the
- * blocks; but a library it credited nothing was left out of the project's record,
- * so the update check offered "install" for it on every run (EDS-51, the recreated
- * canary). The update path's own install records such a library at its source's
- * latest commit with no blocks (`versionWithNoBlocks`); setup now does the same.
- * No blocks are claimed, so removal still deletes only folders it can prove it added.
- */
-function sameSource(a: { owner: string; repo: string }, b: { owner: string; repo: string }): boolean {
-    return a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
-}
-
-async function withEveryLibraryRecorded(
-    libraries: readonly BlockLibraryEntry[],
-    versions: readonly LibraryVersionInfo[],
-    githubFileOps: GitHubFileOperations,
-    logger: Logger,
-): Promise<LibraryVersionInfo[]> {
-    const recorded = [...versions];
-    for (const lib of libraries) {
-        // Matched the way the update check matches a record: by name or by source.
-        if (versions.some((v) => v.name === lib.name || sameSource(v.source, lib.source))) continue;
-        const { owner, repo, branch } = lib.source;
-        const commitSha = await githubFileOps.getLatestCommitSha(owner, repo, branch).catch(() => null);
-        if (!commitSha) {
-            logger.warn(`[Storefront Setup] ${lib.name}: no source commit to record; it may be offered again`);
-            continue;
-        }
-        recorded.push({ name: lib.name, source: lib.source, commitSha, blockIds: [] });
-    }
-    return recorded;
 }
 
 /**

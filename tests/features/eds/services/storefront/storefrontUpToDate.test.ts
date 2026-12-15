@@ -25,7 +25,15 @@ import {
     COMMERCE_JS_RETIRED_APPLIED,
     RETIRED_PATCHES,
 } from '../../../../helpers/retiredPatchFixtures';
-import { HEADER_JS, HEADER_NAV_TOOLS, KNOWN_PATCHES, TEASER_JS } from '../../../../helpers/knownPatchFixtures';
+import {
+    ASSETS_SKU_SANITIZATION,
+    HEADER_JS,
+    HEADER_NAV_TOOLS,
+    KNOWN_PATCHES,
+    TEASER_IMPORT,
+    TEASER_JS,
+    TEASER_LINK,
+} from '../../../../helpers/knownPatchFixtures';
 
 const mockReadShipped = jest.fn();
 jest.mock('@/features/eds/services/patches/shippedPatchLedger', () => ({
@@ -93,6 +101,53 @@ describe('planStorefrontRepairs', () => {
         expect(page).toContain(HANDLER.trim());
         expect(importsOf(page)).toEqual(importsOf(HEAD));
         expect(plan.smart404?.kind).toBe('changed');
+    });
+
+    // EDS-135: a patch whose code is gone from the file, fix and all, was applied nowhere and said so nowhere.
+    describe('a patch that no longer fits its file', () => {
+        const ASSETS = ASSETS_SKU_SANITIZATION.target;
+        const NEW_BUILD = 'const{wrapper:s,alias:c,params:r,imageProps:n}=e;';
+
+        async function warningsFor(files: Record<string, string>): Promise<string[]> {
+            const logger = createMockLogger();
+            await planStorefrontRepairs(github(files), TARGET, {
+                retired: [], known: [ASSETS_SKU_SANITIZATION], logger,
+            });
+            return logger.warn.mock.calls.map((c) => String(c[0]));
+        }
+
+        it('warns, naming the patch and the file, when neither its code nor its fix is there', async () => {
+            expect(await warningsFor({ [ASSETS]: NEW_BUILD })).toStrictEqual([
+                `[Storefront Repair] Patch '${ASSETS_SKU_SANITIZATION.id}' was not applied to ${ASSETS}: ` +
+                    'the code it fixes is not in the file, and neither is its fix',
+            ]);
+        });
+
+        it('names the patches on the same file it held back: one file\'s patches go in together', async () => {
+            const logger = createMockLogger();
+            // The import changed under its patch; the link line is still there, so it fits alone.
+            const teaser = TEASER_JS.replace('rootLink,', 'rootLinkRenamed,');
+            await planStorefrontRepairs(github({ [TEASER_LINK.target]: teaser }), TARGET, {
+                retired: [], known: [TEASER_LINK, TEASER_IMPORT], logger,
+            });
+
+            expect(logger.warn.mock.calls.map((c) => String(c[0]))).toStrictEqual([
+                `[Storefront Repair] Patch '${TEASER_IMPORT.id}' was not applied to ${TEASER_IMPORT.target}: ` +
+                    `the code it fixes is not in the file, and neither is its fix; held back with it: ${TEASER_LINK.id}`,
+            ]);
+        });
+
+        it('says nothing when the fix is already in the file', async () => {
+            expect(await warningsFor({ [ASSETS]: ASSETS_SKU_SANITIZATION.replacement })).toStrictEqual([]);
+        });
+
+        it('says nothing when the patch fits and goes in', async () => {
+            expect(await warningsFor({ [ASSETS]: ASSETS_SKU_SANITIZATION.precondition })).toStrictEqual([]);
+        });
+
+        it('says nothing when the storefront has no such file', async () => {
+            expect(await warningsFor({})).toStrictEqual([]);
+        });
     });
 
     it('plans nothing for a current storefront with no 404.html, and says the script has nowhere to go', async () => {

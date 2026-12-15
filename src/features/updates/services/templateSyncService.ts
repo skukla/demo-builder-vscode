@@ -34,7 +34,8 @@ import { plain } from '@/core/utils/plainText';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { readLkgSha } from '@/features/eds/services/patches/lkgReader';
 import { prepareForAdobeChange, repairInCheckout, type AdobeChangePrep } from '@/features/updates/services/adobeChangePrep';
-import { forgetEntriesOfFilesGone, recordedEntriesReader } from '@/features/updates/services/authoringFileDeletion';
+import { forgetEntriesOfFilesGone } from '@/features/updates/services/authoringFileDeletion';
+import { entryAuthorship } from '@/features/updates/services/authoringFileEvidence';
 import type { BoilerplateBase } from '@/features/updates/services/boilerplateBase';
 import { copiedDemoOf, stoppedOnClash, type CopiedDemoAt } from '@/features/updates/services/clashAttribution';
 import { checkoutLabelAccess, labelsPutBack, repairStubbedLabelFiles } from '@/features/updates/services/labelStubRepair';
@@ -273,7 +274,7 @@ export class TemplateSyncService {
             base,
             preserveFiles: leftOut,
             patchFile: path.join(tempDir, 'template.patch'),
-            recordedEntries: recordedEntriesReader(project, this.github.fileOperations, this.logger),
+            authorship: entryAuthorship(project, this.github.fileOperations, this.logger),
             ...(mergeTarget ? { target: mergeTarget } : {}),
         });
 

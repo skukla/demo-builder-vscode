@@ -215,6 +215,59 @@ describe('ConfigureScreen - Authoring Experience radio (EDS only)', () => {
         });
     });
 
+    // Once saved, a switch is the new starting point: switching back is a change (owner, 2026-10-17).
+    it('sends the authoring experience switched back after an earlier switch was saved', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        renderWithProvider(
+            <ConfigureScreen
+                project={mockProject}
+                componentsData={mockComponentsData}
+                existingEnvValues={validConfig}
+                isEds
+                authoringExperience="da-live-classic"
+            />
+        );
+        selectSection('Storefront');
+        const radio = (value: string) =>
+            screen.getAllByRole<HTMLInputElement>('radio').find((r) => r.value === value)!;
+
+        await user.click(radio('experience-workspace'));
+        await user.click(screen.getByText('Save Changes'));
+        await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+        await user.click(radio('da-live-classic'));
+        await waitFor(() => expect(screen.getByText('Save Changes')).not.toBeDisabled());
+        await user.click(screen.getByText('Save Changes'));
+
+        await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+        expect(mockRequest.mock.calls[1][1]).toMatchObject({ authoringExperience: 'da-live-classic' });
+    });
+
+    // AI-101: an agent switched it while Configure was open; the SC had not touched it.
+    it('shows an authoring experience saved elsewhere, and does not send it back', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const screenWith = (authoringExperience: 'da-live-classic' | 'experience-workspace') => (
+            <Provider theme={defaultTheme}>
+                <ConfigureScreen
+                    project={mockProject}
+                    componentsData={mockComponentsData}
+                    existingEnvValues={validConfig}
+                    isEds
+                    authoringExperience={authoringExperience}
+                />
+            </Provider>
+        );
+        const { rerender } = render(screenWith('da-live-classic'));
+
+        rerender(screenWith('experience-workspace'));
+        selectSection('Storefront');
+
+        const checked = screen.getAllByRole<HTMLInputElement>('radio').find((r) => r.checked);
+        expect(checked?.value).toBe('experience-workspace');
+        await user.click(screen.getByText('Save Changes'));
+        await waitFor(() => expect(mockRequest).toHaveBeenCalled());
+        expect(mockRequest.mock.calls[0][1]).not.toHaveProperty('authoringExperience');
+    });
+
     it('sends no authoring experience the SC left as it was (PL-76)', async () => {
         // It used to ride on every EDS save, so a window opened before a flip made
         // elsewhere flipped it back.

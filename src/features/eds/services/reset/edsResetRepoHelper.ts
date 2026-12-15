@@ -10,6 +10,7 @@
  */
 
 import { installBlockCollections, type InstallBlockCollectionResult } from '../blockCollectionHelpers';
+import { recordsAfterReinstall } from '../blockLibraryRecording';
 import type { GitHubFileOperations } from '../github/githubFileOperations';
 import { generateInspectorTreeEntries, installInspectorTagging } from '../inspectorHelpers';
 import { applyCanonicalCodePatches } from '../patches/codePatchPipelineHelpers';
@@ -188,16 +189,11 @@ async function reinstallBlockLibraries(
             inspectorEntries,
             report,
         );
-        if (result.unreadLibraries?.length) {
-            // The reset took their blocks out and could not put them back. Unrecorded, Check for
-            // Updates offers them again; recorded, the missing folders would read as removed by hand
-            // (EDS-85). Saved at the end of the reset. By repository: two libraries can share a name.
-            const repoOf = ({ owner, repo }: AddonSource): string => `${owner}/${repo}`.toLowerCase();
-            const unread = new Set(result.unreadLibraries.map((lib) => repoOf(lib.source)));
-            project.installedBlockLibraries = project.installedBlockLibraries?.filter(
-                (record) => !record.source || !unread.has(repoOf(record.source)),
-            );
-        }
+        // What the reset copied is the record now (EDS-136); one it could not read is forgotten
+        // (EDS-85). Saved at the end of the reset.
+        project.installedBlockLibraries = await recordsAfterReinstall(
+            project.installedBlockLibraries, allLibraries, result, githubFileOps, logger,
+        );
     } else if (inspectorEntries.length > 0) {
         await installInspectorOnly(
             githubFileOps,

@@ -237,8 +237,22 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         comm.onStreaming('save-configuration', async (data: SaveConfigurationData) =>
             this.handleSaveConfiguration(data),
         );
+
+        // Every save of the project is told to the screen, which reads its data again and shows it
+        // at once, keeping what the SC has not saved (AI-101). Its own Save's are told too: a save
+        // an agent makes meanwhile cannot be told apart from them, and the screen reads only once
+        // its Save has returned, by which time the project and its `.env` files are written.
+        this.disposables.add(
+            this.onOwnProjectSaved(() => {
+                this.sendMessage('projectSaved').catch((error: unknown) =>
+                    this.logger.warn('[Configure] Could not tell the screen of a save', error),
+                );
+            }),
+        );
         // The Republish progress modal's Retry (CONFIGURE_REPUBLISH_OPERATION_ID).
         comm.onStreaming('republish-storefront', async () => this.retryRepublish());
+        // The screen's data read again, the read opening it does, after a save made elsewhere.
+        comm.onStreaming('configure-reload', async () => this.getInitialData());
 
         // The picker's "Configure custom libraries in Settings" link sends the SC to
         // the setting while this screen stays open: push the new list, as the wizard does.

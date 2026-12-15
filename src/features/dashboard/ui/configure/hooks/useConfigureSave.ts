@@ -39,17 +39,17 @@ export interface UseConfigureSaveProps {
     isEds: boolean;
     /** The authoring-experience choice (sent only for EDS projects, and only once changed). */
     authoringExperience: AuthoringExperience;
-    /** The choice the screen loaded with. */
-    initialAuthoringExperience: AuthoringExperience;
-    /** The Commerce Admin choice, sent only once changed, and the one the screen loaded with. */
+    /** The choice the project holds (`useFollowedChoice`): the other is sent only if it differs. */
+    savedAuthoringExperience: AuthoringExperience;
+    /** The Commerce Admin choice, sent only when it differs from the one the project holds. */
     commerceAdminExperience?: CommerceAdminExperience;
-    initialCommerceAdminExperience?: CommerceAdminExperience;
+    savedCommerceAdminExperience?: CommerceAdminExperience;
     /**
      * The block libraries to record (EDS only). Undefined while the SC has not
      * touched the picker, and then nothing about them is sent.
      */
     blockLibrarySelection?: BlockLibrarySelection;
-    /** Told what a successful save sent, so the field values can start over from it. */
+    /** Told what a successful save sent, so the values and choices can start over from it. */
     onSaved?: (sent: ComponentConfigs) => void;
 }
 
@@ -80,19 +80,14 @@ export function useConfigureSave({
     touchedFields,
     isEds,
     authoringExperience,
-    initialAuthoringExperience,
+    savedAuthoringExperience,
     commerceAdminExperience,
-    initialCommerceAdminExperience,
+    savedCommerceAdminExperience,
     blockLibrarySelection,
     onSaved,
 }: UseConfigureSaveProps): UseConfigureSaveReturn {
     const [isSaving, setIsSaving] = useState(false);
     const [isDeploying, setIsDeploying] = useState(false);
-    // What the project holds as of the last save from this window. The window stays open after
-    // Save; compared with what it OPENED with, a change and then a change back looked like "no
-    // change" the second time (owner, 2026-10-17).
-    const [savedAuthoring, setSavedAuthoring] = useState(initialAuthoringExperience);
-    const [savedAdmin, setSavedAdmin] = useState(initialCommerceAdminExperience);
     const [connectionQuestion, setConnectionQuestion] = useState<string>();
 
     // Listen for deployment status updates from backend
@@ -110,7 +105,7 @@ export function useConfigureSave({
         try {
             // The authoring-experience preference is EDS-only, and like the block
             // libraries it rides only once changed.
-            const authoringChanged = authoringExperience !== savedAuthoring;
+            const authoringChanged = authoringExperience !== savedAuthoringExperience;
             const result = await webviewClient.request<SaveConfigurationResponse>(
                 'save-configuration',
                 {
@@ -119,7 +114,9 @@ export function useConfigureSave({
                         componentSecretFlags,
                         touchedFields,
                     ),
-                    ...(commerceAdminExperience !== savedAdmin ? { commerceAdminExperience } : {}),
+                    ...(commerceAdminExperience !== savedCommerceAdminExperience
+                        ? { commerceAdminExperience }
+                        : {}),
                     ...(isEds
                         ? {
                               ...(authoringChanged ? { authoringExperience } : {}),
@@ -137,8 +134,6 @@ export function useConfigureSave({
             if (!result.success) {
                 throw new Error(result.error || 'Failed to save configuration');
             }
-            if (isEds) setSavedAuthoring(authoringExperience);
-            setSavedAdmin(commerceAdminExperience);
             onSaved?.(configChanges);
         } catch {
             // Error handled by extension - no action needed
@@ -155,8 +150,8 @@ export function useConfigureSave({
         touchedFields,
         // The baselines handleSave compares against. A stale closure here would compare a new
         // value against an old one and silently drop the change.
-        savedAuthoring,
-        savedAdmin,
+        savedAuthoringExperience,
+        savedCommerceAdminExperience,
         isEds,
         authoringExperience,
         commerceAdminExperience,
@@ -175,5 +170,12 @@ export function useConfigureSave({
         webviewClient.postMessage('cancel');
     }, []);
 
-    return { isSaving, isDeploying, handleSave, handleCancel, connectionQuestion, answerConnectionQuestion };
+    return {
+        isSaving,
+        isDeploying,
+        handleSave,
+        handleCancel,
+        connectionQuestion,
+        answerConnectionQuestion,
+    };
 }

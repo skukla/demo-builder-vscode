@@ -61,7 +61,8 @@ export function createMockStateManager(
         loadProjectFromPath: jest.fn().mockResolvedValue(null),
         openProject: jest.fn().mockResolvedValue(null),
         getAllProjects: jest.fn().mockResolvedValue([]),
-        onProjectChanged: jest.fn(),
+        // An event hands back its subscription, as `vscode.Event` does.
+        onProjectChanged: jest.fn(() => ({ dispose: jest.fn() })),
         markDirty: jest.fn(),
         isDirty: jest.fn().mockReturnValue(false),
         getDirtyFields: jest.fn().mockReturnValue([]),

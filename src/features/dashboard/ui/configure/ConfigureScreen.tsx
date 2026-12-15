@@ -24,7 +24,7 @@
  */
 
 import { Form, Button, Text, View } from '@adobe/react-spectrum';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { ConfigureSectionBody } from './ConfigureSectionBody';
 import type { UniqueField } from './configureTypes';
 import { useBlockLibraryChoices } from './hooks/useBlockLibraryChoices';
@@ -33,6 +33,7 @@ import { useConfigureFieldRow } from './hooks/useConfigureFieldRow';
 import { useConfigureFieldValues } from './hooks/useConfigureFieldValues';
 import { useConfigureSave } from './hooks/useConfigureSave';
 import { useConfigureSections } from './hooks/useConfigureSections';
+import { useFollowedChoice } from './hooks/useFollowedChoice';
 import { useRepublishProgress } from './hooks/useRepublishProgress';
 import { useSelectedComponents } from './hooks/useSelectedComponents';
 import { useServiceGroups } from './hooks/useServiceGroups';
@@ -49,6 +50,7 @@ import { ConfirmActionDialog } from '@/core/ui/components/ui/ConfirmActionDialog
 import { useFocusTrap } from '@/core/ui/hooks/useFocusTrap';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { AuthoringExperience, CommerceAdminExperience } from '@/types/base';
+import type { ComponentConfigs } from '@/types/webview';
 import type { ConfigureInitialData } from '@/types/webviewPayloads';
 
 /** Stable empty reference for an optional prop (avoid hook churn). */
@@ -60,7 +62,14 @@ const EMPTY_SECRET_FLAGS: Record<string, Record<string, boolean>> = {};
  * Partial because tests render the screen without the full wire.
  */
 export type ConfigureScreenProps = Pick<ConfigureInitialData, 'project' | 'componentsData'> &
-    Partial<Omit<ConfigureInitialData, 'project' | 'componentsData'>>;
+    Partial<Omit<ConfigureInitialData, 'project' | 'componentsData'>> & {
+        /**
+         * Told whether the screen is settled: nothing running or asking (a save, a deploy, the
+         * Republish window, the connection question). A save made elsewhere is handed in only
+         * then (`ConfigureRoot`, AI-101).
+         */
+        onSettledChange?: (settled: boolean) => void;
+    };
 
 /** Derive save button label from saving/deploying state */
 function getSaveButtonLabel(isSaving: boolean, isDeploying: boolean): string {
@@ -79,11 +88,19 @@ export function ConfigureScreen({
     commerceAdminExperience: initialCommerceAdminExperience = 'unified-shell',
     blockLibraryChoices: initialBlockLibraryChoices,
     componentSecretFlags = EMPTY_SECRET_FLAGS,
+    onSettledChange,
 }: ConfigureScreenProps) {
-    const [authoringExperience, setAuthoringExperience] = useState<AuthoringExperience>(
+    // Each follows the project, a save made elsewhere included, unless the SC changed it (AI-101).
+    const authoring = useFollowedChoice<AuthoringExperience>(
         initialAuthoringExperience ?? 'experience-workspace',
+        project,
     );
-    const [commerceAdminExperience, setCommerceAdminExperience] = useState<CommerceAdminExperience>(initialCommerceAdminExperience);
+    const commerceAdmin = useFollowedChoice<CommerceAdminExperience>(
+        initialCommerceAdminExperience,
+        project,
+    );
+    const authoringExperience = authoring.value;
+    const commerceAdminExperience = commerceAdmin.value;
     // What the Block Libraries tab offers; the custom list follows the VS Code setting.
     const blockLibraryChoices = useBlockLibraryChoices(initialBlockLibraryChoices);
     // The block libraries ticked on the Block Libraries tab — lifted, like every value here.
@@ -93,6 +110,7 @@ export function ConfigureScreen({
         toggleBlockLibrary,
         toggleCustomLibrary,
         changedSelection,
+        markSaved: markLibrariesSaved,
     } = useBlockLibrarySelection({ project });
     const blockLibraries = useMemo(
         () =>
@@ -131,21 +149,49 @@ export function ConfigureScreen({
         markSaved,
     } = useConfigureFieldValues({ project, existingEnvValues });
 
-    const { isSaving, isDeploying, handleSave, handleCancel, connectionQuestion, answerConnectionQuestion } = useConfigureSave({
+    // A save records the fields sent, the picker and the choices as they stand. The window stays
+    // open after Save; compared with what it OPENED with, a change and then a change back looked
+    // like "no change" the second time (owner, 2026-10-17).
+    const { markSaved: markAuthoringSaved } = authoring;
+    const { markSaved: markAdminSaved } = commerceAdmin;
+    const onSaved = useCallback(
+        (sent: ComponentConfigs) => {
+            markSaved(sent);
+            markLibrariesSaved();
+            if (isEds) markAuthoringSaved();
+            markAdminSaved();
+        },
+        [markSaved, markLibrariesSaved, isEds, markAuthoringSaved, markAdminSaved],
+    );
+
+    const {
+        isSaving,
+        isDeploying,
+        handleSave,
+        handleCancel,
+        connectionQuestion,
+        answerConnectionQuestion,
+    } = useConfigureSave({
         configChanges,
         componentSecretFlags,
         touchedFields,
         isEds,
         authoringExperience,
-        initialAuthoringExperience: initialAuthoringExperience ?? 'experience-workspace',
+        savedAuthoringExperience: authoring.saved,
         commerceAdminExperience,
-        initialCommerceAdminExperience,
+        savedCommerceAdminExperience: commerceAdmin.saved,
         blockLibrarySelection: changedSelection,
-        onSaved: markSaved,
+        onSaved,
     });
 
     // The storefront Republish a save offers, told in this screen's progress modal.
     const republish = useRepublishProgress();
+
+    const settled =
+        !isSaving && !isDeploying && !republish.open && connectionQuestion === undefined;
+    useEffect(() => {
+        onSettledChange?.(settled);
+    }, [settled, onSettledChange]);
 
     // Get all selected components with their data (using extracted hook)
     const selectedComponents = useSelectedComponents({ project, componentsData });
@@ -213,10 +259,10 @@ export function ConfigureScreen({
                                     // Business Structure heading and its fields appear together.
                                     storeStructureReady={Boolean(autoDetectKey)}
                                     authoringExperience={authoringExperience}
-                                    onAuthoringExperienceChange={setAuthoringExperience}
+                                    onAuthoringExperienceChange={authoring.setValue}
                                     hasAdminChoice={hasAdminChoice}
                                     commerceAdminExperience={commerceAdminExperience}
-                                    onCommerceAdminExperienceChange={setCommerceAdminExperience}
+                                    onCommerceAdminExperienceChange={commerceAdmin.setValue}
                                     blockLibraries={blockLibraries}
                                 />
                             </Form>

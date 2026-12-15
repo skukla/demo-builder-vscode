@@ -18,6 +18,8 @@
  * @module features/eds/services/storefront/storefrontUpToDate
  */
 
+import { isAlreadyApplied } from '../patches/codePatchRegistry';
+import { knownPatchTargets, patchesThatNoLongerFit } from '../patches/knownPatches';
 import { readShippedPatches } from '../patches/shippedPatchLedger';
 import { prepareSmart404Handler, type Pdp404InstallResult } from '../pdp/pdp404HandlerPublisher';
 import { type BlockOutcome, withEagerRedirect, withRecoveryHandler } from '../pdp/pdp404Page';
@@ -81,9 +83,43 @@ export async function planStorefrontRepairs(
         return pending;
     };
     const { changed, done } = await runStorefrontRepairs({ read, retired: options.retired, known: options.known });
+    await warnOfPatchesThatNoLongerFit(changed, read, options);
     if (options.smart404Handler === undefined) return { changed, shas, done };
     const smart404 = await planSmart404Page(changed, read, options.smart404Handler, options.logger);
     return { changed, shas, done, smart404 };
+}
+
+/**
+ * One warning per known patch whose file has neither the code it fixes nor its fix (EDS-135):
+ * the file changed under it, so it went in nowhere. Creation, reset and a tested-boilerplate
+ * update all plan here (`bringStorefrontUpToDate`), so this is the one place it is said.
+ * A file's patches go in together or not at all (`knownPatches.ts`), so the line also names
+ * the patches on the same file it held back.
+ */
+async function warnOfPatchesThatNoLongerFit(
+    changed: ReadonlyMap<string, string>,
+    read: (path: string) => Promise<string | undefined>,
+    { known, logger }: Pick<StorefrontPlanOptions, 'known' | 'logger'>,
+): Promise<void> {
+    const files = new Map<string, string>();
+    for (const target of knownPatchTargets(known)) {
+        const content = changed.get(target) ?? (await read(target));
+        if (content !== undefined) files.set(target, content);
+    }
+    const unfit = patchesThatNoLongerFit(files, known);
+    for (const patch of unfit) {
+        const heldBack = known.filter(
+            (other) =>
+                other.target === patch.target &&
+                !unfit.includes(other) &&
+                !isAlreadyApplied(files.get(patch.target) ?? '', other),
+        );
+        const held = heldBack.length > 0 ? `; held back with it: ${heldBack.map((p) => p.id).join(', ')}` : '';
+        logger.warn(
+            `[Storefront Repair] Patch '${patch.id}' was not applied to ${patch.target}: ` +
+                `the code it fixes is not in the file, and neither is its fix${held}`,
+        );
+    }
 }
 
 /**

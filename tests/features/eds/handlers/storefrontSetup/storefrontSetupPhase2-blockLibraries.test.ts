@@ -75,6 +75,7 @@ describe('executePhaseHelixConfig — built-in block libraries', () => {
             [{ source: ISLE5_SOURCE, name: 'Isle5 Blocks' }],
             expect.anything(),
             [],
+            undefined, // no template named: nothing already there is claimed
         );
     });
 
@@ -275,6 +276,7 @@ describe('executePhaseHelixConfig — inspector tagging', () => {
             expect.anything(),
             expect.anything(),
             entries,
+            undefined,
         );
     });
 
@@ -335,6 +337,7 @@ describe('executePhaseHelixConfig — inspector tagging', () => {
             expect.anything(),
             expect.anything(),
             [],
+            undefined,
         );
     });
 });
@@ -444,6 +447,69 @@ describe('executePhaseHelixConfig — what it records', () => {
         expect(repoInfo.installedBlockLibraries).toEqual([
             expect.objectContaining({ name: 'Isle5 Blocks', commitSha: LIBRARY_HEAD_SHA, blockIds: [] }),
         ]);
+    });
+
+    /**
+     * EDS-136: a creation that stopped after the block copy and ran again found every block
+     * already there. The installer may count one as a library's only when the template does not
+     * ship it, so setup names the template's blocks, read at its default branch.
+     */
+    describe('a retry over an earlier attempt', () => {
+        const TEMPLATE = { templateOwner: 'tpl-owner', templateRepo: 'tpl-repo' };
+        const entry = (path: string) => ({ path, mode: '100644', type: 'blob' as const, sha: 's' });
+
+        async function runWithTemplate(fileOps = makeFileOps()) {
+            const { context } = makePhaseContext();
+            const repoInfo = makeRepoInfo();
+            await executePhaseHelixConfig(
+                context, { ...EDS_CONFIG, ...TEMPLATE }, servicesWith(fileOps), repoInfo,
+                new AbortController().signal, { selectedBlockLibraries: ['isle5'] },
+            );
+            return { repoInfo, logger: context.logger as jest.Mocked<typeof context.logger> };
+        }
+
+        it("hands the installer the template's blocks, so none of them is claimed by a library", async () => {
+            const fileOps = makeFileOps({
+                listRepoFiles: jest.fn().mockResolvedValue([entry('blocks/cards/cards.js'), entry('head.html')]),
+            });
+
+            await runWithTemplate(fileOps);
+
+            expect(fileOps.listRepoFiles).toHaveBeenCalledWith('tpl-owner', 'tpl-repo', 'HEAD');
+            expect(blockCollectionHelpers.installBlockCollections.mock.calls[0][6]).toEqual({
+                templateBlockIds: new Set(['cards']),
+            });
+        });
+
+        it('claims nothing already there when the template cannot be read', async () => {
+            await runWithTemplate();
+
+            expect(blockCollectionHelpers.installBlockCollections.mock.calls[0][6]).toBeUndefined();
+        });
+
+        it('claims nothing already there when reading the template fails, and still runs', async () => {
+            const fileOps = makeFileOps({
+                listRepoFiles: jest.fn().mockRejectedValue(new Error('rate limited')),
+            });
+
+            await runWithTemplate(fileOps);
+
+            expect(blockCollectionHelpers.installBlockCollections).toHaveBeenCalledTimes(1);
+            expect(blockCollectionHelpers.installBlockCollections.mock.calls[0][6]).toBeUndefined();
+        });
+
+        it('records the blocks the installer proved the library\'s, not an empty list', async () => {
+            blockCollectionHelpers.installBlockCollections.mockResolvedValue({
+                success: true, blocksCount: 0, blockIds: [],
+                libraryVersions: [{ name: 'Isle5 Blocks', source: ISLE5_SOURCE, commitSha: 'abc', blockIds: ['hero'] }],
+            });
+
+            const { repoInfo } = await runWithTemplate();
+
+            expect(repoInfo.installedBlockLibraries).toEqual([
+                expect.objectContaining({ name: 'Isle5 Blocks', commitSha: 'abc', blockIds: ['hero'] }),
+            ]);
+        });
     });
 
     it('records nothing for a library whose source commit cannot be read, and says so', async () => {

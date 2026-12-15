@@ -310,6 +310,23 @@ describe('applyPendingBlockLibraryWork', () => {
         expect(findPendingBlockLibraryWork(project).remove).toStrictEqual([]);
     });
 
+    // EDS-136: the live run ended green "Republished" with every block still in place.
+    it('warns when a removal had no record of the library\'s blocks', async () => {
+        repos({ [STOREFRONT]: { 'blocks/hero/hero.js': HERO_JS } });
+        const project = edsProject({ installedBlockLibraries: installed(demoTeamRecord({ blockIds: [] })) });
+
+        const { lines } = await applyPendingBlockLibraryWork(project, makeDeps());
+
+        expect(lines).toEqual([
+            {
+                level: 'warning',
+                text:
+                    `No blocks were removed: there is no record of which blocks ${DEMO_TEAM.name} added, ` +
+                    'so any still in the storefront were left in place. Reset the storefront to take them out.',
+            },
+        ]);
+    });
+
     it('does nothing at all for a native library', async () => {
         const project = edsProject({
             selectedPackage: 'bodea',

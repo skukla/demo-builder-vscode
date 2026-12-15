@@ -14,7 +14,6 @@ import { ConfigureProjectWebviewCommand } from './configure.testUtils';
 import * as vscode from 'vscode';
 import { COMPONENT_IDS } from '@/core/constants';
 import type { Logger } from '@/types/logger';
-import { StateManager } from '@/core/state/stateManager';
 import type { Project } from '@/types/base';
 import { ServiceLocator } from '@/core/di/serviceLocator';
 import { createMockLogger } from '../../../helpers/loggerFake';
@@ -26,6 +25,7 @@ import { createMockAuthenticationService } from '../../../helpers/authentication
 
 import { internals } from '../../../helpers/commandInternals';
 import { createMockProject } from '../../../helpers/projectFake';
+import { createMockStateManager } from '../../../helpers/stateManagerFake';
 // Mesh / storefront staleness — return "no changes" so the save path stays simple.
 jest.mock('@/features/mesh/services/stalenessDetector', () => ({
     detectMeshChanges: jest.fn().mockResolvedValue({ hasChanges: false }),
@@ -199,7 +199,7 @@ beforeEach(() => {
 describe('ConfigureProjectWebviewCommand - save-configuration authoring experience', () => {
     let command: ConfigureProjectWebviewCommand;
     let mockContext: vscode.ExtensionContext;
-    let mockStateManager: jest.Mocked<StateManager>;
+    let mockStateManager: ReturnType<typeof createMockStateManager>;
     let mockLogger: Logger;
     let savedProject: Project | undefined;
 
@@ -211,17 +211,17 @@ describe('ConfigureProjectWebviewCommand - save-configuration authoring experien
 
         mockLogger = createMockLogger() as unknown as Logger;
 
-        mockStateManager = {
+        mockStateManager = createMockStateManager({
             getCurrentProject: jest.fn(),
             saveProject: jest.fn().mockImplementation((p: Project) => {
                 savedProject = p;
                 return Promise.resolve();
             }),
-        } as unknown as jest.Mocked<StateManager>;
+        });
 
         command = new ConfigureProjectWebviewCommand(
             mockContext,
-            mockStateManager as unknown as StateManager,
+            mockStateManager,
             mockLogger
         );
         command.helixService = { previewCode: mockPreviewCode };

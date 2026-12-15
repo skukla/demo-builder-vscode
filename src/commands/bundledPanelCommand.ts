@@ -63,6 +63,22 @@ export abstract class BundledPanelCommand<TInitialData> extends BaseWebviewComma
         return project;
     }
 
+    /**
+     * Listen for saves of the project this screen is for, wherever they come from (an agent's
+     * tool, another screen): `StateManager.onProjectChanged` filtered to `openForCurrentProject`'s
+     * project (AI-101). A save of another project, or the open project being cleared, is not
+     * passed on.
+     *
+     * @param listener - called with the saved project
+     * @returns the subscription, for the screen's disposables
+     */
+    protected onOwnProjectSaved(listener: (project: Project) => void): vscode.Disposable {
+        const real = this.projectStateReal ?? this.stateManager;
+        return real.onProjectChanged((project) => {
+            if (project && project.path === this.ownProjectPath) listener(project);
+        });
+    }
+
     /** The HTML `<title>`. The tab title is `getWebviewTitle()`; the wizard differs. */
     protected documentTitle(): string {
         return this.getWebviewTitle();

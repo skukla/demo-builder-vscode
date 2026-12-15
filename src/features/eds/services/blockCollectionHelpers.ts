@@ -29,6 +29,7 @@ import {
     type EntryTracker,
     type RemovedByHandEntry,
 } from './addedEntriesRecord';
+import { blockIdOf, isAsInstalled, pathsOfBlock } from './blockLibraryRemoval';
 import type { GitHubFileOperations } from './github/githubFileOperations';
 import { libraryFileEntry } from './libraryFileEntry';
 import type { GitHubTreeInput } from './types';
@@ -70,6 +71,22 @@ export interface BlockLibraryEntry {
     blockIds?: string[];
 }
 
+/**
+ * What lets a run count a block folder already in the storefront as a library's
+ * (EDS-136). A creation that stopped after the block copy and ran again found
+ * every block already there and recorded none, so the library could not be
+ * removed later. A folder already there is the library's when its files are
+ * byte-identical to the library's copy (same paths, same git blob shas): the
+ * positive proof `blockLibraryRemoval.ts` needs before it deletes anything.
+ *
+ * Without it, nothing already there is claimed: the run cannot tell the
+ * template's blocks from a library's.
+ */
+export interface ExistingBlockProof {
+    /** The blocks the storefront's template ships: never a library's, whatever their files. */
+    templateBlockIds: ReadonlySet<string>;
+}
+
 /** One library's blocks this run copies: its source and the files. */
 interface LibraryBlockData {
     source: AddonSource;
@@ -82,6 +99,8 @@ interface LibraryDiscoveryResult {
     discoveredCount: number;
     /** Blocks unique to this library (not seen in a prior library / destination) */
     uniqueBlockIds: string[];
+    /** Blocks already in the storefront, byte-identical to this library's copy (EDS-136) */
+    adoptedBlockIds: string[];
     /** Files belonging only to the unique blocks */
     files: Array<{ path: string; sha: string }>;
     /** Source repo commit SHA (for version tracking) */
@@ -97,6 +116,33 @@ interface DiscoveryState {
     /** Every block this run copies, across libraries */
     allBlockIds: string[];
     tracker: EntryTracker;
+    /** Every block a library of this run has listed: the first to list one decides it */
+    listed: Set<string>;
+    /** The storefront's files (path to blob sha) and template blocks, when a run may claim them */
+    existing?: ExistingBlocks;
+}
+
+interface ExistingBlocks extends ExistingBlockProof {
+    storefrontShas: Map<string, string>;
+}
+
+/**
+ * Whether a block folder already in the storefront is this library's copy: not the
+ * template's, not listed first by an earlier library (the copy's first-seen-wins
+ * rule), and holding exactly the library's files.
+ */
+function isLibrarysCopy(
+    state: DiscoveryState,
+    blockId: string,
+    librarySourceShas: Map<string, string>,
+): boolean {
+    const { existing, listed } = state;
+    if (!existing || existing.templateBlockIds.has(blockId) || listed.has(blockId)) return false;
+    const inStorefront = pathsOfBlock(existing.storefrontShas, blockId);
+    const library = new Map(
+        [...pathsOfBlock(librarySourceShas, blockId)].map(([path, sha]) => [path, [sha]]),
+    );
+    return isAsInstalled(inStorefront, library);
 }
 
 /**
@@ -108,8 +154,9 @@ interface DiscoveryState {
 async function discoverAndDeduplicateLibraryBlocks(
     githubFileOps: GitHubFileOperations,
     lib: BlockLibraryEntry,
-    { seenBlocks, allBlockIds, tracker }: DiscoveryState,
+    state: DiscoveryState,
 ): Promise<LibraryDiscoveryResult> {
+    const { seenBlocks, allBlockIds, tracker, listed } = state;
     // A library in a repository the builder owns is read at its newest release.
     const { ref, version } = await refOfSource(lib.source);
     const sourceFiles = await githubFileOps.listRepoFiles(lib.source.owner, lib.source.repo, ref);
@@ -122,17 +169,20 @@ async function discoverAndDeduplicateLibraryBlocks(
     // Discover block IDs under blocks/
     const discoveredBlocks = new Set<string>();
     for (const entry of sourceFiles) {
-        const parts = entry.path.split('/');
-        if (parts.length >= 3 && parts[0] === 'blocks') {
-            discoveredBlocks.add(parts[1]);
-        }
+        const blockId = blockIdOf(entry.path);
+        if (blockId) discoveredBlocks.add(blockId);
     }
 
     // Determine which blocks are new (not seen in a prior library). Claim a
     // removed-by-hand block too, so a later library does not copy it back either.
     const uniqueBlockIds: string[] = [];
+    const adoptedBlockIds: string[] = [];
+    const sourceShas = new Map(sourceFiles.map((entry) => [entry.path, entry.sha]));
     for (const blockId of [...discoveredBlocks].sort()) {
-        if (seenBlocks.has(blockId)) continue;
+        const seen = seenBlocks.has(blockId);
+        if (seen && isLibrarysCopy(state, blockId, sourceShas)) adoptedBlockIds.push(blockId);
+        listed.add(blockId);
+        if (seen) continue;
         seenBlocks.add(blockId);
         if (!claimMissingBlockFolder(tracker, toOrigin(lib), blockId)) continue;
         uniqueBlockIds.push(blockId);
@@ -141,14 +191,12 @@ async function discoverAndDeduplicateLibraryBlocks(
 
     // Collect files only for unique blocks
     const uniqueBlockIdSet = new Set(uniqueBlockIds);
-    const blockFiles = sourceFiles.filter(entry => {
-        const parts = entry.path.split('/');
-        return parts.length >= 3 && parts[0] === 'blocks' && uniqueBlockIdSet.has(parts[1]);
-    });
+    const blockFiles = sourceFiles.filter((entry) => uniqueBlockIdSet.has(blockIdOf(entry.path) ?? ''));
 
     return {
         discoveredCount: discoveredBlocks.size,
         uniqueBlockIds,
+        adoptedBlockIds,
         files: blockFiles.map(f => ({ path: f.path, sha: f.sha })),
         sourceCommitSha,
         ...(version ? { version } : {}),
@@ -174,6 +222,7 @@ export async function installBlockCollections(
     libraries: BlockLibraryEntry[],
     logger: Logger,
     additionalTreeEntries?: GitHubTreeInput[],
+    existingProof?: ExistingBlockProof,
 ): Promise<InstallBlockCollectionResult> {
     if (libraries.length === 0) {
         return { success: true, blocksCount: 0, blockIds: [], libraryVersions: [] };
@@ -186,16 +235,19 @@ export async function installBlockCollections(
         const seenBlocks = new Set<string>();
         const allBlockIds: string[] = [];
         const tracker = createEntryTracker();
+        const listed = new Set<string>();
 
         // Discover blocks already in the destination repo (from template reset)
         // so library installation only ADDS new blocks, never overwrites template blocks
         const destFiles = await githubFileOps.listRepoFiles(destOwner, destRepo, 'main');
         for (const entry of destFiles) {
-            const parts = entry.path.split('/');
-            if (parts.length >= 3 && parts[0] === 'blocks') {
-                seenBlocks.add(parts[1]);
-            }
+            const blockId = blockIdOf(entry.path);
+            if (blockId) seenBlocks.add(blockId);
         }
+        const existing = existingProof && {
+            ...existingProof,
+            storefrontShas: new Map(destFiles.map((entry) => [entry.path, entry.sha])),
+        };
         if (seenBlocks.size > 0) {
             logger.info(`[Block Collection] Destination repo has ${seenBlocks.size} existing blocks — these will be preserved`);
         }
@@ -215,7 +267,7 @@ export async function installBlockCollections(
             let discovered: LibraryDiscoveryResult;
             try {
                 discovered = await discoverAndDeduplicateLibraryBlocks(
-                    githubFileOps, lib, { seenBlocks, allBlockIds, tracker },
+                    githubFileOps, lib, { seenBlocks, allBlockIds, tracker, listed, existing },
                 );
             } catch (error) {
                 logger.warn(
@@ -230,18 +282,21 @@ export async function installBlockCollections(
 
             if (discovered.uniqueBlockIds.length > 0) {
                 libraryBlockFiles.push({ source: lib.source, files: discovered.files });
-
-                // Track version info for this library
+            }
+            const owned = [...discovered.uniqueBlockIds, ...discovered.adoptedBlockIds].sort();
+            if (owned.length > 0) {
+                // Version info for this library: the blocks it copied and the ones it already had
                 libraryVersions.push({
                     source: lib.source,
                     name: lib.name,
                     commitSha: discovered.sourceCommitSha,
                     ...(discovered.version ? { version: discovered.version } : {}),
-                    blockIds: discovered.uniqueBlockIds,
+                    blockIds: owned,
                 });
             }
+            logAdopted(logger, lib.name, discovered.adoptedBlockIds);
 
-            const skippedCount = discovered.discoveredCount - discovered.uniqueBlockIds.length;
+            const skippedCount = discovered.discoveredCount - owned.length;
             if (skippedCount > 0) {
                 logger.info(`[Block Collection] ${lib.name}: skipped ${skippedCount} duplicate blocks`);
             }
@@ -260,7 +315,7 @@ export async function installBlockCollections(
                 logger.info(`[Block Collection] All ${totalDiscovered} blocks already present in destination or removed by hand — nothing to add`);
                 logRemovedByHand(logger, tracker.removedByHand);
                 return {
-                    success: true, blocksCount: 0, blockIds: [], libraryVersions: [],
+                    success: true, blocksCount: 0, blockIds: [], libraryVersions,
                     removedByHand: tracker.removedByHand, ...unread(),
                 };
             }
@@ -322,6 +377,15 @@ export async function installBlockCollections(
 /** The library as discovery sees it: its name and the folders it copied on earlier runs. */
 function toOrigin(lib: BlockLibraryEntry): EntryOrigin {
     return { name: lib.name, blockIds: lib.blockIds };
+}
+
+/** One log line naming the blocks already there that a library's record now holds. */
+function logAdopted(logger: Logger, libraryName: string, blockIds: string[]): void {
+    if (blockIds.length === 0) return;
+    logger.info(
+        `[Block Collection] ${libraryName}: ${blockIds.length} block(s) already in the storefront ` +
+            `match the library's copy and are recorded as its own: ${blockIds.join(', ')}`,
+    );
 }
 
 /** One log line naming what the run left out, when it left anything out. */

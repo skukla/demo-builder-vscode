@@ -64,7 +64,11 @@ export const makeRepoInfo = (): RepoInfo => ({ repoOwner: 'me', repoName: 'shop'
 export type FileOpsStub = jest.Mocked<
     Pick<
         GitHubFileOperations,
-        'getFileContent' | 'createOrUpdateFile' | 'commitTreeToBranch' | 'getLatestCommitSha'
+        | 'getFileContent'
+        | 'createOrUpdateFile'
+        | 'commitTreeToBranch'
+        | 'getLatestCommitSha'
+        | 'listRepoFiles'
     >
 >;
 
@@ -77,6 +81,8 @@ export function makeFileOps(overrides: Partial<FileOpsStub> = {}): FileOpsStub {
         createOrUpdateFile: jest.fn().mockResolvedValue(undefined),
         commitTreeToBranch: jest.fn().mockResolvedValue('sha123'),
         getLatestCommitSha: jest.fn().mockResolvedValue(LIBRARY_HEAD_SHA),
+        // The template's files, read to name its blocks (EDS-136); none unless a test lists some.
+        listRepoFiles: jest.fn().mockResolvedValue([]),
         ...overrides,
     };
 }

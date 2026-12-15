@@ -349,7 +349,14 @@ describe('ConfigureProjectWebviewCommand - panel lifecycle and initial data', ()
             expect(getRegisteredTypes).toHaveBeenCalled();
             // `republish-storefront` is the Republish progress modal's Retry, inline
             // like save-configuration because it runs the command's own republish.
-            expect(registered).toEqual(['cancel', 'openExternal', 'save-configuration', 'republish-storefront']);
+            // `configure-reload` is the screen's data read again after a save made elsewhere (AI-101).
+            expect(registered).toEqual([
+                'cancel',
+                'openExternal',
+                'save-configuration',
+                'republish-storefront',
+                'configure-reload',
+            ]);
         });
 
         it('dispatches a registered message to the handler map under its own type', async () => {

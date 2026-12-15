@@ -106,7 +106,9 @@ export function describePendingBlockLibraryWork(project: Project): PlainText {
 
 function removalLevel(outcome: BlockLibraryUninstallOutcome): BlockLibraryWorkLine['level'] {
     const incomplete =
-        outcome.leftBlocks.length + outcome.leftEntries.length > 0 || Boolean(outcome.daLiveError);
+        outcome.leftBlocks.length + outcome.leftEntries.length > 0 ||
+        Boolean(outcome.daLiveError) ||
+        Boolean(outcome.unrecorded);
     return incomplete ? 'warning' : 'info';
 }
 
