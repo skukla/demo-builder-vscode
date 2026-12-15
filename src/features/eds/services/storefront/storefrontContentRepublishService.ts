@@ -24,7 +24,7 @@ import { buildAppNotOnRepositoryMessage, isAppNotOnRepositoryError } from '../ap
 import { createCatalogMenuSite } from '../catalogMenu/catalogMenuSiteDeps';
 import { applyCatalogMenuStep, publishAuthoredListStep, type CatalogMenuSite } from '../catalogMenu/catalogMenuStep';
 import { prewarmCatalog } from '../catalogPrewarmService';
-import { verifyConfigOnCdn } from '../configSyncService';
+import { verifyConfigOnCdn } from '../configCdnCheck';
 import type { DaLiveAuthService } from '../daLive/daLiveAuthService';
 import { DaLiveContentOperations } from '../daLive/daLiveContentOperations';
 import type { TokenProvider } from '../daLive/daLiveOrgOperations';

@@ -46,7 +46,13 @@ import {
     type ConfigStepServices,
 } from './edsResetConfigStep';
 import { runContentPipeline } from './edsResetContentStep';
-import { finalizeReset, recordBoilerplate, recordPatchesRelease, recordSyncedCommit } from './edsResetFinalize';
+import {
+    finalizeReset,
+    levelResetCopy,
+    recordBoilerplate,
+    recordPatchesRelease,
+    recordSyncedCommit,
+} from './edsResetFinalize';
 import type { MeshRedeployDeps } from './edsResetMeshHelper';
 import type { EdsResetParams, EdsResetProgress, EdsResetResult } from './edsResetParams';
 import { takeOutProductPages, withLeftoverPages, withPageSentences } from './edsResetProductPages';
@@ -246,6 +252,9 @@ export async function executeEdsReset(
                 : { siteConfigNotWritten: { refused: siteConfig.refused === true } }),
             settingsNotPublished: siteConfig.settingsNotPublished === true,
         });
+
+        // Every write to the repository is done: bring the local copy up to it (EDS-133).
+        await levelResetCopy(params, githubTokenService, context.logger);
 
         // Steps 11-12: CDN verification + optional mesh redeploy + state persistence
         const result = await finalizeReset(

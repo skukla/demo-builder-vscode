@@ -32,9 +32,9 @@ export function gitEnv(home: string): NodeJS.ProcessEnv {
 }
 
 /**
- * A `child_process` for `jest.mock`, whose `execFile` always runs with `gitEnv(home())`.
+ * A `child_process` for `jest.mock`, whose `execFile` and `exec` always run with `gitEnv(home())`.
  *
- * For a suite that drives PRODUCTION code calling `execFile` without an `env`. Replacing
+ * For a suite that drives PRODUCTION code calling `execFile` or `exec` without an `env`. Replacing
  * `process.env` in the test does not reach it: jest hands the test a copy of `process`, and
  * the real `child_process` reads the real environment, so inside the pre-push hook git still
  * sees `GIT_DIR` and works on this repository instead of the temp copy (it did, 2026-12-09:
@@ -48,18 +48,25 @@ export function gitEnv(home: string): NodeJS.ProcessEnv {
 export function childProcessWithGitEnv(home: () => string): typeof import('child_process') {
     const actual = jest.requireActual<typeof import('child_process')>('child_process');
     type Callback = (error: Error | null, stdout: string, stderr: string) => void;
-    function execFile(file: string, args: readonly string[], ...rest: unknown[]): unknown {
+    /** The caller's options and callback, with its env stripped of any GIT_*; gitEnv wins on overlap. */
+    function withGitEnv(rest: unknown[]): { options: object; done: Callback } {
         const callback = rest.find((arg): arg is Callback => typeof arg === 'function');
         const given = rest.find((arg) => typeof arg === 'object' && arg !== null) ?? {};
-        // A caller's own env survives, minus any GIT_* it carries; gitEnv wins on overlap.
         const callerEnv = Object.entries((given as { env?: NodeJS.ProcessEnv }).env ?? {}).filter(
             ([key]) => !key.startsWith('GIT_'),
         );
         const env = { ...Object.fromEntries(callerEnv), ...gitEnv(home()) };
-        const options = { ...(given), env, encoding: 'utf8' as const };
-        return actual.execFile(file, args, options, (error, stdout, stderr) =>
-            callback?.(error, String(stdout), String(stderr)),
-        );
+        const done: Callback = (error, stdout, stderr) => callback?.(error, String(stdout), String(stderr));
+        return { options: { ...given, env, encoding: 'utf8' as const }, done };
+    }
+    function execFile(file: string, args: readonly string[], ...rest: unknown[]): unknown {
+        const { options, done } = withGitEnv(rest);
+        return actual.execFile(file, args, options, done);
+    }
+    // `exec` too: a shell GitStep (localCopyRefresh.ts) runs git through it.
+    function exec(command: string, ...rest: unknown[]): unknown {
+        const { options, done } = withGitEnv(rest);
+        return actual.exec(command, options, done);
     }
     // `promisify(execFile)` answers `{ stdout, stderr }` and puts both on its error, as Node's does.
     // `util` is required here, not imported: this runs while this module is still loading
@@ -73,7 +80,15 @@ export function childProcessWithGitEnv(home: () => string): typeof import('child
                 );
             }),
     });
-    return { ...actual, execFile } as unknown as typeof import('child_process');
+    Object.assign(exec, {
+        [promisify.custom]: (command: string, options?: object) =>
+            new Promise((resolve, reject) => {
+                exec(command, options ?? {}, (error: Error | null, stdout: string, stderr: string) =>
+                    error ? reject(Object.assign(error, { stdout, stderr })) : resolve({ stdout, stderr }),
+                );
+            }),
+    });
+    return { ...actual, execFile, exec } as unknown as typeof import('child_process');
 }
 
 /** Run git in `cwd` and answer its trimmed stdout; git's own chatter on stderr is kept out of the run. */

@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Retry is offered only while trying again can help.** The wizard's project, workspace and repository lists, the Adobe sign-in check, storefront setup, the Adobe API lists, new App Builder project setup and the datapack screens (lists, Dry Run and uninstall) now show Retry only for a failure a retry can get past, such as a timeout or a dropped connection. For any other failure, or after two retries that did not help, the button is Fix with AI, which opens your AI assistant on what failed and why. (PL-106)
 
+### Fixed
+
+- **The storefront's copy on your computer keeps up with GitHub after a settings sync or a reset.** Creating a storefront, a Republish and a reset write to GitHub directly, and the copy on your computer never took those changes, so the next push from it (an AI agent's block change, Sync Storefront) was refused. Demo Builder now brings the copy up to GitHub after each of them. A change of your own in the copy is never touched: the copy is then left as it is, and the log says why. (EDS-133)
+
+- **The block tools say when their push did not reach GitHub, and why.** When an AI agent promoted or removed a block and the push was refused, the answer named the wrong step, gave no reason, and said the block was removed while GitHub still had it. A push refused because GitHub has newer changes is now brought up to them and pushed once more; a push that still fails comes back as `push: failed` with the reason, the page step after it as `not-run`, and the log carries it. (EDS-134)
+
 ## [1.0.0-beta.154] - 2026-12-08
 
 Block libraries in DA.live without the Universal Editor, datapack removals that take out what they should and say what they left, failures said in plain words everywhere, and Demo Builder's tools in every AI chat.

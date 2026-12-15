@@ -20,6 +20,7 @@ jest.mock('@/features/eds/services/patches/lkgReader', () => ({
 import {
     REPO_RESULT,
     mockExecuteEdsPipeline,
+    mockLevelLocalCopy,
     mockPublishConfig,
     mockRedeployApiMesh,
     mockResetRepoToTemplate,
@@ -451,5 +452,39 @@ describe('executeEdsReset - the synced commit record', () => {
 
         expect(result.success).toBe(true);
         expect(project.componentInstances).toBeUndefined();
+    });
+});
+
+// EDS-133: the reset writes to GitHub through its API, and the project's local copy never pulls,
+// so it stood behind 12 commits after one reset and its next push was refused.
+describe('executeEdsReset - the local storefront copy', () => {
+    it('is brought level with GitHub after the reset has written to the repository', async () => {
+        const project = createMockProject({
+            selectedPackage: 'citisignal',
+            selectedStack: 'eds-paas',
+            componentInstances: { 'eds-storefront': edsStorefrontInstance() },
+        });
+
+        const { context } = await runReset({ project });
+
+        expect(mockLevelLocalCopy).toHaveBeenCalledTimes(1);
+        expect(mockLevelLocalCopy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                storefrontPath: '/projects/demo/components/eds-storefront',
+                repo: 'test-owner/test-repo',
+                logger: context.logger,
+                logPrefix: '[EdsReset]',
+            }),
+        );
+        // After the last write to the repository (the content pipeline), not before it.
+        expect(mockExecuteEdsPipeline.mock.invocationCallOrder[0]).toBeLessThan(
+            mockLevelLocalCopy.mock.invocationCallOrder[0],
+        );
+    });
+
+    it('is not attempted for a project with no local copy', async () => {
+        await runReset();
+
+        expect(mockLevelLocalCopy).not.toHaveBeenCalled();
     });
 });

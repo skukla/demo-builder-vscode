@@ -21,8 +21,7 @@ jest.mock('@/features/eds/handlers/edsHelpers', () => ({
     configureDaLivePermissions: jest.fn(async () => ({ success: true })),
     resolveProjectAuthoringExperience: jest.fn(() => 'da-live-classic'),
 }));
-jest.mock('@/features/eds/services/configSyncService', () => ({
-    syncConfigToRemote: jest.fn(async () => ({ success: true })),
+jest.mock('@/features/eds/services/configCdnCheck', () => ({
     verifyConfigOnCdn: jest.fn(async () => true),
 }));
 jest.mock('@/features/eds/handlers/byomOverlay', () => ({
@@ -46,7 +45,7 @@ import {
     SETTINGS_NOT_REPUBLISHED,
     settingsLeftOf,
 } from '@/features/eds/services/storefront/republishFinishSetup';
-import { verifyConfigOnCdn } from '@/features/eds/services/configSyncService';
+import { verifyConfigOnCdn } from '@/features/eds/services/configCdnCheck';
 import { resolveByomOverlayConfig } from '@/features/eds/handlers/byomOverlay';
 import { prewarmCatalog } from '@/features/eds/services/catalogPrewarmService';
 import {

@@ -57,6 +57,16 @@ describe('generated block skills', () => {
         expect(text).toMatch(/may not be committed/);
     });
 
+    // EDS-134: a refused push used to come back as `unpublish: failed`, naming the wrong step.
+    it.each(['remove-custom-block', 'register-custom-block'])(
+        '%s names the push as its own step, with its reason, and the page step not run after it',
+        (name) => {
+            const text = skill(name);
+            expect(text).toMatch(/`push` — [^\n]*`failed`[^\n]*`pushError`/);
+            expect(text).toMatch(/`not-run`/);
+        },
+    );
+
     it('remove-custom-block names the code-folder failure and how the list heals', () => {
         expect(skill('remove-custom-block')).toMatch(
             /`codeFolder` — [^\n]*`failed`[^\n]*Refresh Blocks/,

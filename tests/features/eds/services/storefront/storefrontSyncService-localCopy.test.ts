@@ -97,6 +97,14 @@ it('CONTROL: the service runs its commands with the temp HOME and no GIT_DIR', a
     expect(stdout.trim()).toBe(`${home}|none`);
 });
 
+it('CONTROL: a shell command (the held-change check runs git through exec) gets the same env', async () => {
+    const exec = promisify(childProcess.exec);
+
+    const { stdout } = await exec('echo "$HOME|${GIT_DIR:-none}"');
+
+    expect(String(stdout).trim()).toBe(`${home}|none`);
+});
+
 describe('a Demo Builder fix that an npm install undid', () => {
     it('is put back before the push, and the push carries the fix', async () => {
         write(copy, TARGET, ORIGINAL);
@@ -203,6 +211,63 @@ describe('a local copy behind GitHub', () => {
         expect((failure as Error).message).toContain('blocks/hero/hero.js');
         expect(read(copy, 'blocks/hero/hero.js')).toBe('hero edited locally\n');
         expect(originFile('blocks/hero/hero.js')).toBe('hero from github');
+    });
+
+    // EDS-133 as measured: config sync wrote config.json locally (untracked) and to GitHub through
+    // the API. The file holds GitHub's own content, so it is no clash: the copy that a config sync
+    // left behind before the fix can push again without a person.
+    it("takes an untracked file identical to GitHub's for no clash, and pushes", async () => {
+        commitOnGitHub('config.json', '{"a":1}\n');
+        write(copy, 'config.json', '{"a":1}\n');
+        write(copy, 'blocks/hero/hero.js', 'hero edited\n');
+
+        const result = await sync();
+
+        expect(result.pushed).toBe(true);
+        expect(originFile('blocks/hero/hero.js')).toBe('hero edited');
+        expect(read(copy, 'config.json')).toBe('{"a":1}\n');
+        expect(git(copy, 'status', '--porcelain')).toBe('');
+    });
+
+    it("stops and asks when an untracked file differs from GitHub's, discarding nothing", async () => {
+        commitOnGitHub('config.json', '{"a":1}\n');
+        write(copy, 'config.json', '{"a":"mine"}\n');
+
+        const failure = await sync().catch((e: unknown) => e);
+
+        expect(failure).toBeInstanceOf(GitOperationError);
+        expect((failure as GitOperationError).operation).toBe('refresh-conflict');
+        expect(read(copy, 'config.json')).toBe('{"a":"mine"}\n');
+    });
+
+    it('writes an identical file back when the second pull fails, so the copy is never left without it', async () => {
+        commitOnGitHub('config.json', '{"a":1}\n');
+        write(copy, 'config.json', '{"a":1}\n');
+        // GitHub goes away once the first pull has fetched: the second pull, after the file was set
+        // aside, cannot reach it. A ref update during that fetch is the moment to pull it away.
+        const hook = path.join(copy, '.git', 'hooks', 'reference-transaction');
+        fs.writeFileSync(hook, `#!/bin/sh\n[ "$1" = committed ] && [ -d "${origin}" ] && mv "${origin}" "${origin}.gone"\nexit 0\n`);
+        fs.chmodSync(hook, 0o755);
+
+        // The push cannot land either (GitHub is gone); what matters is the copy afterwards.
+        await sync().catch(() => undefined);
+
+        expect(fs.existsSync(`${origin}.gone`)).toBe(true);
+        expect(fs.existsSync(path.join(copy, 'config.json'))).toBe(true);
+        expect(read(copy, 'config.json')).toBe('{"a":1}\n');
+    });
+
+    it('drops no identical file when another file in the way differs', async () => {
+        commitOnGitHub('config.json', '{"a":1}\n');
+        commitOnGitHub('head.html', '<meta github>\n');
+        write(copy, 'config.json', '{"a":1}\n');
+        write(copy, 'head.html', '<meta mine>\n');
+
+        const failure = await sync().catch((e: unknown) => e);
+
+        expect((failure as GitOperationError).operation).toBe('refresh-conflict');
+        expect(read(copy, 'config.json')).toBe('{"a":1}\n');
+        expect(read(copy, 'head.html')).toBe('<meta mine>\n');
     });
 
     it('leaves the clash to the push when the caller resolves clashes itself (the dashboard merge editor)', async () => {

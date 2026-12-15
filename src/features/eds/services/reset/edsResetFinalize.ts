@@ -8,7 +8,7 @@
  * @module features/eds/services/reset/edsResetFinalize
  */
 
-import { verifyCdnResources } from '../configSyncService';
+import { verifyCdnResources } from '../configCdnCheck';
 import { statusAfterPublish, updateStorefrontState } from '../storefront/storefrontStalenessDetector';
 import { redeployApiMesh, type MeshRedeployDeps } from './edsResetMeshHelper';
 import type { EdsResetParams, EdsResetResult } from './edsResetParams';
@@ -16,6 +16,7 @@ import { COMPONENT_IDS } from '@/core/constants';
 import { plain, plainJoin } from '@/core/utils/plainText';
 import { RESET_STEP } from '@/core/utils/resetStages';
 import { writeBoilerplateBase } from '@/features/updates/services/boilerplateBase';
+import { levelLocalCopy, type LevelLocalCopyInput } from '@/features/updates/services/localCopyLevel';
 import { recordPatchesReleaseOn } from '@/features/updates/services/templateSyncRelease';
 import type { Project } from '@/types/base';
 import type { HandlerContext } from '@/types/handlers';
@@ -57,6 +58,22 @@ export async function recordPatchesRelease(project: Project, logger: Logger): Pr
 export function recordBoilerplate(project: Project, boilerplate: StorefrontBoilerplate | undefined): void {
     const metadata = project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT]?.metadata;
     if (boilerplate && metadata) metadata.boilerplate = boilerplate;
+}
+
+/**
+ * The reset wrote to GitHub through its API, a run of commits the project's local copy never
+ * pulls: one reset left a copy 12 behind, and its next push was refused (EDS-133). Bring it level
+ * when nothing of a person's would be lost; otherwise it is left, with the reason in the log.
+ */
+export async function levelResetCopy(
+    params: EdsResetParams,
+    tokens: LevelLocalCopyInput['tokens'],
+    logger: Logger,
+): Promise<void> {
+    const storefrontPath = params.project.componentInstances?.[COMPONENT_IDS.EDS_STOREFRONT]?.path;
+    if (!storefrontPath) return;
+    const repo = `${params.repoOwner}/${params.repoName}`;
+    await levelLocalCopy({ storefrontPath, repo, tokens, logger, logPrefix: '[EdsReset]' });
 }
 
 /** What the SC reads when step 7 could not write the site configuration. */

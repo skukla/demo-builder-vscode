@@ -28,7 +28,6 @@ jest.mock('@/features/eds/services/configGenerator', () => ({
 }));
 jest.mock('@/features/eds/services/configSyncService', () => ({
     syncConfigToRemote: (...a: unknown[]) => mockSync(...a),
-    verifyConfigOnCdn: jest.fn(async () => true),
 }));
 const mockStatusAfterPublish = jest.fn((_project: unknown) => 'published');
 jest.mock('@/features/eds/services/storefront/storefrontStalenessDetector', () => ({

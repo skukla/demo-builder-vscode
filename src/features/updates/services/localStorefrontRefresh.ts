@@ -34,10 +34,12 @@ import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import { TIMEOUTS } from '@/core/utils/timeoutConfig';
 import { getGitHubServices } from '@/features/eds/handlers/edsServiceCache';
 import { injectTokenIntoUrl } from '@/features/eds/services/github/githubHelpers';
+import { drop, parseStatus, verdictOf, type LocalChange } from '@/features/eds/services/storefront/localCopyRefresh';
 import { localCopyNote, localCopyOutcomeOf, type LocalCopyOutcome } from '@/features/updates/services/localCopyNote';
 import type { GitStep } from '@/features/updates/services/templateMergeBase';
 import type { UpdateContext } from '@/features/updates/services/updateCore';
 import type { Project } from '@/types/base';
+import type { Logger } from '@/types/logger';
 
 export type LocalRefreshOutcome =
     | { kind: 'refreshed'; from: string; to: string }
@@ -58,51 +60,6 @@ export interface LocalRefreshRequest {
 }
 
 const left = (said: PlainText, reason: string = said): LocalRefreshOutcome => ({ kind: 'left', reason, plain: said });
-
-/** One `git status --porcelain=v1 -z` entry: two status letters and a path. */
-interface LocalChange {
-    status: string;
-    file: string;
-}
-
-function parseStatus(output: string): LocalChange[] {
-    const entries = output.split('\0').filter(Boolean);
-    const changes: LocalChange[] = [];
-    for (let i = 0; i < entries.length; i++) {
-        const status = entries[i].slice(0, 2);
-        changes.push({ status, file: entries[i].slice(3) });
-        // A rename or copy carries its old path as the next entry.
-        if (status.startsWith('R') || status.startsWith('C')) i++;
-    }
-    return changes;
-}
-
-/** What one local change means for the fast-forward. */
-type ChangeVerdict = 'held' | 'harmless' | 'blocks';
-
-/**
- * Whether a local change holds exactly what GitHub's copy of the file holds (`held`, compared by
- * git's own object id so a binary file compares as reliably as text), is a new file GitHub does
- * not have (`harmless`), or is a change GitHub does not have (`blocks`).
- */
-async function verdictOf(git: GitStep, change: LocalChange): Promise<ChangeVerdict> {
-    // Only a plain modification or an untracked file can be compared by content.
-    if (change.status !== ' M' && change.status !== '??') return 'blocks';
-    const remote = await git(`git rev-parse "FETCH_HEAD:${change.file}"`, TIMEOUTS.QUICK);
-    if (remote.code !== 0) return change.status === '??' ? 'harmless' : 'blocks';
-    const local = await git(`git hash-object -- "${change.file}"`, TIMEOUTS.QUICK);
-    if (local.code !== 0) return 'blocks';
-    return local.stdout.trim() === remote.stdout.trim() ? 'held' : 'blocks';
-}
-
-/** Drop a local change GitHub already holds, so the fast-forward can write the file. */
-async function drop(git: GitStep, storefrontPath: string, change: LocalChange): Promise<boolean> {
-    if (change.status === '??') {
-        await fsPromises.rm(path.join(storefrontPath, change.file), { force: true });
-        return true;
-    }
-    return (await git(`git checkout -- "${change.file}"`, TIMEOUTS.QUICK)).code === 0;
-}
 
 /** The changes GitHub already holds, to drop; or why the copy is left, naming every blocking file. */
 async function sortLocalChanges(git: GitStep): Promise<{ blocked: LocalRefreshOutcome } | { held: LocalChange[] }> {
@@ -221,7 +178,8 @@ function localCopyOf(project: Project): { storefrontPath: string; repo: string }
     return { storefrontPath: instance.path, repo };
 }
 
-async function hasGitFolder(storefrontPath: string): Promise<boolean> {
+/** Whether the folder is a git repository (has a `.git`). */
+export async function hasGitFolder(storefrontPath: string): Promise<boolean> {
     try {
         await fsPromises.access(path.join(storefrontPath, '.git'));
         return true;
@@ -282,17 +240,32 @@ export async function refreshLocalStorefronts(
         seen.add(copy.storefrontPath);
         onProgress?.(S.updatingLocalCopy.label, getProjectDisplayName(project));
         onCopy?.(project, { state: 'running' });
-        try {
-            const outcome = await refreshLocalStorefront(copy.git, copy);
-            if (outcome.kind === 'left') {
-                ctx.logger.info(`[Updates] Local storefront copy of ${project.name} left as it is: ${outcome.reason}`);
-            } else if (outcome.kind === 'refreshed') {
-                ctx.logger.info(`[Updates] Local storefront copy of ${project.name} brought up to GitHub`);
-            }
-            onCopy?.(project, localCopyOutcomeOf(outcome));
-        } catch (error) {
-            ctx.logger.warn(`[Updates] Could not refresh the local storefront copy of ${project.name}: ${(error as Error).message}`);
-            onCopy?.(project, { state: 'done', note: localCopyNote(undefined) });
-        }
+        const label = `[Updates] Local storefront copy of ${project.name}`;
+        const outcome = await refreshAndLog(copy.git, copy, ctx.logger, label);
+        onCopy?.(project, outcome ? localCopyOutcomeOf(outcome) : { state: 'done', note: localCopyNote(undefined) });
+    }
+}
+
+/**
+ * Refresh one copy and log what came of it: left (with the reason), brought up to GitHub, or a
+ * failure. The one place a refresh's outcome is logged, for every caller. Never throws.
+ *
+ * @param label - names the copy in the log, e.g. `[Updates] Local storefront copy of <project>`
+ * @returns the outcome, or undefined when the refresh itself failed
+ */
+export async function refreshAndLog(
+    git: GitStep,
+    request: LocalRefreshRequest,
+    logger: Logger,
+    label: string,
+): Promise<LocalRefreshOutcome | undefined> {
+    try {
+        const outcome = await refreshLocalStorefront(git, request);
+        if (outcome.kind === 'left') logger.info(`${label} left as it is: ${outcome.reason}`);
+        else if (outcome.kind === 'refreshed') logger.info(`${label} brought up to GitHub`);
+        return outcome;
+    } catch (error) {
+        logger.warn(`${label} could not be brought up to GitHub: ${(error as Error).message}`);
+        return undefined;
     }
 }
