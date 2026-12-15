@@ -450,4 +450,36 @@ describe('ConfigureScreen - Operations', () => {
             expect(sent.configChanges).not.toHaveProperty('catalog-service');
         });
     });
+
+    // AI-101: the screen may be redrawn after a save made elsewhere only while settled.
+    it('is settled when opened, not with an unsaved edit, and settled again once it is saved', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        mockRequest.mockResolvedValue({ success: true });
+        const onSettledChange = jest.fn();
+        renderWithProvider(
+            <ConfigureScreen
+                project={mockProject}
+                componentsData={mockComponentsData}
+                existingEnvValues={{
+                    headless: {
+                        ADOBE_COMMERCE_URL: 'https://example.com',
+                        ADOBE_COMMERCE_GRAPHQL_ENDPOINT: 'https://example.com/graphql',
+                    },
+                    'adobe-commerce-paas': { ADOBE_COMMERCE_ADMIN_USERNAME: 'admin' },
+                    'catalog-service': { ADOBE_CATALOG_API_KEY: 'test-key-123' },
+                }}
+                onSettledChange={onSettledChange}
+            />
+        );
+        expect(onSettledChange).toHaveBeenLastCalledWith(true);
+
+        selectSection('Adobe Commerce');
+        const urlField = await screen.findByLabelText(/Commerce URL/i);
+        await user.type(urlField, '/x');
+        expect(onSettledChange).toHaveBeenLastCalledWith(false);
+
+        await user.click(screen.getByText('Save Changes'));
+
+        await waitFor(() => expect(onSettledChange).toHaveBeenLastCalledWith(true));
+    });
 });

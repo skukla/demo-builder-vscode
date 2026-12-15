@@ -66,6 +66,8 @@ export interface UseConfigureSaveReturn {
     answerConnectionQuestion: (answer?: InstalledDatapackAnswer) => Promise<void>;
     /** Close the Configure panel. */
     handleCancel: () => void;
+    /** An authoring or Commerce Admin choice differs from the last save (AI-101). */
+    hasUnsavedChoices: boolean;
 }
 
 /**
@@ -175,5 +177,16 @@ export function useConfigureSave({
         webviewClient.postMessage('cancel');
     }, []);
 
-    return { isSaving, isDeploying, handleSave, handleCancel, connectionQuestion, answerConnectionQuestion };
+    const hasUnsavedChoices =
+        (isEds && authoringExperience !== savedAuthoring) || commerceAdminExperience !== savedAdmin;
+
+    return {
+        isSaving,
+        isDeploying,
+        handleSave,
+        handleCancel,
+        connectionQuestion,
+        answerConnectionQuestion,
+        hasUnsavedChoices,
+    };
 }

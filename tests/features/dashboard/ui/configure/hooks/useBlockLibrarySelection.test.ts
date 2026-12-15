@@ -95,4 +95,18 @@ describe('useBlockLibrarySelection', () => {
 
         expect(result.current.changedSelection).toBe(first);
     });
+
+    // AI-101: once saved, the picker holds what the project holds, so it is nothing unsaved.
+    it('has nothing to send once a save recorded the selection, keeping the ticks', () => {
+        const { result } = render(['demo-team-blocks']);
+        act(() => result.current.toggleBlockLibrary('demo-builder-blocks', true));
+
+        act(() => result.current.markSaved());
+
+        expect(result.current.changedSelection).toBeUndefined();
+        expect(result.current.selectedBlockLibraries).toEqual([
+            'demo-team-blocks',
+            'demo-builder-blocks',
+        ]);
+    });
 });

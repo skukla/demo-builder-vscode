@@ -272,6 +272,23 @@ describe('useConfigureSave', () => {
         });
     });
 
+    // AI-101: an unsaved choice keeps Configure from being redrawn after a save made elsewhere.
+    it.each([
+        ['authoring experience', { isEds: true, authoringExperience: 'da-live-classic' as const }],
+        ['Commerce Admin choice', { commerceAdminExperience: 'classic' as const, initialCommerceAdminExperience: 'unified-shell' as const }],
+    ])('has an unsaved choice once the %s changed, and none once it is saved', async (_name, change) => {
+        const { result } = render(change);
+        expect(result.current.hasUnsavedChoices).toBe(true);
+
+        await act(() => result.current.handleSave());
+
+        expect(result.current.hasUnsavedChoices).toBe(false);
+    });
+
+    it('has no unsaved choice when nothing was chosen', () => {
+        expect(render().result.current.hasUnsavedChoices).toBe(false);
+    });
+
     it('asks the extension to close the panel on Close', () => {
         const { result } = render();
 

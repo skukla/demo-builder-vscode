@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ConfigureScreen } from './ConfigureScreen';
+import { ConfigureRoot } from './ConfigureRoot';
 import { keyForInit } from './initKey';
 import { WebviewApp } from '@/core/ui/components/WebviewApp';
 // The base layers. They arrive as REAL imports, in this entry's graph, because
@@ -66,12 +66,10 @@ root.render(
             // because `data` is null until the init message lands.
             const init = (data ?? {}) as Partial<ConfigureInitialData>;
             return init.project && init.componentsData ? (
-                <ConfigureScreen
+                <ConfigureRoot
                     // A fresh `init` (Configure re-opened) remounts the screen.
                     key={keyForInit(init)}
-                    {...init}
-                    project={init.project}
-                    componentsData={init.componentsData}
+                    init={{ ...init, project: init.project, componentsData: init.componentsData }}
                 />
             ) : null;
         }}

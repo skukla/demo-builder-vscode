@@ -36,6 +36,7 @@ import { useConfigureSections } from './hooks/useConfigureSections';
 import { useRepublishProgress } from './hooks/useRepublishProgress';
 import { useSelectedComponents } from './hooks/useSelectedComponents';
 import { useServiceGroups } from './hooks/useServiceGroups';
+import { useSettledReport } from './hooks/useSettledReport';
 import { OperationProgressModal } from '@/core/ui/components/feedback/OperationProgressModal';
 import { PageFooter } from '@/core/ui/components/layout/PageFooter';
 import { PageHeader } from '@/core/ui/components/layout/PageHeader';
@@ -49,6 +50,7 @@ import { ConfirmActionDialog } from '@/core/ui/components/ui/ConfirmActionDialog
 import { useFocusTrap } from '@/core/ui/hooks/useFocusTrap';
 import { getProjectDisplayName } from '@/core/utils/projectDisplayName';
 import type { AuthoringExperience, CommerceAdminExperience } from '@/types/base';
+import type { ComponentConfigs } from '@/types/webview';
 import type { ConfigureInitialData } from '@/types/webviewPayloads';
 
 /** Stable empty reference for an optional prop (avoid hook churn). */
@@ -60,7 +62,13 @@ const EMPTY_SECRET_FLAGS: Record<string, Record<string, boolean>> = {};
  * Partial because tests render the screen without the full wire.
  */
 export type ConfigureScreenProps = Pick<ConfigureInitialData, 'project' | 'componentsData'> &
-    Partial<Omit<ConfigureInitialData, 'project' | 'componentsData'>>;
+    Partial<Omit<ConfigureInitialData, 'project' | 'componentsData'>> & {
+        /** Told whether the screen is settled (`useSettledReport`, AI-101). */
+        onSettledChange?: (settled: boolean) => void;
+        /** The section to open on, and told of each one chosen, so a redraw keeps it (AI-101). */
+        initialSectionId?: string;
+        onSectionChange?: (sectionId: string) => void;
+    };
 
 /** Derive save button label from saving/deploying state */
 function getSaveButtonLabel(isSaving: boolean, isDeploying: boolean): string {
@@ -79,6 +87,9 @@ export function ConfigureScreen({
     commerceAdminExperience: initialCommerceAdminExperience = 'unified-shell',
     blockLibraryChoices: initialBlockLibraryChoices,
     componentSecretFlags = EMPTY_SECRET_FLAGS,
+    onSettledChange,
+    initialSectionId,
+    onSectionChange,
 }: ConfigureScreenProps) {
     const [authoringExperience, setAuthoringExperience] = useState<AuthoringExperience>(
         initialAuthoringExperience ?? 'experience-workspace',
@@ -93,6 +104,7 @@ export function ConfigureScreen({
         toggleBlockLibrary,
         toggleCustomLibrary,
         changedSelection,
+        markSaved: markLibrariesSaved,
     } = useBlockLibrarySelection({ project });
     const blockLibraries = useMemo(
         () =>
@@ -131,7 +143,24 @@ export function ConfigureScreen({
         markSaved,
     } = useConfigureFieldValues({ project, existingEnvValues });
 
-    const { isSaving, isDeploying, handleSave, handleCancel, connectionQuestion, answerConnectionQuestion } = useConfigureSave({
+    // A save records the fields sent and the picker as it stands.
+    const onSaved = useCallback(
+        (sent: ComponentConfigs) => {
+            markSaved(sent);
+            markLibrariesSaved();
+        },
+        [markSaved, markLibrariesSaved],
+    );
+
+    const {
+        isSaving,
+        isDeploying,
+        handleSave,
+        handleCancel,
+        connectionQuestion,
+        answerConnectionQuestion,
+        hasUnsavedChoices,
+    } = useConfigureSave({
         configChanges,
         componentSecretFlags,
         touchedFields,
@@ -141,11 +170,17 @@ export function ConfigureScreen({
         commerceAdminExperience,
         initialCommerceAdminExperience,
         blockLibrarySelection: changedSelection,
-        onSaved: markSaved,
+        onSaved,
     });
 
     // The storefront Republish a save offers, told in this screen's progress modal.
     const republish = useRepublishProgress();
+
+    useSettledReport(
+        Object.keys(configChanges).length > 0 || changedSelection !== undefined || hasUnsavedChoices,
+        isSaving || isDeploying || Boolean(republish.open) || connectionQuestion !== undefined,
+        onSettledChange,
+    );
 
     // Get all selected components with their data (using extracted hook)
     const selectedComponents = useSelectedComponents({ project, componentsData });
@@ -167,6 +202,8 @@ export function ConfigureScreen({
             isStoredSecret,
             isFieldComplete,
             isEds,
+            initialSectionId,
+            onSectionChange,
         });
 
     const { renderFieldRow, autoDetectKey } = useConfigureFieldRow({

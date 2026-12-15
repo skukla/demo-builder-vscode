@@ -36,6 +36,8 @@ export interface UseBlockLibrarySelectionReturn extends BlockLibrarySelection {
     toggleCustomLibrary: (library: CustomBlockLibrary, isSelected: boolean) => void;
     /** The selection to save, or undefined while the picker is untouched. */
     changedSelection: BlockLibrarySelection | undefined;
+    /** A save recorded the selection: the picker is untouched again (AI-101). */
+    markSaved: () => void;
 }
 
 function sameRepository(a: CustomBlockLibrary, b: CustomBlockLibrary): boolean {
@@ -81,11 +83,14 @@ export function useBlockLibrarySelection({
         [touched, selectedBlockLibraries, customBlockLibraries],
     );
 
+    const markSaved = useCallback(() => setTouched(false), []);
+
     return {
         selectedBlockLibraries,
         customBlockLibraries,
         toggleBlockLibrary,
         toggleCustomLibrary,
         changedSelection,
+        markSaved,
     };
 }

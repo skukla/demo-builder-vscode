@@ -139,6 +139,9 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
     /** Project name captured in execute() so the loading screen can show it. */
     private loadingProjectName?: string;
 
+    /** This screen's own Save is running: the saves it makes are not news to the screen. */
+    private savingHere = false;
+
     protected getLoadingHeader(): { title: string; subtitle?: string } {
         return { title: this.getWebviewTitle(), subtitle: this.loadingProjectName };
     }
@@ -234,11 +237,32 @@ export class ConfigureProjectWebviewCommand extends BundledPanelCommand<Configur
         // save-configuration routes to a private method — it depends on private
         // notification/deployment methods that need `this` binding (same mixed
         // pattern as Wizard); the body lives in handleSaveConfiguration.
-        comm.onStreaming('save-configuration', async (data: SaveConfigurationData) =>
-            this.handleSaveConfiguration(data),
+        comm.onStreaming('save-configuration', async (data: SaveConfigurationData) => {
+            this.savingHere = true;
+            try {
+                return await this.handleSaveConfiguration(data);
+            } finally {
+                this.savingHere = false;
+            }
+        });
+
+        // A save made elsewhere (an agent's tool) is told to the screen, which asks for its data
+        // again once it has nothing unsaved (AI-101). The saves inside its own Save are not told.
+        // The authoring switch's deferred work saves later and is told: the screen, settled after
+        // its Save, reads the project again and stays on its section. A save from elsewhere while
+        // its Save runs is not told either; the next one is.
+        this.disposables.add(
+            this.onOwnProjectSaved(() => {
+                if (this.savingHere) return;
+                this.sendMessage('projectSaved').catch((error: unknown) =>
+                    this.logger.warn('[Configure] Could not tell the screen of a save', error),
+                );
+            }),
         );
         // The Republish progress modal's Retry (CONFIGURE_REPUBLISH_OPERATION_ID).
         comm.onStreaming('republish-storefront', async () => this.retryRepublish());
+        // The screen's data read again, the read opening it does, after a save made elsewhere.
+        comm.onStreaming('configure-reload', async () => this.getInitialData());
 
         // The picker's "Configure custom libraries in Settings" link sends the SC to
         // the setting while this screen stays open: push the new list, as the wizard does.
