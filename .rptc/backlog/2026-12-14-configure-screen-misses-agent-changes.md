@@ -4,7 +4,7 @@ kind: fix
 area: ai
 needs: []
 value: med
-status: active
+status: built
 rechecked: 2026-12-15 pass (look at BundledPanelCommand.onOwnProjectSaved)
 ---
 
