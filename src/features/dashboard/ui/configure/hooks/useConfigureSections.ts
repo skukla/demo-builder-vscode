@@ -38,10 +38,6 @@ export interface UseConfigureSectionsProps {
     isFieldComplete: (field: UniqueField) => boolean;
     /** EDS project — gates the Storefront section. */
     isEds: boolean;
-    /** The section to open on: the one shown before a redraw (AI-101). None means the first. */
-    initialSectionId?: string;
-    /** Told of each section chosen, so a redraw can open on it (AI-101). */
-    onSectionChange?: (sectionId: string) => void;
 }
 
 export interface UseConfigureSectionsReturn {
@@ -72,22 +68,12 @@ export function useConfigureSections({
     isStoredSecret,
     isFieldComplete,
     isEds,
-    initialSectionId,
-    onSectionChange,
 }: UseConfigureSectionsProps): UseConfigureSectionsReturn {
     const [validationErrors, setValidationErrors] = useState<Record<string, PlainText>>({});
     // Which section the rail is on, none until one is chosen: the first shows. It survives a
     // tab-away (`retainContextWhenHidden`), and starts again when Configure is re-opened: the entry
     // remounts the screen on every `init`, so nothing from before the re-open is kept (PL-76).
-    // A redraw after a save made elsewhere opens on the section that was on screen (AI-101).
-    const [activeSectionId, setActiveSection] = useState<string | undefined>(initialSectionId);
-    const setActiveSectionId = useCallback(
-        (sectionId: string) => {
-            setActiveSection(sectionId);
-            onSectionChange?.(sectionId);
-        },
-        [onSectionChange],
-    );
+    const [activeSectionId, setActiveSectionId] = useState<string>();
 
     // GLOBAL validation: every service group, not the one on screen. An error the user
     // cannot see must still block Save, and its rail tab is what points them at it.

@@ -4,7 +4,7 @@
  * An agent's `remove_custom_block_library` took a library off the project while Configure was
  * open, and the screen kept showing it ticked (owner, 2026-12-14). Every save of the open project
  * fires `StateManager.onProjectChanged`; Configure tells its screen, which asks for its data again
- * (`configure-reload`) when it has nothing unsaved. Its own Save is not news to it.
+ * (`configure-reload`) once nothing is running there, its own Save included (`ConfigureRoot`).
  */
 
 import { ConfigureProjectWebviewCommand } from './configure.testUtils';
@@ -71,7 +71,10 @@ describe('Configure and a save made elsewhere', () => {
         expect(sendSpy).not.toHaveBeenCalledWith('projectSaved');
     });
 
-    it('says nothing about its own Save', async () => {
+    // Review R1: a save by an agent while the SC's own Save runs cannot be told apart from that
+    // Save's, and was dropped with it. The screen reads once its Save has ended, so telling it of
+    // both is right: it then shows the agent's change too.
+    it('tells its screen of a save made while its own Save runs', async () => {
         jest.spyOn(command as unknown as Seams, 'handleSaveConfiguration').mockImplementation(
             async () => {
                 saved(OURS);
@@ -81,9 +84,6 @@ describe('Configure and a save made elsewhere', () => {
 
         await handlers.get('save-configuration')?.({});
 
-        expect(sendSpy).not.toHaveBeenCalledWith('projectSaved');
-        // A save after it, from elsewhere, is news again.
-        saved(OURS);
         expect(sendSpy).toHaveBeenCalledWith('projectSaved');
     });
 

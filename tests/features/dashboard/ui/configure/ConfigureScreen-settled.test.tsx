@@ -1,8 +1,8 @@
 /**
- * Configure reports itself unsettled while something is running or a question is open, with no
- * unsaved edit at all (AI-101). A redraw after a save made elsewhere waits for settled, so each
- * busy cause here is a window the redraw must not close. The unsaved-edit case is in
- * `ConfigureScreen-operations.test.tsx`; the true/false logic is in `hooks/useSettledReport.test.ts`.
+ * Configure reports itself unsettled while something is running or a question is open (AI-101).
+ * A save made elsewhere is shown at once, merged with anything unsaved, except while one of these
+ * is under way: each is a run or a window the new project must not arrive in the middle of. An
+ * unsaved edit is NOT one of them (owner, 2026-12-15): the merge keeps it.
  */
 
 import './ConfigureScreen.mocks';
@@ -13,7 +13,7 @@ import React from 'react';
 import { Provider, defaultTheme } from '@adobe/react-spectrum';
 import { ConfigureScreen } from '@/features/dashboard/ui/configure/ConfigureScreen';
 import '@testing-library/jest-dom';
-import { mockComponentsData, mockProject } from './ConfigureScreen.testUtils';
+import { mockComponentsData, mockProject, selectSection } from './ConfigureScreen.testUtils';
 
 Element.prototype.scrollIntoView = jest.fn();
 
@@ -45,6 +45,30 @@ beforeEach(() => {
     jest.clearAllMocks();
     mockRequest.mockReset();
     mockRequest.mockResolvedValue({ success: true });
+});
+
+it('stays settled with an unsaved edit', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const onSettledChange = renderScreen();
+
+    selectSection('Adobe Commerce');
+    await user.type(await screen.findByLabelText(/Commerce URL/i), '/x');
+
+    expect(onSettledChange.mock.calls).toStrictEqual([[true]]);
+});
+
+it('is not settled while its own save runs, and settled again when it ends', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    let finish: (reply: { success: boolean }) => void = () => undefined;
+    mockRequest.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const onSettledChange = renderScreen();
+
+    await waitFor(() => expect(screen.getByText('Save Changes')).not.toBeDisabled());
+    await user.click(screen.getByText('Save Changes'));
+    expect(onSettledChange).toHaveBeenLastCalledWith(false);
+
+    await act(async () => finish({ success: true }));
+    expect(onSettledChange).toHaveBeenLastCalledWith(true);
 });
 
 it('is not settled while a deploy runs, and settled again when it ends', () => {

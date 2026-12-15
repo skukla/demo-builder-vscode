@@ -28,7 +28,7 @@ function props(overrides: Partial<UseConfigureSaveProps> = {}): UseConfigureSave
         touchedFields: new Set<string>(),
         isEds: false,
         authoringExperience: 'experience-workspace',
-        initialAuthoringExperience: 'experience-workspace',
+        savedAuthoringExperience: 'experience-workspace',
         ...overrides,
     };
 }
@@ -74,35 +74,14 @@ describe('useConfigureSave', () => {
         });
     });
 
-    it('sends the authoring experience switched back after an earlier switch was saved', async () => {
-        let current = props({ isEds: true, authoringExperience: 'da-live-classic' });
-        const { result, rerender } = renderHook(() => useConfigureSave(current));
-
-        await act(() => result.current.handleSave());
-        current = { ...current, authoringExperience: 'experience-workspace' };
-        rerender();
-        await act(() => result.current.handleSave());
-
-        expect(mockRequest.mock.calls[1][1]).toMatchObject({
-            authoringExperience: 'experience-workspace',
-        });
-    });
-
-    it('sends the Commerce Admin choice only once it changed, whatever the project\'s kind', async () => {
-        let current = props({ commerceAdminExperience: 'unified-shell', initialCommerceAdminExperience: 'unified-shell' });
-        const { result, rerender } = renderHook(() => useConfigureSave(current));
-
-        await act(() => result.current.handleSave());
+    it('sends the Commerce Admin choice only when it differs from the saved one, whatever the project\'s kind', async () => {
+        const same = render({ commerceAdminExperience: 'unified-shell', savedCommerceAdminExperience: 'unified-shell' });
+        await act(() => same.result.current.handleSave());
         expect(mockRequest.mock.calls[0][1]).not.toHaveProperty('commerceAdminExperience');
 
-        current = { ...current, commerceAdminExperience: 'classic' };
-        rerender();
-        await act(() => result.current.handleSave());
+        const changed = render({ commerceAdminExperience: 'classic', savedCommerceAdminExperience: 'unified-shell' });
+        await act(() => changed.result.current.handleSave());
         expect(mockRequest.mock.calls[1][1]).toMatchObject({ commerceAdminExperience: 'classic' });
-
-        rerender();
-        await act(() => result.current.handleSave());
-        expect(mockRequest.mock.calls[2][1]).not.toHaveProperty('commerceAdminExperience');
     });
 
     it('hands what it sent to onSaved once the save succeeds, and not when it fails', async () => {
@@ -119,7 +98,7 @@ describe('useConfigureSave', () => {
     });
 
     it('sends the authoring experience once the SC changed it, for an EDS project', async () => {
-        const eds = render({ isEds: true, initialAuthoringExperience: 'da-live-classic' });
+        const eds = render({ isEds: true, savedAuthoringExperience: 'da-live-classic' });
         await act(() => eds.result.current.handleSave());
 
         expect(mockRequest.mock.calls[0][1]).toMatchObject({
@@ -137,7 +116,7 @@ describe('useConfigureSave', () => {
     });
 
     it('never sends the authoring experience for a project that is not EDS', async () => {
-        const { result } = render({ initialAuthoringExperience: 'da-live-classic' });
+        const { result } = render({ savedAuthoringExperience: 'da-live-classic' });
         await act(() => result.current.handleSave());
 
         expect(mockRequest.mock.calls[0][1]).not.toHaveProperty('authoringExperience');
@@ -270,23 +249,6 @@ describe('useConfigureSave', () => {
             expect(mockRequest).toHaveBeenCalledTimes(1);
             expect(result.current.connectionQuestion).toBeUndefined();
         });
-    });
-
-    // AI-101: an unsaved choice keeps Configure from being redrawn after a save made elsewhere.
-    it.each([
-        ['authoring experience', { isEds: true, authoringExperience: 'da-live-classic' as const }],
-        ['Commerce Admin choice', { commerceAdminExperience: 'classic' as const, initialCommerceAdminExperience: 'unified-shell' as const }],
-    ])('has an unsaved choice once the %s changed, and none once it is saved', async (_name, change) => {
-        const { result } = render(change);
-        expect(result.current.hasUnsavedChoices).toBe(true);
-
-        await act(() => result.current.handleSave());
-
-        expect(result.current.hasUnsavedChoices).toBe(false);
-    });
-
-    it('has no unsaved choice when nothing was chosen', () => {
-        expect(render().result.current.hasUnsavedChoices).toBe(false);
     });
 
     it('asks the extension to close the panel on Close', () => {

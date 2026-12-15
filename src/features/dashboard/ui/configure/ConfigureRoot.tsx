@@ -1,19 +1,20 @@
 /**
- * ConfigureRoot — the Configure screen, redrawn from the project after a save made elsewhere (AI-101).
+ * ConfigureRoot — the Configure screen, kept up to date with the project (AI-101).
  *
  * An agent's tool saved the project while Configure was open, and the screen kept showing what it
- * had loaded (owner, 2026-12-14). The extension pushes `projectSaved` on every save of this screen's
- * project but its own Save; the screen is then out of date. As soon as it is settled (nothing
- * unsaved, nothing under way, `ConfigureScreen`'s `onSettledChange`), it asks for its data again
- * (`configure-reload`, the read opening the screen does) and is redrawn from it, keyed as a fresh
- * `init` is (`initKey.ts`). Unsaved edits are kept: the redraw waits until they are saved or undone.
+ * had loaded (owner, 2026-12-14). The extension pushes `projectSaved` on every save of this
+ * screen's project, its own Save's included. The root then asks for the screen's data again
+ * (`configure-reload`, the read opening the screen does) and hands it to the SAME screen, which
+ * shows it at once and keeps anything the SC has not saved (owner, 2026-12-15: "if I happen to
+ * have configure open, I'd see it"). It waits only while the screen is not settled
+ * (`onSettledChange`: a save, deploy, Republish window or connection question under way), so the
+ * new project never lands in the middle of one, and drops a read begun before one of those started: it may predate the screen's own Save.
  *
  * @module features/dashboard/ui/configure/ConfigureRoot
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfigureScreen } from './ConfigureScreen';
-import { keyForInit } from './initKey';
 import { webviewClient } from '@/core/ui/utils/WebviewClient';
 import type { ConfigureInitialData } from '@/types/webviewPayloads';
 
@@ -32,10 +33,10 @@ export function ConfigureRoot({ init }: { init: ConfigureRootData }): React.Reac
     const [settled, setSettled] = useState(true);
     // State, not a ref: a save told during a read re-runs the effect when the read ends.
     const [reading, setReading] = useState(false);
-    // Read when the reply lands: the SC may have started editing while it was on its way.
-    const settledNow = useRef(true);
-    // The section on screen, so a redraw opens on it rather than the first.
-    const section = useRef<string | undefined>(undefined);
+    // How many times the screen has become busy. A read is shown only if none began while it was
+    // on its way: a save here then may still be running, or may have ended with the reply holding
+    // the project from before it, which would put back what the SC just saved.
+    const busySpells = useRef(0);
 
     useEffect(() => webviewClient.onMessage('projectSaved', () => setOutOfDate(true)), []);
 
@@ -43,12 +44,13 @@ export function ConfigureRoot({ init }: { init: ConfigureRootData }): React.Reac
         if (!outOfDate || !settled || reading) return;
         setReading(true);
         setOutOfDate(false);
+        const sentDuring = busySpells.current;
         webviewClient
             .request<ConfigureRootData>('configure-reload')
             .then((fresh) => {
                 if (!fresh?.project || !fresh.componentsData) return;
-                // An edit begun meanwhile is kept: the redraw waits for it, as for any edit.
-                if (settledNow.current) setData(fresh);
+                // Something ran here meanwhile: read again once nothing is running.
+                if (busySpells.current === sentDuring) setData(fresh);
                 else setOutOfDate(true);
             })
             .catch(() => {
@@ -58,20 +60,9 @@ export function ConfigureRoot({ init }: { init: ConfigureRootData }): React.Reac
     }, [outOfDate, settled, reading]);
 
     const onSettledChange = useCallback((next: boolean) => {
-        settledNow.current = next;
+        if (!next) busySpells.current += 1;
         setSettled(next);
     }, []);
-    const onSectionChange = useCallback((id: string) => {
-        section.current = id;
-    }, []);
 
-    return (
-        <ConfigureScreen
-            key={keyForInit(data)}
-            {...data}
-            initialSectionId={section.current}
-            onSectionChange={onSectionChange}
-            onSettledChange={onSettledChange}
-        />
-    );
+    return <ConfigureScreen {...data} onSettledChange={onSettledChange} />;
 }

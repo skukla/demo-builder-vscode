@@ -6689,7 +6689,7 @@
             "anchors": [
                 "const value = getValueFromConfigs(field);"
             ],
-            "line": 131,
+            "line": 138,
             "mutants": 1,
             "category": "branch",
             "reason": "Stryker forces the following guard's second half ('value !== \"\"') true. getValueFromConfigs can never return an empty string: it returns findFieldValue's result, which skips empty values, or a foreign value guarded by the same non-empty test, or undefined. The half that CAN be false is the undefined check, and that one is killed.",
@@ -9456,7 +9456,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 178,
+            "line": 171,
             "near": "webviewClient.postMessage('cancel');",
             "mutants": 1,
             "category": "other",
@@ -11753,7 +11753,7 @@
             "anchors": [
                 "}, []);"
             ],
-            "line": 108,
+            "line": 101,
             "near": "return unsubscribe;",
             "mutants": 1,
             "category": "other",

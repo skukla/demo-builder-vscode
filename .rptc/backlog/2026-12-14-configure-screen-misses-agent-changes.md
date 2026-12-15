@@ -4,7 +4,8 @@ kind: fix
 area: ai
 needs: []
 value: med
-status: built
+status: active
+rechecked: 2026-12-15 pass (look at BundledPanelCommand.onOwnProjectSaved)
 ---
 
 # An open Configure screen misses the agent's changes
@@ -43,16 +44,16 @@ Agent tools act on the current project, so they are not affected.
   panel's life and pushes `projectSaved` with no payload, except while its own Save is running, which
   would only redraw what the SC just saved. A `configure-reload` request returns the screen's data
   read fresh (`getInitialData`, the same read opening the screen does).
-- Webview: `ConfigureRoot` marks the screen out of date on `projectSaved`. While the screen is
-  settled (no unsaved edits, no save, deploy, republish window or question open), it asks for
-  `configure-reload` and redraws from it, as re-opening Configure does (`initKey.ts`). The screen
-  says whether it is settled. Unsaved edits are any field value that differs from the last save,
-  an authoring or Admin choice not yet saved, or the block library picker touched since the last
-  save (the picker now forgets its touch on Save, as the field values already did).
+- Webview: `ConfigureRoot` asks for `configure-reload` on `projectSaved` and hands the result to
+  the SAME screen, which shows it at once. It waits only while the screen is not settled: a save,
+  a deploy, the Republish window or the connection question under way.
 
-**With unsaved edits (owner's decision).** As built: the edits are kept, nothing is said, and the
-screen redraws from the project once they are saved or undone. The risk: a block library ticked on
-the stale screen, then saved, puts back one an agent removed. Recommended: also one note line over
-the footer while the screen is out of date and has edits: "This project was changed outside
-Configure. Your edits are kept; Save to see the changes." Integrations and Datapacks screens: not
-subscribed yet; the same `onOwnProjectSaved` serves them.
+**With unsaved edits (owner, 2026-12-15).** "You should just update the settings in real time
+such that if I happen to have configure open, I'd see it." No note, and no waiting for edits to be
+saved. The SC's own unsaved edits are never lost: each field they have not edited takes the new
+value (`useConfigureFieldValues` lays their edits back over the new values, and those still differ,
+so Save sends them); the block library picker follows the project until touched, and after Save
+(`useBlockLibrarySelection`); the authoring and Commerce Admin choices follow it unless changed and
+not saved (`useFollowedChoice`).
+
+Integrations and Datapacks screens: not subscribed yet; the same `onOwnProjectSaved` serves them.

@@ -1,35 +1,40 @@
 /**
- * ConfigureRoot — an open Configure screen redrawn after a save made elsewhere (AI-101).
+ * ConfigureRoot — an open Configure screen shows a save made elsewhere as it happens (AI-101).
  *
  * The owner had Configure open while an agent's `remove_custom_block_library` took a library off the
- * project, and the screen kept it ticked until reopened (2026-12-14). On `projectSaved` the screen
- * asks for its data again once it is settled, and never while the SC has something unsaved.
+ * project, and the screen kept it ticked until reopened (2026-12-14). On `projectSaved` the root
+ * reads the project again and hands it to the SAME screen, which merges it with anything the SC has
+ * not saved (owner, 2026-12-15). It waits only while something is under way, a save above all.
  *
- * The screen itself is a stub here: what is under test is when the root re-reads and what it hands
- * the screen. Whether the real screen reports itself settled is `ConfigureScreen-operations.test.tsx`
- * and `hooks/useSettledReport.test.ts`.
+ * The screen is a stub here: what is under test is when the root reads and what it hands the
+ * screen. The merge itself is in the hooks' suites (`*-followsSaves`, `useFollowedChoice`,
+ * `useBlockLibrarySelection`) and `ConfigureScreen-followsSaves.test.tsx`.
  */
 
 import { mockRequest, webviewClientHandlers } from '../../../../helpers/webviewClientMock';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React from 'react';
+import React, { useState } from 'react';
 import type { ConfigureScreenProps } from '@/features/dashboard/ui/configure/ConfigureScreen';
 import { createMockProject } from '../../../../helpers/projectFake';
 
+let mounts = 0;
+
 jest.mock('@/features/dashboard/ui/configure/ConfigureScreen', () => ({
-    ConfigureScreen: ({ project, onSettledChange, initialSectionId, onSectionChange }: ConfigureScreenProps) => (
-        <div>
-            <p>
-                {project.customBlockLibraries?.map((lib) => lib.name).join(', ') ||
-                    'No custom libraries'}
-            </p>
-            <p>{`Opened on ${initialSectionId ?? 'the first section'}`}</p>
-            <button onClick={() => onSettledChange?.(false)}>Edit</button>
-            <button onClick={() => onSettledChange?.(true)}>Save</button>
-            <button onClick={() => onSectionChange?.('block-libraries')}>Block Libraries</button>
-        </div>
-    ),
+    ConfigureScreen: ({ project, onSettledChange }: ConfigureScreenProps) => {
+        const [mount] = useState(() => (mounts += 1));
+        return (
+            <div>
+                <p>
+                    {project.customBlockLibraries?.map((lib) => lib.name).join(', ') ||
+                        'No custom libraries'}
+                </p>
+                <p>{`Mount ${mount}`}</p>
+                <button onClick={() => onSettledChange?.(false)}>Start Saving</button>
+                <button onClick={() => onSettledChange?.(true)}>Finish Saving</button>
+            </div>
+        );
+    },
 }));
 
 // Below the mocks on purpose: they must register before the root binds to them.
@@ -59,13 +64,27 @@ async function savedElsewhere(): Promise<void> {
     });
 }
 
+async function press(name: string): Promise<void> {
+    await act(async () => {
+        await user().click(screen.getByRole('button', { name }));
+    });
+}
+
+/** The next read waits until the test answers it. */
+function holdNextRead(): (data: ConfigureRootData) => void {
+    let answer: (data: ConfigureRootData) => void = () => undefined;
+    mockRequest.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    return (data) => answer(data);
+}
+
 beforeEach(() => {
+    mounts = 0;
     mockRequest.mockReset();
     mockRequest.mockResolvedValue(AFTER);
 });
 
 describe('ConfigureRoot', () => {
-    it('redraws from the project when it was saved elsewhere and nothing here is unsaved', async () => {
+    it('shows the project as saved elsewhere, at once', async () => {
         render(<ConfigureRoot init={BEFORE} />);
         expect(screen.getByText('No Such Blocks')).toBeInTheDocument();
 
@@ -75,21 +94,12 @@ describe('ConfigureRoot', () => {
         expect(screen.getByText('No custom libraries')).toBeInTheDocument();
     });
 
-    it('keeps unsaved edits, and redraws once they are saved', async () => {
+    it('hands the new project to the screen that is open rather than starting a new one', async () => {
         render(<ConfigureRoot init={BEFORE} />);
-        await user().click(screen.getByRole('button', { name: 'Edit' }));
 
         await savedElsewhere();
 
-        expect(mockRequest).not.toHaveBeenCalled();
-        expect(screen.getByText('No Such Blocks')).toBeInTheDocument();
-
-        await act(async () => {
-            await user().click(screen.getByRole('button', { name: 'Save' }));
-        });
-
-        expect(mockRequest).toHaveBeenCalledTimes(1);
-        expect(screen.getByText('No custom libraries')).toBeInTheDocument();
+        expect(screen.getByText('Mount 1')).toBeInTheDocument();
     });
 
     it('reads nothing until a save is made elsewhere', () => {
@@ -98,21 +108,48 @@ describe('ConfigureRoot', () => {
         expect(mockRequest).not.toHaveBeenCalled();
     });
 
-    // Review F1: the reply can land after the SC has begun an edit; the edit wins.
-    it('keeps an edit begun while the read was on its way, and redraws once it is saved', async () => {
-        let answer: (data: ConfigureRootData) => void = () => undefined;
-        mockRequest.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    it('waits while a save is running here, and shows the change once it ends', async () => {
+        render(<ConfigureRoot init={BEFORE} />);
+        await press('Start Saving');
+
+        await savedElsewhere();
+
+        expect(mockRequest).not.toHaveBeenCalled();
+        expect(screen.getByText('No Such Blocks')).toBeInTheDocument();
+
+        await press('Finish Saving');
+
+        expect(mockRequest).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('No custom libraries')).toBeInTheDocument();
+    });
+
+    // Review F1: a save can start while the read is on its way; it is not interrupted.
+    it('holds a read that lands while a save runs here, and reads again once it ends', async () => {
+        const answer = holdNextRead();
         render(<ConfigureRoot init={BEFORE} />);
         await savedElsewhere();
 
-        await user().click(screen.getByRole('button', { name: 'Edit' }));
+        await press('Start Saving');
         await act(async () => answer(AFTER));
 
         expect(screen.getByText('No Such Blocks')).toBeInTheDocument();
 
-        await act(async () => {
-            await user().click(screen.getByRole('button', { name: 'Save' }));
-        });
+        await press('Finish Saving');
+
+        expect(mockRequest).toHaveBeenCalledTimes(2);
+        expect(screen.getByText('No custom libraries')).toBeInTheDocument();
+    });
+
+    // Review C4: a read sent before a save here, landing after it ended, holds the project from
+    // before that save; shown, it would put back what the SC just saved.
+    it('drops a read that began before a save here, and reads again', async () => {
+        const answer = holdNextRead();
+        render(<ConfigureRoot init={BEFORE} />);
+        await savedElsewhere();
+
+        await press('Start Saving');
+        await press('Finish Saving');
+        await act(async () => answer(BEFORE));
 
         expect(mockRequest).toHaveBeenCalledTimes(2);
         expect(screen.getByText('No custom libraries')).toBeInTheDocument();
@@ -120,8 +157,7 @@ describe('ConfigureRoot', () => {
 
     // Review F2: an agent's tool often saves twice; the second must not be lost to the first read.
     it('reads again for a save told while a read was on its way', async () => {
-        let answer: (data: ConfigureRootData) => void = () => undefined;
-        mockRequest.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+        const answer = holdNextRead();
         render(<ConfigureRoot init={BEFORE} />);
         await savedElsewhere();
 
@@ -130,17 +166,6 @@ describe('ConfigureRoot', () => {
 
         expect(mockRequest).toHaveBeenCalledTimes(2);
         expect(screen.getByText('No custom libraries')).toBeInTheDocument();
-    });
-
-    // Review F4: a redraw opens on the section the SC was on, not the first.
-    it('opens the redrawn screen on the section that was on screen', async () => {
-        render(<ConfigureRoot init={BEFORE} />);
-        expect(screen.getByText('Opened on the first section')).toBeInTheDocument();
-        await user().click(screen.getByRole('button', { name: 'Block Libraries' }));
-
-        await savedElsewhere();
-
-        expect(screen.getByText('Opened on block-libraries')).toBeInTheDocument();
     });
 
     it('stays as it was when the read fails', async () => {

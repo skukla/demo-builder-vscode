@@ -72,6 +72,20 @@ describe('useBlockLibraryChoices', () => {
         expect(result.current?.customDefaults).toStrictEqual([]);
     });
 
+    // Review C2: a save made elsewhere hands the screen new choices (AI-101); the list from an
+    // earlier setting change must not hide a library the new choices carry.
+    it('takes new choices whole, over a custom list pushed before them', () => {
+        const { result, rerender } = renderHook(({ choices }) => useBlockLibraryChoices(choices), {
+            initialProps: { choices: CHOICES },
+        });
+        pushSettingChange([MINE]);
+        const fresh: ConfigureBlockLibraryChoices = { ...CHOICES, customDefaults: [MINE, ADDED] };
+
+        rerender({ choices: fresh });
+
+        expect(result.current).toBe(fresh);
+    });
+
     it('stays undefined when the extension sent no choices', () => {
         const { result } = renderHook(() => useBlockLibraryChoices(undefined));
 

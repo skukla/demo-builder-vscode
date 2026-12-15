@@ -108,28 +108,6 @@ describe('useConfigureSections', () => {
         expect(result.current.activeSection?.id).toBe('api-mesh');
     });
 
-    it('opens on the section it is handed, as a redraw after an outside save does (AI-101)', () => {
-        const { result } = render({ initialSectionId: 'catalog-service' });
-
-        expect(result.current.activeSection?.id).toBe('catalog-service');
-    });
-
-    it('opens on the first section when the section it is handed no longer exists', () => {
-        const { result } = render({ initialSectionId: 'gone' });
-
-        expect(result.current.activeSection?.id).toBe('api-mesh');
-    });
-
-    it('reports each section the SC chooses, so a redraw can reopen it', () => {
-        const onSectionChange = jest.fn();
-        const { result } = render({ onSectionChange });
-
-        act(() => result.current.setActiveSectionId('catalog-service'));
-
-        expect(onSectionChange).toHaveBeenCalledTimes(1);
-        expect(onSectionChange).toHaveBeenCalledWith('catalog-service');
-    });
-
     it('adds the Storefront section for an EDS project', () => {
         const { result } = render({ isEds: true });
 
