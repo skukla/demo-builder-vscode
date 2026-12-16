@@ -487,7 +487,7 @@ describe('every rule is reachable through the pre-filter', () => {
     });
 });
 
-describe('a declared pipeline tool is run through the toolbox (R-277)', () => {
+describe('a declared pipeline tool is run through the toolbox (R-277, R-287)', () => {
     it('refuses a hand-typed run of plainWords.mjs and names the tool and its subcommands', () => {
         const r = run(bash('node scripts/plainWords.mjs gaps --area eds'), fresh());
         expect({
@@ -505,7 +505,36 @@ describe('a declared pipeline tool is run through the toolbox (R-277)', () => {
         });
     });
 
+    // R-287. `scan.sh` carries neither `.mjs` nor `scripts/`, so this one is also the proof
+    // that the router's pre-filter lets the dead-code scan through to the rule.
+    it('refuses a hand-typed dead-code scan and names the dead_code_scan tool', () => {
+        const r = run(bash('bash .claude/skills/dead-code-scan/scan.sh src'), fresh());
+        expect({
+            code: r.code,
+            namesTool: r.stderr.includes('declared pipeline tool `dead_code_scan`'),
+            namesCall: r.stderr.includes('run_tool with ["dead_code_scan"'),
+        }).toEqual({ code: 2, namesTool: true, namesCall: true });
+    });
+
+    it('refuses a hand-typed live MCP probe and names the mcp_probe tool', () => {
+        const r = run(bash('node .claude/skills/mcp-live-probe/probe.mjs wait'), fresh());
+        expect({
+            code: r.code,
+            namesTool: r.stderr.includes('declared pipeline tool `mcp_probe`'),
+            namesCall: r.stderr.includes('run_tool with ["mcp_probe"'),
+        }).toEqual({ code: 2, namesTool: true, namesCall: true });
+    });
+
+    it('refuses the probe through a variable, the form sessions typed most', () => {
+        const r = run(bash('P=.claude/skills/mcp-live-probe/probe.mjs; node $P info'), fresh());
+        expect({ code: r.code, namesTool: r.stderr.includes('`mcp_probe`') }).toEqual({
+            code: 2,
+            namesTool: true,
+        });
+    });
+
     it('CONTROL: reading the script, or quoting its name, still passes', () => {
+        expect(run(bash('cat .claude/skills/dead-code-scan/scan.sh'), fresh()).code).toBe(0);
         expect(run(bash('cat scripts/plainWords.mjs'), fresh()).code).toBe(0);
         expect(run(bash('grep -n "npm run ledger" CLAUDE.md'), fresh()).code).toBe(0);
     });

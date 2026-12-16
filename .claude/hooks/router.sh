@@ -74,6 +74,8 @@ case "$payload" in
     # quoted script name, whose double quote arrives JSON-escaped as \").
     *"npm run ledger"*|*plain:words*|*"npm run -"*|*ledger.py*) ;;
     *"npm run '"*|*'npm run \"'*) ;;
+    # The dead-code scan (R-287) carries neither `.mjs` nor `scripts/`; the probe has `.mjs`.
+    *dead-code-scan*) ;;
     # 38/39/42/43/44/49 (added 2026-09-10). The four directory tokens are the kinds
     # 49-god-file has a limit for, and they also admit 42/43/44, whose files all sit
     # under services/. Broad on purpose: correctness before the ~55ms python parse

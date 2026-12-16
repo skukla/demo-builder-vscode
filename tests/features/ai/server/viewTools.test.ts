@@ -182,7 +182,10 @@ describe('reload_window', () => {
         const result = await server.text('reload_window', { confirm: true });
         const text = result.content[0].text;
         expect(text).toMatch(/socket/i);
-        expect(text).toContain('probe.mjs wait');
+        // Through the toolbox tool: a hand-typed probe.mjs is refused by the hook router (R-287).
+        const { note } = JSON.parse(text) as { note: string };
+        expect(note).toContain('run_tool with ["mcp_probe", "wait"]');
+        expect(note).not.toContain('node .claude/skills');
         jest.runAllTimers();
     });
 });

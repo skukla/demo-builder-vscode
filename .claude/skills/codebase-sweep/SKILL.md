@@ -43,7 +43,7 @@ bash .claude/skills/code-duplication-scan/scan.sh src                  # logic (
 npx jscpd tests --min-lines 20 --min-tokens 140 --reporters console  # TESTS tree (two floors, below)
 npm run health                                                        # every metric, with the deltas
 bash .claude/skills/circular-dependency-scan/scan.sh src               # cycles (madge)
-bash .claude/skills/dead-code-scan/scan.sh src                         # orphans + doc drift
+# orphans + doc drift: the toolbox tool, run_tool ["dead_code_scan"] (a hand-typed run is refused)
 bash .claude/skills/architecture-duplication-scan/signals.sh src       # competing impls
 npm run test:mutation:stale -- --limit 30   # mutation rows older than their module (lists only)
 # No Stryker here, and none in `npm run sweep`: re-measuring is the OVERNIGHT cadence —

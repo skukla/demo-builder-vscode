@@ -24,9 +24,11 @@ overlap `/sop-scan` (God files, oversized components, complexity) — cross-refe
 ## Procedure
 
 1. **Shortlist** the three mechanical signals:
-   ```bash
-   bash .claude/skills/dead-code-scan/scan.sh src
    ```
+   run_tool ["dead_code_scan"]
+   ```
+   The toolbox tool `dead_code_scan` runs `scan.sh src`; a hand-typed `bash …/scan.sh` is
+   refused by the hook router (reflect proposal R-287).
    Section 1 = ts-prune unused exports (filtered to `src/`). Section 2 = abandonment
    markers. Section 3 = doc drift. Treat 1 and 2 as candidates, not verdicts;
    section 3 is reliable (see below).
