@@ -60,6 +60,14 @@ describe('the toolbox tools in .pipeline.yaml', () => {
         );
     });
 
+    it('lists only the hand-declared tools; every other one is reached through run_tool', () => {
+        // Reflect proposals R-288 and R-289 (2026-12-16): a listed tool costs its name and
+        // description in every session, so a tool no session calls stays unlisted. Measured
+        // that day, every generated tool already was; this keeps it so.
+        const listed = declared.filter((l) => !/\blisted: false\b/.test(l)).map(nameOf);
+        expect(listed.sort()).toStrictEqual([...LISTED_BY_HAND].sort());
+    });
+
     it('gives every tool a name and a command the toolbox accepts', () => {
         const names = expected.map((t) => t.name);
         expect(names.filter((n) => !/^[a-z][a-z0-9_]{0,40}$/.test(n))).toStrictEqual([]);
