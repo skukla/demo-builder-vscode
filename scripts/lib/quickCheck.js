@@ -40,9 +40,15 @@ function changedFiles(root) {
     return [...new Set(all)].sort();
 }
 
+/**
+ * A file jest reported, from the repo root. jest names files by their real path, so a root reached
+ * through a link (macOS /var is one) is read by its real path too, or nothing would match.
+ */
+const fromRoot = (root, file) => path.relative(fs.realpathSync(root), file);
+
 /** The paths under which no test file ran, so a pass would say nothing about them. */
 function pathsNotRun(root, report, paths) {
-    const ran = report.testResults.map((suite) => path.relative(root, suite.name));
+    const ran = report.testResults.map((suite) => fromRoot(root, suite.name));
     const wanted = paths.map((p) => path.relative(root, path.resolve(root, p)));
     // '' is the repo itself.
     return wanted.filter((p) => !ran.some((file) => p === '' || file === p || file.startsWith(`${p}${path.sep}`)));
@@ -79,7 +85,7 @@ function trimmed(text) {
 function readReport(root, report, exitCode) {
     if (!report) return { ran: 0, failed: 0, broken: 0, exitCode, passed: false, lines: ['jest wrote no report.'] };
     const failures = report.testResults.flatMap((suite) => {
-        const file = path.relative(root, suite.name);
+        const file = fromRoot(root, suite.name);
         const tests = suite.assertionResults.filter((t) => t.status === 'failed');
         if (tests.length === 0 && suite.status === 'failed') {
             return [`FAIL ${file}: the suite did not load\n${trimmed(suite.message)}`];
