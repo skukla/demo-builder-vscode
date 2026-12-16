@@ -225,7 +225,8 @@ describe('readReport', () => {
             ],
         }));
     const suite = (assertionResults: JestReport['testResults'][number]['assertionResults'], message = '') => ({
-        name: at('tests/sum.test.ts'),
+        // jest names a file by its real path; the throwaway root is reached through a link on macOS.
+        name: path.join(fs.realpathSync(root), 'tests/sum.test.ts'),
         status: 'failed',
         message,
         assertionResults,
@@ -320,7 +321,8 @@ describe('the command', () => {
             run(['toString']),
             run(['test']),
             run(['test', FILE, '-t']),
-            run(['test', FILE, 'tests/typo.test.ts']),
+            run(['test', 'tests/typo.test.ts']),
+            run(['mutate', FILE, '--old', 'a + b', '--new', 'a - b', FILE, 'tests/typo.test.ts']),
             run(['check', '--nope']),
             run(['check', 'src/no-such-file.ts']),
             run(['check', 'src']),
@@ -333,7 +335,8 @@ describe('the command', () => {
             [2, 'COULD NOT RUN: Name a job: '],
             [2, 'COULD NOT RUN: Name the tes'],
             [2, 'COULD NOT RUN: -t needs a v'],
-            [2, 'COULD NOT RUN: No such file'],
+            [2, 'COULD NOT RUN: None of the '],
+            [2, 'COULD NOT RUN: mutate runs '],
             [2, 'COULD NOT RUN: Unknown opti'],
             [2, 'COULD NOT RUN: No such file'],
             [2, 'COULD NOT RUN: src is a fol'],
@@ -341,12 +344,98 @@ describe('the command', () => {
         ]);
     });
 
-    it('refuses a test run while another jest run is going, and names it', () => {
+    it('waits for another jest run, then stops past the limit and names it', () => {
         const ps = at('ps.txt');
         fs.writeFileSync(ps, '900001 node /repo/node_modules/.bin/jest --ci\n');
+        write('node_modules/.bin/jest', ''); // installed, so the wait is what stops it
 
-        const got = run(['test', FILE], { DBV_JEST_PS: ps });
+        const got = run(['test', FILE], { DBV_JEST_PS: ps, DBV_QUICK_CHECK_JEST_WAIT_MS: '1' });
 
-        expect([got.status, got.stderr]).toStrictEqual([2, expect.stringMatching(/already in flight[^]*pid 900001/)]);
+        expect([got.status, got.stdout, got.stderr]).toStrictEqual([
+            2,
+            expect.stringMatching(/^Waiting up to 1 s for another jest run/),
+            expect.stringMatching(/^COULD NOT RUN: Waited 1 s for another jest run to end, and it is still in flight[^]*pid 900001/),
+        ]);
+        // It waits, so the hook's refusal words are not passed on.
+        expect(got.stdout + got.stderr).not.toMatch(/Blocked/);
+    });
+
+    it('refuses a wait limit that is not a number of milliseconds', () => {
+        write('node_modules/.bin/jest', '');
+
+        const got = run(['test', FILE], { DBV_QUICK_CHECK_JEST_WAIT_MS: 'soon' });
+
+        expect([got.status, got.stderr]).toStrictEqual([2, expect.stringMatching(/must be a number of milliseconds, not "soon"/)]);
+    });
+
+    it('never waits with a bug planted: the run on the bug refuses at once when jest is held', () => {
+        // A tiny repo of its own, using this repo's installed jest. Its test, run on the clean file,
+        // makes jest look held from then on, so only the second run (the one on the bug) meets it.
+        fs.symlinkSync(path.join(__dirname, '../../node_modules'), at('node_modules'));
+        write('jest.config.js', "module.exports = { testEnvironment: 'node', transform: {} };\n");
+        write('src/sum.js', 'module.exports = (a, b) => a + b;\n');
+        const ps = at('ps.txt');
+        write('ps.txt', '1 /sbin/launchd\n');
+        write(
+            'tests/sum.test.js',
+            `require('fs').writeFileSync(${JSON.stringify(ps)}, '900001 node /r/node_modules/.bin/jest\\n');\n` +
+                "test('adds', () => expect(require('../src/sum')(1, 1)).toBe(2));\n"
+        );
+
+        // A short limit, so a wrong wait shows as one rather than hanging the suite.
+        const env = { DBV_JEST_PS: ps, DBV_QUICK_CHECK_JEST_WAIT_MS: '2000' };
+        const got = run(['mutate', 'src/sum.js', '--old', 'a + b', '--new', 'a - b', 'tests/sum.test.js'], env);
+
+        expect([got.status, got.stdout, got.stderr]).toStrictEqual([
+            2,
+            expect.not.stringMatching(/Waiting/),
+            expect.stringMatching(/^COULD NOT RUN: Another jest run is in flight, so these tests did not run\.[^]*pid 900001[^]*src\/sum.js is as it was/),
+        ]);
+        expect(read('src/sum.js')).toBe('module.exports = (a, b) => a + b;\n');
+    });
+
+    describe('with no packages installed', () => {
+        const PACKAGE = { name: 'empty', version: '1.0.0', scripts: { preinstall: `node -e "require('fs').writeFileSync('ran', '')"` } };
+        const LOCK = { name: 'empty', version: '1.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'empty', version: '1.0.0' } } };
+        let plugins: string;
+        beforeEach(() => {
+            plugins = at('plugins');
+            fs.mkdirSync(plugins);
+        });
+        const runBare = (args: string[]) => run(args, { DBV_CLAUDE_PLUGINS_DIR: plugins });
+
+        it('reports and stops when the checkout has no package-lock.json', () => {
+            write('package.json', JSON.stringify(PACKAGE));
+
+            const got = runBare(['test', FILE]);
+
+            expect([got.status, got.stderr]).toStrictEqual([2, expect.stringMatching(/no package-lock\.json in /)]);
+        });
+
+        it("refuses a plugin's live checkout", () => {
+            write('package.json', JSON.stringify(PACKAGE));
+            write('package-lock.json', JSON.stringify(LOCK));
+            write('plugins/known_marketplaces.json', JSON.stringify({ m: { source: { source: 'directory', path: root } } }));
+
+            const got = runBare(['check', FILE]);
+
+            expect([got.status, got.stderr]).toStrictEqual([2, expect.stringMatching(/is the live checkout of a plugin/)]);
+        });
+
+        it('runs the real npm ci once, install scripts off, and names its log', () => {
+            write('package.json', JSON.stringify(PACKAGE));
+            write('package-lock.json', JSON.stringify(LOCK));
+
+            const got = runBare(['test', FILE]);
+
+            const log = path.join(root, 'reports/quick-check/npm-ci.log');
+            // The empty project installs no jest, so the run stops after its one try.
+            expect([got.status, got.stdout, got.stderr]).toStrictEqual([
+                2,
+                expect.stringContaining(`running npm ci in ${root} (up to 5 min). Log: ${log}`),
+                expect.stringMatching(new RegExp(`^COULD NOT RUN: npm ci ended, but there is still no node_modules/.bin/jest. Its log: ${log}`)),
+            ]);
+            expect([fs.existsSync(log), fs.existsSync(at('ran'))]).toStrictEqual([true, false]);
+        });
     });
 });

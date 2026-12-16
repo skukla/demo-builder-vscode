@@ -610,7 +610,7 @@ each item's own file; what has already landed against an item is in its
 | `PR-1` | epic | [Reframe prerequisites: extension-wide tools vs project-shape requirements (Path A)](2026-06-11-prereqs-architecture-reframe.md) | — | low | backlog |
 | `PR-1a` | feature | └ [Node versions in one place: one register, one resolver, one runner](2026-10-07-node-versions-in-one-place.md) | — | med | backlog |
 
-### platform  (144)
+### platform  (145)
 
 | ID | Kind | Item | Needs | Value | Status |
 |---|---|---|---|---|---|
@@ -758,6 +758,7 @@ each item's own file; what has already landed against an item is in its
 | `PL-138` | fix | [The ledger tool turns a progress row's key into a bare number](2026-12-11-ledger-move-bare-number-progress-key.md) | — | low | backlog |
 | `PL-139` | feature | [A failed integration card offers Retry whether or not it can help](2026-12-11-integration-card-retry-only-when-it-can-help.md) | PL-106 | med | built |
 | `PL-140` | fix | [The Updates window's Apply count includes ticked rows out of view](2026-12-14-updates-apply-counts-rows-out-of-view.md) | — | med | built |
+| `PL-141` | fix | [Two quick_check runs can start jest at the same moment](2026-12-16-quick-check-jest-start-race.md) | — | low | backlog |
 
 <!-- END GENERATED registry -->
 
@@ -906,7 +907,7 @@ the table cannot hold: why the layers are ordered this way.*
 - `PL-4` [Claude Code's storage grows ~4 GB a year, and nothing reports it](2026-08-25-claude-code-disk-footprint.md) — shipped
 - `PL-58` [The never-compromise property with no convention — and a writer that may already bypass it](2026-09-11-user-edits-never-overwritten-no-convention.md) — shipped
 
-*506 item(s) sit outside the A–G chain.*
+*507 item(s) sit outside the A–G chain.*
 
 <!-- END GENERATED layers -->
 
