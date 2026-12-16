@@ -285,6 +285,7 @@ const PROBE_CALL = /probe\.mjs\s+call\s+(?:--force\s+\S+\s+)?([a-z][a-z0-9_]*)(?
  * arguments when they were given inline (a `"$(cat file)"` argument reads as none).
  */
 function probeCall(block) {
+    if (/__run_tool$/.test(block.name || '')) return toolboxProbeCall((block.input || {}).args);
     if (!/__Bash$|^Bash$/.test(block.name || '')) return null;
     const m = PROBE_CALL.exec(String((block.input || {}).command || ''));
     if (!m) return null;
@@ -294,6 +295,30 @@ function probeCall(block) {
         try { input = JSON.parse(raw); } catch { input = {}; }
     }
     return { tool: m[1], input };
+}
+
+/** Probe flags that take a value, and so are skipped with it. */
+const PROBE_VALUE_FLAGS = new Set(['--force', '--socket', '--timeout']);
+
+/**
+ * The same call made through the toolbox: run_tool ["mcp_probe", "call", <tool>, <json>].
+ * Since reflect proposal R-287 a hand-typed probe is refused, so this is how development
+ * sessions call the server; without it they would read as never calling it again.
+ */
+function toolboxProbeCall(args) {
+    if (!Array.isArray(args) || args[0] !== 'mcp_probe') return null;
+    const words = [];
+    for (let i = 1; i < args.length; i++) {
+        const w = String(args[i]);
+        if (PROBE_VALUE_FLAGS.has(w)) i++;
+        else if (!w.startsWith('--')) words.push(w);
+    }
+    if (words[0] !== 'call' || !/^[a-z][a-z0-9_]*$/.test(words[1] || '')) return null;
+    let input = {};
+    if (words[2]) {
+        try { input = JSON.parse(words[2]); } catch { input = {}; }
+    }
+    return { tool: words[1], input };
 }
 
 /** The leading binary of each segment of a shell command. */

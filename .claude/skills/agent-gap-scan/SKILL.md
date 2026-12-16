@@ -39,6 +39,11 @@ died before reading a line; transcripts are now read in chunks. Journey mode ove
 `--all-projects --session <id>` is how a development session is read; the demo-project
 default still excludes it.
 
+Since reflect proposal R-287 (2026-12-16) a hand-typed probe is refused, and development
+sessions call through the toolbox instead: `run_tool ["mcp_probe", "call", <tool>, <json>]`.
+The scan counts that form the same way, so older transcripts (Bash) and newer ones (run_tool)
+both read as calls of ours.
+
 ## ALWAYS pass `--since`, or read the dates
 
 **A finding with no date is not a finding.** The corpus spans months, and without

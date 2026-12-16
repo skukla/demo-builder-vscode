@@ -2339,11 +2339,14 @@ not.
 > Enforced by `tests/sop/toolbox-tools.test.ts`.
 
 > **Convention.** An agent never types a script that is a declared toolbox tool into the
-> shell: `scripts/plainWords.mjs` is `plain_words` and `scripts/ledger.py` is `ledger`. When
-> the tool cannot do the job, the missing subcommand is reported, not scripted around.
-> *Why:* both tools were declared and never called, while the scripts behind them were typed
+> shell: `scripts/plainWords.mjs` is `plain_words`, `scripts/ledger.py` is `ledger`,
+> `.claude/skills/dead-code-scan/scan.sh` is `dead_code_scan` and
+> `.claude/skills/mcp-live-probe/probe.mjs` is `mcp_probe`. When the tool cannot do the job,
+> the missing subcommand is reported, not scripted around.
+> *Why:* these tools were declared and never called, while the scripts behind them were typed
 > by hand many times; when a job was missing, a throwaway script was written beside them, and
-> most of the plain-words count mistakes came from those scripts (reflect proposal R-277).
+> most of the plain-words count mistakes came from those scripts (reflect proposals R-277 and
+> R-287).
 > Enforced by `.claude/hooks/rules/22-toolbox-scripts.rule`, which blocks every time and
 > leaves alone a command that only names the script (a grep, a commit message, a read).
 

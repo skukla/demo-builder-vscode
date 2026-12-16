@@ -252,7 +252,7 @@ purpose in the 2026-08-24 A/B and moved <1% while the other three dropped 25–5
   `env` block over the inherited environment. Override per run with
   `--settings '{"env":{"ENABLE_TOOL_SEARCH":"false"}}'`.
 - **The allowlist is recoverable, not guessed.** `readonly-tools.txt` came from
-  `node .claude/skills/mcp-live-probe/probe.mjs info`, which prints exactly which
+  the live probe's `info` (the toolbox tool: run_tool ["mcp_probe", "info"]), which prints exactly which
   tools are callable without `--force`. Re-extract it rather than hand-editing;
   the count is a moving target as tools are added.
 

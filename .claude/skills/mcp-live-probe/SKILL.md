@@ -21,18 +21,20 @@ went green. No typechecker can see it — a made-up shape is still valid JSON.
 
 ## Use it
 
-```bash
-P=.claude/skills/mcp-live-probe/probe.mjs
+The probe is the toolbox tool `mcp_probe`: call it through `run_tool`, one word per argument.
+A hand-typed `node …/probe.mjs` is refused by the hook router (reflect proposal R-287).
 
-node $P info                          # which BUILD is serving + tool count + tree provenance
-node $P wait [commit]                 # after a reload: wait until a server (or that build) answers
-node $P list [pattern]                # tool names + descriptions, optionally filtered
-node $P schema <tool>                 # the tool's inputSchema as the agent sees it
-node $P call <tool> '<json args>'     # call it; prints byte size and ~token cost
+```
+run_tool ["mcp_probe", "info"]                            which BUILD is serving + tool count + tree provenance
+run_tool ["mcp_probe", "wait", "<commit>"]                after a reload: wait until a server (or that build) answers
+run_tool ["mcp_probe", "list", "<pattern>"]               tool names + descriptions, optionally filtered
+run_tool ["mcp_probe", "schema", "<tool>"]                the tool's inputSchema as the agent sees it
+run_tool ["mcp_probe", "call", "<tool>", "<json args>"]   call it; prints byte size and ~token cost
 ```
 
-Flags: `--socket <path>` (when discovery is ambiguous), `--full` (don't truncate),
-`--force <tool>` (permit that ONE non-read-only tool).
+The JSON is ONE argument, with no shell quoting around it: `["mcp_probe", "call",
+"get_current_project", "{}"]`. Flags: `--socket <path>` (when discovery is ambiguous),
+`--full` (don't truncate), `--force <tool>` (permit that ONE non-read-only tool).
 
 ## Read `info` FIRST, every time
 
@@ -112,7 +114,7 @@ mkdir -p /tmp/db-vsc && nohup "/Applications/Visual Studio Code.app/Contents/Mac
   --user-data-dir=/tmp/db-vsc \
   --extensionDevelopmentPath="$PWD" "$HOME/.demo-builder/projects" \
   > /tmp/db-vsc/launch.log 2>&1 &
-# then `probe.mjs wait` (~30s to bind)
+# then run_tool ["mcp_probe", "wait"] (~30s to bind)
 ```
 
 Caveat: the isolated data dir has FRESH SecretStorage and globalState — no
@@ -233,8 +235,8 @@ from a real response.** Do not compose it from what the writing side produces, w
 mistake behind two of the three bugs above: the promote flow writes `unsafeHTML`, so a fixture
 built from it described 4 of 78 blocks.
 
-```bash
-node $P call list_content '{}' --full     # then copy the real shape into the test
+```
+run_tool ["mcp_probe", "call", "list_content", "{}", "--full"]   then copy the real shape into the test
 ```
 
 Then state in the test file *where the fixture came from*, so the next person does not

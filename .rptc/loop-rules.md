@@ -30,7 +30,7 @@ The checks prove the code works. These look for the same job done twice.
 
 **Every item that touched `src/`**: run all three and capture each exit code.
 
-    bash .claude/skills/dead-code-scan/scan.sh src
+    run_tool ["dead_code_scan"]        (scans src/; a hand-typed scan.sh is refused, R-287)
     bash .claude/skills/circular-dependency-scan/scan.sh src
     bash .claude/skills/code-duplication-scan/scan.sh <the folder touched, or src>
 
