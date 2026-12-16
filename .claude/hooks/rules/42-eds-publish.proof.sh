@@ -12,7 +12,6 @@ ROOT=$(git rev-parse --show-toplevel)
 
 fired_rule() {
   case "$1" in
-    *"skips the pre-push gate"*)            echo push-no-verify ;;
     *"webview message contract"*)           echo webview-handler ;;
     *"App Builder catalog"*)                echo appbuilder-component ;;
     *"Helix / DA.live / Config Service"*)   echo eds-publish ;;

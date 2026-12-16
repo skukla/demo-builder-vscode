@@ -1223,8 +1223,9 @@ check says so and names the file.
 > enumerate files with `git ls-files` and cannot see a new suite until it is
 > committed. Measured 2026-09-03: a `--no-verify` push put a red family-rule state on
 > the remote.
-> Enforced by `.claude/hooks/rules/21-push-no-verify.rule`, which blocks every time
-> rather than once per session.
+> Enforced by the dev-pipeline plugin's shell guard (its skip-checks rule, on through
+> `.pipeline.yaml`), which refuses `--no-verify` on any git command, every time. This repo
+> kept a push-only rule of its own until 2026-12-16 and deleted it as a second copy.
 
 > **Convention.** The gate runs through the pipeline's `checks` tool, not typed by hand.
 > *Why:* `checks` runs exactly `npm run gate` (`.pipeline.yaml`: `checks: [npm run gate]`)
@@ -2331,7 +2332,10 @@ not.
 
 > **Convention.** Every instrument with a command is also a dev-pipeline toolbox tool,
 > declared in `.pipeline.yaml` exactly as `tests/sop/toolboxTools.ts` derives it from the
-> registry, so an agent runs it through `run_tool` or `job_start` instead of a shell.
+> registry, so an agent runs it through `run_tool` or `job_start` instead of a shell. The
+> exception is an instrument another tool already runs (the checks inside `npm run gate`,
+> for one): `toolboxTools.ts` names each one with the tool that does its job, so no job has
+> two tools.
 > *Why:* a tool typed by hand is invisible to reflect's usage count, gets no time limit
 > or progress reporting, and runs from wherever the shell happens to be. Kept by hand,
 > the toolbox list would drift from the registry the way the instrument list once

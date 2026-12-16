@@ -141,7 +141,7 @@ it means the rule rests on somebody noticing.
 | The AI-bundle gate lives in several seams; change all or none. |  |  | `36-ai-bundle.rule` |
 | A change to the MCP tool surface is made through its skill. |  |  | `37-mcp-tool.rule` |
 | A source file that is already over its size limit does not grow. |  |  | `49-god-file.rule`<br>`god-file-ratchet.test.ts` |
-| Never push with the pre-push gate disabled. |  |  | `21-push-no-verify.rule` |
+| Never push with the pre-push gate disabled. |  |  | *named in prose* |
 | The gate runs through the pipeline's `checks` tool, not typed by hand. |  |  | *named in prose* |
 | A new webview message is wired through its skill. |  |  | `38-webview-handler.rule` |
 | App Builder catalog edits go through the authoring skill. |  |  | `39-appbuilder-component.rule` |
@@ -220,7 +220,7 @@ it means the rule rests on somebody noticing.
 | A list of paths reaches a command through `xargs`, never as a bare `$VAR`. Quote the variable when one argument is what you meant. |  |  | `eslint.config.mjs` |
 | Quote glob arguments passed to `grep` or `find`. In zsh an unquoted pattern is expanded before the command sees it, and an unquoted variable is not split into separate arguments. |  |  | *named in prose* |
 | Anything claiming to be an instrument is in the registry, and the registry and the disk must agree in both directions. A count written in prose has something checking it. |  |  | `tooling-registry.test.ts` |
-| Every instrument with a command is also a dev-pipeline toolbox tool, declared in `.pipeline.yaml` exactly as `tests/sop/toolboxTools.ts` derives it from the registry, so an agent runs it through `run_tool` or `job_start` instead of a shell. |  |  | `toolbox-tools.test.ts` |
+| Every instrument with a command is also a dev-pipeline toolbox tool, declared in `.pipeline.yaml` exactly as `tests/sop/toolboxTools.ts` derives it from the registry, so an agent runs it through `run_tool` or `job_start` instead of a shell. The exception is an instrument another tool already runs (the checks inside `npm run gate`, for one): `toolboxTools.ts` names each one with the tool that does its job, so no job has two tools. |  |  | `toolbox-tools.test.ts` |
 | An agent never types a script that is a declared toolbox tool into the shell: `scripts/plainWords.mjs` is `plain_words`, `scripts/ledger.py` is `ledger`, `.claude/skills/dead-code-scan/scan.sh` is `dead_code_scan` and `.claude/skills/mcp-live-probe/probe.mjs` is `mcp_probe`. When the tool cannot do the job, the missing subcommand is reported, not scripted around. |  |  | `22-toolbox-scripts.rule` |
 | A module path named in a document resolves. A citation must reach a file or directory; an `import` in a code example must reach something importable. |  |  | `doc-module-refs.test.ts` |
 | No sentence states how many of something the repo has now. Name the source, link the generated index, or date the number; history stays. A typed count fails even when it is right. |  |  | `no-hand-counts.test.ts` |

@@ -56,7 +56,6 @@ tools:
   dead_mock_scan: { run: bash .claude/skills/dead-mock-scan/scan.sh tests, about: "jest.mock calls that do nothing — redundant automocks (static) and mocks no test needs (scoped probe)", listed: false }
   dead_code_scan: { run: bash .claude/skills/dead-code-scan/scan.sh src, about: "unused exports (ts-prune) and docs naming symbols that no longer exist", listed: false }
   circular_dependency_scan: { run: bash .claude/skills/circular-dependency-scan/scan.sh src, about: "import cycles (madge), and how to break them", listed: false }
-  code_duplication_scan: { run: bash .claude/skills/code-duplication-scan/scan.sh src, about: "copy-paste LOGIC duplication (jscpd) that should be one function", listed: false }
   docs_adr_check: { run: npm run docs:adr-check, about: "every path and identifier an ADR names either resolves, or is DECLARED under its `## Reference notes` with a reason; every row of the index's routing table p...", listed: false }
   rptc_hygiene_scan: { run: bash .claude/skills/rptc-hygiene-scan/scan.sh, about: "rot in the RECORD: backlog index drift, shipped plans never moved, citations naming deleted files", listed: false }
   ai_coverage_scan: { run: bash .claude/skills/ai-coverage-scan/scan.sh, about: "which features an agent can reach: the human surface (handler types) minus the agent surface (MCP tools)", listed: false }
@@ -67,11 +66,7 @@ tools:
   test_mutation_measure: { run: npm run test:mutation:measure --, about: "the BOUNDED focused measurement, and the way a working session measures: refuses a group over 400 mutants, kills the whole Stryker tree at a 12-minute limit,...", listed: false, copy: false }
   mutation_status: { run: npm run mutation:status, about: "how far the mutation burn-down is and whether it is still moving: gaps now against the run start, the batch and measurement in flight, pace, and a STALLED li...", listed: false }
   test_mutation_worklist: { run: npm run test:mutation:worklist, about: "turns a Stryker report into the ranked list of DECISIONS nothing constrains — dropping log lines, log-only branches and non-decisions, because a score is not...", listed: false }
-  lint: { run: npm run lint, about: "eslint over the whole repo — the check a scoped local lint misses", listed: false }
-  typecheck_tests: { run: npm run typecheck:tests, about: "typechecks the test tree, so a fixture cannot invent a shape", listed: false }
-  validate_tsc_blindspots: { run: npm run validate:tsc-blindspots, about: "files tsc silently skips through basename shadowing (index.ts beats index.tsx)", listed: false }
   validate_source_duplication: { run: npm run validate:source-duplication, about: "copy-paste in src/ may not GROW: a shrink-only pin on jscpd's clone-pair count. The periodic code-duplication-scan reads the same number and proposes fixes;...", listed: false }
-  validate_test_file_sizes: { run: npm run validate:test-file-sizes, about: "test files past the 750-line CI limit", listed: false }
   validate_css_baseline: { run: npm run validate:css-baseline, about: "a stylesheet change pushed with no resting visual baseline captured while it was modified — the evidence gap that let a dashboard regression reach a release...", listed: false }
   validate_convention_proofs: { run: npm run validate:convention-proofs, about: "whether a convention's named enforcer would actually go RED if the rule were broken - it plants a real violation in a throwaway worktree and requires the enf...", listed: false, copy: false }
   validate_jest_config: { run: npm run validate:jest-config, about: "jest config drift", listed: false }

@@ -436,8 +436,8 @@ describe('every rule is reachable through the pre-filter', () => {
         // The seven added later on 2026-09-10. Two of them — `handlers.ts` and
         // `core/shell/orgContextEnv.ts` — were gated out by the pre-filter on the
         // first run and found by their own proofs, which is the fourth and fifth
-        // time that gate has been the actual bug.
-        'push-no-verify': () => run(bash(`git push --no-verify origin develop`), fresh()),
+        // time that gate has been the actual bug. A third of the seven, `push-no-verify`, was
+        // deleted 2026-12-16: the dev-pipeline shell guard refuses the same pushes.
         // `npm run ledger` carries neither `.mjs` nor `scripts/`: it needs its own gate token.
         'toolbox-scripts': () => run(bash('npm run ledger -- check mutation'), fresh()),
         'webview-handler': () => run(edit(path.join(REPO2, 'src/types/messages.ts')), fresh()),
