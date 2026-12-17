@@ -2,9 +2,10 @@
  * `.pipeline.yaml` declares exactly the toolbox tools the instrument registry implies.
  *
  * Every instrument with a command is a dev-pipeline toolbox tool (`toolboxTools.ts`),
- * so an agent reaches it through `run_tool` or `job_start` instead of typing it into a
- * shell. This suite fails in BOTH directions: an instrument whose tool is missing, and
- * a tool line nothing in the registry backs. On a mismatch it prints the lines to paste.
+ * unless `toolboxTools.ts` names another tool that does its job, so an agent reaches it
+ * through `run_tool` or `job_start` instead of typing it into a shell. This suite fails
+ * in BOTH directions: an instrument whose tool is missing, and a tool line nothing in
+ * the registry backs. On a mismatch it prints the lines to paste.
  */
 
 import * as fs from 'fs';

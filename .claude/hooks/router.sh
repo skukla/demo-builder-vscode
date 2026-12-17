@@ -66,8 +66,6 @@ case "$payload" in
     *wizard-steps.json*|*buildYourProjectAreas*|*commerceSections*) ;;
     *aiBundle*|*RegenerateAiFiles*) ;;
     *Descriptors.ts*|*mcp-server.ts*) ;;
-    # 21-push-no-verify. NECESSARY: the rule only fires on a push.
-    *"git push"*) ;;
     # 22-toolbox-scripts. The script paths are already admitted by `.mjs` and `scripts/`;
     # the npm spellings carry neither, so they need their own tokens (`npm run -` admits a
     # flag before the script name, as in `npm run --silent ledger`; the quote forms admit a

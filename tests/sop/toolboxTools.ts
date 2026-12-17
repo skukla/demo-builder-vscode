@@ -53,7 +53,8 @@ function writesTracked(instrument: (typeof INSTRUMENTS)[number]): boolean {
 /**
  * Commands a registry entry states for a person, rewritten for the toolbox. A
  * placeholder becomes "pass it as an argument"; the shell `eval` becomes the script.
- * An instrument whose command needs neither is used as written.
+ * An instrument whose command needs neither is used as written. `null` means the
+ * instrument is not a toolbox tool: another tool already does its job, named beside it.
  */
 const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     // Already declared by hand as `ledger` (python3 scripts/ledger.py), the same job.
@@ -64,6 +65,16 @@ const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     'plain:words': 'node scripts/plainWords.mjs',
     // Run as `block_examples render` (a runner below), which keeps its log on the real tree.
     'block-examples:render': null,
+    // The gate runs these (`npm run gate`, which the pipeline's `checks` tool runs), so a tool
+    // of their own was a second way to do one job. None was ever called as a tool (owner yes,
+    // 2026-12-16).
+    lint: null,
+    'typecheck:tests': null,
+    'validate:tsc-blindspots': null,
+    'validate:test-file-sizes': null,
+    // The gate's `validate:source-duplication` reads the same jscpd count; the sweep still runs
+    // this scan and the code-duplication-scan skill proposes the fixes (owner yes, 2026-12-16).
+    'code-duplication-scan': null,
 };
 
 /** Runners that are not instruments themselves but are how instruments get run. */

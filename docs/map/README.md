@@ -17,7 +17,7 @@ change the map file, then render again (the checks compare the two).
 | dev-pipeline | The dev-pipeline plugin (its own map lives in its repo). Here it runs the commit and push hooks (then this repo's .githooks), the shell guard, the freshness list, the toolbox and reflect |  |  |
 | router | One process runs every rule in .claude/hooks/rules before a tool; helpers find the paths a shell command writes and what it does with jest |  | claude: a blocked call, or the skill to read first |
 | rules-jest | Router rules that block jest piped into tail/head/grep, the redirect order that leaves an empty file, and a second jest run while one is live | router | claude: blocked, with the safe form |
-| rules-safety | Router rules that block secret files written into the tree and git push --no-verify | router | claude: blocked |
+| rules-safety | Router rule that blocks secret files written into the tree | router | claude: blocked |
 | rule-toolbox-scripts | Router rule that refuses a hand-typed run of a script that is a declared toolbox tool | router | claude: refused, with the tool to call instead |
 | rules-skill-pointers | Router rules that point at the right skill (or registry, or playbook), once per session, before matching work | router | claude: read this skill first |
 | rule-god-file | Router rule that interrupts an edit to a source file already over its size limit | router | claude: decompose first |
@@ -136,7 +136,6 @@ change the map file, then render again (the checks compare the two).
 | reset-rule-sync | Copies the order reset rule's cases into an ERP integration checkout and prints the fingerprint both repositories pin; run after changing the cases |  |  |
 | codemods | One-shot refactoring codemods, run by hand for a sweeping edit; their self-test runs in every jest run (tests/sop/codemod-harness.test.ts) |  |  |
 | hand-run-scripts | Scripts a person runs by hand against a live system or the license keys; none is part of a check |  |  |
-| whole-repo-lint-types | Whole-repo eslint and the test-tree typecheck, as CI runs them |  |  |
 | ledger | Reads and edits the mutation and progress ledgers in their own format |  |  |
 | quick-check | Checks while working: typecheck and eslint of changed files, jest failures only, one mutation | rules-jest |  |
 | plain-words | Demo Builder's failure words: scan, ledger sync, gaps |  |  |
