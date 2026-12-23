@@ -15,8 +15,9 @@ if (!process.execArgv.includes('--no-sparkplug')) {
   process.execArgv.push('--no-sparkplug');
 }
 
-// ESM-only packages jest must compile (see the node project's transform). They sit nested
-// under sanitize-html, so the ignore pattern below allows one `.../node_modules/` level.
+// ESM-only packages jest must compile (see the node project's transform). They may sit at
+// the top level or nested under another package, so the ignore pattern below allows one
+// extra `.../node_modules/` level.
 const ESM_ONLY_PARSER_PACKAGES = [
   'htmlparser2', 'domhandler', 'domutils', 'dom-serializer', 'entities', 'domelementtype',
 ];
