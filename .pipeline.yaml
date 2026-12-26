@@ -89,3 +89,9 @@ tools:
 # owner's word, once dev-pipeline 5c53eb8 and 727b9e5 made the reviewer drop a repeat of any
 # proposal already made, date each proposal's evidence, and refuse evidence from a deleted script.
 auto_reflect: { enabled: true }
+agent_models:
+  rptc:code-review-agent: opus
+  dev-pipeline:reflector: opus
+  Explore: sonnet
+  rptc:research-agent: sonnet
+  web-fetch: haiku

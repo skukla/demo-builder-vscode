@@ -92,6 +92,8 @@ disagree usefully:
 - **One agent per PROVENANCE, not per source.** Concept docs (developer.adobe.com) ·
   CLI reference (Context7 + the local `aio --help`) · internal/field (fluffyjaws). Two
   agents on two Experience League pages is not corroboration; they likely share an upstream.
+- **Name the model when you start each agent** (`sonnet` for a lookup). The
+  dev-pipeline plugin refuses a helper started without one.
 - **Require citations per claim**, so you can reconcile conflicting answers by source
   authority rather than by which agent sounded surer.
 - **Require the "could not read" vs "does not say" distinction explicitly in the prompt.**
