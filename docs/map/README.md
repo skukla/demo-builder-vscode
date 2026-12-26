@@ -145,7 +145,7 @@ change the map file, then render again (the checks compare the two).
 | datapack-check | Demo Builder's own install checks over datapack zip files |  |  |
 | mutation | Stryker mutation testing beyond the pilot: focused and bounded runs, the baseline ratchet, worklists, the stale-row and overnight re-measure, the burn-down runner and its ledgers |  |  |
 | measurements | Measurement scripts run by hand and listed in no registry: guidance cost, an agent's path through a session, structure and test-memory baselines |  |  |
-| conformance-harness | The convergence programme's instruments: impact metrics, the craft census, the audit classifier (rewrites its ledger) |  |  |
+| conformance-harness | The craft census: every test suite sorted by how it is built, read by the test strategy scan |  |  |
 | adobe-docs-lookup | Route an Adobe docs question to the source that has it |  |  |
 | adobe-org-context | The canonical IMS org/auth model for any org guard |  |  |
 | ai-context-authoring | Change the generated AI bundle without stranding existing projects |  |  |

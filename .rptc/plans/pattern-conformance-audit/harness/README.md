@@ -52,13 +52,17 @@ for weeks on its own stale heading list, and the citation scan calling a
 node .rptc/plans/pattern-conformance-audit/harness/check-ledger.mjs
 ```
 
-The other instruments in this harness, `program-metrics`, `craft-census` and `classify`,
-are unaffected and still registered. That is also why this plan directory stays in
-`plans/` rather than moving to `complete/`: live instruments live here, so the directory
-is in service even though the audit is done.
+One instrument here is still registered: `craft-census`, which the `test-strategy-scan`
+skill runs at release cuts. That is also why this plan directory stays in `plans/` rather
+than moving to `complete/`: the directory is in service even though the audit is done.
+
+The impact meter (`program-metrics`) and the classifier that wrote `ledger.json`
+(`classify`) were deleted on 2026-12-26. The programme closed on 2026-08-30 and nothing
+had run them since; the dated `metrics-*.json` snapshots stay as its record. Redoing the
+audit would mean bringing the classifier back from git history.
 
 `test-census` was removed on 2026-12-04 (PL-107). It asked whether each file waiting to be
 converted had a suite that could object; that queue is empty, and the script crashed on the
 ledger field that went with it. `craft-census.json` stopped being committed the same day:
-every run rewrites all of it, and the two readers run the census first.
+every run rewrites all of it.
 

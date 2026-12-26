@@ -2333,9 +2333,9 @@ not.
 > **Convention.** Every instrument with a command is also a dev-pipeline toolbox tool,
 > declared in `.pipeline.yaml` exactly as `tests/sop/toolboxTools.ts` derives it from the
 > registry, so an agent runs it through `run_tool` or `job_start` instead of a shell. The
-> exception is an instrument another tool already runs (the checks inside `npm run gate`,
-> for one): `toolboxTools.ts` names each one with the tool that does its job, so no job has
-> two tools.
+> exceptions are an instrument another tool already runs (the checks inside `npm run gate`,
+> for one) and an instrument whose work is finished: `toolboxTools.ts` names each one with
+> its reason, so no job has two tools.
 > *Why:* a tool typed by hand is invisible to reflect's usage count, gets no time limit
 > or progress reporting, and runs from wherever the shell happens to be. Kept by hand,
 > the toolbox list would drift from the registry the way the instrument list once

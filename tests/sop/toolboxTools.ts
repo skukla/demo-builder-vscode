@@ -54,7 +54,8 @@ function writesTracked(instrument: (typeof INSTRUMENTS)[number]): boolean {
  * Commands a registry entry states for a person, rewritten for the toolbox. A
  * placeholder becomes "pass it as an argument"; the shell `eval` becomes the script.
  * An instrument whose command needs neither is used as written. `null` means the
- * instrument is not a toolbox tool: another tool already does its job, named beside it.
+ * instrument is not a toolbox tool: another tool already does its job, or its work is
+ * finished. The reason is beside it.
  */
 const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     // Already declared by hand as `ledger` (python3 scripts/ledger.py), the same job.
@@ -75,6 +76,10 @@ const RUN_FOR_TOOLBOX: Readonly<Record<string, string | null>> = {
     // The gate's `validate:source-duplication` reads the same jscpd count; the sweep still runs
     // this scan and the code-duplication-scan skill proposes the fixes (owner yes, 2026-12-16).
     'code-duplication-scan': null,
+    // The CSS migration it drove is finished (all four steps done), and no session called it as a
+    // tool. The script stays: `ratchet-controls.test.ts` runs its controls, and
+    // `npm run css:cycle -- --worklist` still prints what the migration deferred (2026-12-26).
+    'css:cycle': null,
 };
 
 /** Runners that are not instruments themselves but are how instruments get run. */

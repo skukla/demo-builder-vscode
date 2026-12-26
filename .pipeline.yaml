@@ -52,7 +52,6 @@ tools:
   components_ci: { run: npm run components:ci, about: "every repository the builder owns still carries the release process: a checks job on every push, RELEASING.md, nothing else publishing", listed: false }
   lint_types: { run: npm run lint:types, about: "the test tree stays clean of four type-aware lint rules the per-push lint cannot run (unneeded type assertions, object-to-string, throwing a non-Error, await...", listed: false }
   health: { run: npm run health, about: "one reading of codebase health across duplication, mutation, debt ledgers and enforcement — appended to a time series so runs can be compared", listed: false, copy: false }
-  css_cycle: { run: npm run css:cycle -- --worklist, about: "the CSS migration's actions and its own checks — `--worklist` triages what is left and re-measures every deferred item, `--move` takes a family out of the go...", listed: false, copy: false }
   dead_mock_scan: { run: bash .claude/skills/dead-mock-scan/scan.sh tests, about: "jest.mock calls that do nothing — redundant automocks (static) and mocks no test needs (scoped probe)", listed: false }
   dead_code_scan: { run: bash .claude/skills/dead-code-scan/scan.sh src, about: "unused exports (ts-prune) and docs naming symbols that no longer exist", listed: false }
   circular_dependency_scan: { run: bash .claude/skills/circular-dependency-scan/scan.sh src, about: "import cycles (madge), and how to break them", listed: false }
@@ -74,9 +73,7 @@ tools:
   eds_drift: { run: npm run eds:drift, about: "did the external contracts EDS builds on move since the last release", listed: false, copy: false }
   data_installer_drift: { run: npm run data-installer:drift, about: "datapack contract drift", listed: false, copy: false }
   plain_words: { run: node scripts/plainWords.mjs, about: "Demo Builder's failure words (PL-124). Subcommands: help, scan, ledger-sync, gaps [FILE], split N, mark FILE:LINE, unmark FILE:LINE. scan reports every plain...", listed: false, copy: false }
-  program_metrics: { run: node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs, about: "the convergence program's impact meter — one dated snapshot; impact is the diff between two", listed: false, copy: false }
   craft_census: { run: node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs, about: "every suite classified against the accepted test-craft patterns and double styles (ADR-016)", listed: false, copy: false }
-  classify: { run: node .rptc/plans/pattern-conformance-audit/harness/classify.mjs, about: "fills the audit ledger with one verdict per (unit, pattern)", listed: false, copy: false }
   webview_visual_baseline: { run: bash .claude/skills/webview-visual-baseline/serve.sh, about: "computed-style fingerprint of every webview — the baseline that makes an ADR-018 CSS change provable. `serve.sh` is the ONE launcher (--build/--restage/--sto...", listed: false, copy: false }
   sweep: { run: npm run sweep, about: "Every scripted periodic check, from the registry. About 15 minutes: start it with job_start", listed: false, copy: false }
   test_divergence_scan: { run: node .claude/skills/test-divergence-scan/scan.mjs tests, about: "How many different ways the suite builds the same fake", listed: false, copy: false }

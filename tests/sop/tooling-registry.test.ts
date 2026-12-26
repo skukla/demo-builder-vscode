@@ -160,7 +160,7 @@ describe("the program's own instruments cannot go dark", () => {
     it('CONTROL: the git listing finds the instruments it is meant to audit', () => {
         expect(rptcScripts.length).toBeGreaterThan(10);
         expect(rptcScripts).toContain(
-            '.rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs'
+            '.rptc/plans/pattern-conformance-audit/harness/craft-census.mjs'
         );
     });
 
@@ -245,10 +245,10 @@ describe('every entry says enough to be actionable', () => {
     });
 
     /**
-     * The safety property, learned the hard way: `classify.mjs` rewrites the
-     * audit ledger and was run blind to see if it still worked, taking it from
-     * 998 rows to 5. A sweep is something you run without thinking; a writer is
-     * not.
+     * The safety property, learned the hard way: the audit's classifier (since
+     * deleted) rewrote the audit ledger and was run blind to see if it still
+     * worked, taking it from 998 rows to 5. A sweep is something you run without
+     * thinking; a writer is not.
      *
      * Tested through the PREDICATE, against a constructed writer. The first
      * version asserted `sweepable().filter(i => i.writes)` was empty — true by

@@ -121,8 +121,5 @@ for (const fl of Object.keys(detectors)) {
 }
 console.log('every suite by name: craft-census.json, beside this script (not committed)');
 
-// The release check reads this date (PL-107). `program-metrics` runs the census for its numbers
-// and shows nobody the output, so it passes `--no-date`.
-if (!process.argv.includes('--no-date')) {
-    createRequire(import.meta.url)(`${ROOT}/scripts/lib/pipelineLast.js`).recordRun('test-strategy-scan');
-}
+// The release check reads this date (PL-107).
+createRequire(import.meta.url)(`${ROOT}/scripts/lib/pipelineLast.js`).recordRun('test-strategy-scan');

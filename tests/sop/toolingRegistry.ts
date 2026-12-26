@@ -116,11 +116,11 @@ export interface Instrument {
      * Running it MUTATES tracked files. Such an instrument is never run by
      * `npm run sweep`, and a test enforces that.
      *
-     * Learned by doing it: `classify.mjs` was run blind on 2026-08-29 to find out
-     * whether it still worked. It rewrites the audit ledger, and took it from 998
-     * rows to 5. Nothing in the file's name, its output, or any list said it
-     * wrote anything — because no list existed. Git had the rows, so it cost
-     * minutes; a sweep that ran it on a schedule would have cost the audit.
+     * Learned by doing it: the audit's classifier (since deleted) was run blind on
+     * 2026-08-29 to find out whether it still worked. It rewrote the audit ledger,
+     * and took it from 998 rows to 5. Nothing in the file's name, its output, or
+     * any list said it wrote anything — because no list existed. Git had the rows,
+     * so it cost minutes; a sweep that ran it on a schedule would have cost the audit.
      */
     readonly writes?: boolean;
     /** Repo-relative path, for instruments identified by file rather than name. */
@@ -597,26 +597,16 @@ const AUTHORING: readonly Instrument[] = (
 /**
  * The consolidation program's own instruments — how we measure whether the ADRs
  * are landing. Every one lived under `.rptc/` reachable from nothing until
- * 2026-08-29, and the cost was concrete: `program-metrics.mjs`, the program's
- * impact meter, had been CRASHING since the ADR-015/017 split moved `hookRefs`
- * to the webview ledger (c6b847553), and nobody knew, because nothing ran it.
+ * 2026-08-29, and the cost was concrete: the program's impact meter had been
+ * CRASHING since the ADR-015/017 split moved `hookRefs` to the webview ledger
+ * (c6b847553), and nobody knew, because nothing ran it. The program closed on
+ * 2026-08-30; its impact meter and its ledger-writing classifier were deleted on
+ * 2026-12-26, unused since.
  *
  * Note how many of these WRITE. That is why they are on-demand rather than in
  * the sweep, and why `writes` is a required part of the record.
  */
 const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
-    {
-        id: 'program-metrics',
-        kind: 'rptc-instrument',
-        cadence: 'on-demand',
-        resultKind: 'report',
-        path: '.rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs',
-        what: "the convergence program's impact meter — one dated snapshot; impact is the diff between two",
-        runs: 'node .rptc/plans/pattern-conformance-audit/harness/program-metrics.mjs',
-        writes: true,
-        unwiredReason:
-            'writes a dated snapshot + re-runs the craft census; run at program checkpoints, not on a schedule',
-    },
     {
         id: 'craft-census',
         kind: 'rptc-instrument',
@@ -627,18 +617,6 @@ const PROGRAM_INSTRUMENTS: readonly Instrument[] = [
         runs: 'node .rptc/plans/pattern-conformance-audit/harness/craft-census.mjs',
         writes: true,
         unwiredReason: 'writes craft-census.json',
-    },
-    {
-        id: 'classify',
-        kind: 'rptc-instrument',
-        cadence: 'on-demand',
-        resultKind: 'report',
-        path: '.rptc/plans/pattern-conformance-audit/harness/classify.mjs',
-        what: 'fills the audit ledger with one verdict per (unit, pattern)',
-        runs: 'node .rptc/plans/pattern-conformance-audit/harness/classify.mjs',
-        writes: true,
-        unwiredReason:
-            'REWRITES ledger.json wholesale — running it blind cost 998 rows on 2026-08-29',
     },
     {
         id: 'webview-visual-baseline',
@@ -739,8 +717,8 @@ export const INSTRUMENTS: readonly Instrument[] = [
  * Exported as a PREDICATE rather than folded into the filter below, so a test can
  * hand it a writer and watch it say no. The first version of this rule was tested
  * as `sweepable().filter(i => i.writes)` — empty by construction, a test that
- * could not fail. Flipping `classify` (a writer) to `periodic` passed every
- * check; only planting that mutation revealed it.
+ * could not fail. Flipping the audit's classifier (a writer, since deleted) to
+ * `periodic` passed every check; only planting that mutation revealed it.
  */
 export function isSweepable(i: Instrument): boolean {
     // A writer is EXCLUDED however it is otherwise classified. A sweep is

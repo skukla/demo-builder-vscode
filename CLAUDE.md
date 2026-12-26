@@ -189,10 +189,10 @@ overnight re-measure corrects them.
 **Every instrument with a command is also a dev-pipeline toolbox tool**, so run it
 through the toolbox rather than typing it into a shell: `run_tool` (with no arguments
 it lists them) for a quick one, `job_start` for anything over a few minutes (the
-sweep, the battery, the mutation runs). The exception is an instrument another tool
-already runs: the checks inside `npm run gate` run through the pipeline's `checks` tool,
-and `tests/sop/toolboxTools.ts` names each such instrument with the tool that does its
-job, so no job has two tools. The `tools:` block in `.pipeline.yaml` is
+sweep, the battery, the mutation runs). The exceptions are an instrument whose work is
+finished (`css:cycle`) and one another tool already runs: the checks inside
+`npm run gate` run through the pipeline's `checks` tool. `tests/sop/toolboxTools.ts`
+names each exception with its reason, so no job has two tools. The `tools:` block in `.pipeline.yaml` is
 generated from the registry by `tests/sop/toolboxTools.ts`, and
 `tests/sop/toolbox-tools.test.ts` fails when the two disagree.
 
